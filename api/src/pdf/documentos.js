@@ -26,25 +26,35 @@ function linhaInfo(doc, pares, y) {
 // Mini-pauta: uma disciplina, uma turma, um trimestre
 // ======================================================================
 export function miniPauta(d) {
-  const doc = novoDocumento({ titulo: `Mini-pauta ${d.disciplina.sigla} ${d.turma} ${d.trimestre}.º trimestre` });
+  const doc = novoDocumento({ titulo: `Mini-pauta ${d.disciplina.sigla} ${d.turma} ${d.trimestre}.º trimestre`, paisagem: true, margem: 30 });
   cabecalhoEscola(doc, d.escola);
   doc.font('Times-Bold').fontSize(13).text(`MINI-PAUTA DO ${d.trimestre}.º TRIMESTRE`, { align: 'center' });
   doc.moveDown(0.4);
   linhaInfo(doc, [['Ano lectivo', d.anoLectivo], ['Turma', d.turma], ['Turno', d.turno]], doc.y);
   linhaInfo(doc, [['Disciplina', d.disciplina.nome], ['Professor(a)', d.professor]], doc.y);
+  const iMAC = 7; // colunas: N.º, Nome, AC1–AC5, MAC, NPP, NPT, MT, Faltas, Obs.
+  const iMT = 10;
   tabela(doc, {
-    x: doc.page.margins.left, y: doc.y + 4,
+    x: 30, y: doc.y + 4, tamanho: 9,
+    cabecalhoExtra: [[{ texto: '', colunas: 2 }, { texto: 'Avaliação contínua', colunas: 6 },
+                      { texto: 'Provas', colunas: 2 }, { texto: '', colunas: 4 }]],
     colunas: [
-      { titulo: 'N.º', largura: 28 }, { titulo: 'Nome do aluno', largura: 215, alinhar: 'left' },
-      { titulo: 'MAC', largura: 42 }, { titulo: 'NPP', largura: 42 }, { titulo: 'NPT', largura: 42 },
-      { titulo: 'MT', largura: 42 }, { titulo: 'Faltas', largura: 42 }, { titulo: 'Obs.', largura: 62 },
+      { titulo: 'N.º', largura: 26 }, { titulo: 'Nome do aluno', largura: 235, alinhar: 'left' },
+      ...[1, 2, 3, 4, 5].map((k) => ({ titulo: `AC${k}`, largura: 40 })),
+      { titulo: 'MAC', largura: 44 }, { titulo: 'NPP', largura: 44 }, { titulo: 'NPT', largura: 44 },
+      { titulo: 'MT', largura: 44 }, { titulo: 'Faltas', largura: 40 }, { titulo: 'Obs.', largura: 64 },
     ],
-    linhas: d.linhas.map((l, i) => [i + 1, l.nome, nota(l.mac), nota(l.npp), nota(l.npt), nota(l.mt), l.faltas || '',
-      l.mt === null ? '' : l.mt < d.notaMinima ? 'Negativa' : '']),
-    destacar: (li, ci) => ci === 5 && d.linhas[li].mt !== null && d.linhas[li].mt < d.notaMinima,
+    linhas: d.linhas.map((l, i) => [i + 1, l.nome, ...l.ac.map((v) => nota(v)), nota(l.mac), nota(l.npp), nota(l.npt), nota(l.mt),
+      l.faltas || '', l.mt === null ? '' : l.mt < d.notaMinima ? 'Negativa' : '']),
+    destacar: (li, ci) => {
+      const v = ci === iMAC ? d.linhas[li].mac : ci === iMT ? d.linhas[li].mt : null;
+      return v !== null && v < d.notaMinima;
+    },
   });
+  const pesos = d.pesosAc.map((p, k) => `AC${k + 1} ${p}%`).join(' · ');
   doc.font('Times-Roman').fontSize(8)
-    .text(`MAC – média das avaliações contínuas · NPP – nota da prova do professor · NPT – nota da prova trimestral · MT = (MAC + NPP + NPT) / 3 · escala 0–${d.escala}`);
+    .text(`AC – avaliação contínua (pesos: ${pesos}) · MAC – média ponderada das avaliações contínuas lançadas · `
+      + `NPP – nota da prova do professor · NPT – nota da prova trimestral · MT = (MAC + NPP + NPT) / 3 · escala 0–${d.escala}`, 30);
   assinaturas(doc, [{ titulo: 'O(A) Professor(a)', nome: d.professor }, { titulo: 'O(A) Director(a) de Turma', nome: d.directorTurma }]);
   rodape(doc, emitidoEm(d));
   return paraBuffer(doc);

@@ -34,7 +34,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 | **Director(a)** | Painel de indicadores e configuração da escola: ano lectivo, trimestres, classes, cursos, disciplinas, planos curriculares, dados da escola. Gere utilizadores, turmas e atribuições. Publica e corrige notas, gera pautas, emite documentos e consulta a auditoria. |
 | **Secretaria** | Matrículas (ficha de aluno novo, importação de listas, confirmação no ano seguinte, mudança de turma, anulação), fichas dos alunos e encarregados, notas de exame, estágios, termos e certificados. |
 | **Coordenação** | Cursos, disciplinas, planos curriculares, atribuição de professores, notas do estágio e do TFC. |
-| **Professor(a)** | Vê as suas turmas, lança notas (MAC, NPP, NPT), exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
+| **Professor(a)** | Vê as suas turmas, lança as 5 avaliações contínuas, a prova do professor e a prova trimestral, exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
 | **Encarregado(a) de educação** | No **portal**, vê os seus educandos: turma, director de turma, notas dos trimestres já publicados, notas finais e situação no fim do ano, e faltas. Não acede a mais nada. |
 | **Aluno(a)** | No **portal**, vê as suas próprias notas publicadas, faltas e situação. |
 | **Director(a) de turma** | O mesmo que o professor, e ainda pautas da turma, publicação do trimestre, resumo e justificação de faltas, fichas dos alunos da turma. |
@@ -52,6 +52,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 - **Histórico escolar:** notas finais de classes feitas antes de a escola usar o sistema, ou noutra escola, para os certificados saírem completos.
 
 ### Notas e avaliação (os cálculos são feitos pelo sistema)
+- **MAC** = média ponderada das até 5 avaliações contínuas (AC1–AC5) lançadas; os pesos são definidos pela direcção para cada classe (por omissão 20% cada) e reajustados se faltar alguma AC.
 - **Média trimestral (MT)** = (MAC + NPP + NPT) / 3.
 - **Média final da disciplina (MFD)** = média das 3 MT, arredondada só no fim (9,5 passa a 10).
 - **Classes de exame:** CF = MFD × 40% + exame × 60%.
@@ -102,7 +103,7 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 
 | Documento | Modelo |
 |---|---|
-| **Mini-pauta** | Uma disciplina, uma turma, um trimestre: MAC, NPP, NPT, MT e faltas |
+| **Mini-pauta** | Uma disciplina, uma turma, um trimestre: AC1–AC5, MAC, NPP, NPT, MT e faltas |
 | **Pautas** trimestral e final | A4 paisagem, com assinaturas do director de turma e do director |
 | **Termo de frequência e aproveitamento** | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |
 | **Declaração de frequência** | Matrícula, classe, turma e turno no ano activo, com finalidade opcional |

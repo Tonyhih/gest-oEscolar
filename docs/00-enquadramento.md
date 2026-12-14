@@ -43,7 +43,7 @@ Cada **classe** define as disciplinas do plano curricular, a escala de notas, se
 | Classes de exame | 6.ª ✅ | 9.ª e 12.ª ✅, também a 12.ª do técnico-profissional (a 13.ª não tem exame, é só estágio) |
 
 ### Cálculo da nota por trimestre ⚠️
-- **MAC**: média das avaliações contínuas (trabalhos, participação, testes curtos).
+- **MAC**: média das avaliações contínuas (trabalhos, participação, testes curtos). O professor lança até **5 avaliações contínuas (AC1–AC5)** por trimestre e o sistema calcula o MAC pela **média ponderada**, com os pesos que a direcção define para cada classe (por omissão 20% cada). Se faltar alguma AC, os pesos das lançadas são reajustados.
 - **NPP**: nota da prova do professor.
 - **NPT**: nota da prova trimestral.
 - **MT** (média trimestral) = (MAC + NPP + NPT) / 3.
@@ -153,6 +153,7 @@ Exemplo (escala 0–20): MT = 12, 13 e 11 → MFD = 12; exame = 9 → CF = 12 ×
 | 2026-11-08 | A plataforma serve várias escolas | Resposta do autor |
 | 2026-11-08 | Sem módulo de pagamentos no MVP | Resposta do autor (revista a 2026-11-11) |
 | 2026-11-08 | Fórmula MT = (MAC + NPP + NPT) / 3 e MFD = média das MT confirmadas | Resposta do autor |
+| 2026-12-14 | 5 avaliações contínuas por trimestre; MAC = média ponderada (pesos por classe, 20% por omissão; com AC em falta, pesos reajustados); o MAC deixa de ser lançado à mão; as notas antigas mantêm o MAC | Resposta do autor |
 | 2026-11-08 | Classes de exame: CF = MFD × 40% + exame × 60% | Resposta do autor |
 | 2026-11-08 | Primário: escala 0–10, aprovação com ≥ 5 | Resposta do autor |
 | 2026-11-08 | A 13.ª classe é só de estágio (sem exame nem disciplinas) | Resposta do autor |

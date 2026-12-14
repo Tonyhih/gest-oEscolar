@@ -1369,7 +1369,12 @@ paths:
     put:
       tags: [Avaliação]
       summary: Lançar as notas da turma em lote (RF24) – professor atribuído
-      description: Só no trimestre aberto, antes da publicação. Valores dentro da escala da classe (RN05).
+      description: |
+        Só no trimestre aberto, antes da publicação. Valores dentro da escala da classe (RN05).
+        O MAC não é lançado: é a média ponderada das avaliações contínuas lançadas (`ac`), com os pesos da classe
+        (`pesosAc`); se faltar alguma, os pesos das lançadas são reajustados. Um `mac` enviado é ignorado.
+        Campos omitidos ou `null` ficam por lançar. Uma nota antiga, sem nenhuma AC, mantém o MAC que tinha
+        enquanto não forem lançadas avaliações contínuas nesse trimestre.
       requestBody:
         required: true
         content:
@@ -1381,7 +1386,13 @@ paths:
                 required: [matricula]
                 properties:
                   matricula: { $ref: '#/components/schemas/Uuid' }
-                  mac: { type: [number, 'null'], minimum: 0, maximum: 20 }
+                  ac:
+                    type: array
+                    description: As 5 avaliações contínuas (AC1–AC5); null = por lançar
+                    minItems: 5
+                    maxItems: 5
+                    items: { type: [number, 'null'], minimum: 0, maximum: 20 }
+                    example: [12, 14, null, null, null]
                   npp: { type: [number, 'null'], minimum: 0, maximum: 20 }
                   npt: { type: [number, 'null'], minimum: 0, maximum: 20 }
       responses:
@@ -1470,7 +1481,12 @@ paths:
               type: object
               required: [campo, valor, justificacao]
               properties:
-                campo: { type: string, enum: [mac, npp, npt, exame], description: 'O trimestre é o da nota indicada no caminho' }
+                campo:
+                  type: string
+                  enum: [ac1, ac2, ac3, ac4, ac5, mac, npp, npt, exame]
+                  description: |
+                    O trimestre é o da nota indicada no caminho. Corrigir uma AC recalcula o MAC.
+                    O MAC só se corrige directamente numa nota antiga, sem AC (senão → 422).
                 valor: { type: number, minimum: 0, maximum: 20 }
                 justificacao: { type: string, minLength: 10 }
       responses:
@@ -1983,6 +1999,15 @@ components:
         apenasEstagio: { type: boolean, description: 13.ª do técnico-profissional }
         maxNegativas: { type: integer, example: 2, description: Ignorado nas classes de exame (exigem 0) }
         minimoNegativa: { type: number, example: 7, description: 'A negativa tem de ser superior a este valor (7 ou 3,5)' }
+        pesosAc:
+          type: array
+          description: |
+            Pesos (%) das 5 avaliações contínuas no MAC: inteiros de 0 a 100 que somam 100 (por omissão 20 cada).
+            Ao mudar, o MAC das notas com AC é recalculado nos trimestres ainda não publicados.
+          minItems: 5
+          maxItems: 5
+          items: { type: integer, minimum: 0, maximum: 100 }
+          example: [20, 20, 20, 20, 20]
     ClasseEntrada:
       allOf:
         - type: object
@@ -2179,7 +2204,12 @@ components:
         matricula: { $ref: '#/components/schemas/Uuid' }
         aluno: { $ref: '#/components/schemas/AlunoResumo' }
         trimestre: { type: integer }
-        mac: { type: [number, 'null'] }
+        ac:
+          type: array
+          description: AC1–AC5 (null = por lançar)
+          items: { type: [number, 'null'] }
+          example: [12, 14, null, null, null]
+        mac: { type: [number, 'null'], description: 'Média ponderada das AC lançadas, sem arredondar (ou o MAC de uma nota antiga)' }
         npp: { type: [number, 'null'] }
         npt: { type: [number, 'null'] }
         mt: { type: [number, 'null'], description: '(MAC + NPP + NPT) / 3, sem arredondar' }

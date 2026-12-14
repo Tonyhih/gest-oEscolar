@@ -40,6 +40,9 @@ const configAvaliacao = {
   classeDeExame: z.boolean().optional(),
   avaliacaoQualitativa: z.boolean().optional(),
   apenasEstagio: z.boolean().optional(),
+  // Pesos (%) das 5 avaliações contínuas no MAC; um peso 0 deixa essa AC de fora
+  pesosAc: z.array(z.number().int().min(0).max(100)).length(5)
+    .refine((p) => p.reduce((a, b) => a + b, 0) === 100, 'Os pesos têm de somar 100%.').optional(),
 };
 export const classe = z.object({
   codigo: z.enum(['INI', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']), ramo: ramo.optional(), ...configAvaliacao,
@@ -125,12 +128,14 @@ export const filtroMatriculas = z.object({ anoLectivo: uuid.optional(), turma: u
 export const paramsTurmaDisciplina = z.object({ id: uuid, disciplinaId: uuid });
 export const paramsTurmaTrimestre = z.object({ id: uuid, n: trimestre });
 export const queryTrimestre = z.object({ trimestre });
-export const notasLote = z.array(z.object({ matricula: uuid, mac: notaOuNula.optional(), npp: notaOuNula.optional(), npt: notaOuNula.optional() }))
-  .min(1).max(100);
+// O MAC não é lançado: é a média ponderada das 5 avaliações contínuas (ac). Um "mac" enviado é ignorado.
+export const notasLote = z.array(z.object({
+  matricula: uuid, ac: z.array(notaOuNula).length(5).optional(), npp: notaOuNula.optional(), npt: notaOuNula.optional(),
+})).min(1).max(100);
 export const examesLote = z.array(z.object({ matricula: uuid, exame: nota })).min(1).max(100);
 export const descritivasLote = z.array(z.object({ matricula: uuid, texto: texto(1, 2000) })).min(1).max(100);
 export const correccao = z.object({
-  campo: z.enum(['mac', 'npp', 'npt', 'exame']), valor: nota,
+  campo: z.enum(['ac1', 'ac2', 'ac3', 'ac4', 'ac5', 'mac', 'npp', 'npt', 'exame']), valor: nota,
   justificacao: texto(10, 500).describe('Mínimo de 10 caracteres.'),
 });
 export const formatoPauta = z.object({ formato: z.enum(['json', 'csv', 'pdf']).default('json') });

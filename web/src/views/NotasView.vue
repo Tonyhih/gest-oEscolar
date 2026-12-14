@@ -4,6 +4,7 @@ import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { lerNota, nota1 } from '@/util/formatar.js';
+import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
@@ -18,13 +19,18 @@ const t = computed(() => turma.dados.value);
 const atribuicao = computed(() => atribuicoes.dados.value.find((a) => a.disciplina === props.disciplina));
 const escala = computed(() => t.value?.avaliacao.escalaMaxima ?? 20);
 const minima = computed(() => t.value?.avaliacao.notaMinimaAprovacao ?? 10);
+const pesos = computed(() => t.value?.avaliacao.pesosAc ?? PESOS_AC);
+const AC = [0, 1, 2, 3, 4];
+
+// Dois painéis no mesmo trimestre: as 5 avaliações contínuas (que dão o MAC) e as provas (NPP, NPT) com a MT
+const painel = ref('ac');
 
 const trimestre = ref(1);
 const linhas = ref([]);
 const grelha = usePedido(async () => {
   const r = await api.get(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, { trimestre: trimestre.value });
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
-  linhas.value = r.map((l) => ({ ...l, ed: { mac: txt(l.mac), npp: txt(l.npp), npt: txt(l.npt), exame: txt(l.exame) } }));
+  linhas.value = r.map((l) => ({ ...l, ed: { ac: l.ac.map(txt), npp: txt(l.npp), npt: txt(l.npt), exame: txt(l.exame) } }));
   return r;
 }, { inicial: [] });
 watch(trimestre, () => grelha.executar());
@@ -52,17 +58,30 @@ function erroCelula(valor) {
   if (n < 0 || n > escala.value) return `Entre 0 e ${escala.value}`;
   return '';
 }
-/** MT prevista enquanto o professor escreve; a oficial é calculada pelo servidor ao gravar. */
-function mtPrevista(l) {
-  const v = ['mac', 'npp', 'npt'].map((c) => lerNota(l.ed[c]));
-  return v.some((x) => x === null || Number.isNaN(x)) ? null : (v[0] + v[1] + v[2]) / 3;
+/** Nota antiga, lançada antes da avaliação contínua: tem MAC mas nenhuma AC. */
+const macAntigo = (l) => l.mac !== null && l.ac.every((a) => a === null);
+/**
+ * MAC e MT previstos enquanto o professor escreve (os oficiais são calculados pelo servidor ao gravar).
+ * Sem AC escritas, uma nota antiga mantém o MAC que tinha.
+ */
+function macPrevisto(l) {
+  if (!podeEditar.value) return l.mac;
+  const acs = l.ed.ac.map(lerNota);
+  if (acs.every((a) => a === null)) return macAntigo(l) ? l.mac : null;
+  return macPonderada(acs, pesos.value);
 }
-const temErros = computed(() => linhas.value.some((l) => ['mac', 'npp', 'npt'].some((c) => erroCelula(l.ed[c]))));
+const mtPrevista = (l) => (podeEditar.value ? mtDe(macPrevisto(l), lerNota(l.ed.npp), lerNota(l.ed.npt)) : l.mt);
+const negativa = (v) => v !== null && v !== undefined && v < minima.value;
+
+const errosAc = computed(() => linhas.value.some((l) => l.ed.ac.some(erroCelula)));
+const errosProvas = computed(() => linhas.value.some((l) => ['npp', 'npt'].some((c) => erroCelula(l.ed[c]))));
+const temErros = computed(() => errosAc.value || errosProvas.value);
 
 async function gravar() {
+  // Grava os dois painéis de uma vez: as AC, a NPP e a NPT de cada aluno com alguma nota
   const corpo = linhas.value
-    .filter((l) => ['mac', 'npp', 'npt'].some((c) => l.ed[c] !== '' || l[c] !== null))
-    .map((l) => ({ matricula: l.matricula, mac: lerNota(l.ed.mac), npp: lerNota(l.ed.npp), npt: lerNota(l.ed.npt) }));
+    .filter((l) => l.ed.ac.some((a) => a !== '') || l.ed.npp !== '' || l.ed.npt !== '' || l.id)
+    .map((l) => ({ matricula: l.matricula, ac: l.ed.ac.map(lerNota), npp: lerNota(l.ed.npp), npt: lerNota(l.ed.npt) }));
   if (!corpo.length) return;
   const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, corpo, { trimestre: trimestre.value }),
     'Notas gravadas.');
@@ -84,7 +103,7 @@ const miniPauta = () => accao.correr(() => descarregar(`/turmas/${props.id}/disc
 // ---------------------------------------------------------------- Correcção (director)
 const correcao = ref(null);
 function abrirCorrecao(l) {
-  correcao.value = { linha: l, campo: 'npt', valor: '', justificacao: '' };
+  correcao.value = { linha: l, campo: painel.value === 'ac' ? 'ac1' : 'npt', valor: '', justificacao: '' };
 }
 async function corrigir() {
   const c = correcao.value;
@@ -120,25 +139,44 @@ async function corrigir() {
       <EstadoPedido :carregando="grelha.carregando.value" :erro="grelha.erro.value" :vazio="linhas.length === 0"
                     texto-vazio="A turma não tem alunos." @repetir="grelha.executar()">
         <form class="card shadow-sm" @submit.prevent="gravar">
-          <div class="table-responsive">
+          <div class="card-header pb-0 border-bottom-0">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button id="tab-ac" type="button" role="tab" class="nav-link" :class="{ active: painel === 'ac' }"
+                        :aria-selected="painel === 'ac'" aria-controls="painel-ac" @click="painel = 'ac'">
+                  Avaliação contínua <span v-if="errosAc" class="badge text-bg-danger ms-1">!</span></button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button id="tab-provas" type="button" role="tab" class="nav-link" :class="{ active: painel === 'provas' }"
+                        :aria-selected="painel === 'provas'" aria-controls="painel-provas" @click="painel = 'provas'">
+                  Provas e MT <span v-if="errosProvas" class="badge text-bg-danger ms-1">!</span></button>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Painel 1: as 5 avaliações contínuas e o MAC (média ponderada) -->
+          <div v-show="painel === 'ac'" id="painel-ac" class="table-responsive" role="tabpanel" aria-labelledby="tab-ac">
             <table class="table table-sm table-hover mb-0 grelha-notas">
-              <caption class="visually-hidden">Notas do {{ trimestre }}.º trimestre</caption>
+              <caption class="visually-hidden">Avaliações contínuas do {{ trimestre }}.º trimestre</caption>
               <thead>
-                <tr><th scope="col">Aluno</th><th scope="col" title="Média das avaliações contínuas">MAC</th>
-                  <th scope="col" title="Nota da prova do professor">NPP</th><th scope="col" title="Nota da prova trimestral">NPT</th>
-                  <th scope="col" title="Média trimestral">MT</th><th v-if="auth.perfil === 'director' && publicada" scope="col"></th></tr>
+                <tr><th scope="col">Aluno</th>
+                  <th v-for="k in AC" :key="k" scope="col" :title="`Avaliação contínua ${k + 1}, peso ${pesos[k]}%`">
+                    AC{{ k + 1 }} <span class="fw-normal text-body-secondary small">{{ pesos[k] }}%</span></th>
+                  <th scope="col" title="Média ponderada das avaliações contínuas">MAC</th>
+                  <th v-if="auth.perfil === 'director' && publicada" scope="col"></th></tr>
               </thead>
               <tbody>
                 <tr v-for="l in linhas" :key="l.matricula">
                   <td class="nome">{{ l.aluno.nome }}</td>
-                  <td v-for="c in ['mac', 'npp', 'npt']" :key="c">
-                    <input v-if="podeEditar" v-model="l.ed[c]" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed[c]) }"
-                           inputmode="decimal" :aria-label="`${c.toUpperCase()} de ${l.aluno.nome}`" :title="erroCelula(l.ed[c])" />
-                    <span v-else :class="{ negativa: l[c] !== null && l[c] < minima }">{{ nota1(l[c]) }}</span>
+                  <td v-for="k in AC" :key="k">
+                    <input v-if="podeEditar" v-model="l.ed.ac[k]" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed.ac[k]) }"
+                           inputmode="decimal" :aria-label="`AC${k + 1} de ${l.aluno.nome}`" :title="erroCelula(l.ed.ac[k])" />
+                    <span v-else>{{ nota1(l.ac[k]) }}</span>
                   </td>
                   <td>
-                    <strong :class="{ negativa: (podeEditar ? mtPrevista(l) : l.mt) !== null && (podeEditar ? mtPrevista(l) : l.mt) < minima }">
-                      {{ nota1(podeEditar ? mtPrevista(l) : l.mt) }}</strong>
+                    <strong :class="{ negativa: negativa(macPrevisto(l)) }">{{ nota1(macPrevisto(l)) }}</strong>
+                    <span v-if="macAntigo(l) && macPrevisto(l) === l.mac" class="text-body-secondary small ms-1"
+                          title="MAC lançado antes das avaliações contínuas. Ao lançar AC neste trimestre, passa a ser calculado.">(antigo)</span>
                   </td>
                   <td v-if="auth.perfil === 'director' && publicada">
                     <button v-if="l.id" type="button" class="btn btn-sm btn-outline-secondary" @click="abrirCorrecao(l)">Corrigir</button>
@@ -147,9 +185,40 @@ async function corrigir() {
               </tbody>
             </table>
           </div>
-          <div v-if="podeEditar" class="card-footer d-flex flex-wrap gap-2 align-items-center">
-            <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || temErros">Gravar notas</button>
-            <span class="small text-body-secondary">Pode usar vírgula decimal (12,5). Campos vazios ficam por lançar.</span>
+
+          <!-- Painel 2: MAC (vem do painel 1), prova do professor, prova trimestral e MT -->
+          <div v-show="painel === 'provas'" id="painel-provas" class="table-responsive" role="tabpanel" aria-labelledby="tab-provas">
+            <table class="table table-sm table-hover mb-0 grelha-notas">
+              <caption class="visually-hidden">Provas e média do {{ trimestre }}.º trimestre</caption>
+              <thead>
+                <tr><th scope="col">Aluno</th><th scope="col" title="Média ponderada das avaliações contínuas">MAC</th>
+                  <th scope="col" title="Nota da prova do professor">NPP</th><th scope="col" title="Nota da prova trimestral">NPT</th>
+                  <th scope="col" title="Média trimestral">MT</th><th v-if="auth.perfil === 'director' && publicada" scope="col"></th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="l in linhas" :key="l.matricula">
+                  <td class="nome">{{ l.aluno.nome }}</td>
+                  <td><span :class="{ negativa: negativa(macPrevisto(l)) }">{{ nota1(macPrevisto(l)) }}</span></td>
+                  <td v-for="c in ['npp', 'npt']" :key="c">
+                    <input v-if="podeEditar" v-model="l.ed[c]" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed[c]) }"
+                           inputmode="decimal" :aria-label="`${c.toUpperCase()} de ${l.aluno.nome}`" :title="erroCelula(l.ed[c])" />
+                    <span v-else :class="{ negativa: negativa(l[c]) }">{{ nota1(l[c]) }}</span>
+                  </td>
+                  <td><strong :class="{ negativa: negativa(mtPrevista(l)) }">{{ nota1(mtPrevista(l)) }}</strong></td>
+                  <td v-if="auth.perfil === 'director' && publicada">
+                    <button v-if="l.id" type="button" class="btn btn-sm btn-outline-secondary" @click="abrirCorrecao(l)">Corrigir</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+            <button v-if="podeEditar" type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || temErros">Gravar notas</button>
+            <span class="small text-body-secondary">
+              MAC = média ponderada das AC lançadas (pesos da classe; se faltar alguma, os pesos das lançadas são reajustados).
+              MT = (MAC + NPP + NPT) / 3.<template v-if="podeEditar"> «Gravar» guarda os dois painéis. Pode usar vírgula decimal (12,5).</template>
+            </span>
           </div>
         </form>
 
@@ -158,7 +227,9 @@ async function corrigir() {
           <div class="row g-2">
             <div class="col-4 col-md-2"><label class="form-label small" for="co-campo">Campo</label>
               <select id="co-campo" v-model="correcao.campo" class="form-select form-select-sm">
-                <option value="mac">MAC</option><option value="npp">NPP</option><option value="npt">NPT</option>
+                <option v-for="k in AC" :key="k" :value="`ac${k + 1}`">AC{{ k + 1 }}</option>
+                <option v-if="macAntigo(correcao.linha)" value="mac">MAC</option>
+                <option value="npp">NPP</option><option value="npt">NPT</option>
                 <option v-if="t.avaliacao.classeDeExame" value="exame">Exame</option>
               </select></div>
             <div class="col-4 col-md-2"><label class="form-label small" for="co-valor">Novo valor</label>

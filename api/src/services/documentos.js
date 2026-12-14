@@ -54,8 +54,9 @@ export async function miniPauta(bd, u, turmaId, disciplinaId, trimestre) {
   const nFaltas = new Map(faltas.rows.map((f) => [f.matricula_id, f.n]));
   return pdf.miniPauta({
     ...ctx, trimestre, disciplina, professor: prof.rows[0]?.nome ?? '', escala: turma.escala_maxima,
-    notaMinima: turma.nota_minima_aprovacao,
-    linhas: linhas.map((l) => ({ nome: l.aluno.nome, mac: l.mac, npp: l.npp, npt: l.npt, mt: l.mt, faltas: nFaltas.get(l.matricula) ?? 0 })),
+    notaMinima: turma.nota_minima_aprovacao, pesosAc: turma.pesos_ac,
+    linhas: linhas.map((l) => ({ nome: l.aluno.nome, ac: l.ac, mac: l.mac, npp: l.npp, npt: l.npt, mt: l.mt,
+                                 faltas: nFaltas.get(l.matricula) ?? 0 })),
   });
 }
 

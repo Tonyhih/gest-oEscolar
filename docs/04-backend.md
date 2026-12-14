@@ -154,7 +154,7 @@ Gerados na API com o **pdfkit** (JavaScript puro, sem dependências nativas, A4,
 
 | Documento | Modelo | Regras |
 |---|---|---|
-| Mini-pauta | Uma disciplina, uma turma, um trimestre: MAC, NPP, NPT, MT e faltas | Mesmas permissões que a grelha de notas |
+| Mini-pauta | Uma disciplina, uma turma, um trimestre, em A4 paisagem: AC1–AC5, MAC, NPP, NPT, MT e faltas, com os pesos das AC na legenda | Mesmas permissões que a grelha de notas |
 | Pauta trimestral e final | A4 paisagem, disciplinas-chave com `*`, situação de cada aluno | Mesmas permissões que a pauta no ecrã |
 | Termo de frequência e aproveitamento | Modelo da escola: dados do aluno, fotografia, dois anos lado a lado (Ct 1–3, F, CAP, CPE, CF, OBS) | Secretaria e direcção; fica na auditoria |
 | Certificado (Ensino Primário e I Ciclo) | Modelos do MED: texto com o artigo 109.º da LBSEE 17/16, notas da 2.ª/4.ª/6.ª ou da 7.ª/8.ª/9.ª, média por extenso | Ver abaixo |

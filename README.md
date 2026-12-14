@@ -53,6 +53,7 @@ npm test                 # 172 testes (não precisam de servidor PostgreSQL)
 
 ## Regras de avaliação
 
+- **MAC** = média ponderada das 5 avaliações contínuas lançadas (pesos por classe, 20% por omissão).
 - **MT** = (MAC + NPP + NPT) / 3.
 - **MFD** = média das 3 MT.
 - **Classes de exame** (6.ª, 9.ª e 12.ª): CF = MFD × 40% + exame × 60%.

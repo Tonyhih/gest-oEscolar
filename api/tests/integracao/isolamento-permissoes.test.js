@@ -64,7 +64,7 @@ describe('Permissões por perfil', () => {
   it('RN08: o professor não lança notas numa disciplina que não lecciona', async () => {
     const lp = await disciplinaDe(ctx, 'LDA-101', 'LP'); // LP da 7.ª A é da professora Lurdes
     const r = await ctx.como(A.adao).put(`/turmas/${turmaA7}/disciplinas/${lp}/notas?trimestre=1`)
-      .send([{ matricula: alunoA.matricula, mac: 12 }]);
+      .send([{ matricula: alunoA.matricula, npp: 12 }]);
     expect(r.status).toBe(403);
   });
 
