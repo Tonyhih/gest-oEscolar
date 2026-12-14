@@ -23,7 +23,7 @@
 | Secretaria | Matrículas (ficha de aluno novo, importação de listas, lista do ano), alunos (ficha, encarregados, contas do portal, histórico escolar, termo, declarações, certificados), pagamentos (receber e emitir recibo, dívidas, resumo do mês), estágios, exames |
 | Coordenação | Cursos, disciplinas, planos curriculares, atribuição de professores, horários, pautas, estágios e TFC (notas) |
 | Professor(a) | As minhas turmas, o meu horário, lançamento de notas em dois painéis (avaliação contínua AC1–AC5 com o MAC calculado; provas NPP/NPT com a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
-| Director(a) de turma | Além do professor: pautas, publicação do trimestre, resumo de faltas, justificação de faltas, fichas dos alunos da turma |
+| Director(a) de turma | Além do professor: menu «Direcção de turma» (as turmas que dirige e o estado do conselho), pautas, publicação do trimestre, conselho de notas (pauta geral com votos, mini-pautas, acta e relatório), resumo de faltas, justificação de faltas, fichas dos alunos da turma |
 | Encarregado(a) e aluno(a) | Portal: avisos, notas publicadas, situação no fim do ano, horário, propinas e recibos, faltas (incluindo as vermelhas) |
 
 ---

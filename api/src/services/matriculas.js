@@ -145,6 +145,20 @@ export async function anular(bd, u, id, { motivo }) {
   return obter(bd, id);
 }
 
+/**
+ * Desistência: o aluno deixa de frequentar. A matrícula sai da turma (não conta nos avaliados),
+ * mas as notas e faltas ficam, e o relatório do conselho de notas conta-a como desistência.
+ */
+export async function desistir(bd, u, id, { motivo }) {
+  await bd.transaccao(async (c) => {
+    await matriculaActiva(c, u, id);
+    await c.query(`UPDATE matriculas SET estado = 'desistente' WHERE id = $1`, [id]);
+    await historico(c, u, id, 'desistir', { motivo });
+    await registar(c, u, { entidade: 'matricula', entidadeId: id, accao: 'desistir', justificacao: motivo });
+  });
+  return obter(bd, id);
+}
+
 /** Cria o aluno (e o encarregado, se indicado) e matricula-o, tudo na mesma transacção. */
 async function criarEMatricular(c, u, t, { aluno, encarregado }) {
   const a = await inserirAluno(c, u, aluno);

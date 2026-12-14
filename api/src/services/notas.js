@@ -54,7 +54,7 @@ async function exigirMatriculasDaTurma(bd, turma, matriculas) {
 }
 
 /** Quem pode ver as notas de uma disciplina: direcção, secretaria, coordenação, DT e o professor da disciplina. */
-function exigirLeituraDisciplina(u, turma, disciplinaId) {
+export function exigirLeituraDisciplina(u, turma, disciplinaId) {
   if (u.perfil !== 'professor') return;
   if (!turma.ehDirectorTurma && !turma.disciplinasDoProfessor.includes(disciplinaId)) {
     throw proibido('Só pode ver as notas das disciplinas que lecciona.');
@@ -320,8 +320,9 @@ export async function pautaFinal(bd, u, turmaId) {
 
   const disciplinas = await disciplinasDaTurma(bd, turma);
   const { rows } = await bd.query(
-    'SELECT matricula_id, disciplina_id, nota_final FROM v_resultados_disciplina WHERE turma_id = $1', [turmaId]);
+    'SELECT matricula_id, disciplina_id, nota_final, votos FROM v_resultados_disciplina WHERE turma_id = $1', [turmaId]);
   const finais = new Map(rows.map((r) => [`${r.matricula_id}|${r.disciplina_id}`, r.nota_final]));
+  const votos = new Map(rows.filter((r) => r.votos > 0).map((r) => [`${r.matricula_id}|${r.disciplina_id}`, r.votos]));
   const regraClasse = {
     notaMinimaAprovacao: turma.nota_minima_aprovacao, minimoNegativa: turma.minimo_negativa,
     maxNegativas: turma.max_negativas, classeDeExame: turma.classe_de_exame,
@@ -332,6 +333,9 @@ export async function pautaFinal(bd, u, turmaId) {
     return {
       aluno: a.aluno,
       notas: Object.fromEntries(resultados.map((r) => [r.sigla, r.notaFinal])),
+      // Valores votados no conselho de notas (já somados à nota final), só nas disciplinas com voto
+      votos: Object.fromEntries(disciplinas.filter((d) => votos.has(`${a.matricula}|${d.id}`))
+        .map((d) => [d.sigla, votos.get(`${a.matricula}|${d.id}`)])),
       negativas: decisao.negativas,
       situacao: decisao.situacao,
       motivos: decisao.motivos,

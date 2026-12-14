@@ -96,6 +96,10 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF32 | Ver a pauta trimestral e a pauta final da turma | DT, DE, SE | M | Todas as disciplinas e alunos numa tabela; versão para imprimir |
 | RF33 | Avaliação descritiva na Iniciação | PR | M | Texto por aluno e trimestre, sem nota numérica |
 | RF34 | Exportar a pauta em CSV | DT, DE | D | Fica registado quem exportou e quando |
+| RF69 | Conselho de notas no fim do ano | DT, DE (PR vê) | M | Só depois de publicado o 3.º trimestre; o DT vê a pauta geral e as mini-pautas de todas as disciplinas; regista a data e os professores presentes; fecha a acta; só o director a reabre, com justificação |
+| RF70 | Votar valores na nota final | DT, DE | M | Em qualquer nota, sem limite de valores, mas a nota votada não passa a escala; a nota final, a transição, a pauta e os certificados usam a nota votada; com a acta fechada os votos não mudam (RN20) |
+| RF71 | Relatório do conselho de notas | DT, DE (PR, SE vêem) | M | Matriculados, desistentes, transferidos, avaliados, aprovados, reprovados e sem nota final, por sexo; alunos votados, notas e valores votados, quem transita graças aos votos; resultados por disciplina; em PDF |
+| RF72 | Registar a desistência de um aluno | SE | M | Matrícula activa → desistente, com motivo; as notas ficam; conta no relatório do conselho |
 
 ### M7. Assiduidade
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
@@ -181,6 +185,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RN17 | Nas classes de exame, todas as disciplinas têm de ter positiva | 9.ª classe com uma única CF de 9, numa disciplina não nuclear → não transita |
 | RN18 | A 12.ª do técnico-profissional é classe de exame | Turma da 12.ª de Informática aceita nota de exame; turma da 11.ª → 422 |
 | RN19 | MAC = média ponderada das AC lançadas, com os pesos da classe; com AC em falta, os pesos das lançadas são reajustados | Pesos 20% cada, AC 10, 12 e 14 → MAC 12 |
+| RN20 | Nota final = nota calculada + valores votados no conselho, até à escala da classe | Isabel FIS 7 + 1 voto → 8: passa a ter só negativas > 7 e transita |
 
 ---
 

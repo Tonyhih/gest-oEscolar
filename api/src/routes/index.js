@@ -96,6 +96,7 @@ export function criarRotas(config) {
   r.post('/matriculas', auth, perfil(...SEC), v({ body: E.matricula }), M.matricular);
   r.post('/matriculas/:id/mudar-turma', auth, perfil(...SEC), v({ params: paramsId, body: E.mudarTurma }), M.mudarTurma);
   r.post('/matriculas/:id/anular', auth, perfil(...SEC), v({ params: paramsId, body: E.motivo }), M.anular);
+  r.post('/matriculas/:id/desistencia', auth, perfil(...SEC), v({ params: paramsId, body: E.motivo }), M.desistir);
 
   // ---------------------------------------------------------- Avaliação
   const N = C.notasCtrl;
@@ -111,6 +112,19 @@ export function criarRotas(config) {
   r.post('/notas/:id/correccoes', auth, perfil(...DIR), v({ params: paramsId, body: E.correccao }), N.corrigir);
   r.get('/turmas/:id/pautas/trimestres/:n', ...escola, v({ params: E.paramsTurmaTrimestre, query: E.formatoPautaTrimestral }), N.pautaTrimestral);
   r.get('/turmas/:id/pautas/final', ...escola, v({ params: paramsId, query: E.formatoPauta }), N.pautaFinal);
+
+  // ---------------------------------------------------------- Conselho de notas (fim do ano)
+  // Vê: quem vê a turma. Gere (abrir, votar, fechar): director de turma ou director, verificado no serviço.
+  const CN = C.conselhoCtrl;
+  const GERE_CN = [auth, perfil('director', 'professor')];
+  r.get('/turmas/:id/conselho', ...escola, v({ params: paramsId }), CN.obter);
+  r.post('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.abrirConselho }), CN.abrir);
+  r.patch('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.actualizarConselho }), CN.actualizar);
+  r.put('/turmas/:id/conselho/votos', ...GERE_CN, v({ params: paramsId, body: E.votosConselho }), CN.votar);
+  r.post('/turmas/:id/conselho/fechar', ...GERE_CN, v({ params: paramsId }), CN.fechar);
+  r.post('/turmas/:id/conselho/reabrir', auth, perfil(...DIR), v({ params: paramsId, body: E.motivo }), CN.reabrir);
+  r.get('/turmas/:id/conselho/relatorio', ...escola, v({ params: paramsId, query: E.formatoRelatorio }), CN.relatorio);
+  r.get('/turmas/:id/disciplinas/:disciplinaId/resultados', ...escola, v({ params: td }), CN.miniPautaAnual);
 
   // ---------------------------------------------------------- Assiduidade
   const F = C.faltasCtrl;

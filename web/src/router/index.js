@@ -41,6 +41,10 @@ export const rotas = [
     meta: { perfis: TODOS, titulo: 'Horário' } },
   { path: '/horario', name: 'meu-horario', component: () => import('@/views/MeuHorarioView.vue'),
     meta: { perfis: ['professor'], titulo: 'O meu horário' } },
+  { path: '/turmas/:id/conselho', name: 'conselho', component: () => import('@/views/ConselhoView.vue'), props: true,
+    meta: { perfis: TODOS, titulo: 'Conselho de notas' } },
+  { path: '/direccao-turma', name: 'direccao-turma', component: () => import('@/views/DireccaoTurmaView.vue'),
+    meta: { perfis: ['professor'], titulo: 'Direcção de turma' } },
   { path: '/turmas/:id/pautas', name: 'pautas', component: () => import('@/views/PautasView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Pautas' } },
 

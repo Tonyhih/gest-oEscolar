@@ -9,9 +9,11 @@ const filtro = reactive({ entidade: '', de: '', ate: '', pagina: 1 });
 const { dados, carregando, erro, executar } = usePedido(
   () => api.get('/auditoria', { ...filtro, entidade: filtro.entidade || undefined, limite: 25 }), { inicial: { dados: [], total: 0, limite: 25, pagina: 1 } });
 const ENTIDADES = { nota: 'Notas', matricula: 'Matrículas', falta: 'Faltas', aluno: 'Alunos', utilizador: 'Utilizadores',
-                    turma: 'Turmas', classe: 'Classes', ano_lectivo: 'Anos lectivos', plano_curricular: 'Planos' };
+                    turma: 'Turmas', classe: 'Classes', ano_lectivo: 'Anos lectivos', plano_curricular: 'Planos',
+                    conselho_notas: 'Conselho de notas' };
 const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', publicar: 'Publicação', criar: 'Criação', anular: 'Anulação',
-                 mudar_turma: 'Mudança de turma', justificar: 'Justificação', exportar_pauta: 'Exportação de pauta', marcar: 'Registo de faltas' };
+                 mudar_turma: 'Mudança de turma', desistir: 'Desistência', abrir: 'Abertura', fechar: 'Fecho', reabrir: 'Reabertura', votar: 'Votos',
+                 exportar_relatorio_conselho: 'Relatório do conselho', justificar: 'Justificação', exportar_pauta: 'Exportação de pauta', marcar: 'Registo de faltas' };
 function filtrar() { filtro.pagina = 1; executar(); }
 function irPara(p) { filtro.pagina = p; executar(); }
 const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');
