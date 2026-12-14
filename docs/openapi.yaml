@@ -1118,18 +1118,32 @@ paths:
     patch:
       tags: [Turmas e matrículas]
       summary: Actualizar turma (RF19) – DE, SE
+      description: >-
+        Todos os campos são opcionais. `directorTurma` muda o director de turma (um professor activo da escola);
+        `null` deixa a turma sem director de turma. O novo director de turma ganha o acesso de imediato.
       requestBody:
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/TurmaEntrada' }
+            schema:
+              type: object
+              properties:
+                nome: { type: string }
+                turno: { $ref: '#/components/schemas/Turno' }
+                sala: { type: string }
+                capacidade: { type: integer, minimum: 1, maximum: 80 }
+                directorTurma:
+                  oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+                estado: { type: string, enum: [activo, inactivo] }
       responses:
         '200':
           description: Actualizada
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Turma' }
+        '403': { $ref: '#/components/responses/Proibido' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/Regra' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
@@ -2129,6 +2143,8 @@ components:
             id: { $ref: '#/components/schemas/Uuid' }
             designacao: { type: string, example: 10.ª A – TI – Manhã }
             totalAlunos: { type: integer }
+            directorTurmaId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+            directorTurmaNome: { type: [string, 'null'] }
     Atribuicao:
       type: object
       required: [disciplina, professor]

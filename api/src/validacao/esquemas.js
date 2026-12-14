@@ -100,7 +100,8 @@ export const turma = z.object({
 });
 export const actualizarTurma = z.object({
   nome: texto(1, 10).optional(), turno: turno.optional(), sala: texto(1, 30).optional(),
-  capacidade: z.number().int().min(1).max(80).optional(), directorTurma: uuid.optional(), estado: estado.optional(),
+  capacidade: z.number().int().min(1).max(80).optional(), directorTurma: uuid.nullable().optional(), // null retira o director de turma
+  estado: estado.optional(),
 });
 export const filtroTurmas = z.object({ anoLectivo: uuid.optional(), classe: uuid.optional(), turno: turno.optional() });
 export const atribuicoes = z.array(z.object({ disciplina: uuid, professor: uuid }));
