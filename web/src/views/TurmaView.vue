@@ -74,6 +74,12 @@ async function matricular(aluno) {
   await accao.correr(() => api.post('/matriculas', { aluno: aluno.id, turma: props.id }), `${aluno.nome} matriculado(a).`);
   if (!accao.erro.value) { pesquisa.value = ''; resultados.value = []; turma.executar(); }
 }
+async function desistencia(aluno) {
+  const motivo = prompt(`Desistência de ${aluno.nome}. Motivo (fica no relatório do conselho de notas):`);
+  if (!motivo) return;
+  await accao.correr(() => api.post(`/matriculas/${aluno.matricula}/desistencia`, { motivo }), `Desistência de ${aluno.nome} registada.`);
+  turma.executar();
+}
 async function anular(aluno) {
   const motivo = prompt(`Motivo para anular a matrícula de ${aluno.nome}:`);
   if (!motivo) return;
@@ -105,6 +111,7 @@ async function mudar() {
         </div>
         <div class="d-flex flex-wrap gap-2">
           <RouterLink v-if="verPautas" class="btn btn-primary" :to="{ name: 'pautas', params: { id } }">Pautas</RouterLink>
+          <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'conselho', params: { id } }">Conselho de notas</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'horario', params: { id } }">Horário</RouterLink>
           <RouterLink v-if="ehDT || auth.perfil === 'director'" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
           <RouterLink v-if="qualitativa && auth.perfil === 'professor'" class="btn btn-outline-primary" :to="{ name: 'descritiva', params: { id } }">Avaliação descritiva</RouterLink>
@@ -138,7 +145,8 @@ async function mudar() {
                   <span class="small text-body-secondary ms-1">{{ a.numeroProcesso }}</span></span>
                 <span v-if="ehSecretaria" class="d-flex gap-1">
                   <button type="button" class="btn btn-sm btn-outline-secondary" @click="prepararMudanca(a)">Mudar turma</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger" @click="anular(a)">Anular</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" @click="desistencia(a)">Desistência</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" title="Anular uma matrícula feita por engano" @click="anular(a)">Anular</button>
                 </span>
               </li>
               <li v-if="!t.alunos.length" class="list-group-item text-body-secondary">Ainda não há alunos matriculados.</li>

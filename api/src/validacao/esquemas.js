@@ -138,6 +138,19 @@ export const correccao = z.object({
   campo: z.enum(['ac1', 'ac2', 'ac3', 'ac4', 'ac5', 'mac', 'npp', 'npt', 'exame']), valor: nota,
   justificacao: texto(10, 500).describe('Mínimo de 10 caracteres.'),
 });
+// ---------------------------------------------------------------- Conselho de notas
+const presentes = z.array(uuid).max(40);
+export const abrirConselho = z.object({ data, presentes: presentes.optional() });
+export const actualizarConselho = z.object({
+  data: data.optional(), presentes: presentes.optional(), observacoes: z.string().trim().max(4000).nullable().optional(),
+});
+// valores = 0 retira o voto; o limite real é a escala da classe (a nota votada não passa de 10 ou de 20)
+export const votosConselho = z.array(z.object({
+  matricula: uuid, disciplina: uuid, valores: z.number().int().min(0).max(20),
+  justificacao: z.string().trim().max(500).optional(),
+})).min(1).max(200);
+export const formatoRelatorio = z.object({ formato: z.enum(['json', 'pdf']).default('json') });
+
 export const formatoPauta = z.object({ formato: z.enum(['json', 'csv', 'pdf']).default('json') });
 export const formatoPautaTrimestral = z.object({ formato: z.enum(['json', 'pdf']).default('json') });
 export const dadosEscola = z.object({ decretoCriacao: texto(3, 120).optional(), limiteAvisoFaltas: z.number().int().min(1).max(30).optional() });

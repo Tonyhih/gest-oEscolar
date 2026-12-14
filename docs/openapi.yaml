@@ -22,6 +22,8 @@ tags:
   - name: Pessoas
   - name: Turmas e matrículas
   - name: Avaliação
+  - name: Conselho de notas
+    description: Fim do ano lectivo; o director de turma regista os votos e fecha a acta
   - name: Assiduidade
   - name: Estágio
   - name: Pagamentos
@@ -1326,6 +1328,29 @@ paths:
               schema: { $ref: '#/components/schemas/Matricula' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '409': { $ref: '#/components/responses/Conflito' }
+  /matriculas/{id}/desistencia:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Turmas e matrículas]
+      summary: Registar a desistência de um aluno (RF72) – SE
+      description: A matrícula activa passa a «desistente». As notas e faltas ficam; o aluno sai dos avaliados e conta no relatório do conselho de notas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 3 }
+      responses:
+        '200':
+          description: Registada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Matricula' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /matriculas/{id}/anular:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:
@@ -1510,6 +1535,166 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Pauta' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /turmas/{id}/conselho:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Conselho de notas]
+      summary: Painel do conselho de notas (RF69) – quem vê a turma
+      description: Estado da acta, professores da turma, pauta geral com os votos (nota calculada, votos e nota final) e a situação com e sem votos.
+      responses:
+        '200':
+          description: Conselho
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+    post:
+      tags: [Conselho de notas]
+      summary: Abrir o conselho de notas (RF69) – DT, DE
+      description: Só depois de publicado o 3.º trimestre; um por turma. Não existe na Iniciação nem na 13.ª classe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data: { type: string, format: date }
+                presentes: { type: array, items: { $ref: '#/components/schemas/Uuid' }, description: Professores da turma presentes }
+      responses:
+        '201':
+          description: Aberto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/Regra' }
+    patch:
+      tags: [Conselho de notas]
+      summary: Actualizar a acta (data, presentes, observações) – DT, DE
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data: { type: string, format: date }
+                presentes: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+                observacoes: { type: [string, 'null'], maxLength: 4000 }
+      responses:
+        '200':
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /turmas/{id}/conselho/votos:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Conselho de notas]
+      summary: Votar valores na nota final de um aluno numa disciplina (RF70) – DT, DE
+      description: |
+        Com a acta aberta. Os valores somam-se à nota final calculada (positiva ou negativa); a nota votada não passa
+        a escala da classe. valores = 0 retira o voto. Cada lote fica na auditoria.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 200
+              items:
+                type: object
+                required: [matricula, disciplina, valores]
+                properties:
+                  matricula: { $ref: '#/components/schemas/Uuid' }
+                  disciplina: { $ref: '#/components/schemas/Uuid' }
+                  valores: { type: integer, minimum: 0, maximum: 20 }
+                  justificacao: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Gravados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /turmas/{id}/conselho/fechar:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Conselho de notas]
+      summary: Fechar a acta (RF69) – DT, DE
+      description: Os votos ficam definitivos (a base de dados recusa alterá-los com a acta fechada).
+      responses:
+        '200':
+          description: Fechada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /turmas/{id}/conselho/reabrir:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Conselho de notas]
+      summary: Reabrir a acta (RF69) – DE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 3, description: Fica na auditoria }
+      responses:
+        '200':
+          description: Reaberta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /turmas/{id}/conselho/relatorio:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Conselho de notas]
+      summary: Relatório do conselho de notas (RF71)
+      description: |
+        Movimento de alunos (matriculados, desistentes, transferidos, avaliados) e aproveitamento (aprovados, reprovados,
+        sem nota final) por sexo; votos (alunos votados, notas votadas, valores votados, quem transita graças aos votos);
+        resultados por disciplina; presenças e observações. Em PDF tem a marca «PROVISÓRIO» enquanto a acta não estiver fechada.
+      parameters:
+        - { name: formato, in: query, schema: { type: string, enum: [json, pdf], default: json } }
+      responses:
+        '200':
+          description: Relatório
+          content:
+            application/json:
+              schema: { type: object }
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /turmas/{id}/disciplinas/{disciplinaId}/resultados:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/DisciplinaId'
+    get:
+      tags: [Conselho de notas]
+      summary: Mini-pauta anual de uma disciplina (RF69)
+      description: MT dos 3 trimestres, MFD, exame e CF, nota calculada, votos e nota final. Mesmas permissões que a grelha de notas.
+      responses:
+        '200':
+          description: Resultados
+          content:
+            application/json:
+              schema: { type: object }
+        '403': { $ref: '#/components/responses/Proibido' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
   /turmas/{id}/pautas/final:
     parameters:
@@ -2187,7 +2372,7 @@ components:
         turno: { $ref: '#/components/schemas/Turno' }
         anoLectivo: { $ref: '#/components/schemas/Uuid' }
         tipo: { type: string, enum: [matricula, confirmacao] }
-        estado: { type: string, enum: [activa, anulada, transferida, concluida] }
+        estado: { type: string, enum: [activa, anulada, transferida, concluida, desistente] }
         historico:
           type: array
           items:
@@ -2248,11 +2433,56 @@ components:
               notas:
                 type: object
                 additionalProperties: { type: [number, 'null'] }
-                description: Nota por sigla de disciplina (MT na pauta trimestral, nota final na pauta final)
+                description: Nota por sigla de disciplina (MT na pauta trimestral, nota final na pauta final, já com os votos)
+              votos:
+                type: object
+                additionalProperties: { type: integer }
+                description: Só na pauta final - valores votados no conselho de notas, por sigla (só as disciplinas com voto)
               negativas: { type: integer }
               situacao: { type: [string, 'null'], enum: [transita, nao_transita, pendente, concluido, null], description: 'concluido/pendente só na 13.ª (estágio e TFC)' }
               motivos: { type: array, items: { type: string }, description: Razões de não transitar (só na pauta final) }
               descritiva: { type: [string, 'null'], description: Só na Iniciação }
+
+    ConselhoNotas:
+      type: object
+      properties:
+        turma: { type: object }
+        estado: { type: string, enum: [por_abrir, aberto, fechado] }
+        conselho:
+          type: [object, 'null']
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            estado: { type: string, enum: [aberto, fechado] }
+            data: { type: string, format: date }
+            presentes: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+            observacoes: { type: [string, 'null'] }
+            fechadoEm: { type: [string, 'null'], format: date-time }
+        terceiroTrimestrePublicado: { type: boolean }
+        podeGerir: { type: boolean, description: Director de turma ou director }
+        podeReabrir: { type: boolean }
+        professores: { type: array, items: { type: object } }
+        disciplinas: { type: array, items: { type: object } }
+        linhas:
+          type: array
+          items:
+            type: object
+            properties:
+              matricula: { $ref: '#/components/schemas/Uuid' }
+              aluno: { $ref: '#/components/schemas/AlunoResumo' }
+              notas:
+                type: object
+                description: Por sigla de disciplina
+                additionalProperties:
+                  type: object
+                  properties:
+                    calculada: { type: [integer, 'null'] }
+                    votos: { type: integer }
+                    final: { type: [integer, 'null'] }
+              negativas: { type: integer }
+              situacao: { type: string, enum: [transita, nao_transita, pendente] }
+              situacaoSemVotos: { type: string, enum: [transita, nao_transita, pendente] }
+              motivos: { type: array, items: { type: string } }
+        votos: { type: array, items: { type: object } }
 
     Falta:
       type: object

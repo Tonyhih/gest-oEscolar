@@ -99,7 +99,8 @@ const valor = (v) => (vista.value === 'final' ? notaInteira(v) : nota1(v));
             <tr v-for="(l, i) in p.linhas" :key="l.aluno.id">
               <td>{{ i + 1 }}</td>
               <td class="text-start">{{ l.aluno.nome }}<br /><span class="small text-body-secondary">{{ l.aluno.numeroProcesso }}</span></td>
-              <td v-for="c in colunas" :key="c" :class="{ negativa: l.notas[c] !== null && l.notas[c] < minima }">{{ valor(l.notas[c]) }}</td>
+              <td v-for="c in colunas" :key="c" :class="{ negativa: l.notas[c] !== null && l.notas[c] < minima }">{{ valor(l.notas[c]) }}<sup
+                v-if="vista === 'final' && l.votos?.[c]" class="text-primary" :title="`${l.votos[c]} valor(es) votado(s) no conselho de notas`">+{{ l.votos[c] }}</sup></td>
               <td>{{ l.negativas }}</td>
               <td v-if="vista === 'final'" :title="l.motivos?.join(' ')">
                 <span class="badge" :class="SITUACOES[l.situacao]?.classe">{{ SITUACOES[l.situacao]?.texto }}</span>
@@ -110,6 +111,7 @@ const valor = (v) => (vista.value === 'final' ? notaInteira(v) : nota1(v));
       </div>
       <p class="small text-body-secondary mt-2">
         <template v-if="chaves.size">* Disciplina-chave. </template>
+        <template v-if="vista === 'final' && p.linhas.some((l) => Object.keys(l.votos ?? {}).length)"><sup class="text-primary">+n</sup> valores votados no conselho de notas. </template>
         <template v-if="vista === 'final' && p.turma.classeDeExame">Classe de exame: nota final = MFD × 40% + exame × 60%; transita só com todas as disciplinas positivas.</template>
         <template v-else-if="vista === 'final'">Nota final = média das três MT, arredondada à unidade.</template>
         <template v-else>MT = (MAC + NPP + NPT) / 3.</template>

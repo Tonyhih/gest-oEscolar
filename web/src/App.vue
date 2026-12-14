@@ -14,6 +14,7 @@ const menu = computed(() => {
   if (p === 'encarregado' || p === 'aluno') return [{ nome: 'portal', texto: 'Notas e faltas' }];
   const itens = [{ nome: 'turmas', texto: p === 'professor' ? 'As minhas turmas' : 'Turmas' }];
   if (p === 'professor') itens.push({ nome: 'meu-horario', texto: 'O meu horário' });
+  if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
   if (['director', 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' });
   if (['director', 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
   if (['director', 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });

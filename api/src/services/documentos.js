@@ -23,7 +23,7 @@ export async function dadosEscola(bd, escolaId) {
   return { ...e, privada: e.natureza !== 'publica' };
 }
 
-async function contexto(bd, u, turma) {
+export async function contexto(bd, u, turma) {
   const [escola, ano, dt] = await Promise.all([
     dadosEscola(bd, u.escolaId),
     bd.query('SELECT designacao FROM anos_lectivos WHERE id = $1', [turma.ano_lectivo_id]),
@@ -68,7 +68,7 @@ export async function pautaPdf(bd, u, turmaId, trimestre) {
     ...(await contexto(bd, u, turma)), final: !trimestre, trimestre,
     disciplinas: p.disciplinas.length ? p.disciplinas : Object.keys(p.linhas[0]?.notas ?? {}).map((s) => ({ sigla: s, chave: false })),
     notaMinima: p.turma.notaMinimaAprovacao, classeDeExame: p.turma.classeDeExame,
-    linhas: p.linhas.map((l) => ({ nome: l.aluno.nome, notas: l.notas, negativas: l.negativas, situacao: l.situacao })),
+    linhas: p.linhas.map((l) => ({ nome: l.aluno.nome, notas: l.notas, votos: l.votos ?? {}, negativas: l.negativas, situacao: l.situacao })),
   });
 }
 

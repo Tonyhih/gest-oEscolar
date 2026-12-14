@@ -37,7 +37,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 | **Professor(a)** | Vê as suas turmas, lança as 5 avaliações contínuas, a prova do professor e a prova trimestral, exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
 | **Encarregado(a) de educação** | No **portal**, vê os seus educandos: turma, director de turma, notas dos trimestres já publicados, notas finais e situação no fim do ano, e faltas. Não acede a mais nada. |
 | **Aluno(a)** | No **portal**, vê as suas próprias notas publicadas, faltas e situação. |
-| **Director(a) de turma** | O mesmo que o professor, e ainda pautas da turma, publicação do trimestre, resumo e justificação de faltas, fichas dos alunos da turma. |
+| **Director(a) de turma** | O mesmo que o professor, e ainda o painel «Direcção de turma», pautas da turma, publicação do trimestre, conselho de notas (votos, acta e relatório), resumo e justificação de faltas, fichas dos alunos da turma. |
 
 ---
 
@@ -96,6 +96,14 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 ### Pautas e painel
 - Pautas trimestrais e final, com a situação de cada aluno e o motivo quando não transita, e exportação CSV que abre no Excel.
 - **Painel do director** com alunos, turmas, professores, taxa de transição por classe e alunos por turno.
+
+### Conselho de notas (fim do ano)
+- Depois de publicado o 3.º trimestre, o **director de turma** abre o conselho, com a data e os professores presentes.
+- Vê a **pauta geral** e as **mini-pautas** de todas as disciplinas (MT dos 3 trimestres, MFD, exame/CF, nota e votos), e as mini-pautas trimestrais em PDF.
+- **Votos:** clica numa nota e vota valores (em qualquer nota, sem limite, até à escala). A nota votada conta na pauta final, na transição e nos certificados; a pauta marca quem transita «por voto».
+- **Acta:** observações e fecho; com a acta fechada, os votos não mudam. Só o director a reabre, com justificação.
+- **Relatório (ecrã e PDF):** matriculados, desistentes, transferidos, avaliados, aprovados, reprovados e sem nota final, por sexo; alunos votados, notas e valores votados, quem transita graças aos votos; resultados por disciplina; presenças e observações.
+- **Desistências:** a secretaria regista-as na turma («Desistência»), com o motivo, separadas das matrículas anuladas por erro.
 
 ---
 

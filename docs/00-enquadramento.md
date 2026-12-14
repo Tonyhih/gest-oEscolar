@@ -153,6 +153,7 @@ Exemplo (escala 0–20): MT = 12, 13 e 11 → MFD = 12; exame = 9 → CF = 12 ×
 | 2026-11-08 | A plataforma serve várias escolas | Resposta do autor |
 | 2026-11-08 | Sem módulo de pagamentos no MVP | Resposta do autor (revista a 2026-11-11) |
 | 2026-11-08 | Fórmula MT = (MAC + NPP + NPT) / 3 e MFD = média das MT confirmadas | Resposta do autor |
+| 2026-12-14 | Conselho de notas: o DT regista votos em qualquer nota, sem limite de valores (até à escala), e fecha a acta; só o director reabre; novo estado de matrícula «desistente» para o relatório | Resposta do autor |
 | 2026-12-14 | 5 avaliações contínuas por trimestre; MAC = média ponderada (pesos por classe, 20% por omissão; com AC em falta, pesos reajustados); o MAC deixa de ser lançado à mão; as notas antigas mantêm o MAC | Resposta do autor |
 | 2026-11-08 | Classes de exame: CF = MFD × 40% + exame × 60% | Resposta do autor |
 | 2026-11-08 | Primário: escala 0–10, aprovação com ≥ 5 | Resposta do autor |

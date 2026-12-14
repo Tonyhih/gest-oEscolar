@@ -89,6 +89,8 @@ erDiagram
 | `007_declaracoes.sql` | Declarações de frequência e com notas |
 | `008_pagamentos.sql` | Preçário, cobranças, pagamentos e recibos |
 | `009_avisos.sql` | Faltas vermelhas, avisos do portal, limite de faltas da escola |
+| `010_avaliacao_continua.sql` | AC1–AC5, pesos por classe e MAC ponderado |
+| `011_conselho_notas.sql` | Conselho de notas e votos; matrícula «desistente»; a nota final da vista inclui os votos |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 
@@ -110,6 +112,8 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 | Matrícula no mesmo ano lectivo da turma | Chave estrangeira `(escola_id, turma_id, ano_lectivo_id)` | — |
 | RN05 Notas entre 0 e 20 | `CHECK` | `notas_mac_check`, `notas_ac1_check` … `notas_ac5_check`, `notas_npp_check`, `notas_npt_check` |
 | Pesos das AC: 5 inteiros ≥ 0 que somam 100 | `CHECK` | `classes_pesos_ac_check` |
+| Votos do conselho só com a acta aberta | Trigger | `votos_conselho_aberto` |
+| Um voto por aluno e disciplina; 1 a 20 valores | `UNIQUE`, `CHECK` | `votos_conselho_matricula_id_disciplina_id_key`, `votos_conselho_valores_check` |
 | RN06 Uma matrícula activa por ano | Índice único parcial | `matriculas_uma_activa` |
 | RN11 13.ª só no técnico-profissional e só de estágio | `CHECK` | `classe_13_tecnica` |
 | RF10 Um ano lectivo activo por escola | Índice único parcial | `anos_lectivos_um_activo` |
@@ -147,7 +151,8 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 | MT | coluna gerada `(mac + npp + npt) / 3` | Não |
 | MFD | `soma(mac + npp + npt) / 9`, só com os 3 trimestres completos | Não |
 | CF (classes de exame) | `(0,4 × soma + 5,4 × exame) / 9` | Não |
-| Nota final | `round(MFD)` nas classes normais; `round(CF)` nas classes de exame | Sim, à unidade (9,5 → 10) |
+| Nota calculada | `round(MFD)` nas classes normais; `round(CF)` nas classes de exame | Sim, à unidade (9,5 → 10) |
+| Nota final | nota calculada + valores votados no conselho de notas, no máximo a escala da classe (NULL se não houver nota calculada) | Não (já é inteira) |
 
 A MFD e a CF são calculadas a partir da **soma** das notas, com uma só divisão no fim, para não acumular arredondamentos intermédios. A decisão de transição (RN13–RN17) é feita em `src/services/avaliacao.js` com as notas finais da vista.
 

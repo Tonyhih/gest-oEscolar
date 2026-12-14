@@ -20,6 +20,7 @@ import * as horarios from '../services/horarios.js';
 import * as declaracoes from '../services/declaracoes.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
+import * as conselho from '../services/conselho.js';
 import { recibo as reciboPdf } from '../pdf/documentos.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -132,6 +133,24 @@ export const matriculasCtrl = {
   confirmar: acao((req, d, u) => matriculas.confirmar(req.bd, u, d.body), 201),
   mudarTurma: acao((req, d, u) => matriculas.mudarTurma(req.bd, u, d.params.id, d.body)),
   anular: acao((req, d, u) => matriculas.anular(req.bd, u, d.params.id, d.body)),
+  desistir: acao((req, d, u) => matriculas.desistir(req.bd, u, d.params.id, d.body)),
+};
+
+export const conselhoCtrl = {
+  obter: acao((req, d, u) => conselho.obter(req.bd, u, d.params.id)),
+  abrir: acao((req, d, u) => conselho.abrir(req.bd, u, d.params.id, d.body), 201),
+  actualizar: acao((req, d, u) => conselho.actualizar(req.bd, u, d.params.id, d.body)),
+  votar: acao((req, d, u) => conselho.votar(req.bd, u, d.params.id, d.body)),
+  fechar: acao((req, d, u) => conselho.fechar(req.bd, u, d.params.id)),
+  reabrir: acao((req, d, u) => conselho.reabrir(req.bd, u, d.params.id, d.body)),
+  miniPautaAnual: acao((req, d, u) => conselho.miniPautaAnual(req.bd, u, d.params.id, d.params.disciplinaId)),
+  async relatorio(req, res) {
+    const { params, query } = req.dados;
+    if (query.formato === 'pdf') {
+      return enviarPdf(res, 'relatorio-conselho-de-notas.pdf', await conselho.relatorioPdf(req.bd, req.utilizador, params.id));
+    }
+    res.json(await conselho.relatorio(req.bd, req.utilizador, params.id));
+  },
 };
 
 export const notasCtrl = {
