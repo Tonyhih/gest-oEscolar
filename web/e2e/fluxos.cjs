@@ -58,14 +58,13 @@ async function entrar(page, email) {
     await p.getByText('As minhas disciplinas nesta turma').waitFor();
     await p.locator('li', { hasText: 'LP' }).getByRole('link', { name: 'Notas' }).click();
     await p.getByRole('heading', { name: 'Notas de LP' }).waitFor();
-    // Painel 1: avaliações contínuas (2 de 5, pesos iguais → MAC 12,5)
+    // Uma só grelha: avaliações contínuas (2 de 5, pesos iguais → MAC 12,5), provas e MT
     await p.getByLabel('AC1 de Graça Lukeny').fill('12');
     await p.getByLabel('AC2 de Graça Lukeny').fill('13');
-    const macAc = await p.locator('#painel-ac tr', { hasText: 'Graça Lukeny' }).locator('td').nth(6).innerText();
+    const macAc = await p.locator('#grelha-notas tr', { hasText: 'Graça Lukeny' }).locator('td').nth(6).innerText();
     if (macAc.trim() !== '12,5') throw new Error(`MAC previsto 12,5, obtido ${macAc}`);
     ok('MAC calculado da média ponderada das AC');
-    // Painel 2: provas e MT
-    await p.getByRole('tab', { name: /Provas e MT/ }).click();
+    // Provas na mesma grelha
     await p.getByLabel('NPP de Graça Lukeny').fill('14');
     await p.getByLabel('NPT de Graça Lukeny').fill('11');
     await p.getByLabel('NPT de Isabel Ndala').fill('25');
@@ -74,7 +73,7 @@ async function entrar(page, email) {
     await p.getByLabel('NPT de Isabel Ndala').fill('12');
     await p.getByRole('button', { name: 'Gravar notas' }).click();
     await p.getByText('Notas gravadas.').waitFor();
-    const mt = await p.locator('#painel-provas tr', { hasText: 'Graça Lukeny' }).locator('td').nth(4).innerText();
+    const mt = await p.locator('#grelha-notas tr', { hasText: 'Graça Lukeny' }).locator('td').nth(9).innerText();
     if (mt.trim() !== '12,5') throw new Error(`MT esperada 12,5, obtida ${mt}`);
     ok('professora grava notas; MT 12,5 calculada pelo servidor');
     await p.screenshot({ path: `${OUT}/03-notas-professor.png`, fullPage: true });

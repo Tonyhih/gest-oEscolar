@@ -113,8 +113,12 @@ function sair() {
 </template>
 
 <style scoped>
-.disposicao { display: flex; min-height: 100vh; }
-.area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.disposicao { display: flex; gap: 0.75rem; min-height: 100vh; padding: 0.75rem; background: var(--ge-moldura); }
+/* O conteúdo fica num painel claro, rodeado pela moldura azul clara */
+.area {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  background: var(--ge-painel); border: 1px solid var(--ge-painel-borda); border-radius: 16px;
+}
 .area main { flex: 1; }
 
 .lateral {
@@ -123,8 +127,9 @@ function sair() {
   width: 264px;
   flex: none;
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: 0.75rem;
+  height: calc(100vh - 1.5rem);
+  border-radius: 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -166,9 +171,14 @@ function sair() {
 
 /* Telemóvel e tablet: barra no topo, menu que abre por baixo */
 @media (max-width: 991.98px) {
-  .disposicao { flex-direction: column; }
-  .lateral { width: auto; height: auto; position: static; padding: 0.75rem; overflow: visible; }
+  .disposicao { flex-direction: column; gap: 0.5rem; padding: 0.5rem; }
+  .lateral { width: auto; height: auto; position: static; padding: 0.75rem; overflow: visible; border-radius: 14px; }
+  .area { border-radius: 14px; }
   .lateral-corpo { padding-top: 1rem; }
   .lateral-corpo.show { display: flex; }
+}
+@media print {
+  .disposicao { padding: 0; background: none; }
+  .area { border: 0; background: none; }
 }
 </style>

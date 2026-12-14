@@ -76,10 +76,10 @@ async function entrar() {
 </template>
 
 <style scoped>
-.ecra-entrar { display: flex; min-height: 100vh; }
+.ecra-entrar { display: flex; gap: 0.75rem; min-height: 100vh; padding: 0.75rem; background: var(--ge-moldura); }
 .apresentacao {
   flex: 1 1 50%; position: relative; overflow: hidden; flex-direction: column; justify-content: space-between; gap: 3rem;
-  padding: 3.5rem 4rem; background: var(--ge-lateral, #16305a); color: #fff;
+  padding: 3.5rem 4rem; background: var(--ge-lateral, #16305a); color: #fff; border-radius: 16px;
 }
 .circulos { position: absolute; right: -140px; bottom: -140px; opacity: 0.07; }
 .marca, .marca-movel { display: flex; align-items: center; gap: 0.75rem; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.125rem; position: relative; }
@@ -95,6 +95,10 @@ async function entrar() {
 .vantagens { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.75rem; font-size: 0.875rem; color: #c9d5e8; }
 .vantagens li { display: flex; align-items: center; gap: 0.5rem; }
 .vantagens svg { color: var(--ge-amarelo); }
-.formulario { flex: 1 1 50%; display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem; }
+.formulario {
+  flex: 1 1 50%; display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem;
+  background: var(--ge-painel); border: 1px solid var(--ge-painel-borda); border-radius: 16px;
+}
+@media (max-width: 575.98px) { .ecra-entrar { padding: 0.5rem; } }
 .caixa { width: 100%; max-width: 25rem; }
 </style>

@@ -11,6 +11,10 @@
   --ge-lateral-texto: #d5deec;
   --ge-borda: #e3e8ef;
   --ge-cabecalho-tabela: #f8fafc;
+  /* Moldura: tom claro do azul académico à volta de toda a página, com o conteúdo num painel */
+  --ge-moldura: #dde6f2;
+  --ge-painel: #f7f9fc;
+  --ge-painel-borda: #cfdbec;
 
   --bs-body-font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bs-body-color: #16233a;
@@ -47,6 +51,9 @@
   --ge-lateral-texto: #c9d5e8;
   --ge-borda: #343b45;
   --ge-cabecalho-tabela: #262b31;
+  --ge-moldura: #0b121e;
+  --ge-painel: #181c21;
+  --ge-painel-borda: #26303f;
 }
 
 [data-bs-theme='dark'] {
@@ -133,7 +140,7 @@ main h2 { font-weight: 700; }
   .card .table > :not(caption) > * > :last-child { padding-right: 1rem; }
 }
 
-body { background: var(--bs-tertiary-bg); }
+body { background: var(--ge-moldura); }
 
 /* Indicadores (painel) */
 .indicador { background: var(--bs-body-bg); border: 1px solid var(--ge-borda); border-radius: 0.875rem; padding: 1.1rem 1.25rem; height: 100%; }
