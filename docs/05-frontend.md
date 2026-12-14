@@ -22,7 +22,7 @@
 | Director(a) | Painel, configuração (ano lectivo e trimestres, classes e regras de avaliação, cursos, disciplinas, planos curriculares, tempos lectivos, dados da escola e limite de faltas para o aviso), utilizadores, turmas e atribuições, horários, pautas, publicação, correcção de notas, faltas e anulação de faltas vermelhas, pagamentos (preçário, gerar propinas, anular recibos e cobranças), auditoria |
 | Secretaria | Matrículas (ficha de aluno novo, importação de listas, lista do ano), alunos (ficha, encarregados, contas do portal, histórico escolar, termo, declarações, certificados), pagamentos (receber e emitir recibo, dívidas, resumo do mês), estágios, exames |
 | Coordenação | Cursos, disciplinas, planos curriculares, atribuição de professores, horários, pautas, estágios e TFC (notas) |
-| Professor(a) | As minhas turmas, o meu horário, lançamento de notas em dois painéis (avaliação contínua AC1–AC5 com o MAC calculado; provas NPP/NPT com a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
+| Professor(a) | As minhas turmas, o meu horário, lançamento de notas numa só grelha por trimestre, aberta pelo botão «Lançar notas» da turma (avaliação contínua AC1–AC5 com o MAC calculado, prova do professor NPP, prova trimestral NPT e a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
 | Director(a) de turma | Além do professor: menu «Direcção de turma» (as turmas que dirige e o estado do conselho), pautas, publicação do trimestre, conselho de notas (pauta geral com votos, mini-pautas, acta e relatório), resumo de faltas, justificação de faltas, fichas dos alunos da turma |
 | Encarregado(a) e aluno(a) | Portal: avisos, notas publicadas, situação no fim do ano, horário, propinas e recibos, faltas (incluindo as vermelhas) |
 
@@ -60,8 +60,16 @@ web/src/
   - ligação "Saltar para o conteúdo";
   - foco visível a amarelo;
   - rótulos em todos os campos, incluindo cada célula da grelha ("AC1 de Graça Lukeny", "NPP de Graça Lukeny");
-  - verde #198754 com contraste 4,5:1 sobre branco;
+  - azul académico #1C3D6E com contraste superior a 4,5:1 sobre branco;
+  - alvos de toque com pelo menos 44 px no menu;
   - tema escuro automático.
+- **Identidade visual:**
+  - azul académico (#1C3D6E, barra lateral #16305A) como cor principal e amarelo lápis (#F2B33D) só para destaques (menu activo, foco, símbolo);
+  - letras Inter (texto) e Plus Jakarta Sans (títulos), servidas pela própria aplicação, sem pedidos a terceiros;
+  - menu lateral com ícones no computador, que passa a barra de topo com botão de menu no telemóvel;
+  - moldura num tom claro do azul (#DDE6F2) à volta de toda a página, com o conteúdo num painel de cantos arredondados;
+  - cartões com borda fina, cabeçalhos de tabela discretos e números alinhados em coluna;
+  - os tokens estão em `web/src/estilos.css` (variáveis `--ge-*` e as do Bootstrap).
 
 ---
 

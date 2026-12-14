@@ -126,7 +126,7 @@ async function mudar() {
           <li v-for="a in minhas" :key="a.disciplina" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span><strong>{{ a.sigla }}</strong><span v-if="!ehProfessor" class="small text-body-secondary ms-2">{{ a.professorNome }}</span></span>
             <span class="d-flex gap-2">
-              <RouterLink class="btn btn-sm btn-primary" :to="{ name: 'notas', params: { id, disciplina: a.disciplina } }">Notas</RouterLink>
+              <RouterLink class="btn btn-sm btn-primary" :to="{ name: 'notas', params: { id, disciplina: a.disciplina } }">{{ ehProfessor ? 'Lançar notas' : 'Notas' }}</RouterLink>
               <RouterLink v-if="ehProfessor" class="btn btn-sm btn-outline-primary" :to="{ name: 'faltas', params: { id }, query: { disciplina: a.disciplina } }">Faltas</RouterLink>
             </span>
           </li>
