@@ -129,7 +129,21 @@ export async function actualizarClasse(bd, u, id, config) {
     const antes = (await c.query('SELECT * FROM classes WHERE id = $1 AND escola_id = $2', [id, u.escolaId])).rows[0];
     if (!antes) throw naoEncontrado('Classe');
     const depois = await actualizar(c, 'classes', { id, escolaId: u.escolaId }, colunas(config));
-    await registar(c, u, { entidade: 'classe', entidadeId: id, accao: 'actualizar_avaliacao', antes, depois });
+    let macsRecalculados;
+    if (config.pesosAc && config.pesosAc.some((p, i) => p !== antes.pesos_ac[i])) {
+      // Novos pesos: o MAC das notas com avaliações contínuas é recalculado nos trimestres ainda não
+      // publicados. Os publicados ficam como estão (só mudam por correcção do director).
+      const r = await c.query(`
+        UPDATE notas n SET mac = mac_ponderada(ARRAY[n.ac1, n.ac2, n.ac3, n.ac4, n.ac5], $2::smallint[])
+        FROM matriculas m JOIN turmas t ON t.id = m.turma_id
+        WHERE n.matricula_id = m.id AND t.classe_id = $1 AND n.escola_id = $3
+          AND num_nonnulls(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) > 0
+          AND NOT EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = t.id AND p.trimestre = n.trimestre)
+        RETURNING n.id`, [id, config.pesosAc, u.escolaId]);
+      macsRecalculados = r.rows.length;
+    }
+    await registar(c, u, { entidade: 'classe', entidadeId: id, accao: 'actualizar_avaliacao', antes,
+                           depois: macsRecalculados === undefined ? depois : { ...depois, macsRecalculados } });
     return camel((await c.query(`${SQL_CLASSE} WHERE c.id = $1`, [id])).rows[0]);
   });
 }

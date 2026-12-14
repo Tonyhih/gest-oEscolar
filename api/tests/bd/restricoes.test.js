@@ -72,6 +72,26 @@ describe('Notas', () => {
     const n = await um(`UPDATE notas SET npt = NULL WHERE id = $1 RETURNING mt`, [notaQualquer.id]);
     expect(n.mt).toBeNull();
   });
+  it('o MAC ponderado usa só as AC lançadas e reajusta os pesos', async () => {
+    const r = await um(`SELECT mac_ponderada(ARRAY[10, NULL, 15, NULL, NULL]::numeric[], '{20,20,60,0,0}') AS a,
+                               mac_ponderada(ARRAY[NULL, NULL, NULL, NULL, NULL]::numeric[], '{20,20,20,20,20}') AS b,
+                               mac_ponderada(ARRAY[NULL, NULL, NULL, NULL, 12]::numeric[], '{25,25,25,25,0}') AS c`);
+    expect(r).toEqual({ a: 13.75, b: null, c: null }); // (10×20 + 15×60) / 80; sem AC; só uma AC de peso 0
+  });
+  it('o MAC deixa de ter 2 casas fixas, para a MT não arredondar a meio', async () => {
+    const n = await um(`UPDATE notas SET mac = 37.0 / 3, npp = 12, npt = 12 WHERE id = $1 RETURNING mac, mt`, [notaQualquer.id]);
+    expect(n.mac).toBeCloseTo(12.3333333, 6);
+    expect(n.mt).toBeCloseTo((37 / 3 + 24) / 3, 6);
+  });
+  it('as AC respeitam 0–20', async () => {
+    await esperarErro(bd.query(`UPDATE notas SET ac3 = 20.5 WHERE id = $1`, [notaQualquer.id]), 'notas_ac3_check');
+  });
+  it('os pesos das AC da classe são 5 e somam 100', async () => {
+    const classe = await um(`SELECT id FROM classes WHERE escola_id = $1 LIMIT 1`, [escolaA.id]);
+    for (const pesos of ['{20,20,20,20}', '{20,20,20,20,10}', '{-10,30,40,20,20}', '{20,20,20,20,NULL}']) {
+      await esperarErro(bd.query(`UPDATE classes SET pesos_ac = $2 WHERE id = $1`, [classe.id, pesos]), 'classes_pesos_ac_check');
+    }
+  });
   it('RNF04: notas não se apagam', async () => {
     await esperarErro(bd.query(`DELETE FROM notas WHERE id = $1`, [notaQualquer.id]), 'só aceita inserções');
   });

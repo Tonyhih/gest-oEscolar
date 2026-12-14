@@ -1,9 +1,23 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { nota1, data, lerNota, notaInteira } from '@/util/formatar.js';
+import { macPonderada, mtDe } from '@/util/avaliacao.js';
 import { api, configurarCliente, ErroApi } from '@/api/cliente.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { guarda } from '@/router/index.js';
+
+describe('avaliação contínua (previsão no ecrã)', () => {
+  it('MAC = média ponderada das AC lançadas, com os pesos reajustados', () => {
+    expect(macPonderada([10, 12, 14, 16, 18])).toBe(14);
+    expect(macPonderada([10, null, 15, null, null], [20, 20, 60, 0, 0])).toBe(13.75);
+    expect(macPonderada([null, null, null, null, null])).toBeNull();
+    expect(macPonderada([null, null, null, null, 12], [25, 25, 25, 25, 0])).toBeNull();
+  });
+  it('MT só com MAC, NPP e NPT', () => {
+    expect(mtDe(12, 14, 10)).toBe(12);
+    expect(mtDe(null, 14, 10)).toBeNull();
+  });
+});
 
 describe('formatar (RNF10)', () => {
   it('usa vírgula decimal e travessão para notas em falta', () => {

@@ -16,10 +16,13 @@ beforeAll(async () => {
 const notas = (turma, disciplina, t) => `/turmas/${turma}/disciplinas/${disciplina}/notas?trimestre=${t}`;
 
 describe('Lançamento de notas (RF24, RF25)', () => {
-  it('o professor da disciplina lança as notas e a MT vem calculada', async () => {
-    const r = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1)).send([{ matricula: graca.matricula, mac: 12, npp: 14, npt: 10 }]);
+  it('o professor da disciplina lança as notas e o MAC e a MT vêm calculados', async () => {
+    // 3 de 5 avaliações contínuas com pesos iguais: MAC = (10 + 12 + 14) / 3 = 12
+    const r = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1))
+      .send([{ matricula: graca.matricula, ac: [10, 12, 14, null, null], npp: 14, npt: 10 }]);
     expect(r.status).toBe(200);
-    expect(r.body.find((l) => l.matricula === graca.matricula)).toMatchObject({ mac: 12, npp: 14, npt: 10, mt: 12, publicada: false });
+    expect(r.body.find((l) => l.matricula === graca.matricula))
+      .toMatchObject({ ac: [10, 12, 14, null, null], mac: 12, npp: 14, npt: 10, mt: 12, publicada: false });
     expect(r.body).toHaveLength(5); // a grelha devolve a turma inteira
   });
 
@@ -32,14 +35,14 @@ describe('Lançamento de notas (RF24, RF25)', () => {
   });
 
   it('não lança num trimestre fechado', async () => {
-    const r = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 2)).send([{ matricula: graca.matricula, mac: 12 }]);
+    const r = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 2)).send([{ matricula: graca.matricula, ac: [12, null, null, null, null] }]);
     expect(r.status).toBe(422);
     expect(r.body.mensagem).toMatch(/fechado/);
   });
 
   it('não aceita matrículas de outra turma', async () => {
     const celeste = await alunoPorNome(ctx, 'Celeste Tchipa');
-    expect((await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1)).send([{ matricula: celeste.matricula, mac: 12 }])).status).toBe(422);
+    expect((await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1)).send([{ matricula: celeste.matricula, npp: 12 }])).status).toBe(422);
   });
 
   it('o director de turma vê todas as disciplinas; outro professor só as suas', async () => {
@@ -56,7 +59,7 @@ describe('Publicação (RF30) e correcção (RF31)', () => {
     expect(r.status).toBe(200);
     expect((await ctx.como(A.adao).post(`/turmas/${turmaA7}/trimestres/1/publicar`)).status).toBe(409);
 
-    const editar = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1)).send([{ matricula: graca.matricula, mac: 15 }]);
+    const editar = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1)).send([{ matricula: graca.matricula, npp: 15 }]);
     expect(editar.status).toBe(422);
     expect(editar.body.mensagem).toMatch(/publicadas/);
   });

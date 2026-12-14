@@ -22,7 +22,7 @@
 | Director(a) | Painel, configuração (ano lectivo e trimestres, classes e regras de avaliação, cursos, disciplinas, planos curriculares, tempos lectivos, dados da escola e limite de faltas para o aviso), utilizadores, turmas e atribuições, horários, pautas, publicação, correcção de notas, faltas e anulação de faltas vermelhas, pagamentos (preçário, gerar propinas, anular recibos e cobranças), auditoria |
 | Secretaria | Matrículas (ficha de aluno novo, importação de listas, lista do ano), alunos (ficha, encarregados, contas do portal, histórico escolar, termo, declarações, certificados), pagamentos (receber e emitir recibo, dívidas, resumo do mês), estágios, exames |
 | Coordenação | Cursos, disciplinas, planos curriculares, atribuição de professores, horários, pautas, estágios e TFC (notas) |
-| Professor(a) | As minhas turmas, o meu horário, lançamento de notas (MAC/NPP/NPT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
+| Professor(a) | As minhas turmas, o meu horário, lançamento de notas em dois painéis (avaliação contínua AC1–AC5 com o MAC calculado; provas NPP/NPT com a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
 | Director(a) de turma | Além do professor: pautas, publicação do trimestre, resumo de faltas, justificação de faltas, fichas dos alunos da turma |
 | Encarregado(a) e aluno(a) | Portal: avisos, notas publicadas, situação no fim do ano, horário, propinas e recibos, faltas (incluindo as vermelhas) |
 
@@ -59,7 +59,7 @@ web/src/
 - **Acessibilidade (WCAG 2.2):**
   - ligação "Saltar para o conteúdo";
   - foco visível a amarelo;
-  - rótulos em todos os campos, incluindo cada célula da grelha ("MAC de Graça Lukeny");
+  - rótulos em todos os campos, incluindo cada célula da grelha ("AC1 de Graça Lukeny", "NPP de Graça Lukeny");
   - verde #198754 com contraste 4,5:1 sobre branco;
   - tema escuro automático.
 

@@ -50,7 +50,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF11 | Escolher as classes que a escola oferece | DE | M | A partir do catálogo nacional (Iniciação a 13.ª); a 13.ª só no ramo técnico-profissional |
 | RF12 | Gerir cursos e áreas do II Ciclo | DE, CO | M | Cada curso pertence a um ramo (geral ou técnico-profissional) |
 | RF13 | Gerir disciplinas e o plano curricular por classe e curso | DE, CO | M | Uma disciplina não se repete na mesma classe e curso; cada disciplina pode ser marcada como **disciplina-chave** (nuclear) |
-| RF14 | Configurar a avaliação de cada classe | DE | M | Escala (0–10 ou 0–20), nota mínima de aprovação, se é classe de exame, se a avaliação é qualitativa (Iniciação), se é só de estágio (13.ª), número máximo de negativas e nota mínima das negativas |
+| RF14 | Configurar a avaliação de cada classe | DE | M | Escala (0–10 ou 0–20), nota mínima de aprovação, se é classe de exame, se a avaliação é qualitativa (Iniciação), se é só de estágio (13.ª), número máximo de negativas, nota mínima das negativas e pesos das 5 avaliações contínuas (somam 100%) |
 
 ### M4. Alunos, encarregados e professores
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
@@ -85,7 +85,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 ### M6. Avaliação e pautas
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
-| RF24 | Lançar MAC, NPP e NPT por trimestre | PR | M | Só nas suas turmas e disciplinas; notas dentro da escala da classe; só durante o trimestre aberto |
+| RF24 | Lançar as 5 avaliações contínuas (AC1–AC5), a NPP e a NPT por trimestre | PR | M | Só nas suas turmas e disciplinas; notas dentro da escala da classe; só durante o trimestre aberto; o MAC é calculado (RN19) |
 | RF25 | Calcular a MT automaticamente | Sistema | M | MT = (MAC + NPP + NPT) / 3, sem arredondar (mostrada com 1 casa decimal) |
 | RF26 | Calcular a MFD no fim do ano | Sistema | M | MFD = média aritmética das 3 MT, arredondada à unidade |
 | RF27 | Lançar a nota da prova de exame | PR, SE | M | Só nas classes de exame (6.ª, 9.ª, 12.ª, incluindo a 12.ª do técnico-profissional) |
@@ -173,13 +173,14 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RN09 | Isolamento entre escolas | Utilizador da Escola A pede um aluno da Escola B → 404 |
 | RN10 | Notas publicadas só mudam com justificação | Correcção sem justificação → 422 |
 | RN11 | A 13.ª classe só existe no técnico-profissional | Criar 13.ª no ramo geral → 422 |
-| RN12 | Na Iniciação não há notas numéricas | Lançar MAC numa turma da Iniciação → 422 |
+| RN12 | Na Iniciação não há notas numéricas | Lançar notas numa turma da Iniciação → 422 |
 | RN13 | Transição com até 2 negativas, acima do mínimo e fora das disciplinas-chave | 0–20: negativas 9 e 8 → transita; uma negativa de 7 → não transita; três negativas → não transita |
 | RN14 | Mínimo das negativas na escala 0–10 | Negativas 4 e 4 (não nucleares) → transita; negativa 3 → não transita |
 | RN15 | Disciplina-chave com negativa impede a transição | Única negativa: 9 numa disciplina nuclear → não transita |
-| RN16 | A 13.ª classe é só de estágio | Lançar MAC numa turma da 13.ª → 422 |
+| RN16 | A 13.ª classe é só de estágio | Lançar notas numa turma da 13.ª → 422 |
 | RN17 | Nas classes de exame, todas as disciplinas têm de ter positiva | 9.ª classe com uma única CF de 9, numa disciplina não nuclear → não transita |
 | RN18 | A 12.ª do técnico-profissional é classe de exame | Turma da 12.ª de Informática aceita nota de exame; turma da 11.ª → 422 |
+| RN19 | MAC = média ponderada das AC lançadas, com os pesos da classe; com AC em falta, os pesos das lançadas são reajustados | Pesos 20% cada, AC 10, 12 e 14 → MAC 12 |
 
 ---
 

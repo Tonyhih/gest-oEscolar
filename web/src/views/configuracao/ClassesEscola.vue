@@ -21,10 +21,14 @@ async function oferecer() {
 const emEdicao = ref(null);
 function editar(c) {
   emEdicao.value = { id: c.id, designacao: c.designacao, escalaMaxima: c.escalaMaxima, notaMinimaAprovacao: c.notaMinimaAprovacao,
-                     minimoNegativa: c.minimoNegativa, maxNegativas: c.maxNegativas, classeDeExame: c.classeDeExame };
+                     minimoNegativa: c.minimoNegativa, maxNegativas: c.maxNegativas, classeDeExame: c.classeDeExame,
+                     pesosAc: [...(c.pesosAc ?? [20, 20, 20, 20, 20])], numerica: !c.avaliacaoQualitativa && !c.apenasEstagio };
 }
+// Os 5 pesos das avaliações contínuas (%) têm de somar 100
+const somaPesos = computed(() => (emEdicao.value?.pesosAc ?? []).reduce((a, p) => a + (Number(p) || 0), 0));
+const pesosValidos = computed(() => somaPesos.value === 100 && emEdicao.value.pesosAc.every((p) => Number.isInteger(p) && p >= 0));
 async function gravar() {
-  const { id, designacao, ...cfg } = emEdicao.value;
+  const { id, designacao, numerica, ...cfg } = emEdicao.value;
   await accao.correr(() => api.patch(`/classes/${id}`, cfg), `Regras de ${designacao} actualizadas.`);
   if (!accao.erro.value) { emEdicao.value = null; classes.executar(); }
 }
@@ -59,7 +63,8 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
                 texto-vazio="A escola ainda não oferece nenhuma classe." @repetir="classes.executar()">
     <div class="table-responsive card shadow-sm">
       <table class="table table-sm table-hover mb-0 align-middle">
-        <thead><tr><th>Classe</th><th>Avaliação</th><th>Escala</th><th>Aprovação</th><th>Transição</th><th></th></tr></thead>
+        <thead><tr><th>Classe</th><th>Avaliação</th><th>Escala</th><th>Aprovação</th><th>Transição</th>
+          <th title="Pesos das avaliações contínuas no MAC">Pesos AC1–AC5</th><th></th></tr></thead>
         <tbody>
           <tr v-for="c in classes.dados.value" :key="c.id">
             <td>{{ c.designacao }}</td>
@@ -71,6 +76,7 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
               <template v-else-if="c.avaliacaoQualitativa || c.apenasEstagio">—</template>
               <template v-else>Até {{ c.maxNegativas }} negativas &gt; {{ c.minimoNegativa }}, fora das disciplinas-chave</template>
             </td>
+            <td class="small text-nowrap">{{ c.avaliacaoQualitativa || c.apenasEstagio ? '—' : (c.pesosAc ?? []).map((p) => `${p}%`).join(' · ') }}</td>
             <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" @click="editar(c)">Regras</button></td>
           </tr>
         </tbody>
@@ -92,8 +98,23 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
         <div class="form-check"><input id="r-ex" v-model="emEdicao.classeDeExame" class="form-check-input" type="checkbox" /><label class="form-check-label" for="r-ex">Classe de exame</label></div>
       </div>
     </div>
+    <fieldset v-if="emEdicao.numerica" class="mt-3">
+      <legend class="h6 mb-1">Pesos das avaliações contínuas no MAC</legend>
+      <div class="row g-2">
+        <div v-for="k in [0, 1, 2, 3, 4]" :key="k" class="col-4 col-md-2">
+          <label class="form-label small" :for="`r-ac${k}`">AC{{ k + 1 }} (%)</label>
+          <input :id="`r-ac${k}`" v-model.number="emEdicao.pesosAc[k]" type="number" min="0" max="100" step="1" class="form-control"
+                 :class="{ 'is-invalid': !pesosValidos }" />
+        </div>
+        <div class="col-12 col-md-2 d-flex align-items-end">
+          <span class="small" :class="pesosValidos ? 'text-body-secondary' : 'text-danger'">Soma: {{ somaPesos }}%</span>
+        </div>
+      </div>
+      <p class="form-text mb-0">MAC = média ponderada das AC lançadas; se faltar alguma, os pesos das lançadas são reajustados.
+        Um peso 0 deixa essa AC de fora. Ao mudar os pesos, o MAC é recalculado nos trimestres ainda não publicados.</p>
+    </fieldset>
     <div class="mt-3 d-flex gap-2">
-      <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar</button>
+      <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || (emEdicao.numerica && !pesosValidos)">Gravar</button>
       <button type="button" class="btn btn-outline-secondary" @click="emEdicao = null">Cancelar</button>
     </div>
   </form>

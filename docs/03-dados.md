@@ -108,7 +108,8 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 |---|---|---|
 | RNF01 Isolamento entre escolas | Chaves estrangeiras compostas `(escola_id, …)` em todas as ligações | — |
 | Matrícula no mesmo ano lectivo da turma | Chave estrangeira `(escola_id, turma_id, ano_lectivo_id)` | — |
-| RN05 Notas entre 0 e 20 | `CHECK` | `notas_mac_check`, `notas_npp_check`, `notas_npt_check` |
+| RN05 Notas entre 0 e 20 | `CHECK` | `notas_mac_check`, `notas_ac1_check` … `notas_ac5_check`, `notas_npp_check`, `notas_npt_check` |
+| Pesos das AC: 5 inteiros ≥ 0 que somam 100 | `CHECK` | `classes_pesos_ac_check` |
 | RN06 Uma matrícula activa por ano | Índice único parcial | `matriculas_uma_activa` |
 | RN11 13.ª só no técnico-profissional e só de estágio | `CHECK` | `classe_13_tecnica` |
 | RF10 Um ano lectivo activo por escola | Índice único parcial | `anos_lectivos_um_activo` |
@@ -142,6 +143,7 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 
 | Valor | Fórmula em SQL | Arredonda? |
 |---|---|---|
+| MAC | `mac_ponderada(ARRAY[ac1..ac5], classes.pesos_ac)` ao gravar; `numeric` sem escala fixa (migração 010) | Não |
 | MT | coluna gerada `(mac + npp + npt) / 3` | Não |
 | MFD | `soma(mac + npp + npt) / 9`, só com os 3 trimestres completos | Não |
 | CF (classes de exame) | `(0,4 × soma + 5,4 × exame) / 9` | Não |

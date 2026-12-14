@@ -70,7 +70,8 @@ async function grelhaNotas(bd, turma, disciplinaId, trimestre) {
   const { rows } = await bd.query(`
     SELECT n.id, m.id AS matricula,
            json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno,
-           $3::int AS trimestre, n.mac, n.npp, n.npt, n.mt, e.nota AS exame
+           $3::int AS trimestre, json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) AS ac,
+           n.mac, n.npp, n.npt, n.mt, e.nota AS exame
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
     LEFT JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = $3
@@ -93,20 +94,31 @@ export async function lancarNotas(bd, u, turmaId, disciplinaId, trimestre, itens
   exigirClasseNumerica(turma);
   await exigirDisciplinaDoPlano(bd, turma, disciplinaId);
   await exigirTrimestreEditavel(bd, turma, trimestre);
-  exigirEscala(turma, itens, ['mac', 'npp', 'npt']);
+  // As 5 avaliações contínuas: um "ac" omitido conta como 5 vazias (como npp e npt omitidos)
+  itens = itens.map((it) => ({ matricula: it.matricula, ac: it.ac ?? [null, null, null, null, null],
+                               npp: it.npp ?? null, npt: it.npt ?? null }));
+  exigirEscala(turma, itens.map((it) => ({ ...Object.fromEntries(it.ac.map((v, k) => [`ac.${k}`, v])), npp: it.npp, npt: it.npt })),
+    ['ac.0', 'ac.1', 'ac.2', 'ac.3', 'ac.4', 'npp', 'npt']);
   await exigirMatriculasDaTurma(bd, turma, itens.map((i) => i.matricula));
 
   await bd.transaccao(async (c) => {
     for (const it of itens) {
+      // MAC = média ponderada das AC lançadas (pesos da classe). Uma nota antiga, sem nenhuma AC,
+      // mantém o MAC que tinha enquanto o professor não lançar avaliações contínuas nesse trimestre.
       await c.query(`
-        INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                mac_ponderada(ARRAY[$5, $6, $7, $8, $9]::numeric[], $10::smallint[]), $11, $12, $13)
         ON CONFLICT (matricula_id, disciplina_id, trimestre)
-        DO UPDATE SET mac = EXCLUDED.mac, npp = EXCLUDED.npp, npt = EXCLUDED.npt, lancada_por = EXCLUDED.lancada_por`,
-        [u.escolaId, it.matricula, disciplinaId, trimestre, it.mac ?? null, it.npp ?? null, it.npt ?? null, u.id]);
+        DO UPDATE SET ac1 = EXCLUDED.ac1, ac2 = EXCLUDED.ac2, ac3 = EXCLUDED.ac3, ac4 = EXCLUDED.ac4, ac5 = EXCLUDED.ac5,
+                      mac = CASE WHEN num_nonnulls(EXCLUDED.ac1, EXCLUDED.ac2, EXCLUDED.ac3, EXCLUDED.ac4, EXCLUDED.ac5) = 0
+                                  AND num_nonnulls(notas.ac1, notas.ac2, notas.ac3, notas.ac4, notas.ac5) = 0
+                                 THEN notas.mac ELSE EXCLUDED.mac END,
+                      npp = EXCLUDED.npp, npt = EXCLUDED.npt, lancada_por = EXCLUDED.lancada_por`,
+        [u.escolaId, it.matricula, disciplinaId, trimestre, ...it.ac, turma.pesos_ac, it.npp, it.npt, u.id]);
     }
     await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: 'lancar',
-                           depois: { disciplina: disciplinaId, trimestre, itens } });
+                           depois: { disciplina: disciplinaId, trimestre, pesosAc: turma.pesos_ac, itens } });
   });
   return grelhaNotas(bd, turma, disciplinaId, trimestre);
 }
@@ -211,6 +223,7 @@ export async function corrigir(bd, u, notaId, { campo, valor, justificacao }) {
 
   await bd.transaccao(async (c) => {
     let antes;
+    let depois;
     if (campo === 'exame') {
       if (!turma.classe_de_exame) throw regra('Esta classe não tem exame.');
       const e = (await c.query('SELECT * FROM exames WHERE matricula_id = $1 AND disciplina_id = $2 FOR UPDATE',
@@ -218,13 +231,27 @@ export async function corrigir(bd, u, notaId, { campo, valor, justificacao }) {
       if (!e) throw naoEncontrado('Nota de exame');
       antes = { exame: e.nota };
       await c.query('UPDATE exames SET nota = $2, lancada_por = $3 WHERE id = $1', [e.id, valor, u.id]);
+    } else if (campo.startsWith('ac')) {
+      // Corrigir uma avaliação contínua recalcula o MAC com os pesos da classe
+      antes = { [campo]: n[campo], mac: n.mac };
+      // campo vem de um enum Zod (ac1…ac5): seguro para usar como nome de coluna
+      const r = await c.query(`
+        UPDATE notas SET ${campo} = $2, lancada_por = $3 WHERE id = $1
+        RETURNING ac1, ac2, ac3, ac4, ac5`, [notaId, valor, u.id]);
+      const a = r.rows[0];
+      const m = await c.query(`UPDATE notas SET mac = mac_ponderada(ARRAY[$2, $3, $4, $5, $6]::numeric[], $7::smallint[])
+        WHERE id = $1 RETURNING mac`, [notaId, a.ac1, a.ac2, a.ac3, a.ac4, a.ac5, turma.pesos_ac]);
+      depois = { [campo]: valor, mac: m.rows[0].mac };
     } else {
+      if (campo === 'mac' && [n.ac1, n.ac2, n.ac3, n.ac4, n.ac5].some((x) => x !== null)) {
+        throw regra('O MAC desta nota é calculado das avaliações contínuas: corrija a avaliação contínua (AC1 a AC5).');
+      }
       antes = { [campo]: n[campo] };
       // campo vem de um enum Zod (mac, npp, npt): seguro para usar como nome de coluna
       await c.query(`UPDATE notas SET ${campo} = $2, lancada_por = $3 WHERE id = $1`, [notaId, valor, u.id]);
     }
     await registar(c, u, { entidade: 'nota', entidadeId: notaId, accao: 'corrigir_nota',
-                           antes: { trimestre: n.trimestre, ...antes }, depois: { [campo]: valor }, justificacao });
+                           antes: { trimestre: n.trimestre, ...antes }, depois: depois ?? { [campo]: valor }, justificacao });
   });
   const r = (await bd.query(`${SQL_RESULTADO} WHERE v.matricula_id = $1 AND v.disciplina_id = $2`,
     [n.matricula_id, n.disciplina_id])).rows[0];
