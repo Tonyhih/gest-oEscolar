@@ -152,6 +152,19 @@ body { background: var(--ge-moldura); }
 /* Foco visível para quem navega com o teclado (WCAG 2.2) */
 :focus-visible { outline: 3px solid var(--ge-amarelo); outline-offset: 2px; }
 
+/* Onda ao carregar nos botões do menu (directiva v-onda) */
+.onda-alvo { position: relative; overflow: hidden; isolation: isolate; }
+.onda {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: -1;
+  background: currentColor; opacity: 0.22; transform: scale(0); animation: onda 0.55s ease-out forwards;
+}
+@keyframes onda { to { transform: scale(1); opacity: 0; } }
+
+/* Quem pede ao sistema menos movimento não vê animações */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 /* Grelha de notas: utilizável num telemóvel de 360 px (RNF07) */
 .grelha-notas input { width: 4.2rem; text-align: center; }
 .grelha-notas td, .grelha-notas th { vertical-align: middle; white-space: nowrap; }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Collapse from 'bootstrap/js/dist/collapse';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
+import { vOnda } from '@/directivas/onda.js';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -57,7 +58,7 @@ function sair() {
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
         </RouterLink>
-        <button class="botao-menu d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+        <button v-onda class="botao-menu d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
                 aria-controls="menu" aria-expanded="false" aria-label="Abrir o menu">
           <IconeMenu nome="menu" :tamanho="22" />
         </button>
@@ -67,7 +68,7 @@ function sair() {
         <nav aria-label="Menu principal">
           <ul class="menu-lateral">
             <li v-for="item in menu" :key="item.nome">
-              <RouterLink class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
+              <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
                 <IconeMenu :nome="item.nome" />{{ item.texto }}
               </RouterLink>
             </li>
@@ -83,9 +84,9 @@ function sair() {
             </span>
           </div>
           <div class="d-flex gap-2">
-            <RouterLink class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+            <RouterLink v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
                         :to="{ name: 'trocar-palavra-passe' }"><IconeMenu nome="chave" :tamanho="15" />Palavra-passe</RouterLink>
-            <button type="button" class="btn btn-sm btn-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+            <button v-onda type="button" class="btn btn-sm btn-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
                     @click="sair"><IconeMenu nome="sair" :tamanho="15" />Sair</button>
           </div>
         </div>
@@ -94,7 +95,12 @@ function sair() {
 
     <div class="area">
       <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
-        <RouterView />
+        <!-- Transição suave entre páginas (só quando muda o ecrã, não os parâmetros) -->
+        <RouterView v-slot="{ Component, route: r }">
+          <Transition name="pagina" mode="out-in">
+            <div :key="r.name"><component :is="Component" /></div>
+          </Transition>
+        </RouterView>
       </main>
       <footer class="container-xxl px-3 px-lg-4 pb-3 small text-body-secondary nao-imprimir">
         <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
@@ -157,9 +163,38 @@ function sair() {
 .menu-ligacao {
   display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem;
   border-radius: 8px; color: var(--ge-lateral-texto); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
 }
+.menu-ligacao svg { flex: none; transition: transform 0.2s ease; }
 .menu-ligacao:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
-.menu-ligacao.activa { color: #fff; font-weight: 600; background: rgba(255, 255, 255, 0.1); box-shadow: inset 3px 0 0 var(--ge-amarelo); }
+.menu-ligacao:hover svg { transform: translateX(2px); }
+/* Ao carregar: o botão afunda ligeiramente */
+.menu-ligacao:active { transform: scale(0.97); }
+/* Item activo: a barra amarela cresce a partir do centro e o ícone dá um pequeno salto */
+.menu-ligacao.activa { color: #fff; font-weight: 600; background: rgba(255, 255, 255, 0.1); }
+.menu-ligacao.activa::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--ge-amarelo); animation: barra-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.menu-ligacao.activa svg { animation: icone-salta 0.4s ease; }
+@keyframes barra-entra { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes icone-salta { 0% { transform: scale(1); } 40% { transform: scale(1.2) rotate(-6deg); } 100% { transform: scale(1); } }
+
+/* Botões do utilizador e do menu também afundam ao carregar */
+.utilizador .btn { transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease; }
+.utilizador .btn:active, .botao-menu:active { transform: scale(0.95); }
+.botao-menu { transition: transform 0.12s ease, background-color 0.2s ease; }
+.botao-menu:hover { background: rgba(255, 255, 255, 0.08); }
+/* Ícone do menu (telemóvel): as três linhas viram um X quando o menu abre */
+.botao-menu :deep(path) { transition: transform 0.25s ease, opacity 0.2s ease; transform-box: view-box; transform-origin: 12px 12px; }
+.botao-menu[aria-expanded='true'] :deep(path:nth-child(1)) { transform: translateY(6px) rotate(45deg); }
+.botao-menu[aria-expanded='true'] :deep(path:nth-child(2)) { opacity: 0; }
+.botao-menu[aria-expanded='true'] :deep(path:nth-child(3)) { transform: translateY(-6px) rotate(-45deg); }
+
+/* Mudança de página: a nova página aparece suavemente. A antiga sai logo, para não se poder
+   carregar numa ligação de uma página que já está a desaparecer. */
+.pagina-enter-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.pagina-enter-from { opacity: 0; transform: translateY(6px); }
 
 .utilizador { margin-top: auto; padding: 0.875rem; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
 .avatar {
