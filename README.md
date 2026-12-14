@@ -17,7 +17,20 @@ Projecto final de Desenvolvimento Web Avançado. É uma plataforma web para **v�
 | API | Node.js 24, Express 5, Zod, JWT | Render |
 | Base de dados | PostgreSQL 16 | Neon |
 
-## Documentação
+## Documentos de referência
+
+Fonte oficial para o trabalho actual (pessoas e agentes de programação):
+
+| Documento | Conteúdo |
+|---|---|
+| [PRD.md](PRD.md) | Produto: problema, perfis, jornadas, requisitos, âmbito, decisões pendentes |
+| [DESIGN.md](DESIGN.md) | Design visual e experiência do utilizador |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitectura, segurança, testes e publicação |
+| [DATABASE.md](DATABASE.md) | Modelo de dados completo (36 tabelas) |
+| [API.md](API.md) | Convenções da API e catálogo das 107 rotas |
+| [AGENTS.md](AGENTS.md) | Regras de programação |
+
+## Documentação das fases (histórico)
 
 | Fase | Documento | Estado |
 |---|---|---|
