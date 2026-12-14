@@ -60,8 +60,15 @@ web/src/
   - ligação "Saltar para o conteúdo";
   - foco visível a amarelo;
   - rótulos em todos os campos, incluindo cada célula da grelha ("AC1 de Graça Lukeny", "NPP de Graça Lukeny");
-  - verde #198754 com contraste 4,5:1 sobre branco;
+  - azul académico #1C3D6E com contraste superior a 4,5:1 sobre branco;
+  - alvos de toque com pelo menos 44 px no menu;
   - tema escuro automático.
+- **Identidade visual:**
+  - azul académico (#1C3D6E, barra lateral #16305A) como cor principal e amarelo lápis (#F2B33D) só para destaques (menu activo, foco, símbolo);
+  - letras Inter (texto) e Plus Jakarta Sans (títulos), servidas pela própria aplicação, sem pedidos a terceiros;
+  - menu lateral com ícones no computador, que passa a barra de topo com botão de menu no telemóvel;
+  - cartões com borda fina, cabeçalhos de tabela discretos e números alinhados em coluna;
+  - os tokens estão em `web/src/estilos.css` (variáveis `--ge-*` e as do Bootstrap).
 
 ---
 

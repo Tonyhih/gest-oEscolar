@@ -6,7 +6,7 @@ import { createRouter, createWebHashHistory } from 'vue-router';
 const TODOS = ['director', 'secretaria', 'coordenador', 'professor'];
 
 export const rotas = [
-  { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, titulo: 'Entrar' } },
+  { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, ecraCheio: true, titulo: 'Entrar' } },
   { path: '/trocar-palavra-passe', name: 'trocar-palavra-passe', component: () => import('@/views/TrocarPalavraPasseView.vue'),
     meta: { titulo: 'Alterar palavra-passe', permiteTroca: true } },
   { path: '/privacidade', name: 'privacidade', component: () => import('@/views/PrivacidadeView.vue'),

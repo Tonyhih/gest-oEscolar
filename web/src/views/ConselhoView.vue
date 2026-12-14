@@ -283,7 +283,7 @@ const LINHAS_MOVIMENTO = [
           </div>
           <div class="mt-2 d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar acta</button>
-            <button type="button" class="btn btn-success" :disabled="accao.ocupado.value" @click="fechar">Fechar acta</button>
+            <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value" @click="fechar">Fechar acta</button>
           </div>
         </form>
         <form v-if="estado === 'fechado' && c.podeReabrir" class="card card-body shadow-sm mb-3" @submit.prevent="reabrir">

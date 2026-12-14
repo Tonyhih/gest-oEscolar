@@ -32,14 +32,14 @@ const atalhos = computed(() => ({
 </script>
 
 <template>
-  <h1 class="h4">Olá, {{ auth.utilizador.nome }}</h1>
-  <p class="text-body-secondary">{{ NOMES_PERFIL[auth.perfil] }}<template v-if="auth.utilizador.escola"> · {{ auth.utilizador.escola.nome }}</template></p>
+  <h1 class="h3 mb-1">Olá, {{ auth.utilizador.nome }}</h1>
+  <p class="text-body-secondary mb-4">{{ NOMES_PERFIL[auth.perfil] }}<template v-if="auth.utilizador.escola"> · {{ auth.utilizador.escola.nome }}</template></p>
 
   <div v-if="atalhos.length" class="row g-3 mb-4">
     <div v-for="a in atalhos" :key="a.titulo" class="col-12 col-sm-6 col-lg-3">
       <RouterLink :to="a.to" class="card h-100 text-decoration-none shadow-sm">
         <div class="card-body">
-          <h2 class="h6 card-title text-success">{{ a.titulo }}</h2>
+          <h2 class="h6 card-title text-primary">{{ a.titulo }}</h2>
           <p class="card-text small text-body-secondary mb-0">{{ a.texto }}</p>
         </div>
       </RouterLink>
@@ -55,9 +55,9 @@ const atalhos = computed(() => ({
                     class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
           <span>
             {{ t.designacao }}
-            <span v-if="auth.dirige(t.id)" class="badge text-bg-success ms-1">Director(a) de turma</span>
+            <span v-if="auth.dirige(t.id)" class="badge bg-primary-subtle text-primary-emphasis ms-1">Director(a) de turma</span>
           </span>
-          <span class="badge text-bg-light border">{{ t.totalAlunos }} alunos</span>
+          <span class="badge bg-body-tertiary text-body-secondary border">{{ t.totalAlunos }} alunos</span>
         </RouterLink>
       </div>
     </EstadoPedido>

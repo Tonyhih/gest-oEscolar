@@ -49,7 +49,10 @@ const tabela = computed(() => {
   </div>
   <EstadoPedido v-else :carregando="carregando" :erro="erro" @repetir="executar()">
     <template v-if="dados">
-      <h1 class="h4 mb-3">Painel · {{ dados.anoLectivo.designacao }}</h1>
+      <div class="mb-4">
+        <div class="small text-body-secondary fw-medium">Direcção · Ano lectivo {{ dados.anoLectivo.designacao }}</div>
+        <h1 class="h3 mb-0">Painel</h1>
+      </div>
 
       <div class="row g-3 mb-4">
         <div v-for="t in [
@@ -58,11 +61,9 @@ const tabela = computed(() => {
           { rotulo: 'Professores', valor: dados.totais.professores },
           { rotulo: 'Transitam (decididos)', valor: global === null ? '—' : `${pct.format(global)} %` },
         ]" :key="t.rotulo" class="col-6 col-lg-3">
-          <div class="card h-100 shadow-sm">
-            <div class="card-body">
-              <div class="small text-body-secondary">{{ t.rotulo }}</div>
-              <div class="fs-2 fw-semibold lh-sm">{{ t.valor }}</div>
-            </div>
+          <div class="indicador" :class="{ 'indicador-destaque': t.rotulo.startsWith('Transitam') }">
+            <div class="indicador-rotulo">{{ t.rotulo }}</div>
+            <div class="indicador-valor">{{ t.valor }}</div>
           </div>
         </div>
       </div>
@@ -125,7 +126,7 @@ const tabela = computed(() => {
 .barra-linha { display: contents; }
 .barra-rotulo { font-size: 0.875rem; }
 .barra-trilho { display: block; height: 0.75rem; background: var(--bs-secondary-bg); border-radius: 4px; overflow: hidden; }
-.barra-valor { display: block; height: 100%; background: #198754; border-radius: 0 4px 4px 0; }
+.barra-valor { display: block; height: 100%; background: var(--ge-azul); border-radius: 0 4px 4px 0; }
 .barra-texto { font-size: 0.875rem; white-space: nowrap; }
 @media (max-width: 575.98px) {
   .barras { display: block; }

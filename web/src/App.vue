@@ -1,9 +1,12 @@
 <script setup>
-import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import Collapse from 'bootstrap/js/dist/collapse';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
+import IconeMenu from '@/components/IconeMenu.vue';
 
 const auth = useAutenticacao();
+const route = useRoute();
 const router = useRouter();
 
 // Menu conforme o perfil (a API volta a verificar as permissões)
@@ -26,6 +29,15 @@ const menu = computed(() => {
   return itens;
 });
 
+const iniciais = computed(() => (auth.utilizador?.nome ?? '')
+  .split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase());
+
+// No telemóvel o menu abre por cima do conteúdo: fecha-se ao mudar de página
+watch(() => route.fullPath, () => {
+  const el = document.getElementById('menu');
+  if (el?.classList.contains('show')) Collapse.getOrCreateInstance(el, { toggle: false }).hide();
+});
+
 function sair() {
   auth.limpar();
   router.push({ name: 'entrar' });
@@ -33,35 +45,130 @@ function sair() {
 </script>
 
 <template>
-  <a class="visually-hidden-focusable position-absolute p-2 bg-body" href="#conteudo">Saltar para o conteúdo</a>
-  <nav v-if="auth.autenticado" class="navbar navbar-expand-lg bg-success" data-bs-theme="dark" aria-label="Menu principal">
-    <div class="container-fluid">
-      <RouterLink class="navbar-brand fw-semibold" :to="{ name: 'inicio' }">Gestão Escolar</RouterLink>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
-              aria-controls="menu" aria-expanded="false" aria-label="Abrir o menu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div id="menu" class="collapse navbar-collapse">
-        <ul class="navbar-nav me-auto">
-          <li v-for="item in menu" :key="item.nome" class="nav-item">
-            <RouterLink class="nav-link" active-class="active" :to="{ name: item.nome }">{{ item.texto }}</RouterLink>
-          </li>
-        </ul>
-        <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 text-white small text-nowrap">
-          <!-- Entre 992 e 1400 px o menu ocupa a barra toda: o nome passa para a dica do botão "Sair" -->
-          <span class="d-lg-none d-xxl-inline" :title="auth.utilizador.escola?.nome">
-            <strong>{{ auth.utilizador.nome }}</strong> · {{ NOMES_PERFIL[auth.perfil] }}
+  <a class="visually-hidden-focusable position-absolute p-2 bg-body z-3" href="#conteudo">Saltar para o conteúdo</a>
+
+  <div v-if="auth.autenticado" class="disposicao">
+    <aside class="lateral" data-bs-theme="dark">
+      <div class="lateral-topo">
+        <RouterLink class="marca" :to="{ name: 'inicio' }">
+          <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>
+          <span class="marca-texto">
+            <span class="marca-nome">Gestão Escolar</span>
+            <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
-          <RouterLink class="btn btn-sm btn-outline-light" :to="{ name: 'trocar-palavra-passe' }">Palavra-passe</RouterLink>
-          <button type="button" class="btn btn-sm btn-light" :title="`${auth.utilizador.nome} · ${NOMES_PERFIL[auth.perfil]}`" @click="sair">Sair</button>
+        </RouterLink>
+        <button class="botao-menu d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                aria-controls="menu" aria-expanded="false" aria-label="Abrir o menu">
+          <IconeMenu nome="menu" :tamanho="22" />
+        </button>
+      </div>
+
+      <div id="menu" class="collapse d-lg-flex lateral-corpo">
+        <nav aria-label="Menu principal">
+          <ul class="menu-lateral">
+            <li v-for="item in menu" :key="item.nome">
+              <RouterLink class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
+                <IconeMenu :nome="item.nome" />{{ item.texto }}
+              </RouterLink>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="utilizador">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="avatar" aria-hidden="true">{{ iniciais }}</span>
+            <span class="utilizador-texto">
+              <strong>{{ auth.utilizador.nome }}</strong>
+              <span>{{ NOMES_PERFIL[auth.perfil] }}</span>
+            </span>
+          </div>
+          <div class="d-flex gap-2">
+            <RouterLink class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+                        :to="{ name: 'trocar-palavra-passe' }"><IconeMenu nome="chave" :tamanho="15" />Palavra-passe</RouterLink>
+            <button type="button" class="btn btn-sm btn-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+                    @click="sair"><IconeMenu nome="sair" :tamanho="15" />Sair</button>
+          </div>
         </div>
       </div>
+    </aside>
+
+    <div class="area">
+      <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
+        <RouterView />
+      </main>
+      <footer class="container-xxl px-3 px-lg-4 pb-3 small text-body-secondary nao-imprimir">
+        <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
+      </footer>
     </div>
-  </nav>
-  <main id="conteudo" class="container-lg py-3 px-3">
-    <RouterView />
-  </main>
-  <footer class="container-lg px-3 pb-3 small text-body-secondary nao-imprimir">
-    <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
-  </footer>
+  </div>
+
+  <template v-else>
+    <main id="conteudo" :class="route.meta.ecraCheio ? '' : 'container-lg py-4 px-3'">
+      <RouterView />
+    </main>
+    <footer v-if="!route.meta.ecraCheio" class="container-lg px-3 pb-3 small text-body-secondary nao-imprimir">
+      <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
+    </footer>
+  </template>
 </template>
+
+<style scoped>
+.disposicao { display: flex; min-height: 100vh; }
+.area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.area main { flex: 1; }
+
+.lateral {
+  background: var(--ge-lateral);
+  color: var(--ge-lateral-texto);
+  width: 264px;
+  flex: none;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.875rem;
+}
+.lateral-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.5rem; }
+.lateral-corpo { flex: 1; flex-direction: column; gap: 1.5rem; padding-top: 1.5rem; }
+
+.marca { display: flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; min-width: 0; }
+.marca-simbolo {
+  width: 40px; height: 40px; flex: none; border-radius: 10px;
+  background: var(--ge-amarelo); color: #16305a;
+  display: flex; align-items: center; justify-content: center;
+}
+.marca-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.marca-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1rem; }
+.marca-escola { font-size: 0.75rem; color: #afc0da; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.botao-menu {
+  width: 44px; height: 44px; flex: none; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px;
+  background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+}
+
+.menu-lateral { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-ligacao {
+  display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem;
+  border-radius: 8px; color: var(--ge-lateral-texto); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+}
+.menu-ligacao:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.menu-ligacao.activa { color: #fff; font-weight: 600; background: rgba(255, 255, 255, 0.1); box-shadow: inset 3px 0 0 var(--ge-amarelo); }
+
+.utilizador { margin-top: auto; padding: 0.875rem; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.avatar {
+  width: 36px; height: 36px; flex: none; border-radius: 50%; background: #e4ebf5; color: #1c3d6e;
+  font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
+}
+.utilizador-texto { display: flex; flex-direction: column; min-width: 0; font-size: 0.8rem; line-height: 1.3; }
+.utilizador-texto strong { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Telemóvel e tablet: barra no topo, menu que abre por baixo */
+@media (max-width: 991.98px) {
+  .disposicao { flex-direction: column; }
+  .lateral { width: auto; height: auto; position: static; padding: 0.75rem; overflow: visible; }
+  .lateral-corpo { padding-top: 1rem; }
+  .lateral-corpo.show { display: flex; }
+}
+</style>
