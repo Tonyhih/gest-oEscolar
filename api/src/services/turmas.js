@@ -11,7 +11,9 @@ const SQL_TURMA = `
   SELECT t.*, ${SQL_DESIGNACAO_TURMA} AS designacao_curta, cu.sigla AS curso_sigla,
          c.codigo AS classe_codigo, c.escala_maxima, c.nota_minima_aprovacao, c.minimo_negativa, c.max_negativas,
          c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, cc.ordem AS classe_ordem,
-         (SELECT count(*)::int FROM matriculas m WHERE m.turma_id = t.id AND m.estado = 'activa') AS total_alunos
+         (SELECT count(*)::int FROM matriculas m WHERE m.turma_id = t.id AND m.estado = 'activa') AS total_alunos,
+         (SELECT us.nome FROM professores p JOIN utilizadores us ON us.id = p.utilizador_id
+          WHERE p.id = t.director_turma_id) AS director_turma_nome
   FROM turmas t
   JOIN classes c ON c.id = t.classe_id
   JOIN classes_catalogo cc ON cc.codigo = c.codigo
@@ -92,8 +94,19 @@ async function validarTurma(bd, u, { classe, curso }) {
   }
 }
 
+/** O director de turma tem de ser um professor desta escola com a conta activa. */
+async function validarDirectorTurma(bd, u, professorId) {
+  if (!professorId) return;
+  const p = (await bd.query(`
+    SELECT us.estado FROM professores p JOIN utilizadores us ON us.id = p.utilizador_id
+    WHERE p.id = $1 AND p.escola_id = $2`, [professorId, u.escolaId])).rows[0];
+  if (!p) throw naoEncontrado('Professor');
+  if (p.estado !== 'activo') throw regra('O professor escolhido para director de turma está inactivo.');
+}
+
 export async function criar(bd, u, d) {
   await validarTurma(bd, u, d);
+  await validarDirectorTurma(bd, u, d.directorTurma);
   return bd.transaccao(async (c) => {
     const t = await inserir(c, 'turmas', colunas({
       escolaId: u.escolaId, anoLectivoId: d.anoLectivo, classeId: d.classe, cursoId: d.curso ?? null, nome: d.nome,
@@ -111,6 +124,7 @@ export async function actualizarTurma(bd, u, id, d) {
     if (d.capacidade !== undefined && d.capacidade < antes.total_alunos) {
       throw regra(`A turma já tem ${antes.total_alunos} alunos; a capacidade não pode ser menor.`);
     }
+    await validarDirectorTurma(c, u, d.directorTurma);
     const depois = await actualizar(c, 'turmas', { id, escolaId: u.escolaId }, colunas({
       nome: d.nome, turno: d.turno, sala: d.sala, capacidade: d.capacidade, directorTurmaId: d.directorTurma, estado: d.estado,
     }));

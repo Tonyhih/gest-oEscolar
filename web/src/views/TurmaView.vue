@@ -46,6 +46,23 @@ async function gravarAtribuicoes() {
   if (r) { atribuicoes.dados.value = r; editarAtrib.value = false; }
 }
 
+// ---------------------------------------------------------------- Director de turma (director e secretaria)
+const podeMudarDT = computed(() => auth.temPerfil('director', 'secretaria'));
+const editarDT = ref(false);
+const novoDT = ref('');
+const professoresDT = usePedido(() => api.get('/professores'), { inicial: [], imediato: false });
+const activos = computed(() => professoresDT.dados.value.filter((p) => p.estado === 'activo'));
+function abrirDT() {
+  novoDT.value = t.value.directorTurmaId ?? '';
+  editarDT.value = true;
+  professoresDT.executar();
+}
+async function gravarDT() {
+  const r = await accao.correr(() => api.patch(`/turmas/${props.id}`, { directorTurma: novoDT.value || null }),
+    novoDT.value ? 'Director de turma alterado.' : 'A turma ficou sem director de turma.');
+  if (r) { turma.dados.value = { ...turma.dados.value, ...r }; editarDT.value = false; }
+}
+
 // ---------------------------------------------------------------- Matrículas (secretaria)
 const ehSecretaria = computed(() => auth.perfil === 'secretaria');
 const pesquisa = ref('');
@@ -152,8 +169,33 @@ async function mudar() {
           </div>
         </section>
 
-        <section v-if="!qualitativa && !estagio" class="col-lg-5">
-          <div class="card shadow-sm">
+        <section class="col-lg-5">
+          <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span>Director(a) de turma</span>
+              <button v-if="podeMudarDT && !editarDT" type="button" class="btn btn-sm btn-outline-primary" @click="abrirDT">Alterar</button>
+            </div>
+            <form v-if="editarDT" class="card-body" @submit.prevent="gravarDT">
+              <EstadoPedido :carregando="professoresDT.carregando.value" :erro="professoresDT.erro.value"
+                            :vazio="!activos.length" texto-vazio="A escola ainda não tem professores activos."
+                            @repetir="professoresDT.executar()">
+                <label class="form-label small" for="dt-prof">Professor(a)</label>
+                <select id="dt-prof" v-model="novoDT" class="form-select form-select-sm mb-2">
+                  <option value="">— Sem director de turma —</option>
+                  <option v-for="p in activos" :key="p.id" :value="p.id">{{ p.nome }}</option>
+                </select>
+                <p class="small text-body-secondary mb-2">O novo director de turma passa a ver as pautas, publicar o trimestre e justificar as faltas desta turma.</p>
+              </EstadoPedido>
+              <div class="d-flex gap-2"><button type="submit" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value || professoresDT.carregando.value">Gravar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @click="editarDT = false">Cancelar</button></div>
+            </form>
+            <div v-else class="card-body py-2">
+              <span v-if="t.directorTurmaNome">{{ t.directorTurmaNome }}</span>
+              <span v-else class="text-body-secondary small">Sem director de turma.</span>
+            </div>
+          </div>
+
+          <div v-if="!qualitativa && !estagio" class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
               <span>Professores por disciplina</span>
               <button v-if="podeAtribuir && !editarAtrib" type="button" class="btn btn-sm btn-outline-primary" @click="abrirAtribuicoes">Editar</button>
