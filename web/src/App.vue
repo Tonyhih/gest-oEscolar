@@ -5,6 +5,7 @@ import Collapse from 'bootstrap/js/dist/collapse';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { vOnda } from '@/directivas/onda.js';
+import Notificacoes from '@/components/Notificacoes.vue';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -108,7 +109,9 @@ function sair() {
     </div>
   </div>
 
-  <template v-else>
+  <Notificacoes />
+
+  <template v-if="!auth.autenticado">
     <main id="conteudo" :class="route.meta.ecraCheio ? '' : 'container-lg py-4 px-3'">
       <RouterView />
     </main>

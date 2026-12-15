@@ -75,6 +75,9 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
   letter-spacing: -0.01em;
 }
 main h1 { font-weight: 800; letter-spacing: -0.02em; }
+/* Títulos de página do mesmo tamanho em todos os ecrãs */
+main h1.h4 { font-size: 1.6rem; }
+.flex-none { flex: none; }
 main h2 { font-weight: 700; }
 
 /* Botões */
