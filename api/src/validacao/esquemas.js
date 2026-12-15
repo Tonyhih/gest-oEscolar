@@ -5,7 +5,11 @@ import { data, email, estado, nota, notaOuNula, ramo, texto, trimestre, turno, u
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
 
 // ---------------------------------------------------------------- Autenticação
-export const login = z.object({ email, palavraPasse: z.string().min(1).max(200) });
+export const login = z.object({
+  email, palavraPasse: z.string().min(1).max(200),
+  // Opção escolhida no ecrã de entrada (opcional, para os clientes que não a enviam)
+  perfil: z.enum(['director', 'professor', 'secretaria', 'aluno', 'encarregado']).optional(),
+});
 export const alterarPalavraPasse = z.object({ actual: z.string().min(1), nova: z.string().min(8, 'Mínimo de 8 caracteres.').max(200) });
 
 // ---------------------------------------------------------------- Plataforma

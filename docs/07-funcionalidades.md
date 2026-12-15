@@ -139,6 +139,7 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
   - palavras-passe guardadas de forma irreversível (bcrypt);
   - palavra-passe provisória com troca obrigatória no primeiro acesso;
   - bloqueio após 5 tentativas falhadas;
+  - entrada pelo perfil certo: uma conta só entra pela opção do seu perfil (a da administração não entra como professor); a mensagem de email ou palavra-passe errados é a mesma nos dois casos, para não revelar que emails estão registados;
   - sessões que expiram.
 - **Dados que nunca se apagam:** notas, matrículas, faltas e documentos. A **auditoria** regista quem alterou o quê e quando.
 - **Lei n.º 22/11:**

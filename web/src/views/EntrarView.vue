@@ -29,11 +29,21 @@ const p = computed(() => PERFIS_ENTRADA[perfil.value] ?? null);
 const destino = typeof route.query.r === 'string' && route.query.r.startsWith('/') ? route.query.r : '/';
 const directo = Boolean(pedido || route.query.expirou || route.query.passo === 'formulario' || destino !== '/');
 const passo = ref(directo ? 'formulario' : 'apresentacao');
-const escolher = ref(false);
+// No formulário sem perfil escolhido (ligação directa num aparelho novo), abre-se logo a escolha
+const escolher = ref(directo && !perfil.value);
+// Uma ligação com ?perfil= aberta já no ecrã de entrada também muda o perfil
+watch(() => route.query.perfil, (novo) => {
+  if (typeof novo === 'string' && PERFIS_ENTRADA[novo]) { erro.value = null; perfil.value = novo; passo.value = 'formulario'; }
+});
+/** A conta existe mas é de outro perfil (a API diz qual é a opção certa). */
+const perfilDiferente = computed(() => erro.value?.codigo === 'PERFIL_DIFERENTE');
+/** Email ou palavra-passe errados: lembra quem cria a conta deste perfil. */
+const semConta = computed(() => erro.value?.estado === 401 && p.value);
 const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
 const menuAberto = ref(false);
 
 function entrarComo(chave) {
+  if (perfil.value !== chave) erro.value = null; // a mensagem era do perfil anterior
   perfil.value = chave;
   lembrarPerfil(chave);
   escolher.value = false;
@@ -83,8 +93,11 @@ onBeforeUnmount(() => {
 });
 
 async function entrar() {
-  await correr(() => auth.entrar(email.value, palavraPasse.value));
+  // Entra-se sempre por um perfil: sem ele, pede-se primeiro a escolha
+  if (!perfil.value) { escolher.value = true; return; }
+  await correr(() => auth.entrar(email.value, palavraPasse.value, perfil.value));
   if (erro.value) return;
+  lembrarPerfil(perfil.value); // da próxima vez, o formulário abre já com este perfil
   if (auth.trocaPendente) return router.push({ name: 'trocar-palavra-passe' });
   router.push(destino);
 }
@@ -250,7 +263,7 @@ const FACTOS = [
           <span class="icone-perfil" aria-hidden="true"><IconeMenu :nome="p?.icone ?? 'escola'" :tamanho="24" /></span>
           <div class="flex-grow-1">
             <h1 class="h3 mb-0">Entrar</h1>
-            <p class="text-body-secondary mb-0">{{ p ? `Como ${p.rotulo.toLowerCase()}` : 'Use as credenciais que recebeu da escola.' }}</p>
+            <p class="text-body-secondary mb-0">{{ p ? `Como ${p.rotulo.toLowerCase()}` : 'Escolha primeiro o seu perfil.' }}</p>
           </div>
           <button type="button" class="btn btn-sm btn-outline-primary" @click="escolher = true">Mudar</button>
         </div>
@@ -267,6 +280,11 @@ const FACTOS = [
                    autocomplete="current-password" required />
           </div>
           <MensagemAccao :erro="erro" />
+          <button v-if="perfilDiferente" type="button" class="btn btn-outline-primary w-100 mb-3" @click="escolher = true">Escolher outro perfil</button>
+          <div v-if="semConta && !perfilDiferente" class="aviso-entrada mb-3" role="status">
+            <strong>Ainda não tem conta?</strong> {{ p.passos[0] }}
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="abrirAjuda(perfil)">Saber mais</button>
+          </div>
           <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="ocupado || !email || !palavraPasse">
             <span v-if="ocupado" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Entrar
           </button>
@@ -442,6 +460,7 @@ const FACTOS = [
   background: var(--ge-amarelo); color: #16305a; flex: none;
 }
 .rodape-formulario { color: #c9d5e8; font-size: 0.8125rem; }
+.aviso-entrada { font-size: 0.875rem; padding: 0.6rem 0.85rem; border-radius: 0.75rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); }
 
 /* Janelas */
 .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }

@@ -120,3 +120,37 @@ describe('Atribuição em massa (OWASP A04)', () => {
       .toEqual({ ok: 1 });
   });
 });
+
+describe('Login com a opção escolhida no ecrã de entrada', () => {
+  const entrarComo = (email, palavraPasse, perfil) =>
+    ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+
+  it('entra quando a conta é do perfil escolhido', async () => {
+    expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'professor')).status).toBe(200);
+    expect((await entrarComo(A.secretaria, PALAVRA_PASSE, 'secretaria')).status).toBe(200);
+    expect((await entrarComo(A.director, PALAVRA_PASSE, 'director')).status).toBe(200);
+    // A opção «Director» é a da direcção: também serve à coordenação e à administração da plataforma
+    expect((await entrarComo(B.coordenador, PALAVRA_PASSE, 'director')).status).toBe(200);
+    expect((await entrarComo(ADMIN, PALAVRA_PASSE, 'director')).status).toBe(200);
+  });
+
+  it('não entra com uma conta de outro perfil e indica a opção certa, sem dar o token', async () => {
+    const r = await entrarComo(ADMIN, PALAVRA_PASSE, 'professor');
+    expect(r.status).toBe(403);
+    expect(r.body).toEqual({ codigo: 'PERFIL_DIFERENTE', mensagem: 'Esta conta não é de um professor. Para entrar com ela, escolha a opção «Director».' });
+    const s = await entrarComo(A.secretaria, PALAVRA_PASSE, 'encarregado');
+    expect(s.status).toBe(403);
+    expect(s.body.mensagem).toContain('«Secretária»');
+    expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'director')).body.mensagem).toContain('«Professor»');
+  });
+
+  it('com a palavra-passe errada a resposta é a mesma de sempre: não revela o perfil da conta', async () => {
+    const r = await entrarComo(ADMIN, 'errada', 'professor');
+    expect(r.status).toBe(401);
+    expect(r.body.mensagem).toBe('Email ou palavra-passe incorrectos.');
+  });
+
+  it('recusa uma opção que não existe', async () => {
+    expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'admin_plataforma')).status).toBe(400);
+  });
+});

@@ -23,8 +23,25 @@ export function gerarPalavraPasseProvisoria() {
 
 const CREDENCIAIS_ERRADAS = () => new ErroAplicacao('Email ou palavra-passe incorrectos.', 401);
 
-/** RF05: login. Devolve o token e os dados da sessão. */
-export async function entrar(bd, config, { email, palavraPasse }) {
+/**
+ * Opções do ecrã de entrada e os perfis de conta que cada uma aceita. A direcção inclui a
+ * coordenação e a administração da plataforma.
+ */
+export const ENTRADAS = {
+  director: { opcao: 'Director', de: 'da direcção', perfis: ['director', 'coordenador', 'admin_plataforma'] },
+  professor: { opcao: 'Professor', de: 'de um professor', perfis: ['professor'] },
+  secretaria: { opcao: 'Secretária', de: 'da secretaria', perfis: ['secretaria'] },
+  aluno: { opcao: 'Aluno', de: 'de um aluno', perfis: ['aluno'] },
+  encarregado: { opcao: 'Encarregado', de: 'de um encarregado de educação', perfis: ['encarregado'] },
+};
+
+/**
+ * RF05: login. Devolve o token e os dados da sessão.
+ * Com `perfil` (a opção escolhida no ecrã de entrada), a conta tem de ser desse perfil: se não for,
+ * não entra e a mensagem indica a opção certa. Isto só se verifica depois de a palavra-passe estar
+ * certa, para não revelar o perfil de uma conta a quem não a conhece.
+ */
+export async function entrar(bd, config, { email, palavraPasse, perfil }) {
   const { rows } = await bd.query(
     `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS escola_estado
      FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id
@@ -35,10 +52,17 @@ export async function entrar(bd, config, { email, palavraPasse }) {
   if (!u || !valida || u.estado !== 'activo' || (u.escola_estado && u.escola_estado !== 'activo')) {
     throw CREDENCIAIS_ERRADAS();
   }
+  const utilizador = await carregarUtilizador(bd, u.id);
+  if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {
+    const certa = Object.values(ENTRADAS).find((x) => x.perfis.includes(utilizador.perfil));
+    throw new ErroAplicacao(
+      `Esta conta não é ${ENTRADAS[perfil].de}. Para entrar com ela, escolha a opção «${certa?.opcao ?? 'Director'}».`,
+      403, 'PERFIL_DIFERENTE');
+  }
   const token = jwt.sign({}, config.jwt.segredo, {
     algorithm: 'HS256', subject: u.id, issuer: EMISSOR, audience: AUDIENCIA, expiresIn: config.jwt.expira,
   });
-  return { token, utilizador: sessao(await carregarUtilizador(bd, u.id)) };
+  return { token, utilizador: sessao(utilizador) };
 }
 
 /** Verifica o token: algoritmo fixo, emissor e audiência (RFC 8725). Devolve o id do utilizador. */
