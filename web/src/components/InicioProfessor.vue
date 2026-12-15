@@ -133,31 +133,6 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
 
 <style scoped>
 .min-w-0 { min-width: 0; }
-.numeros { display: flex; gap: 0.5rem; }
-.numeros > div {
-  min-width: 5.5rem; padding: 0.6rem 0.9rem; border-radius: 0.75rem; text-align: center;
-  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.numeros dt { font-size: 0.75rem; font-weight: 500; color: #c9d5e8; }
-.numeros dd { margin: 0; font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
-@media (max-width: 575.98px) { .numeros { width: 100%; } .numeros > div { flex: 1; min-width: 0; } }
-
-.atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem; }
-.atalho {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
-  padding: 1rem; border-radius: 0.875rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda);
-  color: var(--bs-body-color); text-decoration: none; font: inherit;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-.atalho:hover { transform: translateY(-2px); border-color: var(--bs-primary-border-subtle); box-shadow: 0 6px 18px rgba(16, 35, 58, 0.08); }
-.atalho:active { transform: scale(0.98); }
-.atalho-icone {
-  display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-bottom: 0.5rem;
-  border-radius: 0.7rem; background: var(--disc-fundo); color: var(--disc-texto);
-}
-.atalho-titulo { font-weight: 600; }
-.atalho-texto { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
-
 .cartao-disciplina { transition: box-shadow 0.15s ease, border-color 0.15s ease; }
 .cartao-disciplina:hover { border-color: var(--bs-primary-border-subtle); box-shadow: 0 6px 18px rgba(16, 35, 58, 0.07); }
 .vazio { padding: 1.25rem; border: 1px dashed var(--bs-border-color); border-radius: 0.875rem; text-align: center; }
@@ -169,8 +144,7 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
   25% { box-shadow: 0 0 0 6px rgba(242, 179, 61, 0.45); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .atalho, .cartao-disciplina { transition: none; }
-  .atalho:hover { transform: none; }
+  .cartao-disciplina { transition: none; }
   .secao-disciplinas.destacar { animation: none; }
 }
 </style>

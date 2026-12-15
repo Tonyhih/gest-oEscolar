@@ -158,11 +158,11 @@ async function entrar(page, email) {
     const csv = require('fs').readFileSync(await download.path(), 'utf8');
     if (!csv.includes('Isabel Ndala')) throw new Error('CSV sem dados');
     ok(`director exporta a pauta em CSV (${download.suggestedFilename()})`);
-    await p.getByRole('link', { name: 'Auditoria' }).click();
+    await p.getByRole('link', { name: 'Auditoria', exact: true }).click();
     await p.getByText('Publicação').first().waitFor();
     ok('auditoria mostra a publicação e a exportação');
     await p.screenshot({ path: `${OUT}/06-auditoria.png`, fullPage: true });
-    await p.getByRole('link', { name: 'Configuração' }).click();
+    await p.getByRole('link', { name: 'Configuração', exact: true }).click();
     await p.getByText('2026/2027').waitFor();
     await p.getByRole('tab', { name: 'Classes e avaliação' }).click();
     await p.getByText('Classe de exame').first().waitFor();
@@ -352,7 +352,14 @@ async function entrar(page, email) {
     // 5g. Pagamentos: o director cria a propina e gera as mensalidades; a secretaria recebe e emite o recibo; a encarregada vê-o
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Pagamentos' }).click();
+    // Início da escola: números, o que precisa de atenção, atalhos e as turmas
+    await p.getByRole('heading', { name: 'Precisa de atenção' }).waitFor();
+    await p.getByText('Ano lectivo 2026/2027').waitFor();
+    await p.getByRole('heading', { name: 'Turmas do ano lectivo' }).waitFor();
+    await p.locator('.cartao-turma', { hasText: '7.ª A' }).getByText(/DT: Adão Ngola/).waitFor();
+    await p.screenshot({ path: `${OUT}/17b-inicio-director.png`, fullPage: true });
+    ok('início do director: ano lectivo, pendências, propinas e turmas com lotação');
+    await p.getByRole('link', { name: 'Pagamentos' }).first().click();
     await p.getByRole('tab', { name: 'Preçário' }).click();
     await p.getByLabel('Nome').fill('Propina mensal');
     await p.getByLabel('Valor (Kz)').fill('5000');
@@ -368,7 +375,7 @@ async function entrar(page, email) {
 
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@lda101.test');
-    await p.getByRole('link', { name: 'Pagamentos' }).click();
+    await p.getByRole('link', { name: 'Pagamentos', exact: true }).click();
     await p.getByLabel('Aluno').fill('Graça');
     await p.getByRole('button', { name: /Graça Lukeny/ }).click();
     await p.getByLabel('Propina mensal – Setembro 2026').check();
@@ -382,6 +389,11 @@ async function entrar(page, email) {
     await p.getByRole('tab', { name: 'Dívidas' }).click();
     await p.locator('tr', { hasText: 'Graça Lukeny' }).waitFor();
     ok('lista de dívidas por turma');
+    await p.goto(URL);
+    const recebido = p.locator('.propinas .valor').first();
+    await recebido.waitFor();
+    if (/^0,00/.test((await recebido.innerText()).trim())) throw new Error('O início da secretaria não mostra o pagamento do mês');
+    ok('início da secretaria mostra o recebido no mês');
     await p.close();
 
     p = await novaPagina(browser);
@@ -416,7 +428,7 @@ async function entrar(page, email) {
 
     p = await novaPagina(browser);
     await entrar(p, 'coordenador@hbo201.test');
-    await p.getByRole('link', { name: 'Estágios' }).click();
+    await p.getByRole('link', { name: 'Estágios', exact: true }).click();
     const cartao = p.locator('.card', { hasText: 'Albertina Sakaita' });
     await cartao.getByText('Por concluir').waitFor();
     await cartao.getByRole('button', { name: 'Actualizar' }).click();
