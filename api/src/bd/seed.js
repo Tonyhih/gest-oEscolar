@@ -377,10 +377,15 @@ function alunosDemonstracao() {
     'Kátia', 'Leonor', 'Madalena', 'Nelsa', 'Odete', 'Palmira', 'Quitéria', 'Rosalina', 'Suzana', 'Teresa'];
   const rapazes = ['Abílio', 'Belmiro', 'Custódio', 'Daniel', 'Eduardo', 'Florindo', 'Gaspar', 'Hermenegildo', 'Ivo', 'Jacinto',
     'Kelson', 'Lourenço', 'Mateus', 'Nelo', 'Orlando', 'Pedro', 'Quintino', 'Rufino', 'Silvano', 'Tomás'];
+  // Nomes do meio, para os nomes completos (a grelha de notas mostra só o primeiro e o último)
+  const meioF = ['Maria', 'da Conceição', 'Esperança', 'Domingas', 'Nzinga', 'de Fátima', 'Luísa', 'Teresa', 'dos Anjos', 'Isabel',
+    'Rosa Pembele', 'Joaquina', 'Celeste', 'Nsimba', 'Ana Paula', 'Mbuta', 'Victória', 'Lussati', 'Paulina', 'da Graça'];
+  const meioM = ['António', 'Manuel José', 'Francisco', 'Domingos', 'Mbala', 'Paulo', 'João Baptista', 'Kiala', 'Sebastião', 'Luís',
+    'Afonso', 'Bento', 'Pedro Nzau', 'Joaquim', 'Samuel', 'Alberto', 'Lukeny', 'Miguel', 'dos Santos', 'Fernando'];
   const data = (i) => `${2013 + (i % 2)}-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}`;
   return [
-    ...raparigas.map((n, i) => ({ nome: `${n} ${apelidos[i]}`, sexo: 'F', nascimento: data(i), encarregado: `Maria ${apelidos[i]}` })),
-    ...rapazes.map((n, i) => ({ nome: `${n} ${apelidos[(i + 7) % 20]}`, sexo: 'M', nascimento: data(i + 3),
+    ...raparigas.map((n, i) => ({ nome: `${n} ${meioF[i]} ${apelidos[i]}`, sexo: 'F', nascimento: data(i), encarregado: `Maria ${apelidos[i]}` })),
+    ...rapazes.map((n, i) => ({ nome: `${n} ${meioM[i]} ${apelidos[(i + 7) % 20]}`, sexo: 'M', nascimento: data(i + 3),
                                 encarregado: `José ${apelidos[(i + 7) % 20]}` })),
   ].map((a) => ({ ...a, caso: 'Demonstração: sem notas' }));
 }

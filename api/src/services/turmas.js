@@ -195,7 +195,7 @@ export async function areaDoProfessor(bd, u) {
     nome: u.nome, email: u.email, escola: u.escola ? { id: u.escola.id, nome: u.escola.nome } : null,
     temFicha: Boolean(ficha), numeroAgente: ficha?.numero_agente ?? null, habilitacoes: ficha?.habilitacoes ?? null,
   };
-  if (!ficha) return { ...base, turmas: [], totais: { turmas: 0, disciplinas: 0, alunos: 0 } };
+  if (!ficha) return { ...base, turmas: [], pendentes: [], totais: { turmas: 0, disciplinas: 0, alunos: 0 } };
 
   const turmas = await listar(bd, u, {});
   const { rows } = await bd.query(`
@@ -224,8 +224,38 @@ export async function areaDoProfessor(bd, u) {
   return {
     ...base,
     turmas: lista,
+    pendentes: await notasPorLancar(bd, u, lista),
     totais: { turmas: lista.length, disciplinas: disciplinas.size, alunos: lista.reduce((s, t) => s + t.totalAlunos, 0) },
   };
+}
+
+/**
+ * O que falta lançar: em cada disciplina do professor, nos trimestres abertos e ainda não publicados,
+ * quantos alunos (matrículas activas) ainda não têm a média do trimestre (MT). Inclui a data de fecho.
+ */
+async function notasPorLancar(bd, u, turmas) {
+  const numericas = new Map(turmas.filter((t) => t.avaliacao === 'numerica').map((t) => [t.id, t]));
+  if (!numericas.size) return [];
+  const { rows } = await bd.query(`
+    SELECT a.turma_id, a.disciplina_id, tr.numero AS trimestre, tr.fim,
+           (SELECT count(*)::int FROM matriculas m WHERE m.turma_id = a.turma_id AND m.estado = 'activa') AS alunos,
+           (SELECT count(*)::int FROM notas n JOIN matriculas m ON m.id = n.matricula_id AND m.estado = 'activa'
+            WHERE m.turma_id = a.turma_id AND n.disciplina_id = a.disciplina_id AND n.trimestre = tr.numero
+              AND n.mt IS NOT NULL) AS com_media
+    FROM atribuicoes a
+    JOIN turmas t ON t.id = a.turma_id
+    JOIN trimestres tr ON tr.ano_lectivo_id = t.ano_lectivo_id AND tr.aberto
+    WHERE a.professor_id = $1 AND a.escola_id = $2 AND a.turma_id = ANY($3::uuid[])
+      AND NOT EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = a.turma_id AND p.trimestre = tr.numero)
+    ORDER BY tr.fim, a.turma_id`, [u.professorId, u.escolaId, [...numericas.keys()]]);
+  return rows.map((r) => {
+    const t = numericas.get(r.turma_id);
+    const d = t.disciplinas.find((x) => x.id === r.disciplina_id);
+    return {
+      turma: { id: t.id, designacao: t.designacao }, disciplina: d, trimestre: r.trimestre, fecha: r.fim,
+      alunos: r.alunos, comMedia: r.com_media, emFalta: r.alunos - r.com_media,
+    };
+  }).filter((p) => p.disciplina && p.alunos > 0);
 }
 
 /**

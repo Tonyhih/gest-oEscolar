@@ -506,9 +506,29 @@ async function entrar(page, email) {
     await p.keyboard.press('Control+s');
     await p.locator('.estado.gravado').waitFor();
     await p.screenshot({ path: `${OUT}/23-lancar-notas.png` });
+    // Colar uma coluna de notas (NPT dos 3 primeiros alunos)
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await p.evaluate(() => navigator.clipboard.writeText('15\n16\n17\n'));
+    await p.locator('input[data-l="0"][data-c="6"]').click();
+    await p.keyboard.press('Control+v');
+    await p.getByText('3 notas coladas.').waitFor();
+    if (await p.locator('input[data-l="2"][data-c="6"]').inputValue() !== '17') throw new Error('Colar devia preencher os alunos seguintes');
+    // Sem rede: fica guardado no aparelho e envia-se quando a rede volta
+    await p.context().setOffline(true);
+    await p.keyboard.press('Control+s');
+    await p.locator('.estado.sem-rede').waitFor();
+    await p.context().setOffline(false);
+    await p.evaluate(() => window.dispatchEvent(new Event('online')));
+    await p.locator('.estado.gravado').waitFor();
+    // O Início mostra o que falta lançar, com o prazo
+    await p.locator('a.marca').click();
+    await p.locator('.lista-falta').getByText(/Faltam \d+ de 40 alunos/).waitFor();
+    await p.screenshot({ path: `${OUT}/24-o-que-falta.png` });
+    await p.goto(`${URL}#/lancar-notas`);
+    await p.locator('input.nota').first().waitFor();
     await p.locator('#f-trimestre').selectOption('2');
     await p.getByText('Trimestre fechado: só consulta.').waitFor();
-    ok('lançar notas: filtro, 40 alunos, Enter passa ao seguinte, Ctrl+S grava, trimestre fechado só consulta');
+    ok('lançar notas: filtro, 40 alunos, Enter, colar uma coluna, sem rede fica no aparelho e envia ao voltar, o que falta no Início, trimestre fechado só consulta');
     await p.close();
 
     // 7. Telemóvel (360 px): professora a lançar notas
@@ -566,5 +586,5 @@ async function entrar(page, email) {
     console.log(`\n${passos.length} passos OK`);
     console.log(erros.length ? `ERROS:\n${erros.join('\n')}` : 'Sem erros na consola.');
   }
-// 401 (login errado), 403 (conta de outro perfil) e 409 (conflito de horário) são provocados de propósito
-})().then(() => { if (erros.some((e) => !/status of 40[139]/.test(e))) process.exitCode = 1; });
+// 401 (login errado), 403 (conta de outro perfil), 409 (conflito de horário) e a falta de rede são provocados de propósito
+})().then(() => { if (erros.some((e) => !/status of 40[139]|ERR_INTERNET_DISCONNECTED/.test(e))) process.exitCode = 1; });

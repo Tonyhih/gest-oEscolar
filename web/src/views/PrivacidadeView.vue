@@ -23,6 +23,9 @@
       <h2 class="h6 mt-4">Segurança</h2>
       <p>Ligações cifradas (HTTPS), palavras-passe guardadas de forma irreversível (bcrypt), sessões que expiram,
         isolamento entre escolas e registo de auditoria de todas as alterações a notas, matrículas e faltas.</p>
+      <p>Para não se perderem notas com a rede fraca, as notas que um professor escreveu e ainda não gravou ficam guardadas
+        no aparelho que está a usar (sem os nomes dos alunos) até serem enviadas. Apagam-se ao gravar e, no máximo, ao fim de 30 dias.
+        Num computador partilhado, grave as notas antes de sair.</p>
 
       <h2 class="h6 mt-4">Durante quanto tempo guardamos os dados</h2>
       <p>As notas, pautas e matrículas fazem parte do processo do aluno e são guardadas pelo prazo exigido para o arquivo escolar.
