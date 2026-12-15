@@ -1,0 +1,17 @@
+{
+  "name": "Gestão Escolar",
+  "short_name": "Gestão Escolar",
+  "description": "Alunos, turmas, notas, faltas e pautas da escola.",
+  "lang": "pt-AO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#DDE6F2",
+  "theme_color": "#16305A",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

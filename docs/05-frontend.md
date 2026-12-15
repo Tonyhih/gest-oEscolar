@@ -70,6 +70,9 @@ web/src/
   - moldura num tom claro do azul (#DDE6F2) à volta de toda a página, com o conteúdo num painel de cantos arredondados;
   - cartões com borda fina, cabeçalhos de tabela discretos e números alinhados em coluna;
   - os tokens estão em `web/src/estilos.css` (variáveis `--ge-*` e as do Bootstrap).
+- **Aplicação instalável:** no telemóvel, «Adicionar ao ecrã principal» (Safari) ou «Instalar aplicação» (Chrome) põe o ícone da escola no ecrã e abre o sistema sem a barra do browser (`web/public/manifest.webmanifest`, ícones em `web/public/icones/`).
+- **Avisos flutuantes:** as confirmações («Notas gravadas.», «Trimestre publicado.») aparecem no canto inferior direito e desaparecem sozinhas (6 s, param com o rato por cima). Os erros ficam junto ao formulário.
+- **Estados de ecrã:** esqueleto animado enquanto carrega, estado vazio com ícone e erro com o botão «Tentar de novo» (`EstadoPedido.vue`).
 
 ---
 
