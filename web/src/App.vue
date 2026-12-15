@@ -135,7 +135,8 @@ function sair() {
 
   <template v-if="!auth.autenticado">
     <main id="conteudo" :class="route.meta.ecraCheio ? '' : 'container-lg py-4 px-3'">
-      <RouterView />
+      <!-- Só páginas públicas: ao sair, o ecrã anterior não chega a montar-se sem sessão (pedidos sem token) -->
+      <RouterView v-if="route.meta.publica || route.meta.sempre" />
     </main>
     <footer v-if="!route.meta.ecraCheio" class="container-lg px-3 pb-3 small text-body-secondary nao-imprimir">
       <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
@@ -186,7 +187,7 @@ function sair() {
 
 .menu-lateral { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .menu-ligacao {
-  display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem;
+  position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem;
   border-radius: 8px; color: var(--ge-lateral-texto); text-decoration: none; font-size: 0.9rem; font-weight: 500;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
 }

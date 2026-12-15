@@ -1,0 +1,51 @@
+<script setup>
+import IconeMenu from '@/components/IconeMenu.vue';
+
+// Moldura das páginas públicas do encarregado (activar a conta, pedir o acesso, recuperar a palavra-passe):
+// o mesmo fundo azul e o mesmo cartão do ecrã de entrada.
+defineProps({ titulo: { type: String, required: true }, subtitulo: { type: String, default: '' } });
+</script>
+
+<template>
+  <div class="pagina-publica">
+    <header class="topo">
+      <RouterLink :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="marca">
+        <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="20" /></span>PJschool
+      </RouterLink>
+    </header>
+    <section class="palco">
+      <div class="cartao">
+        <RouterLink :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="voltar small">&larr; Entrar</RouterLink>
+        <div class="d-flex align-items-center gap-3 my-3">
+          <span class="icone" aria-hidden="true"><IconeMenu nome="alunos" :tamanho="24" /></span>
+          <div>
+            <h1 class="h3 mb-0">{{ titulo }}</h1>
+            <p v-if="subtitulo" class="text-body-secondary mb-0">{{ subtitulo }}</p>
+          </div>
+        </div>
+        <slot />
+      </div>
+      <RouterLink :to="{ name: 'privacidade' }" class="rodape">Política de privacidade</RouterLink>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.pagina-publica { min-height: 100vh; background: var(--ge-moldura); }
+.topo { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: var(--ge-lateral, #16305a); }
+.marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
+.marca-simbolo { width: 36px; height: 36px; border-radius: 10px; background: var(--ge-amarelo); color: #16305a; display: inline-flex; align-items: center; justify-content: center; }
+.palco {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+  min-height: calc(100vh - 60px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;
+  background: radial-gradient(120% 90% at 85% 10%, #24497f 0%, var(--ge-lateral, #16305a) 55%, #10264a 100%);
+}
+.cartao { width: 100%; max-width: 28rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
+.voltar { text-decoration: none; font-weight: 600; }
+.icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem; background: var(--ge-amarelo); color: #16305a; flex: none; }
+.rodape { color: #c9d5e8; font-size: 0.8125rem; }
+@media (max-width: 575.98px) {
+  .palco { margin: 0.5rem; padding: 1.25rem 0.75rem; }
+  .cartao { padding: 1.5rem 1.25rem; }
+}
+</style>

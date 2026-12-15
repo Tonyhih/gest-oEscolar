@@ -22,6 +22,7 @@ import * as declaracoes from '../services/declaracoes.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
 import * as conselho from '../services/conselho.js';
+import * as acessos from '../services/acessos.js';
 import { recibo as reciboPdf } from '../pdf/documentos.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -131,7 +132,7 @@ export const turmasCtrl = {
 export const matriculasCtrl = {
   listar: acao((req, d, u) => matriculas.listar(req.bd, u, d.query)),
   matricular: acao((req, d, u) => matriculas.matricular(req.bd, u, d.body), 201),
-  matricularNovo: acao((req, d, u) => matriculas.matricularNovo(req.bd, u, d.body), 201),
+  matricularNovo: acao((req, d, u) => matriculas.matricularNovo(req.bd, u, req.chaveCodigos, d.body), 201),
   importar: acao((req, d, u) => matriculas.importar(req.bd, u, d.body), 201),
   confirmar: acao((req, d, u) => matriculas.confirmar(req.bd, u, d.body), 201),
   mudarTurma: acao((req, d, u) => matriculas.mudarTurma(req.bd, u, d.params.id, d.body)),
@@ -212,6 +213,19 @@ export const historicoCtrl = {
   listar: acao((req, d, u) => historico.listar(req.bd, u, d.params.id)),
   definir: acao((req, d, u) => historico.definirClasse(req.bd, u, d.params.id, d.params.classe, d.body)),
 };
+
+/** Acesso dos encarregados ao portal: códigos de activação, recuperação e pedidos. */
+export const acessosCtrl = (config) => ({
+  activar: acao((req, d) => acessos.activar(req.bd, config, req.chaveCodigos, d.body)),
+  recuperar: acao((req, d) => acessos.recuperar(req.bd, config, req.chaveCodigos, d.body)),
+  pedir: acao((req, d) => acessos.pedirAcesso(req.bd, d.body), 202),
+  codigoEncarregado: acao((req, d, u) => acessos.codigoEncarregado(req.bd, u, req.chaveCodigos, d.params.id), 201),
+  porTelefone: acao((req, d, u) => acessos.procurarPorTelefone(req.bd, u, d.query)),
+  estadoTurma: acao((req, d, u) => acessos.estadoAcessosTurma(req.bd, u, d.params.id)),
+  codigosTurma: acao((req, d, u) => acessos.codigosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),
+  pedidos: acao((req, d, u) => acessos.listarPedidos(req.bd, u)),
+  resolverPedido: acao((req, d, u) => acessos.resolverPedido(req.bd, u, req.chaveCodigos, d.params.id, d.body)),
+});
 
 export const portalCtrl = {
   acessoAluno: acao((req, d, u) => portal.acessoAluno(req.bd, u, d.params.id, d.body), 201),

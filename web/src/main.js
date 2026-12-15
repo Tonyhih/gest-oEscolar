@@ -10,6 +10,9 @@ import './estilos.css';
 import App from './App.vue';
 import { criarRouter } from './router/index.js';
 import { useAutenticacao, ligarSessao } from './stores/autenticacao.js';
+import { escutarInstalacao } from './composables/useInstalar.js';
+
+escutarInstalacao();
 
 const app = createApp(App);
 const pinia = createPinia();

@@ -1,10 +1,30 @@
 import { actualizar, camel, colunas, inserir, paginar } from '../util/sql.js';
 import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
+import { normalizarTelefone } from '../util/telefone.js';
 
 // Designação curta da turma, ex.: "7.ª A" ou "Iniciação A"
 export const SQL_DESIGNACAO_TURMA = `
   (CASE WHEN cc.codigo = 'INI' THEN 'Iniciação' ELSE cc.codigo || '.ª' END) || ' ' || t.nome`;
+
+/** Estado do acesso de um encarregado ao portal: activo, código entregue (ainda válido) ou sem acesso. */
+export const SQL_ESTADO_ACESSO = (e) => `
+  CASE WHEN ${e}.utilizador_id IS NOT NULL THEN 'activo'
+       WHEN EXISTS (SELECT 1 FROM codigos_acesso ca WHERE ca.encarregado_id = ${e}.id AND ca.usado_em IS NULL AND ca.expira_em > now())
+         THEN 'codigo'
+       ELSE 'sem_acesso' END`;
+
+/**
+ * Na mesma escola, o mesmo número de telemóvel é a mesma pessoa: devolve o encarregado com este número
+ * (o que já tem conta, senão o mais antigo), para o ligar ao aluno em vez de criar outro.
+ */
+export async function encarregadoPorTelefone(c, escolaId, telefone) {
+  const n = normalizarTelefone(telefone);
+  if (!n) return null;
+  return (await c.query(`
+    SELECT * FROM encarregados WHERE escola_id = $1 AND telefone_normalizado = $2
+    ORDER BY utilizador_id IS NULL, criado_em LIMIT 1`, [escolaId, n])).rows[0] ?? null;
+}
 
 // ======================================================================
 // Alunos (RF15, RF17)
@@ -57,7 +77,8 @@ export async function obterAluno(bd, u, id) {
     SELECT a.*, a.utilizador_id IS NOT NULL AS acesso_portal,
            coalesce((SELECT json_agg(json_build_object(
                        'encarregado', json_build_object('id', e.id, 'nome', e.nome, 'telefone', e.telefone, 'email', e.email,
-                                                        'acessoPortal', e.utilizador_id IS NOT NULL),
+                                                        'acessoPortal', e.utilizador_id IS NOT NULL,
+                                                        'estadoAcesso', ${SQL_ESTADO_ACESSO('e')}),
                        'parentesco', ae.parentesco, 'principal', ae.principal) ORDER BY ae.principal DESC, e.nome)
                      FROM aluno_encarregados ae JOIN encarregados e ON e.id = ae.encarregado_id
                      WHERE ae.aluno_id = a.id), '[]') AS encarregados,
@@ -107,7 +128,8 @@ export async function inserirAluno(c, u, dados) {
 
 /** Insere um encarregado e liga-o ao aluno como principal (dentro de uma transacção). */
 export async function inserirEncarregadoPrincipal(c, u, alunoId, { nome, telefone, parentesco = 'Encarregado(a)' }) {
-  const ee = await inserir(c, 'encarregados', { escola_id: u.escolaId, nome, telefone });
+  // O mesmo número já registado (irmão na escola): liga-se ao encarregado que já existe
+  const ee = (await encarregadoPorTelefone(c, u.escolaId, telefone)) ?? await inserir(c, 'encarregados', { escola_id: u.escolaId, nome, telefone });
   await inserir(c, 'aluno_encarregados', {
     escola_id: u.escolaId, aluno_id: alunoId, encarregado_id: ee.id, parentesco, principal: true });
   return ee;
@@ -158,7 +180,10 @@ export async function listarEncarregados(bd, u, { pesquisa }) {
   return camel((await bd.query(`SELECT * FROM encarregados WHERE escola_id = $1 ${filtro} ORDER BY nome LIMIT 50`, p)).rows);
 }
 
+/** Se o número já for de um encarregado da escola, devolve esse (reutilizado: true) em vez de criar outro. */
 export async function criarEncarregado(bd, u, dados) {
+  const existente = await encarregadoPorTelefone(bd, u.escolaId, dados.telefone);
+  if (existente) return { ...camel(existente), reutilizado: true };
   return camel(await inserir(bd, 'encarregados', colunas({ ...dados, escolaId: u.escolaId })));
 }
 

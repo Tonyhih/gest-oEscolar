@@ -6,6 +6,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import RankingTurma from '@/components/RankingTurma.vue';
+import AcessosTurma from '@/components/AcessosTurma.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -66,6 +67,8 @@ async function gravarDT() {
 
 // ---------------------------------------------------------------- Matrículas (secretaria)
 const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
+// Acesso dos encarregados ao portal: secretaria, direcção e o director desta turma
+const verAcessos = computed(() => auth.temPerfil('director', 'subdirector_administrativo', 'secretaria') || ehDT.value);
 const pesquisa = ref('');
 const resultados = ref([]);
 async function procurar() {
@@ -205,6 +208,8 @@ async function mudar() {
               <span v-else class="text-body-secondary small">Sem director de turma.</span>
             </div>
           </div>
+
+          <AcessosTurma v-if="verAcessos" :turma="id" class="mb-3" />
 
           <div v-if="!qualitativa && !estagio" class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">

@@ -38,7 +38,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 | **Secretaria** | Matrículas (ficha de aluno novo, importação de listas, confirmação no ano seguinte, mudança de turma, anulação), fichas dos alunos e encarregados, notas de exame, estágios, termos e certificados. |
 | **Coordenação** | Cursos, disciplinas, planos curriculares, atribuição de professores, notas do estágio e do TFC. |
 | **Professor(a)** | Vê no Início o que falta lançar, com o prazo do trimestre. Lança as notas numa página simples: escolhe a classe, a turma, a disciplina e o trimestre num filtro e preenche a grelha (Enter passa ao aluno seguinte; pode colar uma coluna de notas). Sem rede, as notas ficam guardadas no aparelho e são enviadas quando a rede voltar. Tem um início próprio (ficha com o n.º de agente, totais de turmas, disciplinas e alunos, acesso rápido e um cartão por disciplina leccionada), o seu perfil e o **mapa geral** (as notas de todas as suas disciplinas numa turma, lado a lado). Vê as suas turmas, lança as 5 avaliações contínuas, a prova do professor e a prova trimestral, exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
-| **Encarregado(a) de educação** | No **portal**, vê os seus educandos: turma, director de turma, notas dos trimestres já publicados, notas finais e situação no fim do ano, e faltas. Não acede a mais nada. |
+| **Encarregado(a) de educação** | Entra com o **número de telemóvel** (conta activada com o código da escola). No **portal**, vê os seus educandos: turma, director de turma, notas dos trimestres já publicados, notas finais e situação no fim do ano, e faltas. Não acede a mais nada. |
 | **Aluno(a)** | No **portal**, vê as suas próprias notas publicadas, faltas e situação. |
 | **Director(a) de turma** | O mesmo que o professor, e ainda o painel «Direcção de turma», pautas da turma, publicação do trimestre, conselho de notas (votos, acta e relatório), resumo e justificação de faltas, fichas dos alunos da turma. |
 
@@ -52,7 +52,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 - **Confirmação de matrícula** no ano seguinte, **mudança de turma** e **anulação** com motivo. O histórico fica guardado.
 - **Ficha do aluno** em separadores (Dados · Matrículas · Documentos · Pagamentos), com filiação, B.I., naturalidade, encarregados e todas as matrículas; no cabeçalho, o processo, a turma actual, a idade e o telefone do encarregado principal; o separador «Pagamentos» avisa quando há dívida.
 - **Pesquisa rápida:** em qualquer página, a caixa no topo do menu encontra o aluno pelo nome (sem acentos) ou pelo n.º de processo e abre a ficha (atalho «/»).
-- **Acesso ao portal:** a secretaria dá acesso ao encarregado e/ou ao aluno na ficha do aluno, com palavra-passe provisória.
+- **Acesso do encarregado ao portal, por telemóvel e código** (ver a secção «Contas dos encarregados»). O acesso do aluno continua a ser dado na ficha, com email e palavra-passe provisória.
 - **Histórico escolar:** notas finais de classes feitas antes de a escola usar o sistema, ou noutra escola, para os certificados saírem completos.
 
 ### Notas e avaliação (os cálculos são feitos pelo sistema)
@@ -115,6 +115,23 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 
 ---
 
+
+### Contas dos encarregados
+
+O encarregado entra com o **número de telemóvel** e uma palavra-passe que escolhe ele próprio. Não precisa de email nem de ir à escola para trocar uma palavra-passe provisória.
+
+- **A conta nasce com a matrícula.** Na «Nova matrícula», a opção «Criar o acesso do encarregado ao portal» vem ligada. Ao matricular, aparece logo o **código de activação** (por exemplo `K7QM-4XPA`), com três saídas:
+  - **Enviar por WhatsApp**: abre o WhatsApp com a mensagem pronta para o número do encarregado (ligação, código e validade);
+  - **Imprimir folha com QR**: uma folha com o nome do encarregado, os educandos, os passos e o QR, que abre a página «Activar a conta» com o código já escrito;
+  - **Copiar mensagem**, para outro meio.
+- **Activar a conta** (`#/activar`): telemóvel, código e a palavra-passe escolhida (pelo menos 8 caracteres). No fim aparece o **código de recuperação** (mostrado uma só vez) e o convite para **instalar o PJschool no ecrã inicial** do telemóvel (botão «Instalar» no Chrome/Edge; passos para Android e iPhone).
+- **Recuperar a palavra-passe sozinho** (`#/recuperar`): telemóvel, código de recuperação e a nova palavra-passe. Sai um código de recuperação novo e o antigo deixa de valer. Se também perdeu o código de recuperação, a secretaria dá-lhe um código de activação novo, que repõe a palavra-passe.
+- **O mesmo telemóvel na mesma escola é a mesma pessoa.** Ao escrever o número na matrícula ou em «Acrescentar encarregado», aparece «Este número já é de …» e o aluno fica ligado ao encarregado que já existe. Uma conta mostra todos os educandos; os registos repetidos de antes também ficam ligados à conta quando o encarregado a activa.
+- **Na ficha do aluno**, cada encarregado mostra o estado: *sem acesso*, *código entregue* ou *acesso activo*, com «Dar acesso ao portal», «Enviar outro código» ou «Novo código».
+- **Na turma**, o cartão «Encarregados no portal» mostra quantos já têm acesso activo, quantos têm código e quantos faltam, a lista por aluno e o botão **«Folhas de acesso dos encarregados»**: uma folha com QR para cada encarregado ainda sem conta, duas por página A4, para entregar na reunião de pais. Vêem-no a secretaria, a direcção e o director dessa turma.
+- **Pedir acesso** (`#/pedir-acesso`): o encarregado escreve o nome, o n.º de processo do aluno e o telemóvel. A resposta é sempre a mesma (não revela se o aluno existe). A secretaria vê «Pedidos de acesso ao portal» no Início e na página «Alunos → Pedidos de acesso»; só pode aprovar quando o número do pedido está na ficha do aluno. Ao aprovar, sai o código, com o WhatsApp e a folha.
+- **Segurança:** na base de dados ficam só os HMAC dos códigos. O código de activação vale 30 dias e serve uma vez; o de recuperação serve uma vez. Os erros são genéricos («Telemóvel ou código incorrectos…») e as páginas públicas têm limite de tentativas. Cada código criado fica na auditoria. O email continua a servir para entrar, se a escola o tiver registado.
+
 ## 4. Documentos em PDF
 
 | Documento | Modelo |
@@ -159,10 +176,10 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 | Rotas na API | 118 |
 | Ecrãs | 33 |
 | Requisitos funcionais documentados | 68 |
-| Migrações da base de dados | 11 |
-| Testes automáticos da API | 222 |
-| Testes automáticos do front-end | 21 |
-| Fluxos testados num browser real | 45 |
+| Migrações da base de dados | 13 |
+| Testes automáticos da API | 263 |
+| Testes automáticos do front-end | 35 |
+| Fluxos testados num browser real | 61 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 

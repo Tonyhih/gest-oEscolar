@@ -1,5 +1,6 @@
 import { camel } from '../util/sql.js';
 import { listar as listarTurmas } from './turmas.js';
+import { contarPedidos } from './acessos.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const VER_FINANCAS = ['director', 'subdirector_administrativo', 'secretaria'];
@@ -67,6 +68,8 @@ export async function daEscola(bd, u) {
       turmasCheias: lista.filter((t) => t.totalAlunos >= t.capacidade).length,
       // Turmas com notas numéricas que ainda não publicaram o trimestre em curso
       porPublicar: trimestre ? numericas.filter((t) => !t.publicados.includes(trimestre.numero)).length : 0,
+      // Pedidos de acesso ao portal feitos pelos encarregados (quem os aprova: secretaria e direcção)
+      pedidosAcesso: ['secretaria', 'director', 'subdirector_administrativo'].includes(u.perfil) ? await contarPedidos(bd, u.escolaId) : 0,
     },
     financas,
   };

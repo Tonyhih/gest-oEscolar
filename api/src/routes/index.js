@@ -4,7 +4,7 @@ import { exigirAutenticacao } from '../middleware/autenticacao.js';
 import {
   exigirPerfil, GESTAO, PERFIS_ESCOLA, PEDAGOGICA, ADMINISTRATIVA, SUBDIRECTOR_PEDAGOGICO, SUBDIRECTOR_ADMINISTRATIVO,
 } from '../middleware/autorizacao.js';
-import { limitarLogin } from '../middleware/limites.js';
+import { limitarLogin, limitarPedidos } from '../middleware/limites.js';
 import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
 import * as C from '../controllers/index.js';
@@ -36,6 +36,11 @@ export function criarRotas(config) {
   r.post('/auth/login', limitarLogin(config.limiteLogin), v({ body: E.login }), A.entrar);
   r.get('/auth/eu', auth2, A.eu);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
+  // Encarregados: activar a conta com o código da escola, repor a palavra-passe e pedir o acesso (públicas)
+  const AC = C.acessosCtrl(config);
+  r.post('/auth/activar', limitarLogin(config.limiteLogin), v({ body: E.activarConta }), AC.activar);
+  r.post('/auth/recuperar', limitarLogin(config.limiteLogin), v({ body: E.recuperarConta }), AC.recuperar);
+  r.post('/auth/pedido-acesso', limitarPedidos(config.limitePedidos ?? 10), v({ body: E.pedidoAcesso }), AC.pedir);
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
   const AP = [auth, perfil('admin_plataforma')];
@@ -79,6 +84,7 @@ export function criarRotas(config) {
   r.patch('/alunos/:id', auth, perfil(...SEC), v({ params: paramsId, body: E.actualizarAluno }), P.actualizarAluno);
   r.put('/alunos/:id/encarregados', auth, perfil(...SEC), v({ params: paramsId, body: E.encarregadosAluno }), P.definirEncarregados);
   r.get('/encarregados', auth, perfil(...SEC), v({ query: E.filtroPesquisa }), P.listarEncarregados);
+  r.get('/encarregados/por-telefone', auth, perfil(...SEC), v({ query: E.filtroTelefone }), C.acessosCtrl(config).porTelefone);
   r.post('/encarregados', auth, perfil(...SEC), v({ body: E.encarregado }), P.criarEncarregado);
   r.get('/professores/eu', auth, perfil('professor'), C.turmasCtrl.areaDoProfessor);
   r.get('/professores', auth, perfil(...GESTAO, SP, SA, 'coordenador'), P.listarProfessores);
@@ -197,6 +203,11 @@ export function criarRotas(config) {
   const PORTAL = ['encarregado', 'aluno'];
   r.post('/alunos/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoAluno);
   r.post('/encarregados/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoEncarregado);
+  r.post('/encarregados/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId }), AC.codigoEncarregado);
+  r.get('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.estadoTurma);
+  r.post('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigosTurma);
+  r.get('/pedidos-acesso', auth, perfil(...SECRETARIA_DIRECCAO), AC.pedidos);
+  r.post('/pedidos-acesso/:id', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.resolverPedido }), AC.resolverPedido);
   r.get('/portal/educandos', auth, perfil(...PORTAL), C.portalCtrl.educandos);
   r.get('/portal/alunos/:id', auth, perfil(...PORTAL), v({ params: paramsId }), C.portalCtrl.resumo);
   r.get('/portal/avisos', auth, perfil(...PORTAL), C.portalCtrl.avisos);

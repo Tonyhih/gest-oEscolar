@@ -62,6 +62,13 @@ export const useAutenticacao = defineStore('autenticacao', {
       gravar(token);
     },
 
+    /** Sessão já aberta pela API (activação da conta ou recuperação da palavra-passe do encarregado). */
+    iniciarSessao({ token, utilizador }) {
+      this.token = token;
+      this.utilizador = utilizador;
+      gravar(token);
+    },
+
     async alterarPalavraPasse(actual, nova) {
       await api.post('/auth/palavra-passe', { actual, nova });
       this.utilizador = await api.get('/auth/eu');

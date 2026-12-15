@@ -9,6 +9,12 @@ const TODOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
 
 export const rotas = [
   { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, ecraCheio: true, titulo: 'Entrar' } },
+  { path: '/activar', name: 'activar', component: () => import('@/views/ActivarView.vue'),
+    meta: { publica: true, ecraCheio: true, titulo: 'Activar a conta' } },
+  { path: '/recuperar', name: 'recuperar', component: () => import('@/views/RecuperarView.vue'),
+    meta: { publica: true, ecraCheio: true, titulo: 'Recuperar a palavra-passe' } },
+  { path: '/pedir-acesso', name: 'pedir-acesso', component: () => import('@/views/PedirAcessoView.vue'),
+    meta: { publica: true, ecraCheio: true, titulo: 'Pedir acesso' } },
   { path: '/trocar-palavra-passe', name: 'trocar-palavra-passe', component: () => import('@/views/TrocarPalavraPasseView.vue'),
     meta: { titulo: 'Alterar palavra-passe', permiteTroca: true } },
   { path: '/privacidade', name: 'privacidade', component: () => import('@/views/PrivacidadeView.vue'),
@@ -28,6 +34,8 @@ export const rotas = [
   { path: '/alunos/:id', name: 'aluno', component: () => import('@/views/AlunoView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Aluno' } },
 
+  { path: '/acessos-portal', name: 'acessos-portal', component: () => import('@/views/PedidosAcessoView.vue'),
+    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pedidos de acesso' } },
   { path: '/matriculas', name: 'matriculas', component: () => import('@/views/MatriculasView.vue'),
     meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Matrículas' } },
   { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { perfis: TODOS, titulo: 'Turmas' } },

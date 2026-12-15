@@ -43,10 +43,10 @@ export const PERFIS_ENTRADA = {
     texto: 'Acompanhe os seus educandos: notas publicadas, faltas, avisos e propinas.',
     vantagens: ['Todos os educandos numa conta', 'Avisos de faltas e notas', 'Propinas e recibos'],
     passos: [
-      'Peça o acesso ao portal na secretaria da escola, com o seu email.',
-      'A secretaria entrega-lhe uma palavra-passe provisória.',
-      'No primeiro acesso, escolha uma palavra-passe só sua.',
-      'Esqueceu-se da palavra-passe? Peça à secretaria para a repor.',
+      'Na matrícula, a escola entrega-lhe um código de activação (em papel, com QR, ou por WhatsApp).',
+      'Abra «Tenho um código da escola», escreva o seu telemóvel e o código, e escolha a sua palavra-passe.',
+      'Entre sempre com o número de telemóvel: vê todos os seus educandos na mesma conta.',
+      'Esqueceu-se da palavra-passe? Use o código de recuperação que guardou ao activar a conta.',
     ],
   },
   director: {

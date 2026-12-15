@@ -1,0 +1,86 @@
+<script setup>
+import { onBeforeUnmount, ref } from 'vue';
+import { data as fData } from '@/util/formatar.js';
+import { enderecoBase, ligacaoActivacao, telefoneLegivel } from '@/util/acessoPortal.js';
+
+// Folhas de acesso ao portal para imprimir (uma por encarregado, duas por página A4):
+// o encarregado aponta a câmara ao QR e só tem de escolher a palavra-passe.
+const folhas = ref([]);
+const qrs = ref({});
+
+async function imprimir(lista) {
+  const { default: QRCode } = await import('qrcode');
+  const mapa = {};
+  for (const f of lista) {
+    mapa[f.codigo] = await QRCode.toString(ligacaoActivacao(f.codigo), { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
+  }
+  qrs.value = mapa;
+  folhas.value = lista;
+  document.documentElement.classList.add('a-imprimir-folhas');
+  // Espera que as folhas estejam no ecrã antes de abrir a janela de impressão
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  window.print();
+}
+const limpar = () => document.documentElement.classList.remove('a-imprimir-folhas');
+window.addEventListener('afterprint', limpar);
+onBeforeUnmount(() => { window.removeEventListener('afterprint', limpar); limpar(); });
+
+defineExpose({ imprimir });
+</script>
+
+<template>
+  <Teleport to="body">
+    <div class="folhas-impressao" aria-hidden="true">
+      <article v-for="f in folhas" :key="f.codigo" class="folha">
+        <header>
+          <strong class="escola">{{ f.escola.nome }}</strong>
+          <span>Acesso ao portal PJschool</span>
+        </header>
+        <div class="corpo">
+          <div class="texto">
+            <p class="para">Para: <strong>{{ f.encarregado.nome }}</strong></p>
+            <p class="educandos">Educando(s): {{ f.alunos.map((a) => a.turma ? `${a.nome} (${a.turma})` : a.nome).join(', ') }}</p>
+            <ol>
+              <li>Aponte a câmara do telemóvel ao código QR.</li>
+              <li>Escreva o seu número: <strong>{{ telefoneLegivel(f.encarregado.telefoneNormalizado) }}</strong></li>
+              <li>Escolha a sua palavra-passe. Pronto!</li>
+            </ol>
+            <p class="sem-qr">Sem câmara? Abra <strong>{{ enderecoBase() }}</strong>, carregue em «Encarregado» → «Tenho um código da escola» e escreva:</p>
+            <p class="codigo">{{ f.codigo }}</p>
+            <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhe este papel.</p>
+          </div>
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <div class="qr" v-html="qrs[f.codigo]"></div>
+        </div>
+      </article>
+    </div>
+  </Teleport>
+</template>
+
+<style>
+.folhas-impressao { display: none; }
+@media print {
+  html.a-imprimir-folhas #app { display: none !important; }
+  html.a-imprimir-folhas .folhas-impressao { display: block; }
+  html.a-imprimir-folhas body { background: #fff; }
+  @page { size: A4; margin: 12mm; }
+  .folha {
+    height: 128mm; box-sizing: border-box; padding: 8mm 9mm; margin-bottom: 8mm;
+    border: 1px dashed #777; border-radius: 4mm; break-inside: avoid; font-family: system-ui, sans-serif; color: #111;
+  }
+  .folha:nth-child(2n) { break-after: page; }
+  .folha header { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm;
+    border-bottom: 2px solid #1c3d6e; padding-bottom: 2mm; margin-bottom: 4mm; font-size: 10pt; color: #1c3d6e; }
+  .folha .escola { font-size: 12pt; }
+  .folha .corpo { display: flex; gap: 8mm; align-items: flex-start; }
+  .folha .texto { flex: 1; font-size: 10.5pt; line-height: 1.4; }
+  .folha p { margin: 0 0 2mm; }
+  .folha ol { margin: 2mm 0 3mm; padding-left: 5mm; }
+  .folha .para { font-size: 12pt; }
+  .folha .sem-qr { font-size: 9pt; color: #333; }
+  .folha .codigo { font-family: ui-monospace, monospace; font-size: 22pt; font-weight: 700; letter-spacing: 1.5mm; margin: 2mm 0; }
+  .folha .validade { font-size: 8.5pt; color: #444; }
+  .folha .qr { width: 52mm; flex: none; }
+  .folha .qr svg { width: 100%; height: auto; display: block; }
+}
+</style>

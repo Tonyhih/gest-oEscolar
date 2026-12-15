@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { randomBytes } from 'node:crypto';
 import { ErroAplicacao, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
+import { normalizarTelefone } from '../util/telefone.js';
 
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
@@ -21,7 +22,8 @@ export function gerarPalavraPasseProvisoria() {
   return [...randomBytes(12)].map((b) => alfabeto[b % alfabeto.length]).join('');
 }
 
-const CREDENCIAIS_ERRADAS = () => new ErroAplicacao('Email ou palavra-passe incorrectos.', 401);
+const CREDENCIAIS_ERRADAS = (porTelefone) =>
+  new ErroAplicacao(porTelefone ? 'Telemóvel ou palavra-passe incorrectos.' : 'Email ou palavra-passe incorrectos.', 401);
 
 /**
  * Opções do ecrã de entrada e os perfis de conta que cada uma aceita. A direcção inclui os
@@ -42,15 +44,17 @@ export const ENTRADAS = {
  * certa, para não revelar o perfil de uma conta a quem não a conhece.
  */
 export async function entrar(bd, config, { email, palavraPasse, perfil }) {
+  // O campo aceita o email ou o número de telemóvel (os encarregados entram com o telemóvel)
+  const porTelefone = !email.includes('@');
   const { rows } = await bd.query(
     `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS escola_estado
      FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id
-     WHERE lower(u.email) = lower($1)`, [email]);
+     WHERE ${porTelefone ? 'u.telefone = $1' : 'lower(u.email) = lower($1)'}`, [porTelefone ? normalizarTelefone(email) : email]);
   const u = rows[0];
   const valida = await bcrypt.compare(palavraPasse, u?.palavra_passe_hash ?? (await obterHashFicticio()));
-  // A mesma mensagem para email inexistente, palavra-passe errada, conta ou escola inactiva
+  // A mesma mensagem para conta inexistente, palavra-passe errada, conta ou escola inactiva
   if (!u || !valida || u.estado !== 'activo' || (u.escola_estado && u.escola_estado !== 'activo')) {
-    throw CREDENCIAIS_ERRADAS();
+    throw CREDENCIAIS_ERRADAS(porTelefone);
   }
   const utilizador = await carregarUtilizador(bd, u.id);
   if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {
@@ -59,11 +63,19 @@ export async function entrar(bd, config, { email, palavraPasse, perfil }) {
       `Esta conta não é ${ENTRADAS[perfil].de}. Para entrar com ela, escolha a opção «${certa?.opcao ?? 'Director'}».`,
       403, 'PERFIL_DIFERENTE');
   }
+  return iniciarSessao(config, utilizador);
+}
+
+/** Token e dados da sessão de um utilizador já verificado. */
+export function iniciarSessao(config, utilizador) {
   const token = jwt.sign({}, config.jwt.segredo, {
-    algorithm: 'HS256', subject: u.id, issuer: EMISSOR, audience: AUDIENCIA, expiresIn: config.jwt.expira,
+    algorithm: 'HS256', subject: utilizador.id, issuer: EMISSOR, audience: AUDIENCIA, expiresIn: config.jwt.expira,
   });
   return { token, utilizador: sessao(utilizador) };
 }
+
+/** Compara a palavra-passe com um hash fictício (tempo de resposta igual quando a conta não existe). */
+export const gastarTempo = async (palavraPasse) => bcrypt.compare(palavraPasse, await obterHashFicticio());
 
 /** Verifica o token: algoritmo fixo, emissor e audiência (RFC 8725). Devolve o id do utilizador. */
 export function verificarToken(config, token) {
@@ -81,7 +93,7 @@ export function verificarToken(config, token) {
  */
 export async function carregarUtilizador(bd, id) {
   const { rows } = await bd.query(
-    `SELECT u.id, u.nome, u.email, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe,
+    `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe,
             e.nome AS escola_nome, e.estado AS escola_estado, p.id AS professor_id,
             coalesce((SELECT array_agg(t.id::text) FROM turmas t WHERE t.director_turma_id = p.id), '{}'::text[])
               AS turmas_dirigidas
@@ -92,7 +104,7 @@ export async function carregarUtilizador(bd, id) {
   const r = rows[0];
   if (!r) return undefined;
   return {
-    id: r.id, nome: r.nome, email: r.email, perfil: r.perfil, estado: r.estado,
+    id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, perfil: r.perfil, estado: r.estado,
     escolaId: r.escola_id, escola: r.escola_id ? { id: r.escola_id, nome: r.escola_nome, estado: r.escola_estado } : null,
     professorId: r.professor_id, turmasDirigidas: r.turmas_dirigidas, trocarPalavraPasse: r.trocar_palavra_passe,
   };
@@ -101,7 +113,7 @@ export async function carregarUtilizador(bd, id) {
 /** Dados da sessão enviados ao front-end (UtilizadorSessao). */
 export function sessao(u) {
   return {
-    id: u.id, nome: u.nome, email: u.email, perfil: u.perfil,
+    id: u.id, nome: u.nome, email: u.email, telefone: u.telefone ?? null, perfil: u.perfil,
     escola: u.escola ? { id: u.escola.id, nome: u.escola.nome } : null,
     trocarPalavraPasse: u.trocarPalavraPasse, turmasDirigidas: u.turmasDirigidas, professorId: u.professorId ?? null,
   };

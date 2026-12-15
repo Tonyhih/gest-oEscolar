@@ -25,5 +25,7 @@ export function lerAmbiente(env = process.env) {
     // Só origens (esquema + domínio + porta), sem caminho
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     limiteLogin: 5,
+    // Pedidos de acesso ao portal (públicos): por IP e por hora
+    limitePedidos: 10,
   };
 }
