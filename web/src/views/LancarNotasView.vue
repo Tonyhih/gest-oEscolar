@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
+import { useAutenticacao } from '@/stores/autenticacao.js';
+import { aplicarRascunho, apagarRascunho, chaveRascunho, guardarRascunho, lerColagem, lerRascunho } from '@/util/rascunhoNotas.js';
 import { lerNota, nota1 } from '@/util/formatar.js';
 import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -11,7 +13,10 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Lançar notas: o professor escolhe classe, turma, disciplina e trimestre no filtro e preenche a grelha.
 // Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Ctrl+S grava.
+// O que ainda não foi gravado fica guardado neste aparelho e é enviado quando a rede voltar.
+// Colar uma coluna (ou várias, de uma folha de cálculo) preenche os alunos seguintes.
 const route = useRoute();
+const auth = useAutenticacao();
 const router = useRouter();
 const accao = useAccao();
 const COLUNAS = ['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'NPP', 'NPT'];
@@ -57,7 +62,7 @@ watch([turmas, anos.carregando], () => {
 
 /** Muda um campo do filtro; com notas por gravar, pede confirmação antes. */
 function mudar(campo, valor, evento) {
-  if (porGravar.value && !confirm('Tem notas por gravar. Mudar sem gravar?')) {
+  if (porGravar.value && !confirm('As notas por gravar ficam guardadas neste aparelho. Mudar na mesma?')) {
     evento.target.value = sel.value[campo];
     return;
   }
@@ -72,18 +77,41 @@ function mudar(campo, valor, evento) {
 
 // ---------------------------------------------------------------- Grelha
 const linhas = ref([]);
+const chave = ref('');
+const recuperadas = ref({ repostas: 0, ignoradas: 0 });
 const txt = (v) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
 const grelha = usePedido(async () => {
   const { turma: t, disciplina: d, trimestre } = sel.value;
   if (!t || !d) return [];
   const r = await api.get(`/turmas/${t}/disciplinas/${d}/notas`, { trimestre });
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
-  linhas.value = r.map((l) => {
+  const novas = r.map((l) => {
     const ed = [...l.ac.map(txt), txt(l.npp), txt(l.npt)];
     return { ...l, ed, original: ed.join('|') };
   });
+  // Notas que ficaram por gravar neste aparelho (rede em baixo, página fechada...)
+  chave.value = chaveRascunho(auth.utilizador?.id, t, d, trimestre);
+  recuperadas.value = aplicarRascunho(lerRascunho(chave.value), novas);
+  linhas.value = novas;
   return r;
 }, { inicial: [], imediato: false });
+
+/** Guarda no aparelho as linhas por gravar da grelha aberta. */
+function guardarNoAparelho() {
+  if (!chave.value) return;
+  const alteradasAgora = Object.fromEntries(linhas.value.filter((l) => l.ed.join('|') !== l.original)
+    .map((l) => [l.matricula, { original: l.original, ed: l.ed }]));
+  guardarRascunho(chave.value, alteradasAgora, {
+    turmaId: sel.value.turma, turma: turma.value?.designacao, disciplinaId: sel.value.disciplina,
+    disciplina: disciplina.value?.nome, sigla: disciplina.value?.sigla, trimestre: sel.value.trimestre,
+  });
+}
+/** A cada alteração (com uma pequena pausa, para não escrever a cada tecla). */
+let temporizador;
+watch(() => linhas.value.map((l) => l.ed.join('|')).join('\n'), () => {
+  clearTimeout(temporizador);
+  temporizador = setTimeout(guardarNoAparelho, 250);
+});
 
 watch(() => sel.value.turma, (t) => { if (t) detalhe.executar(); });
 watch(() => [sel.value.turma, sel.value.disciplina, sel.value.trimestre].join(), () => {
@@ -124,14 +152,53 @@ const porGravar = computed(() => podeEditar.value && alteradas.value.length > 0)
 const temErros = computed(() => linhas.value.some((l) => l.ed.some(erroCelula)));
 const completos = computed(() => linhas.value.filter((l) => mt(l) !== null).length);
 
+// ---------------------------------------------------------------- Rede
+const semRede = ref(false);
+const online = ref(navigator.onLine);
 async function gravar() {
   if (!porGravar.value || temErros.value || accao.ocupado.value) return;
   const corpo = alteradas.value.map((l) => ({
     matricula: l.matricula, ac: l.ed.slice(0, 5).map(lerNota), npp: lerNota(l.ed[5]), npt: lerNota(l.ed[6]),
   }));
   const { turma: t, disciplina: d, trimestre } = sel.value;
+  const k = chave.value;
+  // Primeiro no aparelho, depois no servidor: se a rede falhar, nada se perde
+  clearTimeout(temporizador);
+  guardarNoAparelho();
   const r = await accao.correr(() => api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, { trimestre }), 'Gravado.');
-  if (r) await grelha.executar();
+  if (r) {
+    semRede.value = false;
+    apagarRascunho(k);
+    await grelha.executar();
+  } else if (accao.erro.value?.codigo === 'SEM_LIGACAO') {
+    // Fica no aparelho; volta a tentar quando a rede voltar (e a cada 20 segundos)
+    accao.erro.value = null;
+    semRede.value = true;
+  }
+}
+const aoVoltarRede = () => { online.value = true; if (semRede.value) gravar(); };
+const aoPerderRede = () => { online.value = false; };
+const repetir = setInterval(() => { if (semRede.value && porGravar.value) gravar(); }, 20_000);
+
+// ---------------------------------------------------------------- Colar
+const colagem = ref('');
+let limparColagem;
+/** Colar várias notas: as linhas descem pelos alunos seguintes, as tabulações passam às colunas seguintes. */
+function colar(e, linha, coluna) {
+  const matriz = lerColagem(e.clipboardData?.getData('text'));
+  if (!matriz) return;
+  e.preventDefault();
+  let coladas = 0;
+  let fora = 0;
+  matriz.forEach((valores, r) => valores.forEach((v, c) => {
+    const l = linhas.value[linha + r];
+    if (!l || coluna + c >= COLUNAS.length) { if (v !== '') fora += 1; return; }
+    l.ed[coluna + c] = v;
+    coladas += 1;
+  }));
+  colagem.value = `${coladas} ${coladas === 1 ? 'nota colada' : 'notas coladas'}${fora ? ` (${fora} não couberam)` : ''}.`;
+  clearTimeout(limparColagem);
+  limparColagem = setTimeout(() => { colagem.value = ''; }, 6000);
 }
 
 // ---------------------------------------------------------------- Teclado
@@ -154,10 +221,21 @@ function tecla(e, linha, coluna) {
 function atalhos(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); gravar(); }
 }
-const avisarSaida = (e) => { if (porGravar.value) { e.preventDefault(); e.returnValue = ''; } };
-onMounted(() => { window.addEventListener('keydown', atalhos); window.addEventListener('beforeunload', avisarSaida); });
-onBeforeUnmount(() => { window.removeEventListener('keydown', atalhos); window.removeEventListener('beforeunload', avisarSaida); });
-onBeforeRouteLeave(() => !porGravar.value || confirm('Tem notas por gravar. Sair sem gravar?'));
+const avisarSaida = (e) => {
+  clearTimeout(temporizador);
+  guardarNoAparelho();
+  if (porGravar.value) { e.preventDefault(); e.returnValue = ''; }
+};
+const EVENTOS = [['keydown', atalhos], ['beforeunload', avisarSaida], ['online', aoVoltarRede], ['offline', aoPerderRede]];
+onMounted(() => EVENTOS.forEach(([n, f]) => window.addEventListener(n, f)));
+onBeforeUnmount(() => {
+  clearTimeout(temporizador);
+  guardarNoAparelho();
+  EVENTOS.forEach(([n, f]) => window.removeEventListener(n, f));
+  clearInterval(repetir);
+  clearTimeout(limparColagem);
+});
+onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam guardadas neste aparelho. Sair na mesma?'));
 
 </script>
 
@@ -200,6 +278,16 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('Tem notas por gravar. Sair
     </section>
 
     <MensagemAccao :erro="accao.erro.value" />
+    <div v-if="recuperadas.repostas || recuperadas.ignoradas" class="recuperadas" role="status">
+      <span v-if="recuperadas.repostas">
+        Recuperámos as notas por gravar de {{ recuperadas.repostas }} {{ recuperadas.repostas === 1 ? 'aluno' : 'alunos' }},
+        guardadas neste aparelho. Falta gravar.
+      </span>
+      <span v-if="recuperadas.ignoradas">
+        {{ recuperadas.ignoradas }} {{ recuperadas.ignoradas === 1 ? 'aluno mudou' : 'alunos mudaram' }} noutro aparelho: ficou a versão gravada.
+      </span>
+      <button type="button" class="btn-close btn-sm ms-auto" aria-label="Fechar" @click="recuperadas = { repostas: 0, ignoradas: 0 }" />
+    </div>
 
     <!-- Grelha -->
     <EstadoPedido :carregando="grelha.carregando.value && !linhas.length" :erro="grelha.erro.value"
@@ -225,7 +313,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('Tem notas por gravar. Sair
                     <input v-if="podeEditar" v-model="l.ed[k]" class="nota" :class="{ invalida: erroCelula(l.ed[k]) }"
                            inputmode="decimal" autocomplete="off" placeholder=" " :data-l="i" :data-c="k"
                            :aria-label="`${TITULOS[c]} de ${l.aluno.nome}`" :title="erroCelula(l.ed[k])"
-                           @focus="$event.target.select()" @keydown="tecla($event, i, k)" />
+                           @focus="$event.target.select()" @keydown="tecla($event, i, k)" @paste="colar($event, i, k)" />
                     <span v-else :class="{ negativa: k >= 5 && negativa(lida(l, k)), vazio: lida(l, k) === null }">{{ nota1(lida(l, k)) }}</span>
                   </td>
                 </template>
@@ -243,8 +331,12 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('Tem notas por gravar. Sair
           <span v-if="aviso" class="text-body-secondary small">{{ aviso }}</span>
           <template v-else>
             <span v-if="temErros" class="text-danger small">Corrija as notas a vermelho (0 a {{ escala }}).</span>
-            <span v-else-if="porGravar" class="estado por-gravar">{{ alteradas.length }} por gravar</span>
+            <span v-else-if="porGravar && (semRede || !online)" class="estado sem-rede" role="status">
+              Sem rede · {{ alteradas.length }} guardadas neste aparelho. Enviam-se quando a rede voltar.
+            </span>
+            <span v-else-if="porGravar" class="estado por-gravar">{{ alteradas.length }} por gravar · guardadas neste aparelho</span>
             <span v-else-if="accao.sucesso.value" class="estado gravado">Gravado</span>
+            <span v-if="colagem" class="estado colagem" role="status">{{ colagem }}</span>
             <button type="submit" class="btn btn-primary ms-auto" :disabled="!porGravar || temErros || accao.ocupado.value">
               {{ accao.ocupado.value ? 'A gravar…' : 'Gravar' }}
             </button>
@@ -302,6 +394,13 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('Tem notas por gravar. Sair
 .estado { font-size: 0.8125rem; font-weight: 500; }
 .estado.por-gravar { color: #8a5a00; }
 .estado.gravado { color: var(--bs-success); }
+.estado.sem-rede { color: var(--bs-danger-text-emphasis); }
+.estado.colagem { color: var(--bs-primary-text-emphasis); }
+.recuperadas {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.75rem; padding: 0.6rem 0.9rem;
+  border-radius: 0.75rem; font-size: 0.875rem;
+  background: #fff4dc; color: #6b4600; border: 1px solid #f6d48f;
+}
 /* Telemóvel: nome mais estreito, para caberem mais notas */
 @media (max-width: 575.98px) {
   .grelha .aluno { min-width: 0; max-width: 8.75rem; overflow: hidden; text-overflow: ellipsis; padding-inline: 0.5rem; font-size: 0.875rem; }

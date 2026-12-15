@@ -40,4 +40,22 @@ describe('Escola de demonstração', () => {
     const outro = await ctx.como('prof.lp@dem301.test').put(`/turmas/${t7}/disciplinas/${mat}/notas?trimestre=1`).send(corpo);
     expect(outro.status).toBe(403);
   });
+
+  it('o Início do professor mostra o que falta lançar no trimestre aberto, com a data de fecho', async () => {
+    const eu = (await ctx.como('prof.mat@dem301.test').get('/professores/eu')).body;
+    expect(eu.pendentes).toEqual([{
+      turma: { id: t7, designacao: '7.ª A – Manhã' }, disciplina: { id: mat, sigla: 'MAT', nome: 'Matemática' },
+      trimestre: 1, fecha: '2026-12-18', alunos: 40, comMedia: 1, emFalta: 39,
+    }]);
+  });
+
+  it('um trimestre publicado deixa de aparecer no que falta lançar', async () => {
+    const lp = await disciplinaDe(ctx, 'DEM-301', 'LP');
+    const antes = (await ctx.como('prof.lp@dem301.test').get('/professores/eu')).body.pendentes;
+    expect(antes.map((p) => p.disciplina.id)).toEqual([lp]);
+    await ctx.um(`INSERT INTO publicacoes (escola_id, turma_id, trimestre, publicado_por)
+                  SELECT t.escola_id, t.id, 1, u.id FROM turmas t JOIN utilizadores u ON u.email = 'director@dem301.test'
+                  WHERE t.id = $1`, [t7]);
+    expect((await ctx.como('prof.lp@dem301.test').get('/professores/eu')).body.pendentes).toEqual([]);
+  });
 });

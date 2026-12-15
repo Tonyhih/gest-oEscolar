@@ -3,6 +3,8 @@ import { computed, ref } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { corDisciplina, iniciais, primeiroNome } from '@/util/disciplinas.js';
+import { rascunhosDe } from '@/util/rascunhoNotas.js';
+import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { vOnda } from '@/directivas/onda.js';
@@ -35,6 +37,24 @@ const atalhos = computed(() => [
   { chave: 'perfil', titulo: 'Perfil', texto: 'Os seus dados e palavra-passe', cor: 'disc-cor-3', to: { name: 'perfil' } },
 ]);
 
+// O que falta lançar no trimestre aberto, com o prazo (data de fecho do trimestre)
+const porLancar = computed(() => (a.value?.pendentes ?? []).filter((p) => p.emFalta > 0)
+  .sort((x, y) => x.fecha.localeCompare(y.fecha) || y.emFalta - x.emFalta));
+const temTrimestreAberto = computed(() => (a.value?.pendentes ?? []).length > 0);
+/** Notas lançadas neste aparelho que ainda não chegaram ao servidor (sem rede, página fechada...). */
+const auth = useAutenticacao();
+const porEnviar = rascunhosDe(auth.utilizador?.id).filter((r) => r.rotulo?.turmaId);
+function prazo(fecha) {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const dias = Math.round((new Date(`${fecha}T00:00:00`) - hoje) / 86_400_000);
+  const [, m, d] = fecha.split('-');
+  if (dias < 0) return { texto: 'Prazo terminou', nivel: 'urgente' };
+  if (dias === 0) return { texto: 'Fecha hoje', nivel: 'urgente' };
+  if (dias === 1) return { texto: 'Fecha amanhã', nivel: 'urgente' };
+  return { texto: `Fecha daqui a ${dias} dias (${d}/${m})`, nivel: dias <= 7 ? 'breve' : 'normal' };
+}
+
 const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
   ? { name: 'descritiva', params: { id: x.turma.id } }
   : { name: 'lancar-notas', query: { turma: x.turma.id, disciplina: x.disciplina.id } });
@@ -66,6 +86,46 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
       <div v-if="!a.temFicha" class="alert alert-warning">
         A sua ficha de professor ainda não foi criada. Peça à direcção da escola para a registar e atribuir as disciplinas.
       </div>
+
+      <!-- O que falta lançar -->
+      <section v-if="temTrimestreAberto || porEnviar.length" class="mb-4" aria-labelledby="titulo-falta">
+        <h2 id="titulo-falta" class="h5 mb-3">O que falta lançar</h2>
+        <ul v-if="porEnviar.length" class="lista-falta list-unstyled mb-2">
+          <li v-for="r in porEnviar" :key="r.chave">
+            <RouterLink v-onda class="item-falta por-enviar"
+                        :to="{ name: 'lancar-notas', query: { turma: r.rotulo.turmaId, disciplina: r.rotulo.disciplinaId, trimestre: r.rotulo.trimestre } }">
+              <span class="sigla-disciplina" :class="corDisciplina(r.rotulo.sigla ?? '')" aria-hidden="true">{{ r.rotulo.sigla }}</span>
+              <span class="min-w-0 flex-grow-1">
+                <span class="d-block fw-semibold text-truncate">Por enviar: {{ r.rotulo.disciplina }} · {{ r.rotulo.turma }}</span>
+                <span class="d-block small text-body-secondary">
+                  Notas de {{ r.alunos }} {{ r.alunos === 1 ? 'aluno' : 'alunos' }} guardadas só neste aparelho · {{ r.rotulo.trimestre }}.º trimestre
+                </span>
+              </span>
+              <span class="prazo urgente">Abrir e gravar</span>
+            </RouterLink>
+          </li>
+        </ul>
+        <div v-if="temTrimestreAberto && porLancar.length === 0" class="tudo-lancado">
+          <span class="tudo-icone" aria-hidden="true">✓</span>
+          <span><strong>Tudo lançado.</strong> Todos os alunos já têm a média do trimestre.</span>
+        </div>
+        <ul v-else-if="porLancar.length" class="lista-falta list-unstyled mb-0">
+          <li v-for="p in porLancar" :key="p.turma.id + p.disciplina.id + p.trimestre">
+            <RouterLink v-onda class="item-falta"
+                        :to="{ name: 'lancar-notas', query: { turma: p.turma.id, disciplina: p.disciplina.id, trimestre: p.trimestre } }">
+              <span class="sigla-disciplina" :class="corDisciplina(p.disciplina.sigla)" aria-hidden="true">{{ p.disciplina.sigla }}</span>
+              <span class="min-w-0 flex-grow-1">
+                <span class="d-block fw-semibold text-truncate">{{ p.disciplina.nome }} · {{ p.turma.designacao }}</span>
+                <span class="d-block small text-body-secondary">
+                  Faltam {{ p.emFalta }} de {{ p.alunos }} alunos · {{ p.trimestre }}.º trimestre
+                </span>
+                <span class="barra-falta" aria-hidden="true"><span :style="{ width: `${(p.comMedia / p.alunos) * 100}%` }" /></span>
+              </span>
+              <span class="prazo" :class="prazo(p.fecha).nivel">{{ prazo(p.fecha).texto }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </section>
 
       <!-- Acesso rápido -->
       <h2 class="h5 mb-3">Acesso rápido</h2>
@@ -143,7 +203,36 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
   0%, 100% { box-shadow: 0 0 0 0 rgba(242, 179, 61, 0); }
   25% { box-shadow: 0 0 0 6px rgba(242, 179, 61, 0.45); }
 }
+.lista-falta { display: grid; gap: 0.5rem; }
+.item-falta {
+  display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-radius: 0.875rem;
+  background: var(--bs-body-bg); border: 1px solid var(--ge-borda); color: var(--bs-body-color); text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.item-falta.por-enviar { border-color: var(--bs-danger-border-subtle); }
+.item-falta:hover { border-color: var(--bs-primary-border-subtle); box-shadow: 0 6px 18px rgba(16, 35, 58, 0.07); }
+.barra-falta { display: block; height: 0.3rem; margin-top: 0.4rem; max-width: 14rem; border-radius: 1rem; background: var(--bs-secondary-bg); overflow: hidden; }
+.barra-falta > span { display: block; height: 100%; background: var(--bs-success); }
+.prazo {
+  flex: none; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color);
+}
+.prazo.breve { background: #fff4dc; color: #8a5a00; border-color: #f6d48f; }
+.prazo.urgente { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); border-color: var(--bs-danger-border-subtle); }
+.tudo-lancado {
+  display: flex; align-items: center; gap: 0.75rem; padding: 1rem; border-radius: 0.875rem;
+  background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); border: 1px solid var(--bs-success-border-subtle);
+}
+.tudo-icone {
+  display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--bs-success); color: #fff; font-weight: 700; flex: none;
+}
+@media (max-width: 575.98px) {
+  .item-falta { flex-wrap: wrap; }
+  .prazo { margin-left: calc(2.75rem + 0.85rem); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .item-falta { transition: none; }
   .cartao-disciplina { transition: none; }
   .secao-disciplinas.destacar { animation: none; }
 }
