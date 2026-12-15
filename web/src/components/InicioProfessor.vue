@@ -17,7 +17,7 @@ const dirigidas = computed(() => (a.value?.turmas ?? []).filter((t) => t.ehDirec
 
 const secaoDisciplinas = ref(null);
 const destacar = ref(false);
-/** «Lançar notas» e «Presenças» levam às disciplinas, onde se escolhe a turma. */
+/** «Presenças» leva às disciplinas, onde se escolhe a turma. */
 function irParaDisciplinas() {
   secaoDisciplinas.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   destacar.value = false;
@@ -25,7 +25,7 @@ function irParaDisciplinas() {
 }
 
 const atalhos = computed(() => [
-  { chave: 'notas', titulo: 'Lançar notas', texto: 'AC, MAC e provas por disciplina', cor: 'disc-cor-0', accao: irParaDisciplinas },
+  { chave: 'notas', titulo: 'Lançar notas', texto: 'Escolher a turma e lançar', cor: 'disc-cor-0', to: { name: 'lancar-notas' } },
   { chave: 'presencas', titulo: 'Presenças', texto: 'Marcar faltas da aula', cor: 'disc-cor-2', accao: irParaDisciplinas },
   { chave: 'mapa-geral', titulo: 'Mapa geral', texto: 'Todas as suas notas numa turma', cor: 'disc-cor-1', to: { name: 'mapa-geral' } },
   { chave: 'meu-horario', titulo: 'O meu horário', texto: 'Aulas da semana', cor: 'disc-cor-5', to: { name: 'meu-horario' } },
@@ -37,7 +37,7 @@ const atalhos = computed(() => [
 
 const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
   ? { name: 'descritiva', params: { id: x.turma.id } }
-  : { name: 'notas', params: { id: x.turma.id, disciplina: x.disciplina.id } });
+  : { name: 'lancar-notas', query: { turma: x.turma.id, disciplina: x.disciplina.id } });
 </script>
 
 <template>

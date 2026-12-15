@@ -207,8 +207,14 @@ export async function areaDoProfessor(bd, u) {
     if (!porTurma.has(r.turma_id)) porTurma.set(r.turma_id, []);
     porTurma.get(r.turma_id).push({ id: r.id, sigla: r.sigla, nome: r.nome });
   }
+  // Classe de cada turma, para o filtro do lançamento de notas
+  const { rows: classes } = await bd.query(`
+    SELECT t.id, c.codigo, cc.designacao, cc.ordem
+    FROM turmas t JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
+    WHERE t.escola_id = $1 AND t.id = ANY($2::uuid[])`, [u.escolaId, turmas.map((t) => t.id)]);
+  const classeDe = new Map(classes.map((c) => [c.id, { codigo: c.codigo, designacao: c.designacao, ordem: c.ordem }]));
   const lista = turmas.map((t) => ({
-    id: t.id, designacao: t.designacao, turno: t.turno, totalAlunos: t.totalAlunos,
+    id: t.id, designacao: t.designacao, turno: t.turno, totalAlunos: t.totalAlunos, classe: classeDe.get(t.id),
     // numerica: grelha de notas; descritiva: avaliação qualitativa (Iniciação); estagio: só estágio e TFC
     avaliacao: t.avaliacao.apenasEstagio ? 'estagio' : t.avaliacao.avaliacaoQualitativa ? 'descritiva' : 'numerica',
     minimaAprovacao: t.avaliacao.notaMinimaAprovacao,

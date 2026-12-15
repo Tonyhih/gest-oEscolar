@@ -11,8 +11,39 @@ export async function semear(cliente, { palavraPasse }) {
   const { rows } = await cliente.query('SELECT count(*)::int AS n FROM escolas');
   if (rows[0].n > 0) throw new Error('A base de dados já tem escolas. O seed só corre numa base vazia.');
 
-  const hash = await bcrypt.hash(palavraPasse, 12);
+  const f = await ferramentas(cliente, palavraPasse);
+  const admin = await f.utilizador(null, 'Administração da Plataforma', 'admin@plataforma.test', 'admin_plataforma');
 
+  const escolaA = await f.inserir('escolas', {
+    codigo: 'LDA-101', nome: 'Complexo Escolar Fictício n.º 101', provincia: 'Luanda', municipio: 'Viana',
+    natureza: 'publica', ciclos: ['primario', 'i_ciclo'],
+  });
+  const escolaB = await f.inserir('escolas', {
+    codigo: 'HBO-201', nome: 'Instituto Médio Técnico Fictício do Huambo', provincia: 'Huambo', municipio: 'Huambo',
+    natureza: 'publica', ciclos: ['ii_ciclo_tecnico'],
+  });
+
+  const resumo = { admin: admin.email, escolas: [] };
+  for (const config of [configEscolaA(escolaA), configEscolaB(escolaB)]) resumo.escolas.push(await semearEscola(f, config));
+  return resumo;
+}
+
+/**
+ * Escola de DEMONSTRAÇÃO (fictícia), só para a API em memória e para o seed de desenvolvimento:
+ * uma 7.ª A com 40 alunos e 12 disciplinas, cada uma com o seu professor. Sem notas lançadas.
+ * Não entra nos testes de integração, que dependem das duas escolas de `semear`.
+ */
+export async function semearDemonstracao(cliente, { palavraPasse }) {
+  const f = await ferramentas(cliente, palavraPasse);
+  const escola = await f.inserir('escolas', {
+    codigo: 'DEM-301', nome: 'Escola Fictícia de Demonstração n.º 301', provincia: 'Benguela', municipio: 'Lobito',
+    natureza: 'publica', ciclos: ['i_ciclo'],
+  });
+  return semearEscola(f, configEscolaDemonstracao(escola));
+}
+
+async function ferramentas(cliente, palavraPasse) {
+  const hash = await bcrypt.hash(palavraPasse, 12);
   // INSERT genérico que devolve a linha criada
   const inserir = async (tabela, dados) => {
     const colunas = Object.keys(dados);
@@ -21,172 +52,158 @@ export async function semear(cliente, { palavraPasse }) {
                  VALUES (${colunas.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`;
     return (await cliente.query(sql, valores)).rows[0];
   };
-
   const utilizador = (escola, nome, email, perfil) =>
     inserir('utilizadores', {
       escola_id: escola?.id ?? null, nome, email, perfil,
       palavra_passe_hash: hash, trocar_palavra_passe: false,
     });
+  return { inserir, utilizador };
+}
 
-  const admin = await utilizador(null, 'Administração da Plataforma', 'admin@plataforma.test', 'admin_plataforma');
-
-  // ---------------------------------------------------------------- Escola A
-  const escolaA = await inserir('escolas', {
-    codigo: 'LDA-101', nome: 'Complexo Escolar Fictício n.º 101', provincia: 'Luanda', municipio: 'Viana',
-    natureza: 'publica', ciclos: ['primario', 'i_ciclo'],
-  });
-  const escolaB = await inserir('escolas', {
-    codigo: 'HBO-201', nome: 'Instituto Médio Técnico Fictício do Huambo', provincia: 'Huambo', municipio: 'Huambo',
-    natureza: 'publica', ciclos: ['ii_ciclo_tecnico'],
-  });
-
-  const resumo = { admin: admin.email, escolas: [] };
-
-  for (const config of [configEscolaA(escolaA), configEscolaB(escolaB)]) {
-    const { escola } = config;
-    const director   = await utilizador(escola, config.director.nome, config.director.email, 'director');
-    const secretaria = await utilizador(escola, config.secretaria.nome, config.secretaria.email, 'secretaria');
-    const coordenador = config.coordenador
-      ? await utilizador(escola, config.coordenador.nome, config.coordenador.email, 'coordenador')
-      : null;
-    // Subdirectores (só na escola A)
-    const subdirectores = [];
-    for (const [chave, perfil] of [['pedagogico', 'subdirector_pedagogico'], ['administrativo', 'subdirector_administrativo']]) {
-      const s = config.subdirectores?.[chave];
-      if (s) subdirectores.push(await utilizador(escola, s.nome, s.email, perfil));
-    }
-
-    // Ano lectivo activo e trimestres
-    const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: '2026/2027', activo: true });
-    const datas = [['2026-09-01', '2026-12-18'], ['2027-01-04', '2027-04-02'], ['2027-04-12', '2027-07-16']];
-    for (const [i, [inicio, fim]] of datas.entries()) {
-      await inserir('trimestres', {
-        escola_id: escola.id, ano_lectivo_id: ano.id, numero: i + 1, inicio, fim, aberto: i === 0,
-      });
-    }
-
-    // Disciplinas
-    const disc = {};
-    for (const [sigla, nome] of config.disciplinas) {
-      disc[sigla] = await inserir('disciplinas', { escola_id: escola.id, sigla, nome });
-    }
-
-    // Professores
-    const prof = {};
-    for (const p of config.professores) {
-      const u = await utilizador(escola, p.nome, p.email, 'professor');
-      prof[p.chave] = await inserir('professores', { escola_id: escola.id, utilizador_id: u.id, numero_agente: p.agente });
-      prof[p.chave].utilizador_id = u.id;
-      for (const s of p.disciplinas) {
-        await inserir('professor_disciplinas', { escola_id: escola.id, professor_id: prof[p.chave].id, disciplina_id: disc[s].id });
-      }
-    }
-
-    // Curso (II Ciclo)
-    const curso = config.curso
-      ? await inserir('cursos', { escola_id: escola.id, ...config.curso, coordenador_id: coordenador?.id })
-      : null;
-
-    let numeroAluno = 0;
-    const resumoEscola = {
-      escola: escola.nome,
-      utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email, coordenador?.email,
-                    ...config.professores.map((p) => p.email)].filter(Boolean),
-      turmas: [],
-    };
-
-    for (const t of config.turmas) {
-      const classe = await inserir('classes', { escola_id: escola.id, ...t.classe });
-
-      // Plano curricular (as disciplinas marcadas com * são disciplinas-chave)
-      if (t.plano) {
-        const plano = await inserir('planos_curriculares', {
-          escola_id: escola.id, classe_id: classe.id, curso_id: t.comCurso ? curso.id : null,
-        });
-        for (const item of t.plano) {
-          const chave = item.endsWith('*');
-          const sigla = item.replace('*', '');
-          await inserir('plano_disciplinas', {
-            escola_id: escola.id, plano_id: plano.id, disciplina_id: disc[sigla].id, carga_horaria_semanal: 4, chave,
-          });
-        }
-      }
-
-      const turma = await inserir('turmas', {
-        escola_id: escola.id, ano_lectivo_id: ano.id, classe_id: classe.id, curso_id: t.comCurso ? curso.id : null,
-        nome: t.nome, turno: t.turno, sala: t.sala, capacidade: 40, director_turma_id: prof[t.director].id,
-      });
-
-      const siglas = (t.plano ?? []).map((s) => s.replace('*', ''));
-      for (const sigla of siglas) {
-        await inserir('atribuicoes', {
-          escola_id: escola.id, turma_id: turma.id, disciplina_id: disc[sigla].id, professor_id: prof[t.atribuicoes[sigla]].id,
-        });
-      }
-
-      const resumoTurma = { turma: `${classe.codigo === 'INI' ? 'Iniciação' : classe.codigo + '.ª'} ${t.nome}`, alunos: [] };
-
-      for (const a of t.alunos) {
-        numeroAluno += 1;
-        const aluno = await inserir('alunos', {
-          escola_id: escola.id,
-          numero_processo: `${escola.codigo}-${String(numeroAluno).padStart(4, '0')}`,
-          nome: a.nome, sexo: a.sexo, data_nascimento: a.nascimento, naturalidade: escola.provincia,
-        });
-        const ee = await inserir('encarregados', {
-          escola_id: escola.id, nome: a.encarregado, telefone: `+244 9${String(20000000 + numeroAluno * 7919).slice(0, 8)}`,
-        });
-        await inserir('aluno_encarregados', {
-          escola_id: escola.id, aluno_id: aluno.id, encarregado_id: ee.id, parentesco: 'Encarregado(a)', principal: true,
-        });
-        const matricula = await inserir('matriculas', {
-          escola_id: escola.id, aluno_id: aluno.id, turma_id: turma.id, ano_lectivo_id: ano.id, tipo: 'matricula',
-        });
-        await inserir('matricula_historico', {
-          escola_id: escola.id, matricula_id: matricula.id, accao: 'criar', utilizador_id: secretaria.id,
-        });
-
-        // Notas trimestrais: a.notas = { SIGLA: [[mac, npp, npt] x3] | valorConstante }
-        for (const [sigla, valor] of Object.entries(a.notas ?? {})) {
-          const trimestres = Array.isArray(valor) ? valor : [[valor, valor, valor], [valor, valor, valor], [valor, valor, valor]];
-          for (const [i, [mac, npp, npt]] of trimestres.entries()) {
-            await inserir('notas', {
-              escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[sigla].id, trimestre: i + 1,
-              mac, npp, npt, lancada_por: prof[t.atribuicoes[sigla]].utilizador_id,
-            });
-          }
-        }
-        for (const [sigla, nota] of Object.entries(a.exames ?? {})) {
-          await inserir('exames', {
-            escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[sigla].id, nota,
-            lancada_por: secretaria.id,
-          });
-        }
-        if (a.descritiva) {
-          await inserir('avaliacoes_descritivas', {
-            escola_id: escola.id, matricula_id: matricula.id, trimestre: 1, texto: a.descritiva,
-            autor_id: prof[t.director].utilizador_id,
-          });
-        }
-        for (const f of a.faltas ?? []) {
-          await inserir('faltas', {
-            escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[f.disciplina].id, data: f.data,
-            trimestre: 1, registada_por: prof[t.atribuicoes[f.disciplina]].utilizador_id,
-            ...(f.motivo ? { estado: 'justificada', motivo: f.motivo, justificada_por: prof[t.director].utilizador_id } : {}),
-          });
-        }
-        if (a.estagio) {
-          await inserir('estagios', {
-            escola_id: escola.id, matricula_id: matricula.id, orientador_escola_id: prof[t.director].id, ...a.estagio,
-          });
-        }
-        resumoTurma.alunos.push({ nome: a.nome, caso: a.caso });
-      }
-      resumoEscola.turmas.push(resumoTurma);
-    }
-    resumo.escolas.push(resumoEscola);
+/** Cria uma escola completa a partir da sua configuração e devolve o resumo (utilizadores e turmas). */
+async function semearEscola({ inserir, utilizador }, config) {
+  const { escola } = config;
+  const director   = await utilizador(escola, config.director.nome, config.director.email, 'director');
+  const secretaria = await utilizador(escola, config.secretaria.nome, config.secretaria.email, 'secretaria');
+  const coordenador = config.coordenador
+    ? await utilizador(escola, config.coordenador.nome, config.coordenador.email, 'coordenador')
+    : null;
+  // Subdirectores (só na escola A)
+  const subdirectores = [];
+  for (const [chave, perfil] of [['pedagogico', 'subdirector_pedagogico'], ['administrativo', 'subdirector_administrativo']]) {
+    const s = config.subdirectores?.[chave];
+    if (s) subdirectores.push(await utilizador(escola, s.nome, s.email, perfil));
   }
-  return resumo;
+
+  // Ano lectivo activo e trimestres
+  const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: '2026/2027', activo: true });
+  const datas = [['2026-09-01', '2026-12-18'], ['2027-01-04', '2027-04-02'], ['2027-04-12', '2027-07-16']];
+  for (const [i, [inicio, fim]] of datas.entries()) {
+    await inserir('trimestres', {
+      escola_id: escola.id, ano_lectivo_id: ano.id, numero: i + 1, inicio, fim, aberto: i === 0,
+    });
+  }
+
+  // Disciplinas
+  const disc = {};
+  for (const [sigla, nome] of config.disciplinas) {
+    disc[sigla] = await inserir('disciplinas', { escola_id: escola.id, sigla, nome });
+  }
+
+  // Professores
+  const prof = {};
+  for (const p of config.professores) {
+    const u = await utilizador(escola, p.nome, p.email, 'professor');
+    prof[p.chave] = await inserir('professores', { escola_id: escola.id, utilizador_id: u.id, numero_agente: p.agente });
+    prof[p.chave].utilizador_id = u.id;
+    for (const s of p.disciplinas) {
+      await inserir('professor_disciplinas', { escola_id: escola.id, professor_id: prof[p.chave].id, disciplina_id: disc[s].id });
+    }
+  }
+
+  // Curso (II Ciclo)
+  const curso = config.curso
+    ? await inserir('cursos', { escola_id: escola.id, ...config.curso, coordenador_id: coordenador?.id })
+    : null;
+
+  let numeroAluno = 0;
+  const resumoEscola = {
+    escola: escola.nome,
+    utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email, coordenador?.email,
+                  ...config.professores.map((p) => p.email)].filter(Boolean),
+    turmas: [],
+  };
+
+  for (const t of config.turmas) {
+    const classe = await inserir('classes', { escola_id: escola.id, ...t.classe });
+
+    // Plano curricular (as disciplinas marcadas com * são disciplinas-chave)
+    if (t.plano) {
+      const plano = await inserir('planos_curriculares', {
+        escola_id: escola.id, classe_id: classe.id, curso_id: t.comCurso ? curso.id : null,
+      });
+      for (const item of t.plano) {
+        const chave = item.endsWith('*');
+        const sigla = item.replace('*', '');
+        await inserir('plano_disciplinas', {
+          escola_id: escola.id, plano_id: plano.id, disciplina_id: disc[sigla].id, carga_horaria_semanal: 4, chave,
+        });
+      }
+    }
+
+    const turma = await inserir('turmas', {
+      escola_id: escola.id, ano_lectivo_id: ano.id, classe_id: classe.id, curso_id: t.comCurso ? curso.id : null,
+      nome: t.nome, turno: t.turno, sala: t.sala, capacidade: 40, director_turma_id: prof[t.director].id,
+    });
+
+    const siglas = (t.plano ?? []).map((s) => s.replace('*', ''));
+    for (const sigla of siglas) {
+      await inserir('atribuicoes', {
+        escola_id: escola.id, turma_id: turma.id, disciplina_id: disc[sigla].id, professor_id: prof[t.atribuicoes[sigla]].id,
+      });
+    }
+
+    const resumoTurma = { turma: `${classe.codigo === 'INI' ? 'Iniciação' : classe.codigo + '.ª'} ${t.nome}`, alunos: [] };
+
+    for (const a of t.alunos) {
+      numeroAluno += 1;
+      const aluno = await inserir('alunos', {
+        escola_id: escola.id,
+        numero_processo: `${escola.codigo}-${String(numeroAluno).padStart(4, '0')}`,
+        nome: a.nome, sexo: a.sexo, data_nascimento: a.nascimento, naturalidade: escola.provincia,
+      });
+      const ee = await inserir('encarregados', {
+        escola_id: escola.id, nome: a.encarregado, telefone: `+244 9${String(20000000 + numeroAluno * 7919).slice(0, 8)}`,
+      });
+      await inserir('aluno_encarregados', {
+        escola_id: escola.id, aluno_id: aluno.id, encarregado_id: ee.id, parentesco: 'Encarregado(a)', principal: true,
+      });
+      const matricula = await inserir('matriculas', {
+        escola_id: escola.id, aluno_id: aluno.id, turma_id: turma.id, ano_lectivo_id: ano.id, tipo: 'matricula',
+      });
+      await inserir('matricula_historico', {
+        escola_id: escola.id, matricula_id: matricula.id, accao: 'criar', utilizador_id: secretaria.id,
+      });
+
+      // Notas trimestrais: a.notas = { SIGLA: [[mac, npp, npt] x3] | valorConstante }
+      for (const [sigla, valor] of Object.entries(a.notas ?? {})) {
+        const trimestres = Array.isArray(valor) ? valor : [[valor, valor, valor], [valor, valor, valor], [valor, valor, valor]];
+        for (const [i, [mac, npp, npt]] of trimestres.entries()) {
+          await inserir('notas', {
+            escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[sigla].id, trimestre: i + 1,
+            mac, npp, npt, lancada_por: prof[t.atribuicoes[sigla]].utilizador_id,
+          });
+        }
+      }
+      for (const [sigla, nota] of Object.entries(a.exames ?? {})) {
+        await inserir('exames', {
+          escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[sigla].id, nota,
+          lancada_por: secretaria.id,
+        });
+      }
+      if (a.descritiva) {
+        await inserir('avaliacoes_descritivas', {
+          escola_id: escola.id, matricula_id: matricula.id, trimestre: 1, texto: a.descritiva,
+          autor_id: prof[t.director].utilizador_id,
+        });
+      }
+      for (const f of a.faltas ?? []) {
+        await inserir('faltas', {
+          escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[f.disciplina].id, data: f.data,
+          trimestre: 1, registada_por: prof[t.atribuicoes[f.disciplina]].utilizador_id,
+          ...(f.motivo ? { estado: 'justificada', motivo: f.motivo, justificada_por: prof[t.director].utilizador_id } : {}),
+        });
+      }
+      if (a.estagio) {
+        await inserir('estagios', {
+          escola_id: escola.id, matricula_id: matricula.id, orientador_escola_id: prof[t.director].id, ...a.estagio,
+        });
+      }
+      resumoTurma.alunos.push({ nome: a.nome, caso: a.caso });
+    }
+    resumoEscola.turmas.push(resumoTurma);
+  }
+  return resumoEscola;
 }
 
 // ======================================================================
@@ -320,6 +337,52 @@ function configEscolaB(escola) {
       },
     ],
   };
+}
+
+/** 7.ª A com 40 alunos e as 12 disciplinas do I Ciclo, uma por professor (o de LP é o director de turma). */
+function configEscolaDemonstracao(escola) {
+  const disciplinas = [
+    ['LP', 'Língua Portuguesa', 'Albano Chilombo (fictício)'], ['MAT', 'Matemática', 'Benvinda Sapalo (fictícia)'],
+    ['ING', 'Inglês', 'Celso Ngonga (fictício)'], ['BIO', 'Biologia', 'Deolinda Kalei (fictícia)'],
+    ['FIS', 'Física', 'Evaristo Jamba (fictício)'], ['QUI', 'Química', 'Felismina Hossi (fictícia)'],
+    ['GEO', 'Geografia', 'Gabriel Tyova (fictício)'], ['HIS', 'História', 'Henriqueta Lumbo (fictícia)'],
+    ['EF', 'Educação Física', 'Isaías Gonga (fictício)'], ['EMC', 'Educação Moral e Cívica', 'Judite Epalanga (fictícia)'],
+    ['EVP', 'Educação Visual e Plástica', 'Leonel Vunge (fictício)'], ['EL', 'Educação Laboral', 'Mariana Dembo (fictícia)'],
+  ];
+  const professores = disciplinas.map(([sigla, , nome], i) => ({
+    chave: sigla, nome, email: `prof.${sigla.toLowerCase()}@dem301.test`,
+    agente: `AG-3${String(i + 1).padStart(3, '0')}`, disciplinas: [sigla],
+  }));
+  return {
+    escola,
+    director:   { nome: 'Natália Cahombo (fictícia)', email: 'director@dem301.test' },
+    secretaria: { nome: 'Osvaldo Mussili (fictício)', email: 'secretaria@dem301.test' },
+    disciplinas: disciplinas.map(([sigla, nome]) => [sigla, nome]),
+    professores,
+    turmas: [{
+      nome: 'A', turno: 'manha', sala: 'Sala 1', director: 'LP',
+      atribuicoes: Object.fromEntries(disciplinas.map(([sigla]) => [sigla, sigla])),
+      classe: { codigo: '7', ...escala20 },
+      plano: disciplinas.map(([sigla]) => (['LP', 'MAT'].includes(sigla) ? `${sigla}*` : sigla)),
+      alunos: alunosDemonstracao(),
+    }],
+  };
+}
+
+/** 40 alunos fictícios, 20 raparigas e 20 rapazes, nascidos em 2013–2014. */
+function alunosDemonstracao() {
+  const apelidos = ['Cahombo', 'Chilombo', 'Dembo', 'Epalanga', 'Fortunato', 'Gonga', 'Hossi', 'Jamba', 'Kalei', 'Lumbo',
+    'Mussili', 'Ngonga', 'Pena', 'Sapalo', 'Tyova', 'Vunge', 'Wanga', 'Kiluange', 'Yamba', 'Zua'];
+  const raparigas = ['Adelina', 'Beatriz', 'Cecília', 'Dalva', 'Edna', 'Filomena', 'Graciete', 'Helena', 'Inês', 'Joana',
+    'Kátia', 'Leonor', 'Madalena', 'Nelsa', 'Odete', 'Palmira', 'Quitéria', 'Rosalina', 'Suzana', 'Teresa'];
+  const rapazes = ['Abílio', 'Belmiro', 'Custódio', 'Daniel', 'Eduardo', 'Florindo', 'Gaspar', 'Hermenegildo', 'Ivo', 'Jacinto',
+    'Kelson', 'Lourenço', 'Mateus', 'Nelo', 'Orlando', 'Pedro', 'Quintino', 'Rufino', 'Silvano', 'Tomás'];
+  const data = (i) => `${2013 + (i % 2)}-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}`;
+  return [
+    ...raparigas.map((n, i) => ({ nome: `${n} ${apelidos[i]}`, sexo: 'F', nascimento: data(i), encarregado: `Maria ${apelidos[i]}` })),
+    ...rapazes.map((n, i) => ({ nome: `${n} ${apelidos[(i + 7) % 20]}`, sexo: 'M', nascimento: data(i + 3),
+                                encarregado: `José ${apelidos[(i + 7) % 20]}` })),
+  ].map((a) => ({ ...a, caso: 'Demonstração: sem notas' }));
 }
 
 /**

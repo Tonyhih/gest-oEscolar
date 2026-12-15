@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { semear } from '../src/bd/seed.js';
+import { semear, semearDemonstracao } from '../src/bd/seed.js';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('O seed tem dados fictícios e não corre em produção.');
@@ -12,6 +12,7 @@ await cliente.connect();
 try {
   await cliente.query('BEGIN');
   const resumo = await semear(cliente, { palavraPasse });
+  resumo.escolas.push(await semearDemonstracao(cliente, { palavraPasse }));
   await cliente.query('COMMIT');
   console.log(JSON.stringify(resumo, null, 2));
   console.log(`\nTodos os utilizadores de teste usam a palavra-passe: ${palavraPasse}`);

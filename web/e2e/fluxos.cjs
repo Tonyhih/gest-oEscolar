@@ -491,6 +491,26 @@ async function entrar(page, email) {
     ok('subdirector administrativo: matrículas e pagamentos com o preçário; sem painel, utilizadores nem auditoria');
     await p.close();
 
+    // 6c. Lançar notas (escola de demonstração: 7.ª A com 40 alunos): filtro, Enter desce na coluna, Ctrl+S grava
+    p = await novaPagina(browser);
+    await entrar(p, 'prof.mat@dem301.test');
+    await p.locator('.atalhos').getByRole('link', { name: /Lançar notas/ }).click();
+    await p.locator('input.nota').first().waitFor();
+    if (await p.locator('tbody tr').count() !== 40) throw new Error('A 7.ª A de demonstração devia ter 40 alunos');
+    if (await p.getByRole('button', { name: /PDF/ }).count()) throw new Error('Lançar notas não deve ter o PDF');
+    await p.locator('input[data-l="0"][data-c="0"]').click();
+    for (const n of ['12', '14,5', '9']) { await p.keyboard.type(n); await p.keyboard.press('Enter'); }
+    if (await p.evaluate(() => document.activeElement.dataset.l) !== '3') throw new Error('Enter devia passar ao aluno seguinte');
+    for (const [l, c, v] of [[0, 5, '13'], [0, 6, '11']]) await p.locator(`input[data-l="${l}"][data-c="${c}"]`).fill(v);
+    await p.locator('.estado.por-gravar').waitFor();
+    await p.keyboard.press('Control+s');
+    await p.locator('.estado.gravado').waitFor();
+    await p.screenshot({ path: `${OUT}/23-lancar-notas.png` });
+    await p.locator('#f-trimestre').selectOption('2');
+    await p.getByText('Trimestre fechado: só consulta.').waitFor();
+    ok('lançar notas: filtro, 40 alunos, Enter passa ao seguinte, Ctrl+S grava, trimestre fechado só consulta');
+    await p.close();
+
     // 7. Telemóvel (360 px): professora a lançar notas
     p = await novaPagina(browser, { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await entrar(p, 'marta@hbo201.test');

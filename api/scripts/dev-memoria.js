@@ -3,7 +3,7 @@
 // Os dados perdem-se quando o processo termina.
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../src/bd/migracoes.js';
-import { semear } from '../src/bd/seed.js';
+import { semear, semearDemonstracao } from '../src/bd/seed.js';
 import { criarApp } from '../src/app.js';
 import { criarHistoricoICiclo } from '../src/bd/historico-demo.js';
 
@@ -14,6 +14,8 @@ const pglite = new PGlite({ parsers: { 1700: (v) => (v === null ? null : Number(
 await aplicarMigracoes(pglite);
 await pglite.query('BEGIN');
 const resumo = await semear(pglite, { palavraPasse });
+// Escola de demonstração: 7.ª A com 40 alunos e 12 disciplinas, para experimentar o lançamento de notas
+resumo.escolas.push(await semearDemonstracao(pglite, { palavraPasse }));
 await pglite.query('COMMIT');
 // Um aluno com o I Ciclo completo (7.ª, 8.ª e 9.ª), para experimentar o termo e o certificado
 await criarHistoricoICiclo({

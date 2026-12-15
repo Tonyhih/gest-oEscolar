@@ -45,6 +45,8 @@ export const rotas = [
     meta: { perfis: ['professor'], titulo: 'O meu horário' } },
   { path: '/turmas/:id/conselho', name: 'conselho', component: () => import('@/views/ConselhoView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Conselho de notas' } },
+  { path: '/lancar-notas', name: 'lancar-notas', component: () => import('@/views/LancarNotasView.vue'),
+    meta: { perfis: ['professor'], titulo: 'Lançar notas' } },
   { path: '/mapa-geral', name: 'mapa-geral', component: () => import('@/views/MapaGeralView.vue'),
     meta: { perfis: ['professor'], titulo: 'Mapa geral' } },
   { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'),
