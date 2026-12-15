@@ -66,7 +66,7 @@ const mapa = usePedido(async () => {
   const [t, d] = [turma.value, disciplina.value];
   if (vista.value === 'final') {
     const r = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/resultados`);
-    return { chave: k, final: true, classeDeExame: r.classeDeExame, linhas: r.linhas };
+    return { chave: k, final: true, classeDeExame: r.classeDeExame, tecnico: r.tecnico, nomeMedia: r.nomeMedia ?? 'MFD', linhas: r.linhas };
   }
   const linhas = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/notas`, { trimestre: trimestre.value });
   return { chave: k, final: false, linhas: [...linhas].sort((a, b) => a.aluno.nome.localeCompare(b.aluno.nome, 'pt')) };
@@ -77,12 +77,25 @@ const m = computed(() => (mapa.dados.value?.chave === chave.value ? mapa.dados.v
 const notaDe = (l) => (m.value.final ? l.notaFinal : l.mt);
 const r = computed(() => (m.value ? resumo(m.value.linhas.map(notaDe), minima.value) : null));
 const negativa = (v) => situacao(v, minima.value) === 'negativa';
-// Mini-pauta final: MAC, CPP (prova do professor) e MT de cada trimestre
-const PARTES = [
-  { chave: 'mac', nome: 'MAC', titulo: 'Média das avaliações contínuas' },
-  { chave: 'cpp', nome: 'CPP', titulo: 'Classificação da prova do professor' },
-  { chave: 'mt', nome: 'MT', titulo: 'Média do trimestre' },
-];
+// Mini-pauta final, colunas de cada trimestre: MAC, CPP e MT no ensino geral (no 3.º trimestre das classes de exame
+// só MAC e MT, porque a MT é o MAC); MAC, CP1, CP2 e MT no técnico.
+const P = {
+  mac: { chave: 'mac', nome: 'MAC', titulo: 'Média das avaliações contínuas' },
+  cpp: { chave: 'cpp', nome: 'CPP', titulo: 'Classificação da prova do professor' },
+  cp1: { chave: 'cpp', nome: 'CP1', titulo: '1.ª prova do professor' },
+  cp2: { chave: 'cp2', nome: 'CP2', titulo: '2.ª prova do professor' },
+  mt: { chave: 'mt', nome: 'MT', titulo: 'Média do trimestre' },
+};
+function partesDe(k) {
+  if (m.value?.tecnico) return [P.mac, P.cp1, P.cp2, P.mt];
+  return m.value?.classeDeExame && k === 3 ? [P.mac, P.mt] : [P.mac, P.cpp, P.mt];
+}
+// Mapa trimestral: as provas são CP1 e CP2 no técnico; no 3.º trimestre das classes de exame do geral não há provas
+const provasTrimestre = computed(() => {
+  if (turma.value?.tecnico) return [{ campo: 'npp', nome: 'CP1', titulo: '1.ª prova do professor' }, { campo: 'npt', nome: 'CP2', titulo: '2.ª prova do professor' }];
+  if (turma.value?.classeDeExame && trimestre.value === 3) return [];
+  return [{ campo: 'npp', nome: 'NPP', titulo: 'Nota da prova do professor' }, { campo: 'npt', nome: 'NPT', titulo: 'Nota da prova trimestral' }];
+});
 const parte = (l, k, c) => l.trimestres?.[k]?.[c] ?? null;
 // No telemóvel não cabe tudo: vê-se um grupo de colunas de cada vez (um trimestre ou a classificação final)
 const GRUPOS = [{ id: 'g1', nome: '1.º T' }, { id: 'g2', nome: '2.º T' }, { id: 'g3', nome: '3.º T' }, { id: 'gf', nome: 'Final' }];
@@ -131,14 +144,14 @@ function pdf() {
           <button type="button" class="cartao-escolha grande w-100 text-start" @click="ir({ turma: turma.id, vista: 'final' })">
             <span class="icone"><IconeMenu nome="painel" :tamanho="28" /></span>
             <span class="d-block fw-bold fs-5">Mapa geral</span>
-            <span class="d-block text-body-secondary">Mini-pauta final de cada disciplina: médias dos 3 trimestres, MFD e nota final de cada aluno.</span>
+            <span class="d-block text-body-secondary">Mini-pauta final de cada disciplina: MAC, provas e MT de cada trimestre, média anual e nota final de cada aluno.</span>
           </button>
         </div>
         <div class="col-12 col-md-6">
           <button type="button" class="cartao-escolha grande w-100 text-start" @click="ir({ turma: turma.id, vista: 'trimestral' })">
             <span class="icone"><IconeMenu nome="notas" :tamanho="28" /></span>
             <span class="d-block fw-bold fs-5">Mapas trimestrais</span>
-            <span class="d-block text-body-secondary">MAC, NPP, NPT e MT de um trimestre, disciplina a disciplina.</span>
+            <span class="d-block text-body-secondary">O MAC, as provas e a MT de um trimestre, disciplina a disciplina.</span>
           </button>
         </div>
       </div>
@@ -206,17 +219,17 @@ function pdf() {
                   <thead v-if="m.final">
                     <tr class="grupos-cabecalho">
                       <th class="num" rowspan="2">N.º</th><th class="nome" rowspan="2">Aluno</th>
-                      <th v-for="k in 3" :key="k" colspan="3" class="text-center grupo" :class="`g${k}`">{{ k }}.º trimestre</th>
+                      <th v-for="k in 3" :key="k" :colspan="partesDe(k).length" class="text-center grupo" :class="`g${k}`">{{ k }}.º trimestre</th>
                       <th :colspan="m.classeDeExame ? 4 : 2" class="text-center grupo gf">Classificação final</th>
                       <th class="situacao" rowspan="2">Situação</th>
                     </tr>
                     <tr>
                       <template v-for="k in 3" :key="k">
-                        <th v-for="c in PARTES" :key="c.chave" class="text-center" :class="[`g${k}`, { destaque: c.chave === 'mt', inicio: c.chave === 'mac' }]"
+                        <th v-for="c in partesDe(k)" :key="c.chave" class="text-center" :class="[`g${k}`, { destaque: c.chave === 'mt', inicio: c.chave === 'mac' }]"
                             :title="`${c.titulo} (${k}.º trimestre)`">{{ c.nome }}</th>
                       </template>
-                      <th class="text-center gf inicio" title="Média final da disciplina">MFD</th>
-                      <template v-if="m.classeDeExame"><th class="text-center gf">Exame</th><th class="text-center gf" title="Classificação final">CF</th></template>
+                      <th class="text-center gf inicio" title="(MT1 + MT2 + MT3) / 3">{{ m.nomeMedia }}</th>
+                      <template v-if="m.classeDeExame"><th class="text-center gf" title="Prova final (exame)">PF</th><th class="text-center gf" title="Classificação final">CF</th></template>
                       <th class="text-center destaque gf">Final</th>
                     </tr>
                   </thead>
@@ -224,8 +237,7 @@ function pdf() {
                     <tr>
                       <th class="num">N.º</th><th class="nome">Aluno</th>
                       <th class="text-center" title="Média das avaliações contínuas">MAC</th>
-                      <th class="text-center" title="Nota da prova do professor">NPP</th>
-                      <th class="text-center" title="Nota da prova trimestral">NPT</th>
+                      <th v-for="p in provasTrimestre" :key="p.campo" class="text-center" :title="p.titulo">{{ p.nome }}</th>
                       <th class="text-center destaque" title="Média do trimestre">MT</th>
                       <th class="situacao">Situação</th>
                     </tr>
@@ -236,7 +248,7 @@ function pdf() {
                       <td class="nome">{{ l.aluno.nome }}</td>
                       <template v-if="m.final">
                         <template v-for="k in 3" :key="k">
-                          <td v-for="c in PARTES" :key="c.chave" class="text-center" :data-parte="`${c.chave}${k}`"
+                          <td v-for="c in partesDe(k)" :key="c.chave" class="text-center" :data-parte="`${c.chave}${k}`"
                               :class="[`g${k}`, { destaque: c.chave === 'mt', 'fw-semibold': c.chave === 'mt', inicio: c.chave === 'mac', negativa: negativa(parte(l, k - 1, c.chave)) }]">
                             {{ nota1(parte(l, k - 1, c.chave)) }}</td>
                         </template>
@@ -250,7 +262,7 @@ function pdf() {
                         </td>
                       </template>
                       <template v-else>
-                        <td v-for="c in ['mac', 'npp', 'npt']" :key="c" class="text-center" :class="{ negativa: negativa(l[c]) }">{{ nota1(l[c]) }}</td>
+                        <td v-for="c in ['mac', ...provasTrimestre.map((p) => p.campo)]" :key="c" class="text-center" :class="{ negativa: negativa(l[c]) }">{{ nota1(l[c]) }}</td>
                         <td class="text-center destaque fw-bold" :class="{ negativa: negativa(l.mt) }">{{ nota1(l.mt) }}</td>
                       </template>
                       <td class="situacao" :class="SITUACAO[situacao(notaDe(l), minima)].classe">
@@ -262,9 +274,13 @@ function pdf() {
               </div>
             </div>
             <p class="small text-body-secondary mt-2 mb-0">
-              <template v-if="m.final">MAC: média das avaliações contínuas · CPP: classificação da prova do professor · MT: média do trimestre ·
-                MFD: média das médias dos 3 trimestres<template v-if="m.classeDeExame"> · CF = MFD × 40% + exame × 60%</template>.
+              <template v-if="m.final">MAC: média das avaliações contínuas ·
+                <template v-if="m.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3 ·</template>
+                <template v-else>CPP: classificação da prova do professor · MT: média do trimestre<template v-if="m.classeDeExame"> (no 3.º, MT = MAC)</template> ·</template>
+                {{ m.nomeMedia }} = (MT1 + MT2 + MT3) / 3<template v-if="m.classeDeExame"> · PF: prova final (exame) · CF = {{ m.nomeMedia }} × 0,4 + PF × 0,6</template>.
                 A nota final é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.</template>
+              <template v-else-if="turma?.tecnico">MAC: média das avaliações contínuas · CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3.</template>
+              <template v-else-if="!provasTrimestre.length">MAC: média das avaliações contínuas · no 3.º trimestre da classe de exame, MT = MAC.</template>
               <template v-else>MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre.</template>
               A vermelho, as notas abaixo de {{ minima }} valores.
             </p>

@@ -10,7 +10,7 @@ const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 const SQL_TURMA = `
   SELECT t.*, ${SQL_DESIGNACAO_TURMA} AS designacao_curta, cu.sigla AS curso_sigla,
          c.codigo AS classe_codigo, c.escala_maxima, c.nota_minima_aprovacao, c.minimo_negativa, c.max_negativas,
-         c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, c.pesos_ac, cc.ordem AS classe_ordem,
+         c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, c.pesos_ac, c.ramo, cc.ordem AS classe_ordem,
          (SELECT count(*)::int FROM matriculas m WHERE m.turma_id = t.id AND m.estado = 'activa') AS total_alunos,
          (SELECT us.nome FROM professores p JOIN utilizadores us ON us.id = p.utilizador_id
           WHERE p.id = t.director_turma_id) AS director_turma_nome
@@ -22,13 +22,13 @@ const SQL_TURMA = `
 function formatar(t) {
   const {
     designacaoCurta, cursoSigla, escalaMaxima, notaMinimaAprovacao, minimoNegativa, maxNegativas,
-    classeDeExame, avaliacaoQualitativa, apenasEstagio, pesosAc, classeOrdem, classeCodigo, escolaId, ...turma
+    classeDeExame, avaliacaoQualitativa, apenasEstagio, pesosAc, ramo, classeOrdem, classeCodigo, escolaId, ...turma
   } = camel(t);
   return {
     ...turma,
     designacao: [designacaoCurta, cursoSigla, TURNOS[t.turno]].filter(Boolean).join(' – '),
     avaliacao: { escalaMaxima, notaMinimaAprovacao, minimoNegativa, maxNegativas, classeDeExame, avaliacaoQualitativa, apenasEstagio,
-                 pesosAc },
+                 pesosAc, ramo, tecnico: ramo === 'tecnico_profissional' },
   };
 }
 
@@ -229,6 +229,7 @@ export async function areaDoProfessor(bd, u) {
     // numerica: grelha de notas; descritiva: avaliação qualitativa (Iniciação); estagio: só estágio e TFC
     avaliacao: t.avaliacao.apenasEstagio ? 'estagio' : t.avaliacao.avaliacaoQualitativa ? 'descritiva' : 'numerica',
     minimaAprovacao: t.avaliacao.notaMinimaAprovacao,
+    classeDeExame: t.avaliacao.classeDeExame, tecnico: t.avaliacao.tecnico,
     ehDirectorTurma: u.turmasDirigidas.includes(t.id), disciplinas: porTurma.get(t.id) ?? [],
     trimestres: trimestresDe.get(t.id) ?? [],
   }));

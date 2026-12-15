@@ -7,6 +7,7 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { exigirLeituraDisciplina } from './notas.js';
 import { contexto } from './documentos.js';
 import * as pdf from '../pdf/documentos.js';
+import { ehTecnico, nomeMedia } from '../util/regimes.js';
 
 // ======================================================================
 // Conselho de notas (fim do ano lectivo)
@@ -167,11 +168,11 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS mts,
-           -- MAC, CPP (nota da prova do professor, NPP) e MT de cada trimestre, para a mini-pauta final
+           -- MAC, CPP (prova do professor, NPP; CP1 no técnico), CP2 (só no técnico, guardada em npt) e MT de cada trimestre
            json_build_array(
-             (SELECT json_build_object('mac', mac, 'cpp', npp, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
-             (SELECT json_build_object('mac', mac, 'cpp', npp, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
-             (SELECT json_build_object('mac', mac, 'cpp', npp, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS trimestres,
+             (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
+             (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
+             (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS trimestres,
            r.mfd, r.exame, r.cf, r.nota_calculada, coalesce(r.votos, 0) AS votos, r.nota_final
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
@@ -181,6 +182,7 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
   return {
     disciplina: { id: disciplina.id, sigla: disciplina.sigla, nome: disciplina.nome, chave: disciplina.chave },
     classeDeExame: turma.classe_de_exame, notaMinimaAprovacao: turma.nota_minima_aprovacao,
+    tecnico: ehTecnico(turma), nomeMedia: nomeMedia(turma),
     linhas: camel(rows),
   };
 }
@@ -202,7 +204,7 @@ export async function miniPautaFinalPdf(bd, u, turmaId, disciplinaId) {
   const nFaltas = new Map(faltas.rows.map((f) => [f.matricula_id, f.n]));
   return pdf.miniPautaFinal({
     ...ctx, disciplina: anual.disciplina, professor: prof.rows[0]?.nome ?? '', escala: turma.escala_maxima,
-    notaMinima: Number(anual.notaMinimaAprovacao), classeDeExame: anual.classeDeExame,
+    notaMinima: Number(anual.notaMinimaAprovacao), classeDeExame: anual.classeDeExame, tecnico: anual.tecnico, nomeMedia: anual.nomeMedia,
     linhas: anual.linhas.map((l) => ({ ...l, nome: l.aluno.nome, faltas: nFaltas.get(l.matricula) ?? 0 })),
   });
 }

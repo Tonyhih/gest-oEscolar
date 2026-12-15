@@ -118,7 +118,7 @@ describe('Mini-pautas das disciplinas', () => {
     // MAC, CPP (prova do professor) e MT de cada trimestre, para a mini-pauta final
     expect(l.trimestres).toHaveLength(3);
     l.trimestres.forEach((t, k) => {
-      expect(t).toEqual({ mac: expect.any(Number), cpp: expect.any(Number), mt: expect.any(Number) });
+      expect(t).toEqual({ mac: expect.any(Number), cpp: expect.any(Number), cp2: expect.any(Number), mt: expect.any(Number) });
       expect(t.mt).toBeCloseTo(l.mts[k]);
     });
   });

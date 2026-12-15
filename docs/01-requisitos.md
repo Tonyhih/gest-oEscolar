@@ -168,7 +168,9 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 |---|---|---|
 | RN01 | MT = (MAC + NPP + NPT) / 3 | MAC 12, NPP 14, NPT 10 → MT 12 |
 | RN02 | MFD = média das 3 MT | MT 12, 13, 11 → MFD 12 |
-| RN03 | CF (classe de exame) = MFD × 0,4 + exame × 0,6 | MFD 12, exame 9 → 10,2 → CF 10 (aprovado) |
+| RN03 | CF (classe de exame) = CAP × 0,4 + PF × 0,6 (CAP = média das 3 MT) | CAP 12, PF 9 → 10,2 → CF 10 (aprovado) |
+| RN03a | Classe de exame do ensino geral, 3.º trimestre: MT = MAC (as provas não contam) | AC 18 e 14 → MAC 16 → MT 16 |
+| RN03b | Ensino técnico: MT = (MAC + CP1 + CP2) / 3 em todos os trimestres | MAC 12, CP1 15, CP2 9 → MT 12 |
 | RN04 | Arredondamento à unidade só na nota final da disciplina | MT 9,4 fica 9,4; MFD 9,5 → 10 (aprovado) |
 | RN05 | As notas respeitam a escala da classe | NPT 21 numa classe 0–20 → 422 |
 | RN06 | Uma matrícula activa por aluno e ano lectivo | Segunda matrícula no mesmo ano → 409 |

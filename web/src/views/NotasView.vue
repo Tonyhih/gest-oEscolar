@@ -21,6 +21,13 @@ const escala = computed(() => t.value?.avaliacao.escalaMaxima ?? 20);
 const minima = computed(() => t.value?.avaliacao.notaMinimaAprovacao ?? 10);
 const pesos = computed(() => t.value?.avaliacao.pesosAc ?? PESOS_AC);
 const AC = [0, 1, 2, 3, 4];
+// Regras da classe: no técnico as provas são CP1 e CP2; no 3.º trimestre das classes de exame do geral só há MAC (MT = MAC)
+const tecnico = computed(() => Boolean(t.value?.avaliacao.tecnico));
+const PROVAS = computed(() => (tecnico.value
+  ? [{ campo: 'npp', nome: 'CP1', titulo: '1.ª prova do professor' }, { campo: 'npt', nome: 'CP2', titulo: '2.ª prova do professor' }]
+  : [{ campo: 'npp', nome: 'NPP', titulo: 'Nota da prova do professor' }, { campo: 'npt', nome: 'NPT', titulo: 'Nota da prova trimestral' }]));
+const semProvas = computed(() => Boolean(t.value?.avaliacao.classeDeExame) && !tecnico.value && trimestre.value === 3);
+const mediaAnual = computed(() => (t.value?.avaliacao.classeDeExame ? 'CAP' : tecnico.value ? 'MF' : 'MFD'));
 
 const trimestre = ref(1);
 const linhas = ref([]);
@@ -67,7 +74,10 @@ function macPrevisto(l) {
   if (acs.every((a) => a === null)) return macAntigo(l) ? l.mac : null;
   return macPonderada(acs, pesos.value);
 }
-const mtPrevista = (l) => (podeEditar.value ? mtDe(macPrevisto(l), lerNota(l.ed.npp), lerNota(l.ed.npt)) : l.mt);
+function mtPrevista(l) {
+  if (!podeEditar.value) return l.mt;
+  return semProvas.value ? macPrevisto(l) : mtDe(macPrevisto(l), lerNota(l.ed.npp), lerNota(l.ed.npt));
+}
 const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const temErros = computed(() => linhas.value.some((l) => [...l.ed.ac, l.ed.npp, l.ed.npt].some(erroCelula)));
@@ -77,7 +87,8 @@ async function gravar() {
   // Grava a grelha toda de uma vez: as AC, a NPP e a NPT de cada aluno com alguma nota
   const corpo = linhas.value
     .filter((l) => l.ed.ac.some((a) => a !== '') || l.ed.npp !== '' || l.ed.npt !== '' || l.id)
-    .map((l) => ({ matricula: l.matricula, ac: l.ed.ac.map(lerNota), npp: lerNota(l.ed.npp), npt: lerNota(l.ed.npt) }));
+    .map((l) => ({ matricula: l.matricula, ac: l.ed.ac.map(lerNota),
+                   npp: semProvas.value ? null : lerNota(l.ed.npp), npt: semProvas.value ? null : lerNota(l.ed.npt) }));
   if (!corpo.length) return;
   const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, corpo, { trimestre: trimestre.value }),
     'Notas gravadas.');
@@ -99,7 +110,7 @@ const miniPauta = () => accao.correr(() => descarregar(`/turmas/${props.id}/disc
 // ---------------------------------------------------------------- Correcção (director)
 const correcao = ref(null);
 function abrirCorrecao(l) {
-  correcao.value = { linha: l, campo: macAntigo(l) ? 'npt' : 'ac1', valor: '', justificacao: '' };
+  correcao.value = { linha: l, campo: macAntigo(l) ? (semProvas.value ? 'mac' : 'npt') : 'ac1', valor: '', justificacao: '' };
 }
 async function corrigir() {
   const c = correcao.value;
@@ -144,7 +155,7 @@ async function corrigir() {
                 <tr class="grupos">
                   <th scope="col" rowspan="2" class="nome">Aluno</th>
                   <th scope="colgroup" colspan="6" class="grupo">Avaliação contínua</th>
-                  <th scope="colgroup" colspan="2" class="grupo">Provas</th>
+                  <th v-if="!semProvas" scope="colgroup" colspan="2" class="grupo">Provas</th>
                   <th scope="col" rowspan="2" class="mt" title="Média trimestral">MT</th>
                   <th v-if="podeCorrigir" scope="col" rowspan="2"><span class="visually-hidden">Corrigir</span></th>
                 </tr>
@@ -152,8 +163,7 @@ async function corrigir() {
                   <th v-for="k in AC" :key="k" scope="col" :title="`Avaliação contínua ${k + 1}, peso ${pesos[k]}%`">
                     AC{{ k + 1 }} <span class="fw-normal">{{ pesos[k] }}%</span></th>
                   <th scope="col" class="mac" title="Média ponderada das avaliações contínuas">MAC</th>
-                  <th scope="col" title="Nota da prova do professor">NPP</th>
-                  <th scope="col" title="Nota da prova trimestral">NPT</th>
+                  <template v-if="!semProvas"><th v-for="p in PROVAS" :key="p.campo" scope="col" :title="p.titulo">{{ p.nome }}</th></template>
                 </tr>
               </thead>
               <tbody>
@@ -169,11 +179,13 @@ async function corrigir() {
                     <span v-if="macAntigo(l) && macPrevisto(l) === l.mac" class="text-body-secondary small ms-1"
                           title="MAC lançado antes das avaliações contínuas. Ao lançar AC neste trimestre, passa a ser calculado.">(antigo)</span>
                   </td>
-                  <td v-for="c in ['npp', 'npt']" :key="c">
-                    <input v-if="podeEditar" v-model="l.ed[c]" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed[c]) }"
-                           inputmode="decimal" :aria-label="`${c.toUpperCase()} de ${l.aluno.nome}`" :title="erroCelula(l.ed[c])" />
-                    <span v-else :class="{ negativa: negativa(l[c]) }">{{ nota1(l[c]) }}</span>
-                  </td>
+                  <template v-if="!semProvas">
+                    <td v-for="p in PROVAS" :key="p.campo">
+                      <input v-if="podeEditar" v-model="l.ed[p.campo]" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed[p.campo]) }"
+                             inputmode="decimal" :aria-label="`${p.nome} de ${l.aluno.nome}`" :title="erroCelula(l.ed[p.campo])" />
+                      <span v-else :class="{ negativa: negativa(l[p.campo]) }">{{ nota1(l[p.campo]) }}</span>
+                    </td>
+                  </template>
                   <td class="mt"><strong :class="{ negativa: negativa(mtPrevista(l)) }">{{ nota1(mtPrevista(l)) }}</strong></td>
                   <td v-if="podeCorrigir">
                     <button v-if="l.id" type="button" class="btn btn-sm btn-outline-secondary" @click="abrirCorrecao(l)">Corrigir</button>
@@ -187,7 +199,8 @@ async function corrigir() {
             <button v-if="podeEditar" type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || temErros">Gravar notas</button>
             <span class="small text-body-secondary">
               MAC = média ponderada das AC lançadas (pesos da classe; se faltar alguma, os pesos das lançadas são reajustados).
-              MT = (MAC + NPP + NPT) / 3.<template v-if="podeEditar"> Pode usar vírgula decimal (12,5).</template>
+              <template v-if="semProvas">3.º trimestre da classe de exame: só avaliação contínua, MT = MAC.</template>
+              <template v-else>MT = (MAC + {{ PROVAS[0].nome }} + {{ PROVAS[1].nome }}) / 3.</template><template v-if="podeEditar"> Pode usar vírgula decimal (12,5).</template>
             </span>
           </div>
         </form>
@@ -199,8 +212,8 @@ async function corrigir() {
               <select id="co-campo" v-model="correcao.campo" class="form-select form-select-sm">
                 <option v-for="k in AC" :key="k" :value="`ac${k + 1}`">AC{{ k + 1 }}</option>
                 <option v-if="macAntigo(correcao.linha)" value="mac">MAC</option>
-                <option value="npp">NPP</option><option value="npt">NPT</option>
-                <option v-if="t.avaliacao.classeDeExame" value="exame">Exame</option>
+                <template v-if="!semProvas"><option v-for="p in PROVAS" :key="p.campo" :value="p.campo">{{ p.nome }}</option></template>
+                <option v-if="t.avaliacao.classeDeExame" value="exame">PF (exame)</option>
               </select></div>
             <div class="col-4 col-md-2"><label class="form-label small" for="co-valor">Novo valor</label>
               <input id="co-valor" v-model="correcao.valor" inputmode="decimal" class="form-control form-control-sm" required /></div>
@@ -214,15 +227,15 @@ async function corrigir() {
         </form>
 
         <form v-if="podeExame" class="card shadow-sm mt-3" @submit.prevent="gravarExames">
-          <div class="card-header">Prova de exame <span class="small text-body-secondary">· CF = MFD × 40% + exame × 60%</span></div>
+          <div class="card-header">Prova final (PF) <span class="small text-body-secondary">· CF = {{ mediaAnual }} × 0,4 + PF × 0,6</span></div>
           <div class="table-responsive">
             <table class="table table-sm mb-0 grelha-notas">
-              <thead><tr><th>Aluno</th><th>Exame</th><th>MFD</th><th>CF</th><th>Final</th></tr></thead>
+              <thead><tr><th>Aluno</th><th>PF</th><th>{{ mediaAnual }}</th><th>CF</th><th>Final</th></tr></thead>
               <tbody>
                 <tr v-for="l in linhas" :key="l.matricula">
                   <td class="nome">{{ l.aluno.nome }}</td>
                   <td><input v-model="l.ed.exame" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed.exame) }"
-                             inputmode="decimal" :aria-label="`Exame de ${l.aluno.nome}`" /></td>
+                             inputmode="decimal" :aria-label="`Prova final de ${l.aluno.nome}`" /></td>
                   <td>{{ nota1(resultadosExame[l.matricula]?.mfd) }}</td>
                   <td>{{ nota1(resultadosExame[l.matricula]?.cf) }}</td>
                   <td><strong :class="{ negativa: resultadosExame[l.matricula]?.aprovado === false }">{{ resultadosExame[l.matricula]?.notaFinal ?? '—' }}</strong></td>

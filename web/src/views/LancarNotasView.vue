@@ -20,11 +20,6 @@ const route = useRoute();
 const auth = useAutenticacao();
 const router = useRouter();
 const accao = useAccao();
-const COLUNAS = ['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'NPP', 'NPT'];
-const TITULOS = {
-  AC1: 'Avaliação contínua 1', AC2: 'Avaliação contínua 2', AC3: 'Avaliação contínua 3', AC4: 'Avaliação contínua 4',
-  AC5: 'Avaliação contínua 5', NPP: 'Prova do professor', NPT: 'Prova trimestral',
-};
 
 // ---------------------------------------------------------------- Filtro
 const area = usePedido(() => api.get('/professores/eu'));
@@ -51,6 +46,35 @@ const trimestres = computed(() => {
   return ano?.trimestres ?? [1, 2, 3].map((numero) => ({ numero, aberto: false }));
 });
 const estadoTrimestre = computed(() => trimestres.value.find((x) => x.numero === sel.value.trimestre));
+
+// ---------------------------------------------------------------- Regras da classe
+// Ensino geral: AC1–AC5 (→ MAC), NPP e NPT; MT = (MAC + NPP + NPT) / 3.
+//   Classe de exame, 3.º trimestre: só AC (MT = MAC), e no fim do ano CAP, PF (prova final) e CF.
+// Ensino técnico: AC1–AC5, CP1 e CP2 em todos os trimestres; MT = (MAC + CP1 + CP2) / 3 (CP1 e CP2 vão em npp e npt).
+//   Classe de exame, 3.º trimestre: também CAP, PF e CF.
+/** As colunas da grelha aberta (fixadas ao carregar, para ficarem certas com as notas em edição). */
+const COLUNAS = ref([]);
+const fimDoAno = ref(false);
+const soMac = ref(false);
+function colunasDe(a, trimestre) {
+  const exame = Boolean(a?.classeDeExame);
+  const tecnico = Boolean(a?.tecnico);
+  soMac.value = exame && !tecnico && trimestre === 3;
+  fimDoAno.value = exame && trimestre === 3;
+  const provas = soMac.value ? []
+    : tecnico ? [{ nome: 'CP1', campo: 'npp', titulo: '1.ª prova do professor' }, { nome: 'CP2', campo: 'npt', titulo: '2.ª prova do professor' }]
+      : [{ nome: 'NPP', campo: 'npp', titulo: 'Prova do professor' }, { nome: 'NPT', campo: 'npt', titulo: 'Prova trimestral' }];
+  return [
+    ...[1, 2, 3, 4, 5].map((k) => ({ nome: `AC${k}`, campo: `ac${k}`, titulo: `Avaliação contínua ${k}` })),
+    ...provas,
+    ...(fimDoAno.value ? [{ nome: 'PF', campo: 'exame', titulo: 'Prova final (exame)' }] : []),
+  ];
+}
+/** Índice da coluna da PF (ou -1) e das colunas das notas do trimestre (AC e provas). */
+const iPF = computed(() => COLUNAS.value.findIndex((c) => c.campo === 'exame'));
+const colunasNota = computed(() => COLUNAS.value.filter((c) => c.campo !== 'exame'));
+/** Valor gravado de uma coluna. */
+const valorDe = (l, campo) => (campo.startsWith('ac') ? l.ac[Number(campo.slice(2)) - 1] : l[campo]);
 
 /** Primeira escolha: a da ligação (?turma=&disciplina=&trimestre=) ou a primeira turma e o trimestre aberto. */
 watch([turmas, anos.carregando], () => {
@@ -84,10 +108,13 @@ const txt = (v) => (v === null || v === undefined ? '' : String(v).replace('.', 
 const grelha = usePedido(async () => {
   const { turma: t, disciplina: d, trimestre } = sel.value;
   if (!t || !d) return [];
+  // A configuração da classe decide as colunas: carrega-a antes da grelha
+  if (detalhe.dados.value?.id !== t) await detalhe.executar();
   const r = await api.get(`/turmas/${t}/disciplinas/${d}/notas`, { trimestre });
+  COLUNAS.value = colunasDe(av.value, trimestre);
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
   const novas = r.map((l) => {
-    const ed = [...l.ac.map(txt), txt(l.npp), txt(l.npt)];
+    const ed = COLUNAS.value.map((c) => txt(valorDe(l, c.campo)));
     return { ...l, ed, original: ed.join('|') };
   });
   // Notas que ficaram por gravar neste aparelho (rede em baixo, página fechada...)
@@ -114,7 +141,6 @@ watch(() => linhas.value.map((l) => l.ed.join('|')).join('\n'), () => {
   temporizador = setTimeout(guardarNoAparelho, 250);
 });
 
-watch(() => sel.value.turma, (t) => { if (t) detalhe.executar(); });
 watch(() => [sel.value.turma, sel.value.disciplina, sel.value.trimestre].join(), () => {
   accao.erro.value = null;
   accao.sucesso.value = '';
@@ -124,8 +150,12 @@ watch(() => [sel.value.turma, sel.value.disciplina, sel.value.trimestre].join(),
 
 const publicada = computed(() => linhas.value[0]?.publicada ?? false);
 const podeEditar = computed(() => Boolean(estadoTrimestre.value?.aberto) && !publicada.value);
+/** A PF lança-se mesmo com o 3.º trimestre fechado (o exame é depois), até à publicação. */
+const podePF = computed(() => iPF.value >= 0 && !publicada.value);
+const editavel = (k) => (k === iPF.value ? podePF.value : podeEditar.value);
 const aviso = computed(() => {
   if (!linhas.value.length || podeEditar.value) return '';
+  if (podePF.value) return 'Trimestre fechado: só a PF pode ser lançada.';
   return publicada.value ? 'Notas já publicadas: só consulta.' : 'Trimestre fechado: só consulta.';
 });
 
@@ -143,13 +173,32 @@ function mac(l) {
   if (acs.every((a) => a === null)) return l.ac.every((a) => a === null) ? l.mac : null;
   return macPonderada(acs, pesos.value);
 }
-const mt = (l) => (podeEditar.value ? mtDe(mac(l), lerNota(l.ed[5]), lerNota(l.ed[6])) : l.mt);
-/** Nota gravada na coluna k (AC1–AC5, NPP, NPT), para a consulta. */
-const lida = (l, k) => (k < 5 ? l.ac[k] : k === 5 ? l.npp : l.npt);
+function mt(l) {
+  if (!podeEditar.value) return l.mt;
+  return soMac.value ? mac(l) : mtDe(mac(l), lerNota(l.ed[5]), lerNota(l.ed[6]));
+}
+/** CAP = (MT1 + MT2 + MT3) / 3, com a MT deste trimestre a ser escrita. */
+function cap(l) {
+  if (!podeEditar.value) return l.cap ?? null;
+  const mts = [l.mts?.[0], l.mts?.[1], mt(l)];
+  return mts.some((v) => v === null || v === undefined) ? null : (mts[0] + mts[1] + mts[2]) / 3;
+}
+const pf = (l) => (podePF.value ? lerNota(l.ed[iPF.value]) : l.exame ?? null);
+/** CF = CAP × 0,4 + PF × 0,6. */
+function cf(l) {
+  const [c, p] = [cap(l), pf(l)];
+  return c === null || p === null || Number.isNaN(p) ? null : c * 0.4 + p * 0.6;
+}
+/** Nota gravada na coluna k, para a consulta. */
+const lida = (l, k) => valorDe(l, COLUNAS.value[k].campo);
 const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const alteradas = computed(() => linhas.value.filter((l) => l.ed.join('|') !== l.original));
-const porGravar = computed(() => podeEditar.value && alteradas.value.length > 0);
+/** Linhas com notas do trimestre alteradas (sem contar a PF) e linhas com a PF alterada. */
+const semPF = (ed) => ed.filter((_, k) => k !== iPF.value).join('|');
+const notasAlteradas = computed(() => alteradas.value.filter((l) => semPF(l.ed) !== semPF(l.original.split('|'))));
+const pfAlteradas = computed(() => (iPF.value < 0 ? [] : alteradas.value.filter((l) => l.ed[iPF.value] !== l.original.split('|')[iPF.value])));
+const porGravar = computed(() => (podeEditar.value || podePF.value) && alteradas.value.length > 0);
 const temErros = computed(() => linhas.value.some((l) => l.ed.some(erroCelula)));
 const completos = computed(() => linhas.value.filter((l) => mt(l) !== null).length);
 
@@ -158,15 +207,23 @@ const semRede = ref(false);
 const online = ref(navigator.onLine);
 async function gravar() {
   if (!porGravar.value || temErros.value || accao.ocupado.value) return;
-  const corpo = alteradas.value.map((l) => ({
-    matricula: l.matricula, ac: l.ed.slice(0, 5).map(lerNota), npp: lerNota(l.ed[5]), npt: lerNota(l.ed[6]),
-  }));
+  const corpo = podeEditar.value ? notasAlteradas.value.map((l) => ({
+    matricula: l.matricula, ac: l.ed.slice(0, 5).map(lerNota),
+    npp: soMac.value ? null : lerNota(l.ed[5]), npt: soMac.value ? null : lerNota(l.ed[6]),
+  })) : [];
+  // A PF vai para o exame da disciplina (uma PF apagada não se envia: corrige-se na direcção)
+  const exames = podePF.value ? pfAlteradas.value.filter((l) => lerNota(l.ed[iPF.value]) !== null)
+    .map((l) => ({ matricula: l.matricula, exame: lerNota(l.ed[iPF.value]) })) : [];
   const { turma: t, disciplina: d, trimestre } = sel.value;
   const k = chave.value;
   // Primeiro no aparelho, depois no servidor: se a rede falhar, nada se perde
   clearTimeout(temporizador);
   guardarNoAparelho();
-  const r = await accao.correr(() => api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, { trimestre }), 'Gravado.');
+  const r = await accao.correr(async () => {
+    if (corpo.length) await api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, { trimestre });
+    if (exames.length) await api.put(`/turmas/${t}/disciplinas/${d}/exame`, exames);
+    return true;
+  }, 'Gravado.');
   if (r) {
     semRede.value = false;
     apagarRascunho(k);
@@ -193,7 +250,7 @@ function colar(e, linha, coluna) {
   let fora = 0;
   matriz.forEach((valores, r) => valores.forEach((v, c) => {
     const l = linhas.value[linha + r];
-    if (!l || coluna + c >= COLUNAS.length) { if (v !== '') fora += 1; return; }
+    if (!l || coluna + c >= COLUNAS.value.length || !editavel(coluna + c)) { if (v !== '') fora += 1; return; }
     l.ed[coluna + c] = v;
     coladas += 1;
   }));
@@ -299,27 +356,44 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
             <thead>
               <tr>
                 <th scope="col" class="aluno">Aluno</th>
-                <th v-for="c in COLUNAS.slice(0, 5)" :key="c" scope="col" :title="TITULOS[c]">{{ c }}</th>
-                <th scope="col" class="calc" title="Média das avaliações contínuas">MAC</th>
-                <th v-for="c in COLUNAS.slice(5)" :key="c" scope="col" :title="TITULOS[c]">{{ c }}</th>
-                <th scope="col" class="calc" title="Média do trimestre">MT</th>
+                <template v-for="(c, k) in colunasNota" :key="c.campo">
+                  <th scope="col" :title="c.titulo">{{ c.nome }}</th>
+                  <th v-if="k === 4" scope="col" class="calc" title="Média das avaliações contínuas">MAC</th>
+                </template>
+                <th scope="col" class="calc" :title="soMac ? 'Média do trimestre (igual ao MAC)' : 'Média do trimestre'">MT</th>
+                <template v-if="fimDoAno">
+                  <th scope="col" class="calc fim" title="Classificação anual: (MT1 + MT2 + MT3) / 3">CAP</th>
+                  <th scope="col" title="Prova final (exame)">PF</th>
+                  <th scope="col" class="calc" title="Classificação final: CAP × 0,4 + PF × 0,6">CF</th>
+                </template>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(l, i) in linhas" :key="l.matricula" :class="{ alterada: podeEditar && l.ed.join('|') !== l.original }">
+              <tr v-for="(l, i) in linhas" :key="l.matricula" :class="{ alterada: porGravar && l.ed.join('|') !== l.original }">
                 <!-- Na grelha, só o primeiro e o último nome; o nome completo aparece ao passar o rato (e no mapa geral) -->
                 <th scope="row" class="aluno" :title="l.aluno.nome"><span class="numero">{{ i + 1 }}</span>{{ primeiroEUltimoNome(l.aluno.nome) }}</th>
-                <template v-for="(c, k) in COLUNAS" :key="c">
-                  <td v-if="k === 5" class="calc" :class="{ negativa: negativa(mac(l)), vazio: mac(l) === null }">{{ nota1(mac(l)) }}</td>
+                <template v-for="(c, k) in colunasNota" :key="c.campo">
                   <td>
-                    <input v-if="podeEditar" v-model="l.ed[k]" class="nota" :class="{ invalida: erroCelula(l.ed[k]) }"
+                    <input v-if="editavel(k)" v-model="l.ed[k]" class="nota" :class="{ invalida: erroCelula(l.ed[k]) }"
                            inputmode="decimal" autocomplete="off" placeholder=" " :data-l="i" :data-c="k"
-                           :aria-label="`${TITULOS[c]} de ${l.aluno.nome}`" :title="erroCelula(l.ed[k])"
+                           :aria-label="`${c.titulo} de ${l.aluno.nome}`" :title="erroCelula(l.ed[k])"
                            @focus="$event.target.select()" @keydown="tecla($event, i, k)" @paste="colar($event, i, k)" />
                     <span v-else :class="{ negativa: k >= 5 && negativa(lida(l, k)), vazio: lida(l, k) === null }">{{ nota1(lida(l, k)) }}</span>
                   </td>
+                  <td v-if="k === 4" class="calc" :class="{ negativa: negativa(mac(l)), vazio: mac(l) === null }">{{ nota1(mac(l)) }}</td>
                 </template>
                 <td class="calc mt" :class="{ negativa: negativa(mt(l)), vazio: mt(l) === null }">{{ nota1(mt(l)) }}</td>
+                <template v-if="fimDoAno">
+                  <td class="calc fim" :class="{ negativa: negativa(cap(l)), vazio: cap(l) === null }" data-coluna="cap">{{ nota1(cap(l)) }}</td>
+                  <td>
+                    <input v-if="podePF" v-model="l.ed[iPF]" class="nota" :class="{ invalida: erroCelula(l.ed[iPF]) }"
+                           inputmode="decimal" autocomplete="off" placeholder=" " :data-l="i" :data-c="iPF"
+                           :aria-label="`Prova final (exame) de ${l.aluno.nome}`" :title="erroCelula(l.ed[iPF])"
+                           @focus="$event.target.select()" @keydown="tecla($event, i, iPF)" @paste="colar($event, i, iPF)" />
+                    <span v-else :class="{ negativa: negativa(l.exame), vazio: l.exame === null }">{{ nota1(l.exame) }}</span>
+                  </td>
+                  <td class="calc" :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ nota1(cf(l)) }}</td>
+                </template>
               </tr>
             </tbody>
           </table>
@@ -331,7 +405,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
             {{ completos }}/{{ linhas.length }}
           </span>
           <span v-if="aviso" class="text-body-secondary small">{{ aviso }}</span>
-          <template v-else>
+          <template v-if="podeEditar || podePF">
             <span v-if="temErros" class="text-danger small">Corrija as notas a vermelho (0 a {{ escala }}).</span>
             <span v-else-if="porGravar && (semRede || !online)" class="estado sem-rede" role="status">
               Sem rede · {{ alteradas.length }} guardadas neste aparelho. Enviam-se quando a rede voltar.
@@ -345,6 +419,11 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
           </template>
         </div>
       </form>
+      <p v-if="linhas.length && (soMac || fimDoAno || av?.tecnico)" class="small text-body-secondary mt-2 mb-0 regra">
+        <template v-if="soMac">3.º trimestre da classe de exame: só avaliação contínua, MT = MAC. </template>
+        <template v-else-if="av?.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3. </template>
+        <template v-if="fimDoAno">CAP = (MT1 + MT2 + MT3) / 3 · PF: prova final (exame) · CF = CAP × 0,4 + PF × 0,6.</template>
+      </p>
     </EstadoPedido>
   </EstadoPedido>
 </template>
@@ -376,6 +455,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
 .grelha tbody tr.alterada .aluno { box-shadow: inset 3px 0 0 var(--ge-amarelo); }
 .grelha .calc { background: var(--bs-primary-bg-subtle); font-weight: 600; min-width: 3.5rem; }
 .grelha td.mt { border-left: 2px solid var(--ge-borda); }
+.grelha .fim { border-left: 2px solid var(--ge-borda); }
 .negativa { color: var(--bs-danger) !important; }
 
 .nota {

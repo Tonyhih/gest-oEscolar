@@ -332,7 +332,7 @@ O cálculo divide-se em duas partes:
 1. **Na base de dados, em `numeric` (exacto):**
    - `notas.mt` é uma coluna gerada: `(mac + npp + npt) / 3`.
    - O MAC é a média ponderada das 5 avaliações contínuas (`ac1`…`ac5`), calculada ao gravar pela função `mac_ponderada()` com os pesos `classes.pesos_ac`. Fica em `numeric` sem escala fixa, para a MT e a MFD não terem arredondamentos intermédios.
-   - A vista `v_resultados_disciplina` calcula a MFD como `soma(MAC + NPP + NPT) / 9`, a CF como `(0,4 × soma + 5,4 × exame) / 9`, e a nota final com `round()`, que arredonda 9,5 para 10.
+   - A vista `v_resultados_disciplina` calcula a MFD (ou CAP) como `soma / 9`, com a soma de cada trimestre igual a `MAC + NPP + NPT` (ou `3 × MAC` no 3.º trimestre das classes de exame do ensino geral), a CF como `(0,4 × soma + 5,4 × exame) / 9`, e a nota final com `round()`, que arredonda 9,5 para 10.
 2. **No serviço `decidirTransicao` (JavaScript puro):** com as notas finais, que já são inteiros, decide se o aluno transita (RN13–RN17).
 
 > Porquê na base de dados: em JavaScript, `(8.7 + 10.1 + 9.7) / 3` dá 9,4999… e `Math.round` devolve 9 em vez de 10. O tipo `numeric` do PostgreSQL não tem este erro. Há um teste automático que confirma os dois comportamentos.
