@@ -97,6 +97,19 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 - propina em atraso;
 - recibo emitido ou anulado.
 
+As propinas em atraso de cada aluno aparecem juntas num só aviso («3 propinas em atraso»). Cada aviso tem «Ver», que abre o separador certo.
+
+### Portal do encarregado e do aluno
+O portal está organizado em separadores, como a ficha do aluno. Com vários educandos, escolhe-se o educando no topo.
+- **Resumo:** média do último trimestre publicado e número de negativas, faltas injustificadas (e vermelhas), propinas em atraso com a próxima data, as aulas de hoje e de amanhã (ao fim-de-semana, as dos próximos dias com aulas) e os avisos. No telemóvel, as aulas aparecem antes dos avisos.
+- **Notas:** as médias de cada trimestre e as negativas por baixo da tabela; o que é negativa está explicado.
+- **Faltas:** cada falta com a data, agrupada por mês, a disciplina e o estado (justificada com o motivo, injustificada, falta vermelha com a ocorrência), e os totais por disciplina. Diz a quem se pede a justificação (o director de turma, pelo nome).
+- **Horário:** no telemóvel, um dia de cada vez (Seg, Ter, …); no computador, a semana inteira.
+- **Propinas:** primeiro as em atraso («Venceu a …», com a multa), depois só a próxima («Vence a …»); as seguintes ficam escondidas em «Ver as seguintes». Ao lado, **«Como pagar»**, com as instruções da escola e o horário de atendimento, e os recibos em PDF.
+- **Escola:** telefone (toque para ligar), email, morada, horário de atendimento e o director de turma.
+
+A direcção escreve os contactos e as instruções de pagamento em **Configuração → Dados da escola**.
+
 ### Ranking da turma
 
 Na página da turma aparecem os 2 alunos com a melhor média do trimestre (média das MT de todas as disciplinas). O ranking completo fica numa página própria. O professor vê o ranking em vez da lista de alunos.
@@ -176,10 +189,10 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 | Rotas na API | 118 |
 | Ecrãs | 33 |
 | Requisitos funcionais documentados | 68 |
-| Migrações da base de dados | 13 |
-| Testes automáticos da API | 263 |
-| Testes automáticos do front-end | 35 |
-| Fluxos testados num browser real | 61 |
+| Migrações da base de dados | 14 |
+| Testes automáticos da API | 265 |
+| Testes automáticos do front-end | 41 |
+| Fluxos testados num browser real | 63 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 

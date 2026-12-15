@@ -17,6 +17,10 @@ export async function semear(cliente, { palavraPasse }) {
   const escolaA = await f.inserir('escolas', {
     codigo: 'LDA-101', nome: 'Complexo Escolar Fictício n.º 101', provincia: 'Luanda', municipio: 'Viana',
     natureza: 'publica', ciclos: ['primario', 'i_ciclo'],
+    // Contactos fictícios (aparecem no portal do encarregado)
+    telefone: '+244 222 000 101', email_contacto: 'secretaria@lda101.test', morada: 'Rua Fictícia n.º 1, Viana, Luanda',
+    horario_atendimento: 'Segunda a sexta, das 8h00 às 15h00',
+    instrucoes_pagamento: 'Pague na secretaria da escola (dinheiro ou TPA). Guarde sempre o recibo.',
   });
   const escolaB = await f.inserir('escolas', {
     codigo: 'HBO-201', nome: 'Instituto Médio Técnico Fictício do Huambo', provincia: 'Huambo', municipio: 'Huambo',

@@ -176,7 +176,13 @@ export const formatoRelatorio = z.object({ formato: z.enum(['json', 'pdf']).defa
 
 export const formatoPauta = z.object({ formato: z.enum(['json', 'csv', 'pdf']).default('json') });
 export const formatoPautaTrimestral = z.object({ formato: z.enum(['json', 'pdf']).default('json') });
-export const dadosEscola = z.object({ decretoCriacao: texto(3, 120).optional(), limiteAvisoFaltas: z.number().int().min(1).max(30).optional() });
+// Contactos: '' apaga o valor (null); ausente mantém-no
+const contacto = (min, max) => z.union([z.literal(''), texto(min, max)]).optional();
+export const dadosEscola = z.object({
+  decretoCriacao: texto(3, 120).optional(), limiteAvisoFaltas: z.number().int().min(1).max(30).optional(),
+  telefone: contacto(6, 40), emailContacto: z.union([z.literal(''), z.string().trim().toLowerCase().email('Email inválido.').max(200)]).optional(),
+  morada: contacto(3, 200), horarioAtendimento: contacto(3, 120), instrucoesPagamento: contacto(3, 500),
+});
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
 export const queryCiclo = z.object({ ciclo: z.enum(['primario', 'i_ciclo']) });
 export const certificado = z.object({
