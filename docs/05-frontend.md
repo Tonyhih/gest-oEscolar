@@ -11,7 +11,7 @@
 
 - **SPA em Vue 3, Vite, Vue Router, Pinia e Bootstrap 5.3**, com 22 ecrãs (mais 6 separadores na configuração) cobrindo todos os requisitos.
 - **19 testes unitários** (Vitest): cliente HTTP, guardas de rota e formatação.
-- **Teste no browser** (`web/e2e/fluxos.cjs`, Playwright) com **47 passos** reais: secretaria, professores, director de turma, director, coordenação, administrador da plataforma, encarregada de educação no portal, uma professora num telemóvel de 360 px (incluindo o menu em ecrã inteiro) e a página de entrada no telemóvel. Todos passam, sem erros na consola (além dos 401 e 409 provocados de propósito).
+- **Teste no browser** (`web/e2e/fluxos.cjs`, Playwright) com **49 passos** reais: secretaria, professores, director de turma, director, coordenação, administrador da plataforma, encarregada de educação no portal, uma professora num telemóvel de 360 px (incluindo o menu em ecrã inteiro) e a página de entrada no telemóvel. Todos passam, sem erros na consola (além dos 401 e 409 provocados de propósito).
 - **Primeira página leve:** cada ecrã é carregado só quando é aberto.
 
 ### Ecrãs por perfil
@@ -87,6 +87,7 @@ web/src/
 | A sessão (`/auth/eu`, login) inclui `professorId` | O ecrã da turma identifica as disciplinas do professor |
 | A grelha de notas inclui a nota de exame já lançada | O ecrã de exames mostra os valores actuais |
 | `GET /professores/eu` (perfil professor) | Início, perfil e mapa geral do professor: ficha, turmas do ano activo com as disciplinas que lecciona, tipo de avaliação da turma e totais |
+| `GET /inicio/escola` (director, secretaria, coordenação) | Início da escola com as seguintes partes:<br>• ano lectivo e trimestre em curso;<br>• totais;<br>• turmas, cada uma com lotação, director de turma, disciplinas sem professor e trimestres publicados;<br>• pendências;<br>• propinas do mês (só director e secretaria).<br>Não inclui nomes de alunos. |
 | `GET /turmas/:id/ranking?trimestre=n` | Ranking da turma (média das MT de todas as disciplinas, empates na mesma posição) |
 | `npm run dev:memoria` na API | API com PostgreSQL em memória e o seed, sem instalar nada (demonstrações e desenvolvimento) |
 

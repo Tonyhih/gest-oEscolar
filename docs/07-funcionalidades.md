@@ -31,6 +31,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 | Perfil | O que pode fazer |
 |---|---|
 | **Administrador da plataforma** | Regista escolas, activa ou desactiva escolas e cria a conta do director. Não vê dados de alunos. |
+| **Direcção, secretaria e coordenação: o Início** | Cada um abre num **início da escola**:<br>• o ano lectivo, o trimestre em curso e os totais de alunos, turmas e professores;<br>• **«Precisa de atenção»** com o que falta fazer: trimestre por publicar, disciplinas sem professor, turmas sem director de turma, turmas cheias e propinas em atraso, conforme o perfil;<br>• o resumo das propinas do mês (direcção e secretaria);<br>• atalhos do perfil;<br>• as turmas com a lotação, o director de turma e os trimestres já publicados. |
 | **Director(a)** | Painel de indicadores e configuração da escola: ano lectivo, trimestres, classes, cursos, disciplinas, planos curriculares, dados da escola. Gere utilizadores, turmas e atribuições. Publica e corrige notas, gera pautas, emite documentos e consulta a auditoria. |
 | **Secretaria** | Matrículas (ficha de aluno novo, importação de listas, confirmação no ano seguinte, mudança de turma, anulação), fichas dos alunos e encarregados, notas de exame, estágios, termos e certificados. |
 | **Coordenação** | Cursos, disciplinas, planos curriculares, atribuição de professores, notas do estágio e do TFC. |

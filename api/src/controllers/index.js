@@ -13,6 +13,7 @@ import * as faltas from '../services/faltas.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
+import * as inicio from '../services/inicio.js';
 import * as documentos from '../services/documentos.js';
 import * as historico from '../services/historico.js';
 import * as portal from '../services/portal.js';
@@ -201,6 +202,10 @@ export const estagiosCtrl = {
 
 export const painelCtrl = {
   obter: acao((req, d, u) => painel.obter(req.bd, u, d.query)),
+};
+
+export const inicioCtrl = {
+  daEscola: acao((req, d, u) => inicio.daEscola(req.bd, u)),
 };
 
 export const historicoCtrl = {
