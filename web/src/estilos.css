@@ -193,6 +193,17 @@ body { background: var(--ge-moldura); }
   background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.8125rem; font-weight: 500;
 }
 
+/* Botão amarelo (chamadas para acção sobre o azul) */
+.btn-amarelo {
+  --bs-btn-bg: var(--ge-amarelo); --bs-btn-border-color: var(--ge-amarelo); --bs-btn-color: #16305a;
+  --bs-btn-hover-bg: #f5c25f; --bs-btn-hover-border-color: #f5c25f; --bs-btn-hover-color: #16305a;
+  --bs-btn-active-bg: #e0a22e; --bs-btn-active-border-color: #e0a22e; --bs-btn-active-color: #16305a;
+  font-weight: 700;
+}
+
+/* Com o menu do telemóvel aberto, a página por baixo não desliza */
+html.menu-aberto, html.menu-aberto body { overflow: hidden; }
+
 /* Foco visível para quem navega com o teclado (WCAG 2.2) */
 :focus-visible { outline: 3px solid var(--ge-amarelo); outline-offset: 2px; }
 

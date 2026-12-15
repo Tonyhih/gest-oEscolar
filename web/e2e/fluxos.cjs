@@ -22,7 +22,7 @@ async function entrar(page, email) {
   await page.goto(`${URL}#/entrar?passo=formulario`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Palavra-passe').fill(PW);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('heading', { name: /Olá/ }).waitFor();
 }
 
@@ -32,22 +32,27 @@ async function entrar(page, email) {
     // 1. Login errado e login da secretaria
     let p = await novaPagina(browser);
     await p.goto(URL);
-    // Primeira visita: escolher o perfil, ver a apresentação e «Como aceder»
+    // Landing: perfis, «Iniciar sessão» → escolher o perfil → formulário e «Como aceder»
+    await p.getByRole('heading', { name: 'Escolha o seu perfil' }).waitFor();
+    for (const nome of ['director', 'professor', 'secretária', 'aluno', 'encarregado'])
+      await p.locator('#perfis').getByRole('button', { name: `Entrar como ${nome}` }).waitFor();
+    await p.screenshot({ path: `${OUT}/00-landing.png` });
+    await p.getByRole('button', { name: 'Iniciar sessão' }).first().click();
     const escolha = p.getByRole('dialog', { name: 'Aceder à sua conta como:' });
     await escolha.waitFor();
     await p.screenshot({ path: `${OUT}/00-escolher-perfil.png` });
-    await escolha.getByRole('button', { name: /^Escola/ }).click();
-    await p.getByRole('heading', { name: 'Direcção e secretaria' }).waitFor();
-    await p.screenshot({ path: `${OUT}/00-apresentacao.png` });
+    await escolha.getByRole('button', { name: /^Secretária/ }).click();
+    await escolha.waitFor({ state: 'detached' });
+    await p.getByText('Como secretária').waitFor();
     await p.getByRole('button', { name: 'Como aceder' }).click();
-    const ajuda = p.getByRole('dialog', { name: 'Como aceder · Escola' });
-    await ajuda.getByText('A conta do director é criada pela administração da plataforma.').waitFor();
+    const ajuda = p.getByRole('dialog', { name: 'Como aceder · Secretária' });
+    await ajuda.getByText('A conta é criada pelo director da escola.').waitFor();
     await ajuda.getByRole('button', { name: 'Entrar na minha conta' }).click();
     await ajuda.waitFor({ state: 'detached' });
-    ok('entrada: escolha do perfil, apresentação e «Como aceder»');
+    ok('entrada: landing com os 5 perfis, escolha do perfil e «Como aceder»');
     await p.getByLabel('Email').fill('secretaria@lda101.test');
     await p.getByLabel('Palavra-passe').fill('errada');
-    await p.getByRole('button', { name: 'Entrar' }).click();
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByText('Email ou palavra-passe incorrectos.').waitFor();
     ok('login errado mostra a mensagem genérica');
     await p.screenshot({ path: `${OUT}/01-login.png` });
@@ -281,7 +286,7 @@ async function entrar(page, email) {
     await p.getByRole('button', { name: 'Sair' }).click();
     await p.getByLabel('Email').fill('joana@familia.test');
     await p.getByLabel('Palavra-passe').fill(provisoria);
-    await p.getByRole('button', { name: 'Entrar' }).click();
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.locator('#actual').fill(provisoria);
     await p.locator('#nova').fill('Familia#2026');
     await p.locator('#confirmar').fill('Familia#2026');
@@ -381,12 +386,11 @@ async function entrar(page, email) {
 
     p = await novaPagina(browser);
     await p.goto(URL);
-    await p.getByRole('dialog').getByRole('button', { name: /^Encarregado/ }).click();
-    await p.getByRole('heading', { name: 'Encarregado de educação' }).waitFor();
-    await p.getByRole('button', { name: 'Entrar na minha conta' }).click();
+    await p.locator('#perfis').getByRole('button', { name: 'Entrar como encarregado' }).click();
+    await p.getByText('Como encarregado(a)').waitFor();
     await p.getByLabel('Email').fill('joana@familia.test');
     await p.getByLabel('Palavra-passe').fill('Familia#2026');
-    await p.getByRole('button', { name: 'Entrar' }).click();
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: 'Propinas e pagamentos' }).waitFor();
     const avisos = p.locator('section', { has: p.getByRole('heading', { name: /Avisos/ }) });
     await avisos.getByText('Falta vermelha (disciplinar) a Matemática').waitFor();
@@ -438,6 +442,32 @@ async function entrar(page, email) {
     if (larg > 360) throw new Error(`A página tem scroll horizontal: ${larg}px`);
     ok('telemóvel: grelha de notas sem scroll horizontal da página');
     await p.screenshot({ path: `${OUT}/09-telemovel-notas.png`, fullPage: true });
+    // Menu do telemóvel: botão à esquerda e menu em ecrã inteiro, sem nada por baixo
+    const botaoMenu = p.getByRole('button', { name: 'Abrir o menu' });
+    const marca = p.locator('.lateral-topo').getByText('PJschool');
+    if ((await botaoMenu.boundingBox()).x > (await marca.boundingBox()).x) throw new Error('O botão do menu não está à esquerda');
+    await botaoMenu.click();
+    await p.waitForTimeout(400); // fim da animação de entrada
+    const caixa = await p.locator('aside.lateral.aberta').boundingBox();
+    if (caixa.x !== 0 || caixa.y !== 0 || caixa.width < 360 || caixa.height < 740) throw new Error(`O menu não cobre o ecrã: ${JSON.stringify(caixa)}`);
+    await p.screenshot({ path: `${OUT}/09b-telemovel-menu.png` });
+    await p.getByRole('link', { name: 'Perfil', exact: true }).click();
+    await p.locator('aside.lateral.aberta').waitFor({ state: 'detached' });
+    ok('telemóvel: o menu abre à esquerda em ecrã inteiro e fecha ao navegar');
+    await p.close();
+
+    // 8. Landing no telemóvel: menu à esquerda em ecrã inteiro, sem scroll horizontal
+    p = await novaPagina(browser, { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await p.goto(URL);
+    await p.getByRole('heading', { name: 'Escolha o seu perfil' }).waitFor();
+    if ((await p.evaluate(() => document.documentElement.scrollWidth)) > 360) throw new Error('A landing tem scroll horizontal');
+    await p.getByRole('button', { name: 'Abrir o menu' }).click();
+    const menuLanding = p.getByRole('dialog', { name: 'Menu' });
+    await menuLanding.waitFor();
+    await p.screenshot({ path: `${OUT}/00-landing-menu.png` });
+    await menuLanding.getByRole('button', { name: /^Professor/ }).click();
+    await p.getByText('Como professor(a)').waitFor();
+    ok('landing no telemóvel: menu em ecrã inteiro leva ao formulário do perfil');
     await p.close();
   } catch (e) {
     erros.push(`[teste] ${e.message}`);

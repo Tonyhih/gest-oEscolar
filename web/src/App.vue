@@ -1,7 +1,6 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Collapse from 'bootstrap/js/dist/collapse';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { vOnda } from '@/directivas/onda.js';
@@ -34,11 +33,14 @@ const menu = computed(() => {
 const iniciais = computed(() => (auth.utilizador?.nome ?? '')
   .split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase());
 
-// No telemóvel o menu abre por cima do conteúdo: fecha-se ao mudar de página
-watch(() => route.fullPath, () => {
-  const el = document.getElementById('menu');
-  if (el?.classList.contains('show')) Collapse.getOrCreateInstance(el, { toggle: false }).hide();
-});
+// Telemóvel e tablet: o menu abre em ecrã inteiro (nada fica visível por baixo).
+// Fecha-se ao mudar de página, com Esc ou no botão; a página por baixo não desliza.
+const menuAberto = ref(false);
+watch(() => route.fullPath, () => { menuAberto.value = false; });
+watch(menuAberto, (aberto) => { document.documentElement.classList.toggle('menu-aberto', aberto); });
+const fecharComEsc = (e) => { if (e.key === 'Escape') menuAberto.value = false; };
+onMounted(() => document.addEventListener('keydown', fecharComEsc));
+onBeforeUnmount(() => document.removeEventListener('keydown', fecharComEsc));
 
 function sair() {
   auth.limpar();
@@ -50,8 +52,13 @@ function sair() {
   <a class="visually-hidden-focusable position-absolute p-2 bg-body z-3" href="#conteudo">Saltar para o conteúdo</a>
 
   <div v-if="auth.autenticado" class="disposicao">
-    <aside class="lateral" data-bs-theme="dark">
+    <aside class="lateral" :class="{ aberta: menuAberto }" data-bs-theme="dark">
       <div class="lateral-topo">
+        <!-- O botão do menu fica à esquerda, antes da marca -->
+        <button v-onda class="botao-menu d-lg-none" type="button" aria-controls="menu" :aria-expanded="menuAberto"
+                :aria-label="menuAberto ? 'Fechar o menu' : 'Abrir o menu'" @click="menuAberto = !menuAberto">
+          <IconeMenu nome="menu" :tamanho="22" />
+        </button>
         <RouterLink class="marca" :to="{ name: 'inicio' }">
           <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>
           <span class="marca-texto">
@@ -59,13 +66,9 @@ function sair() {
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
         </RouterLink>
-        <button v-onda class="botao-menu d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
-                aria-controls="menu" aria-expanded="false" aria-label="Abrir o menu">
-          <IconeMenu nome="menu" :tamanho="22" />
-        </button>
       </div>
 
-      <div id="menu" class="collapse d-lg-flex lateral-corpo">
+      <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
         <nav aria-label="Menu principal">
           <ul class="menu-lateral">
             <li v-for="item in menu" :key="item.nome">
@@ -94,7 +97,8 @@ function sair() {
       </div>
     </aside>
 
-    <div class="area">
+    <!-- Com o menu do telemóvel aberto, o conteúdo por baixo fica inactivo -->
+    <div class="area" :inert="menuAberto || undefined">
       <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
         <!-- Transição suave entre páginas (só quando muda o ecrã, não os parâmetros) -->
         <RouterView v-slot="{ Component, route: r }">
@@ -144,8 +148,8 @@ function sair() {
   flex-direction: column;
   padding: 1.25rem 0.875rem;
 }
-.lateral-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.5rem; }
-.lateral-corpo { flex: 1; flex-direction: column; gap: 1.5rem; padding-top: 1.5rem; }
+.lateral-topo { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.5rem; }
+.lateral-corpo { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1.5rem; }
 
 .marca { display: flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; min-width: 0; }
 .marca-simbolo {
@@ -209,14 +213,23 @@ function sair() {
 .utilizador-texto { display: flex; flex-direction: column; min-width: 0; font-size: 0.8rem; line-height: 1.3; }
 .utilizador-texto strong { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Telemóvel e tablet: barra no topo, menu que abre por baixo */
+/* Telemóvel e tablet: barra no topo com o botão do menu à esquerda.
+   Aberto, o menu ocupa o ecrã todo: não fica nada por baixo. */
 @media (max-width: 991.98px) {
   .disposicao { flex-direction: column; gap: 0.5rem; padding: 0.5rem; }
   .lateral { width: auto; height: auto; position: static; padding: 0.75rem; overflow: visible; border-radius: 14px; }
   .area { border-radius: 14px; }
-  .lateral-corpo { padding-top: 1rem; }
-  .lateral-corpo.show { display: flex; }
+  .lateral-corpo { display: none; padding-top: 1rem; }
+  .lateral.aberta {
+    position: fixed; inset: 0; z-index: 1050; height: 100vh; height: 100dvh; border-radius: 0; overflow-y: auto;
+    padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
+    animation: menu-entra 0.22s ease;
+  }
+  .lateral.aberta .lateral-corpo { display: flex; }
+  .lateral.aberta .menu-ligacao { min-height: 52px; font-size: 1rem; }
 }
+@keyframes menu-entra { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lateral.aberta { animation: none; } }
 @media print {
   .disposicao { padding: 0; background: none; }
   .area { border: 0; background: none; }

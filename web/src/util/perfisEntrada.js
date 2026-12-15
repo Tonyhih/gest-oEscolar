@@ -49,25 +49,41 @@ export const PERFIS_ENTRADA = {
       'Esqueceu-se da palavra-passe? Peça à secretaria para a repor.',
     ],
   },
-  escola: {
-    area: 'Área da escola',
-    nome: 'Escola',
-    rotulo: 'Direcção e secretaria',
-    icone: 'turmas',
-    resumo: 'Direcção, secretaria e coordenação',
-    titulo: 'Direcção e secretaria',
-    texto: 'Matrículas, turmas, pagamentos, pautas e documentos da escola num só lugar.',
-    vantagens: ['Matrículas e processos dos alunos', 'Propinas e recibos', 'Pautas e documentos em PDF'],
+  director: {
+    area: 'Área do director',
+    nome: 'Director',
+    rotulo: 'Director(a)',
+    icone: 'painel',
+    resumo: 'Direcção e coordenação',
+    titulo: 'Director',
+    texto: 'Acompanhe a escola em tempo real: painel de indicadores, turmas, pautas, publicação de notas e auditoria.',
+    vantagens: ['Painel com a transição por classe', 'Publicação e correcção de notas', 'Utilizadores e auditoria'],
     passos: [
       'A conta do director é criada pela administração da plataforma.',
+      'Recebe o email de acesso e uma palavra-passe provisória.',
+      'No primeiro acesso, escolha uma palavra-passe só sua.',
       'O director cria as contas da secretaria, da coordenação e dos professores.',
-      'No primeiro acesso, cada pessoa escolhe uma palavra-passe só sua.',
+    ],
+  },
+  secretaria: {
+    area: 'Área da secretaria',
+    nome: 'Secretária',
+    rotulo: 'Secretária',
+    icone: 'matriculas',
+    resumo: 'Matrículas, propinas e documentos',
+    titulo: 'Secretária',
+    texto: 'Matrículas, processos dos alunos, propinas, recibos e documentos oficiais num só lugar.',
+    vantagens: ['Matrículas e importação de listas', 'Propinas e recibos em PDF', 'Declarações e certificados'],
+    passos: [
+      'A conta é criada pelo director da escola.',
+      'Recebe o email de acesso e uma palavra-passe provisória.',
+      'No primeiro acesso, escolha uma palavra-passe só sua.',
       'Esqueceu-se da palavra-passe? Peça ao director para a repor.',
     ],
   },
 };
 
-export const ORDEM_PERFIS = ['aluno', 'professor', 'encarregado', 'escola'];
+export const ORDEM_PERFIS = ['director', 'professor', 'secretaria', 'aluno', 'encarregado'];
 
 const CHAVE = 'ge-perfil-entrada';
 /** O perfil escolhido da última vez neste aparelho (ou null). */
