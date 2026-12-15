@@ -128,6 +128,7 @@ export const filtroMatriculas = z.object({ anoLectivo: uuid.optional(), turma: u
 export const paramsTurmaDisciplina = z.object({ id: uuid, disciplinaId: uuid });
 export const paramsTurmaTrimestre = z.object({ id: uuid, n: trimestre });
 export const queryTrimestre = z.object({ trimestre });
+export const queryTrimestreOpcional = z.object({ trimestre: trimestre.optional() });
 // O MAC não é lançado: é a média ponderada das 5 avaliações contínuas (ac). Um "mac" enviado é ignorado.
 export const notasLote = z.array(z.object({
   matricula: uuid, ac: z.array(notaOuNula).length(5).optional(), npp: notaOuNula.optional(), npt: notaOuNula.optional(),

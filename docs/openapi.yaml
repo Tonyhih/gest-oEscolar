@@ -1157,6 +1157,20 @@ paths:
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '409': { $ref: '#/components/responses/Conflito' }
         '422': { $ref: '#/components/responses/Regra' }
+  /turmas/{id}/ranking:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Ranking da turma num trimestre – quem vê a turma
+      description: >
+        Média das MT de todas as disciplinas de cada aluno (matrículas activas) no trimestre, da maior para a menor.
+        Sem trimestre, usa o último com notas. Empates ficam na mesma posição. Só entram alunos com pelo menos uma MT.
+        Turmas de avaliação descritiva ou só de estágio respondem 422.
+      parameters:
+        - { name: trimestre, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 3 } }
+      responses:
+        '200': { description: '{ trimestre, trimestresComNotas, totalAlunos, minimaAprovacao, escalaMaxima, alunos: [{ posicao, media, disciplinas, aluno }] }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

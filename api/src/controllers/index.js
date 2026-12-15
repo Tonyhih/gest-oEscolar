@@ -119,6 +119,7 @@ export const pessoasCtrl = {
 export const turmasCtrl = {
   listar: acao((req, d, u) => turmas.listar(req.bd, u, d.query)),
   areaDoProfessor: acao((req, d, u) => turmas.areaDoProfessor(req.bd, u)),
+  ranking: acao((req, d, u) => turmas.ranking(req.bd, u, d.params.id, d.query)),
   obter: acao((req, d, u) => turmas.obter(req.bd, u, d.params.id)),
   criar: acao((req, d, u) => turmas.criar(req.bd, u, d.body), 201),
   actualizar: acao((req, d, u) => turmas.actualizarTurma(req.bd, u, d.params.id, d.body)),

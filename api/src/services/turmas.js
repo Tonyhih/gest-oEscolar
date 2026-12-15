@@ -221,3 +221,42 @@ export async function areaDoProfessor(bd, u) {
     totais: { turmas: lista.length, disciplinas: disciplinas.size, alunos: lista.reduce((s, t) => s + t.totalAlunos, 0) },
   };
 }
+
+/**
+ * Ranking da turma num trimestre: média das MT de todas as disciplinas de cada aluno (matrículas activas).
+ * Sem trimestre, usa o último com notas. Empates ficam na mesma posição (1, 1, 3...).
+ * Só entram os alunos com pelo menos uma MT no trimestre.
+ */
+export async function ranking(bd, u, turmaId, { trimestre } = {}) {
+  const t = await obterTurmaAcessivel(bd, u, turmaId);
+  if (t.avaliacao_qualitativa || t.apenas_estagio) {
+    throw regra('Esta turma não tem notas numéricas por trimestre: não há ranking.');
+  }
+  const { rows: tri } = await bd.query(`
+    SELECT DISTINCT n.trimestre FROM notas n JOIN matriculas m ON m.id = n.matricula_id
+    WHERE m.turma_id = $1 AND m.estado = 'activa' AND n.mt IS NOT NULL ORDER BY n.trimestre`, [turmaId]);
+  const comNotas = tri.map((r) => r.trimestre);
+  const n = trimestre ?? comNotas.at(-1) ?? 1;
+  const { rows } = await bd.query(`
+    SELECT a.id, a.nome, a.numero_processo, avg(n.mt) AS media, count(n.mt)::int AS disciplinas
+    FROM matriculas m
+    JOIN alunos a ON a.id = m.aluno_id
+    JOIN notas n ON n.matricula_id = m.id AND n.trimestre = $2 AND n.mt IS NOT NULL
+    WHERE m.turma_id = $1 AND m.estado = 'activa'
+    GROUP BY a.id, a.nome, a.numero_processo
+    ORDER BY avg(n.mt) DESC, a.nome`, [turmaId, n]);
+  let posicao = 0;
+  let anterior = null;
+  const alunos = rows.map((r, i) => {
+    const media = Math.round(Number(r.media) * 100) / 100;
+    if (media !== anterior) { posicao = i + 1; anterior = media; }
+    return {
+      posicao, media, disciplinas: r.disciplinas,
+      aluno: { id: r.id, nome: r.nome, numeroProcesso: r.numero_processo },
+    };
+  });
+  return {
+    trimestre: n, trimestresComNotas: comNotas, totalAlunos: t.total_alunos,
+    minimaAprovacao: t.nota_minima_aprovacao, escalaMaxima: t.escala_maxima, alunos,
+  };
+}
