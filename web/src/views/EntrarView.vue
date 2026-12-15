@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao } from '@/composables/usePedido.js';
@@ -7,8 +7,12 @@ import { PERFIS_ENTRADA, ORDEM_PERFIS, perfilLembrado, lembrarPerfil } from '@/u
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import JanelaModal from '@/components/JanelaModal.vue';
+import CarrosselPerfis from '@/components/entrada/CarrosselPerfis.vue';
+import FaixaMovel from '@/components/entrada/FaixaMovel.vue';
+import { vOnda } from '@/directivas/onda.js';
 
-// Entrada em dois passos: escolher o perfil e ver a apresentação; depois o formulário (igual para todos).
+// Página de entrada do PJschool: landing page (carrossel dos perfis, faixas em movimento, funcionalidades,
+// como funciona e chamadas para acção) e o formulário de entrada, que é o mesmo para todos os perfis.
 const auth = useAutenticacao();
 const route = useRoute();
 const router = useRouter();
@@ -17,32 +21,66 @@ const palavraPasse = ref('');
 const campoEmail = ref(null);
 const { ocupado, erro, correr } = useAccao();
 
-const GENERICO = {
-  nome: 'Escolher perfil', rotulo: '', icone: 'escola', titulo: 'Bem-vindo(a)',
-  texto: 'Escolha como quer aceder: aluno, professor, encarregado de educação ou escola.', vantagens: [], passos: [],
-};
 const pedido = typeof route.query.perfil === 'string' && PERFIS_ENTRADA[route.query.perfil] ? route.query.perfil : null;
 const perfil = ref(pedido ?? perfilLembrado());
-const p = computed(() => PERFIS_ENTRADA[perfil.value] ?? GENERICO);
+const p = computed(() => PERFIS_ENTRADA[perfil.value] ?? null);
 
 // Vai directo ao formulário quando há um destino (sessão terminada, ligação directa) ou quando é pedido
 const destino = typeof route.query.r === 'string' && route.query.r.startsWith('/') ? route.query.r : '/';
 const directo = Boolean(pedido || route.query.expirou || route.query.passo === 'formulario' || destino !== '/');
 const passo = ref(directo ? 'formulario' : 'apresentacao');
-const escolher = ref(!directo && !perfil.value);
-const ajuda = ref(false);
+const escolher = ref(false);
+const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
+const menuAberto = ref(false);
 
-function escolherPerfil(chave) {
+function entrarComo(chave) {
   perfil.value = chave;
   lembrarPerfil(chave);
   escolher.value = false;
-}
-function irParaFormulario() {
-  ajuda.value = false;
+  ajuda.value = null;
+  menuAberto.value = false;
   passo.value = 'formulario';
+  window.scrollTo({ top: 0 });
 }
-// O cursor vai para o email assim que o formulário aparece (depois da transição)
+function abrirAjuda(chave) { menuAberto.value = false; ajuda.value = chave; }
+/** Leva a uma secção da página (o router usa o # das ligações, por isso não há âncoras). */
+async function irPara(id) {
+  menuAberto.value = false;
+  if (passo.value !== 'apresentacao') { passo.value = 'apresentacao'; await nextTick(); }
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function iniciarSessao() { menuAberto.value = false; escolher.value = true; }
+
+// O cursor vai para o email assim que o formulário aparece
 watch(campoEmail, (el) => { if (el && !ajuda.value && !escolher.value) nextTick(() => el.focus()); });
+// Menu do telemóvel em ecrã inteiro: a página por baixo não desliza
+watch(menuAberto, (v) => document.documentElement.classList.toggle('menu-aberto', v));
+
+// Cabeçalho sólido depois de descer; secções aparecem ao entrar no ecrã
+const desceu = ref(false);
+const aoRolar = () => { desceu.value = window.scrollY > 24; };
+let observador = null;
+function observar() {
+  observador?.disconnect();
+  if (!('IntersectionObserver' in window)) return;
+  observador = new IntersectionObserver((entradas) => {
+    for (const e of entradas) if (e.isIntersecting) { e.target.classList.add('visivel'); observador.unobserve(e.target); }
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.revelar').forEach((el) => observador.observe(el));
+}
+watch(passo, async (v) => { if (v === 'apresentacao') { await nextTick(); observar(); } });
+const fecharComEsc = (e) => { if (e.key === 'Escape') menuAberto.value = false; };
+onMounted(() => {
+  window.addEventListener('scroll', aoRolar, { passive: true });
+  document.addEventListener('keydown', fecharComEsc);
+  observar();
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', aoRolar);
+  document.removeEventListener('keydown', fecharComEsc);
+  observador?.disconnect();
+  document.documentElement.classList.remove('menu-aberto');
+});
 
 async function entrar() {
   await correr(() => auth.entrar(email.value, palavraPasse.value));
@@ -50,92 +88,202 @@ async function entrar() {
   if (auth.trocaPendente) return router.push({ name: 'trocar-palavra-passe' });
   router.push(destino);
 }
+
+const SECCOES = [
+  { id: 'perfis', texto: 'Perfis' },
+  { id: 'funcionalidades', texto: 'Funcionalidades' },
+  { id: 'como-funciona', texto: 'Como funciona' },
+];
+const FAIXA_1 = ['Avaliação contínua AC1–AC5', 'MAC calculado', 'Prova do professor', 'Prova trimestral', 'Mini-pautas em PDF',
+  'Conselho de notas', 'Ranking da turma', 'Mapa geral'];
+const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas vermelhas', 'Horários sem conflitos',
+  'Declarações e certificados', 'Portal do encarregado', 'Auditoria'];
+const FUNCIONALIDADES = [
+  { icone: 'notas', titulo: 'Avaliação contínua', texto: 'Cinco AC por trimestre, MAC ponderado, provas e MT calculadas pelo sistema.' },
+  { icone: 'mapa-geral', titulo: 'Pautas e mapa geral', texto: 'Mini-pautas, pautas trimestrais e finais em PDF, prontas a afixar.' },
+  { icone: 'conselho', titulo: 'Conselho de notas', texto: 'Votos, acta e relatório do fim do ano, conduzidos pelo director de turma.' },
+  { icone: 'presencas', titulo: 'Faltas e avisos', texto: 'Faltas por aula e faltas vermelhas, com aviso ao encarregado no portal.' },
+  { icone: 'matriculas', titulo: 'Matrículas', texto: 'Ficha do aluno novo, confirmação no ano seguinte e importação de listas.' },
+  { icone: 'pagamentos', titulo: 'Propinas e recibos', texto: 'Preçário, mensalidades, dívidas por turma e recibos com número.' },
+  { icone: 'meu-horario', titulo: 'Horários', texto: 'Horário da turma e do professor, sem sobreposições de sala ou professor.' },
+  { icone: 'portal', titulo: 'Portal da família', texto: 'Notas publicadas, faltas, horário e propinas para alunos e encarregados.' },
+];
+const PASSOS = [
+  { titulo: 'A direcção prepara o ano', texto: 'Ano lectivo, trimestres, classes, turmas e professores de cada disciplina.' },
+  { titulo: 'Os professores lançam', texto: 'Avaliações contínuas, provas e faltas, na grelha da turma, no computador ou no telemóvel.' },
+  { titulo: 'A família acompanha', texto: 'Depois de publicadas, as notas aparecem no portal do aluno e do encarregado.' },
+];
+const FACTOS = [
+  { valor: 'Iniciação à 13.ª', texto: 'classes do ensino geral e técnico-profissional' },
+  { valor: '0–10 e 0–20', texto: 'escalas de avaliação por classe' },
+  { valor: '5 perfis', texto: 'cada pessoa vê só o que lhe diz respeito' },
+  { valor: 'PDF', texto: 'pautas, recibos, declarações e certificados' },
+];
 </script>
 
 <template>
-  <div class="ecra-entrar">
-    <div class="palco">
-      <svg class="circulos" width="640" height="640" viewBox="0 0 640 640" fill="none" stroke="currentColor" aria-hidden="true">
-        <circle cx="320" cy="320" r="90" /><circle cx="320" cy="320" r="160" /><circle cx="320" cy="320" r="230" /><circle cx="320" cy="320" r="300" />
-      </svg>
+  <div class="pagina-entrada">
+    <!-- Cabeçalho: botão do menu à esquerda, marca, secções (computador) e «Iniciar sessão» -->
+    <header class="cabecalho" :class="{ solido: desceu || passo === 'formulario' }">
+      <button v-onda type="button" class="botao-menu d-lg-none" aria-controls="menu-entrada" :aria-expanded="menuAberto"
+              aria-label="Abrir o menu" @click="menuAberto = true">
+        <IconeMenu nome="menu" :tamanho="22" />
+      </button>
+      <button type="button" class="marca" @click="irPara('inicio')">
+        <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>PJschool
+      </button>
+      <nav class="navegacao d-none d-lg-flex" aria-label="Secções">
+        <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
+      </nav>
+      <button type="button" class="btn btn-amarelo ms-auto" @click="iniciarSessao">Iniciar sessão</button>
+    </header>
 
-      <header class="topo">
-        <div class="marca"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>PJschool</div>
-        <button type="button" class="btn-perfil" :aria-label="`Perfil: ${p.nome}. Mudar de perfil`" @click="escolher = true">
-          <IconeMenu :nome="p.icone" :tamanho="16" /><span class="d-none d-sm-inline">{{ p.nome }}</span><span class="mudar">Mudar</span>
-        </button>
-      </header>
-
-      <div class="centro">
-        <Transition name="passo" mode="out-in">
-          <!-- Passo 1: apresentação do perfil -->
-          <section v-if="passo === 'apresentacao'" :key="'a-' + perfil" class="apresentacao">
-            <div class="texto-apresentacao">
-              <span class="ilustracao-pequena d-lg-none" aria-hidden="true"><IconeMenu :nome="p.icone" :tamanho="30" /></span>
-              <p class="sobretitulo">{{ p.area ?? 'PJschool' }}</p>
-              <h1 class="titulo">{{ p.titulo }}</h1>
-              <p class="descricao">{{ p.texto }}</p>
-              <div class="botoes">
-                <button v-if="perfil" type="button" class="btn btn-amarelo btn-lg" @click="irParaFormulario">Entrar na minha conta</button>
-                <button v-else type="button" class="btn btn-amarelo btn-lg" @click="escolher = true">Escolher perfil</button>
-                <button v-if="perfil" type="button" class="btn btn-outline-light btn-lg" @click="ajuda = true">Como aceder</button>
-              </div>
-              <ul v-if="p.vantagens.length" class="vantagens">
-                <li v-for="v in p.vantagens" :key="v"><span class="visto" aria-hidden="true">✓</span>{{ v }}</li>
-              </ul>
-            </div>
-            <div class="ilustracao d-none d-lg-flex" aria-hidden="true">
-              <span class="anel anel-1"></span><span class="anel anel-2"></span>
-              <span class="ilustracao-icone"><IconeMenu :nome="p.icone" :tamanho="72" /></span>
-              <span v-for="(v, i) in p.vantagens" :key="v" class="flutuante" :class="`flutuante-${i}`">{{ v }}</span>
-            </div>
-          </section>
-
-          <!-- Passo 2: formulário -->
-          <section v-else key="f" class="cartao-entrar">
-            <button v-if="!route.query.expirou" type="button" class="btn btn-link btn-sm px-0 mb-2 voltar" @click="passo = 'apresentacao'">&larr; Voltar</button>
-            <div class="d-flex align-items-center gap-3 mb-4">
-              <span class="icone-perfil" aria-hidden="true"><IconeMenu :nome="p.icone" :tamanho="24" /></span>
-              <div>
-                <h1 class="h3 mb-0">Entrar</h1>
-                <p class="text-body-secondary mb-0">{{ p.rotulo ? `Como ${p.rotulo.toLowerCase()}` : 'Use as credenciais que recebeu da escola.' }}</p>
-              </div>
-            </div>
-            <div v-if="route.query.expirou" class="alert alert-warning py-2" role="status">A sessão terminou. Entre de novo.</div>
-            <form novalidate @submit.prevent="entrar">
-              <div class="mb-3">
-                <label for="email" class="form-label fw-semibold">Email</label>
-                <input id="email" ref="campoEmail" v-model.trim="email" type="email" class="form-control form-control-lg"
-                       autocomplete="username" placeholder="nome@escola.ao" required />
-              </div>
-              <div class="mb-4">
-                <label for="palavra-passe" class="form-label fw-semibold">Palavra-passe</label>
-                <input id="palavra-passe" v-model="palavraPasse" type="password" class="form-control form-control-lg"
-                       autocomplete="current-password" required />
-              </div>
-              <MensagemAccao :erro="erro" />
-              <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="ocupado || !email || !palavraPasse">
-                <span v-if="ocupado" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Entrar
-              </button>
-            </form>
-            <p class="small text-body-secondary text-center mt-4 mb-0">
-              Primeiro acesso ou esqueceu-se da palavra-passe?
-              <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="perfil ? (ajuda = true) : (escolher = true)">Como aceder</button>
-            </p>
-          </section>
-        </Transition>
+    <!-- Menu do telemóvel: ocupa o ecrã todo, não fica nada por baixo -->
+    <Transition name="menu">
+      <div v-if="menuAberto" id="menu-entrada" class="menu-ecra" role="dialog" aria-modal="true" aria-label="Menu">
+        <div class="menu-topo">
+          <button type="button" class="botao-menu" aria-label="Fechar o menu" @click="menuAberto = false">✕</button>
+          <span class="marca"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>PJschool</span>
+        </div>
+        <nav aria-label="Secções" class="menu-seccoes">
+          <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
+        </nav>
+        <p class="menu-rotulo">Entrar como</p>
+        <div class="menu-perfis">
+          <button v-for="chave in ORDEM_PERFIS" :key="chave" type="button" @click="entrarComo(chave)">
+            <IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="18" />{{ PERFIS_ENTRADA[chave].nome }}
+          </button>
+        </div>
       </div>
+    </Transition>
 
-      <footer class="rodape">
-        <RouterLink :to="{ name: 'privacidade' }">Política de privacidade</RouterLink>
+    <!-- ============================================================ Landing page -->
+    <template v-if="passo === 'apresentacao'">
+      <section id="inicio" class="heroi">
+        <svg class="circulos" width="640" height="640" viewBox="0 0 640 640" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="320" cy="320" r="90" /><circle cx="320" cy="320" r="160" /><circle cx="320" cy="320" r="230" /><circle cx="320" cy="320" r="300" />
+        </svg>
+        <h1 class="visually-hidden">PJschool: gestão escolar para Angola</h1>
+        <CarrosselPerfis :inicial="perfil" @entrar="entrarComo" @ajuda="abrirAjuda" />
+      </section>
+
+      <section class="faixas" aria-label="O que o PJschool faz">
+        <FaixaMovel :itens="FAIXA_1" sentido="esquerda" :duracao="45" />
+        <FaixaMovel :itens="FAIXA_2" sentido="direita" :duracao="50" />
+      </section>
+
+      <section id="perfis" class="seccao">
+        <div class="cabeca-seccao revelar">
+          <p class="sobretitulo-escuro">Um sistema, cinco perfis</p>
+          <h2>Escolha o seu perfil</h2>
+          <p>Cada pessoa entra com o seu email e vê apenas o que lhe diz respeito.</p>
+        </div>
+        <div class="grelha-perfis">
+          <article v-for="(chave, i) in ORDEM_PERFIS" :key="chave" class="cartao-perfil revelar" :style="{ transitionDelay: `${i * 70}ms` }">
+            <span class="cartao-icone"><IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="24" /></span>
+            <h3>{{ PERFIS_ENTRADA[chave].nome }}</h3>
+            <p>{{ PERFIS_ENTRADA[chave].texto }}</p>
+            <div class="cartao-accoes">
+              <button type="button" class="btn btn-primary btn-sm" @click="entrarComo(chave)">Entrar como {{ PERFIS_ENTRADA[chave].nome.toLowerCase() }}</button>
+              <button type="button" class="btn btn-link btn-sm" :aria-label="`Como aceder: ${PERFIS_ENTRADA[chave].nome}`" @click="abrirAjuda(chave)">Como aceder</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="funcionalidades" class="seccao seccao-clara">
+        <div class="cabeca-seccao revelar">
+          <p class="sobretitulo-escuro">Funcionalidades</p>
+          <h2>Tudo o que a escola precisa, num só lugar</h2>
+          <p>Feito para o sistema de ensino angolano: da matrícula à pauta final.</p>
+        </div>
+        <div class="grelha-funcionalidades">
+          <article v-for="(f, i) in FUNCIONALIDADES" :key="f.titulo" class="funcionalidade revelar" :style="{ transitionDelay: `${(i % 4) * 70}ms` }">
+            <span class="func-icone"><IconeMenu :nome="f.icone" :tamanho="22" /></span>
+            <h3>{{ f.titulo }}</h3>
+            <p>{{ f.texto }}</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="factos" aria-label="Em resumo">
+        <div v-for="f in FACTOS" :key="f.valor" class="facto revelar">
+          <strong>{{ f.valor }}</strong><span>{{ f.texto }}</span>
+        </div>
+      </section>
+
+      <section id="como-funciona" class="seccao">
+        <div class="cabeca-seccao revelar">
+          <p class="sobretitulo-escuro">Como funciona</p>
+          <h2>Três passos, do início ao fim do ano</h2>
+        </div>
+        <ol class="passos-landing">
+          <li v-for="(s, i) in PASSOS" :key="s.titulo" class="revelar" :style="{ transitionDelay: `${i * 90}ms` }">
+            <span class="passo-numero">{{ i + 1 }}</span>
+            <h3>{{ s.titulo }}</h3>
+            <p>{{ s.texto }}</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="cta-final revelar">
+        <h2>Pronto para entrar?</h2>
+        <p>Use o email e a palavra-passe que recebeu da escola.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <button type="button" class="btn btn-amarelo btn-lg" @click="iniciarSessao">Iniciar sessão</button>
+          <button type="button" class="btn btn-outline-light btn-lg" @click="irPara('perfis')">Ver os perfis</button>
+        </div>
+      </section>
+
+      <footer class="rodape-landing">
+        <span class="marca marca-rodape"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="18" /></span>PJschool</span>
+        <span class="small">Gestão escolar para Angola</span>
+        <RouterLink :to="{ name: 'privacidade' }" class="small">Política de privacidade</RouterLink>
       </footer>
-    </div>
+    </template>
+
+    <!-- ============================================================ Formulário -->
+    <section v-else class="palco-formulario">
+      <div class="cartao-entrar">
+        <button v-if="!route.query.expirou" type="button" class="btn btn-link btn-sm px-0 mb-2 voltar" @click="passo = 'apresentacao'">&larr; Voltar</button>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <span class="icone-perfil" aria-hidden="true"><IconeMenu :nome="p?.icone ?? 'escola'" :tamanho="24" /></span>
+          <div class="flex-grow-1">
+            <h1 class="h3 mb-0">Entrar</h1>
+            <p class="text-body-secondary mb-0">{{ p ? `Como ${p.rotulo.toLowerCase()}` : 'Use as credenciais que recebeu da escola.' }}</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary" @click="escolher = true">Mudar</button>
+        </div>
+        <div v-if="route.query.expirou" class="alert alert-warning py-2" role="status">A sessão terminou. Entre de novo.</div>
+        <form novalidate @submit.prevent="entrar">
+          <div class="mb-3">
+            <label for="email" class="form-label fw-semibold">Email</label>
+            <input id="email" ref="campoEmail" v-model.trim="email" type="email" class="form-control form-control-lg"
+                   autocomplete="username" placeholder="nome@escola.ao" required />
+          </div>
+          <div class="mb-4">
+            <label for="palavra-passe" class="form-label fw-semibold">Palavra-passe</label>
+            <input id="palavra-passe" v-model="palavraPasse" type="password" class="form-control form-control-lg"
+                   autocomplete="current-password" required />
+          </div>
+          <MensagemAccao :erro="erro" />
+          <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="ocupado || !email || !palavraPasse">
+            <span v-if="ocupado" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Entrar
+          </button>
+        </form>
+        <p class="small text-body-secondary text-center mt-4 mb-0">
+          Primeiro acesso ou esqueceu-se da palavra-passe?
+          <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="perfil ? abrirAjuda(perfil) : (escolher = true)">Como aceder</button>
+        </p>
+      </div>
+      <RouterLink :to="{ name: 'privacidade' }" class="rodape-formulario">Política de privacidade</RouterLink>
+    </section>
 
     <!-- Escolha do perfil -->
     <JanelaModal :aberta="escolher" titulo="Aceder à sua conta como:" @fechar="escolher = false">
       <div class="opcoes">
         <button v-for="chave in ORDEM_PERFIS" :key="chave" type="button" class="opcao" :class="{ escolhida: perfil === chave }"
-                :aria-pressed="perfil === chave" @click="escolherPerfil(chave)">
+                :aria-pressed="perfil === chave" @click="entrarComo(chave)">
           <span class="opcao-icone"><IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="22" /></span>
           <span class="opcao-nome">{{ PERFIS_ENTRADA[chave].nome }}</span>
           <span class="opcao-resumo">{{ PERFIS_ENTRADA[chave].resumo }}</span>
@@ -144,112 +292,165 @@ async function entrar() {
     </JanelaModal>
 
     <!-- Como aceder -->
-    <JanelaModal :aberta="ajuda" :titulo="`Como aceder · ${p.nome}`" @fechar="ajuda = false">
-      <ol class="passos">
-        <li v-for="(t, i) in p.passos" :key="t"><span class="numero">{{ i + 1 }}</span><span>{{ t }}</span></li>
-      </ol>
-      <p class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo email.</p>
-      <button type="button" class="btn btn-primary w-100" data-foco @click="irParaFormulario">Entrar na minha conta</button>
+    <JanelaModal :aberta="!!ajuda" :titulo="`Como aceder · ${PERFIS_ENTRADA[ajuda]?.nome ?? ''}`" @fechar="ajuda = null">
+      <template v-if="ajuda">
+        <ol class="passos">
+          <li v-for="(t, i) in PERFIS_ENTRADA[ajuda].passos" :key="t"><span class="numero">{{ i + 1 }}</span><span>{{ t }}</span></li>
+        </ol>
+        <p class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo email.</p>
+        <button type="button" class="btn btn-primary w-100" data-foco @click="entrarComo(ajuda)">Entrar na minha conta</button>
+      </template>
     </JanelaModal>
   </div>
 </template>
 
 <style scoped>
-.ecra-entrar { min-height: 100vh; padding: 0.75rem; background: var(--ge-moldura); display: flex; }
-.palco {
-  flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 16px; color: #fff;
-  background: radial-gradient(120% 90% at 85% 10%, #24497f 0%, var(--ge-lateral, #16305a) 55%, #10264a 100%);
-}
-.circulos { position: absolute; right: -200px; bottom: -220px; opacity: 0.07; pointer-events: none; }
+.pagina-entrada { min-height: 100vh; background: var(--ge-moldura); }
 
-.topo { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; }
-.marca { display: flex; align-items: center; gap: 0.7rem; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.125rem; }
+/* Cabeçalho fixo no topo */
+.cabecalho {
+  position: sticky; top: 0; z-index: 1030; display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.75rem 1.25rem; background: var(--ge-lateral, #16305a); color: #fff;
+  transition: box-shadow 0.2s ease;
+}
+.cabecalho.solido { box-shadow: 0 6px 24px rgba(10, 22, 42, 0.25); }
+.marca {
+  display: inline-flex; align-items: center; gap: 0.65rem; border: 0; background: none; padding: 0; color: inherit;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.15rem;
+}
 .marca-simbolo {
-  width: 42px; height: 42px; border-radius: 12px; background: var(--ge-amarelo); color: #16305a;
+  width: 40px; height: 40px; border-radius: 11px; background: var(--ge-amarelo); color: #16305a;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
-.btn-perfil {
-  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem 0.45rem 0.85rem; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 600; font-size: 0.9rem;
-  transition: background-color 0.15s ease;
+.botao-menu {
+  width: 44px; height: 44px; flex: none; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px;
+  background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
 }
-.btn-perfil:hover { background: rgba(255, 255, 255, 0.16); }
-.mudar { padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--ge-amarelo); color: #16305a; font-size: 0.75rem; font-weight: 700; }
+.navegacao { gap: 0.25rem; margin-left: 1.5rem; }
+.navegacao button { border: 0; background: none; color: #d5deec; font-weight: 600; padding: 0.5rem 0.85rem; border-radius: 8px; }
+.navegacao button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
 
-.centro { position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
-.apresentacao { width: 100%; max-width: 72rem; display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; }
-@media (min-width: 992px) { .apresentacao { grid-template-columns: 1.1fr 0.9fr; padding: 0 2rem; } }
-.texto-apresentacao { text-align: center; }
-@media (min-width: 992px) { .texto-apresentacao { text-align: left; } }
-.ilustracao-pequena {
-  display: inline-flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; margin-bottom: 1.25rem;
-  border-radius: 1.1rem; background: var(--ge-amarelo); color: #16305a;
+/* Menu do telemóvel em ecrã inteiro */
+.menu-ecra {
+  position: fixed; inset: 0; z-index: 1055; overflow-y: auto; color: #fff;
+  background: var(--ge-lateral, #16305a);
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
 }
-.sobretitulo { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo); margin: 0; }
-.titulo {
-  font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: 1.05; font-weight: 800;
-  letter-spacing: -0.02em; color: #fff; margin: 0.6rem 0 1rem;
+.menu-topo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+.menu-seccoes { display: flex; flex-direction: column; gap: 0.25rem; }
+.menu-seccoes button {
+  border: 0; background: none; color: #fff; text-align: left; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;
+  font-size: 1.6rem; padding: 0.6rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-.descricao { font-size: 1.125rem; line-height: 1.6; color: #d5deec; max-width: 34rem; margin: 0 auto 2rem; }
-@media (min-width: 992px) { .descricao { margin-left: 0; } }
-.botoes { display: flex; flex-direction: column; gap: 0.75rem; max-width: 26rem; margin: 0 auto; }
-@media (min-width: 576px) { .botoes { flex-direction: row; max-width: none; justify-content: center; } }
-@media (min-width: 992px) { .botoes { justify-content: flex-start; } }
-.btn-amarelo {
-  --bs-btn-bg: var(--ge-amarelo); --bs-btn-border-color: var(--ge-amarelo); --bs-btn-color: #16305a;
-  --bs-btn-hover-bg: #f5c25f; --bs-btn-hover-border-color: #f5c25f; --bs-btn-hover-color: #16305a;
-  --bs-btn-active-bg: #e0a22e; --bs-btn-active-border-color: #e0a22e; --bs-btn-active-color: #16305a;
-  font-weight: 700;
+.menu-rotulo { margin: 2rem 0 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo); }
+.menu-perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.menu-perfis button {
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: 0.9rem; font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #fff; text-align: left;
 }
-.botoes .btn { padding-inline: 1.5rem; }
-.vantagens { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; justify-content: center; color: #c9d5e8; font-size: 0.9rem; }
-@media (min-width: 992px) { .vantagens { justify-content: flex-start; } }
-.vantagens li { display: flex; align-items: center; gap: 0.45rem; }
-.visto {
-  display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border-radius: 50%;
-  background: rgba(242, 179, 61, 0.2); color: var(--ge-amarelo); font-size: 0.75rem; font-weight: 800;
-}
+.menu-perfis svg { color: var(--ge-amarelo); flex: none; }
+.menu-enter-active, .menu-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.menu-enter-from, .menu-leave-to { opacity: 0; transform: translateX(-16px); }
 
-/* Ilustração: o ícone do perfil num quadrado amarelo, com anéis e as vantagens a flutuar */
-.ilustracao { position: relative; height: 26rem; align-items: center; justify-content: center; }
-.anel { position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); }
-.anel-1 { width: 16rem; height: 16rem; }
-.anel-2 { width: 24rem; height: 24rem; border-style: dashed; border-color: rgba(242, 179, 61, 0.3); animation: girar 60s linear infinite; }
-.ilustracao-icone {
-  position: relative; display: flex; align-items: center; justify-content: center; width: 9rem; height: 9rem; border-radius: 2rem;
-  background: var(--ge-amarelo); color: #16305a; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); transform: rotate(-6deg);
+/* Topo: carrossel dos perfis */
+.heroi {
+  position: relative; overflow: hidden; color: #fff; margin: 0.75rem; border-radius: 18px; padding: 2.5rem 1.25rem 2rem;
+  background: radial-gradient(120% 90% at 85% 10%, #24497f 0%, var(--ge-lateral, #16305a) 55%, #10264a 100%);
 }
-.flutuante {
-  position: absolute; padding: 0.55rem 0.9rem; border-radius: 0.8rem; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
-  background: rgba(255, 255, 255, 0.95); color: #16305a; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
-  animation: flutuar 6s ease-in-out infinite;
-}
-.flutuante-0 { top: 3.5rem; left: 0; }
-.flutuante-1 { top: 50%; right: -1rem; animation-delay: -2s; }
-.flutuante-2 { bottom: 3.5rem; left: 2rem; animation-delay: -4s; }
-@keyframes flutuar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes girar { to { transform: rotate(360deg); } }
+@media (min-width: 992px) { .heroi { padding: 3.5rem 2rem 2.5rem; } }
+.circulos { position: absolute; right: -200px; bottom: -220px; opacity: 0.07; pointer-events: none; }
 
-.cartao-entrar {
-  width: 100%; max-width: 27rem; padding: 2rem; border-radius: 1.25rem; color: var(--bs-body-color);
-  background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+.faixas { display: grid; gap: 0.75rem; padding: 1.5rem 0; }
+
+/* Secções */
+.seccao { padding: 4rem 1.25rem; max-width: 76rem; margin: 0 auto; }
+.seccao-clara { max-width: none; background: var(--ge-painel); border-block: 1px solid var(--ge-painel-borda); }
+.seccao-clara > * { max-width: 76rem; margin-inline: auto; }
+.cabeca-seccao { text-align: center; max-width: 40rem; margin: 0 auto 2.5rem; }
+.cabeca-seccao h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.4rem); color: var(--ge-azul); }
+:root[data-bs-theme='dark'] .cabeca-seccao h2 { color: #fff; }
+.cabeca-seccao p { color: var(--bs-secondary-color); font-size: 1.05rem; margin: 0; }
+.sobretitulo-escuro { font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b07a10 !important; margin-bottom: 0.5rem !important; }
+
+.grelha-perfis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.cartao-perfil {
+  display: flex; flex-direction: column; padding: 1.4rem; border-radius: 1.1rem; background: var(--bs-body-bg);
+  border: 1px solid var(--ge-borda); transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.5s ease;
 }
+.cartao-perfil:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(16, 35, 58, 0.1); }
+.cartao-icone {
+  display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem;
+  background: var(--ge-azul); color: #fff; margin-bottom: 1rem; transition: background-color 0.2s ease, color 0.2s ease;
+}
+.cartao-perfil:hover .cartao-icone { background: var(--ge-amarelo); color: #16305a; }
+.cartao-perfil h3 { font-size: 1.2rem; font-weight: 700; }
+.cartao-perfil p { font-size: 0.9rem; color: var(--bs-secondary-color); flex: 1; }
+.cartao-accoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+
+.grelha-funcionalidades { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 576px) { .grelha-funcionalidades { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 992px) { .grelha-funcionalidades { grid-template-columns: repeat(4, 1fr); } }
+.funcionalidade { padding: 1.4rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
+.func-icone {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 0.8rem;
+  background: #fdf0d5; color: #8a5a00; margin-bottom: 0.9rem;
+}
+.funcionalidade h3 { font-size: 1.05rem; font-weight: 700; }
+.funcionalidade p { font-size: 0.9rem; color: var(--bs-secondary-color); margin: 0; }
+
+.factos {
+  display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0.75rem; border-radius: 18px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+.facto { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.75rem 1.5rem; background: var(--ge-lateral, #16305a); color: #c9d5e8; }
+.facto strong { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.6rem; color: var(--ge-amarelo); }
+
+.passos-landing { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.passos-landing li { position: relative; padding: 1.5rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
+.passo-numero {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: var(--ge-amarelo); color: #16305a; font-weight: 800; margin-bottom: 0.9rem;
+}
+.passos-landing h3 { font-size: 1.1rem; font-weight: 700; }
+.passos-landing p { color: var(--bs-secondary-color); margin: 0; font-size: 0.95rem; }
+
+.cta-final {
+  margin: 0 0.75rem; padding: 3.5rem 1.25rem; border-radius: 18px; text-align: center; color: #fff;
+  background: linear-gradient(135deg, var(--ge-azul) 0%, #10264a 100%);
+}
+.cta-final h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: clamp(1.8rem, 4vw, 2.6rem); color: #fff; }
+.cta-final p { color: #c9d5e8; margin-bottom: 1.5rem; }
+
+.rodape-landing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 2rem 1.5rem; color: var(--bs-secondary-color); }
+.marca-rodape { color: var(--ge-azul); font-size: 1rem; }
+.marca-rodape .marca-simbolo { width: 32px; height: 32px; border-radius: 9px; }
+
+/* Secções que aparecem ao descer a página */
+.revelar { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.revelar.visivel { opacity: 1; transform: none; }
+
+/* Formulário */
+.palco-formulario {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+  min-height: calc(100vh - 68px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;
+  background: radial-gradient(120% 90% at 85% 10%, #24497f 0%, var(--ge-lateral, #16305a) 55%, #10264a 100%);
+}
+.cartao-entrar { width: 100%; max-width: 27rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
 .voltar { text-decoration: none; font-weight: 600; }
 .icone-perfil {
   display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem;
   background: var(--ge-amarelo); color: #16305a; flex: none;
 }
+.rodape-formulario { color: #c9d5e8; font-size: 0.8125rem; }
 
-.rodape { position: relative; z-index: 1; padding: 1rem 1.5rem; font-size: 0.8125rem; text-align: center; }
-.rodape a { color: #c9d5e8; }
-
-/* Janela de escolha do perfil */
+/* Janelas */
 .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .opcao {
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 1rem; text-align: left;
   border-radius: 1rem; border: 2px solid var(--ge-borda); background: var(--bs-body-bg); color: var(--bs-body-color);
   transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
 }
+.opcao:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .opcao:hover { border-color: var(--bs-primary-border-subtle); transform: translateY(-2px); }
 .opcao.escolhida { border-color: var(--ge-azul); background: var(--bs-primary-bg-subtle); }
 .opcao-icone {
@@ -259,7 +460,6 @@ async function entrar() {
 .opcao.escolhida .opcao-icone { background: var(--ge-amarelo); color: #16305a; }
 .opcao-nome { font-weight: 700; font-size: 1.05rem; }
 .opcao-resumo { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
-
 .passos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.75rem; }
 .passos li { display: flex; gap: 0.75rem; align-items: flex-start; }
 .numero {
@@ -267,18 +467,16 @@ async function entrar() {
   background: var(--ge-azul); color: #fff; font-weight: 700; font-size: 0.85rem;
 }
 
-.passo-enter-active, .passo-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
-.passo-enter-from { opacity: 0; transform: translateY(10px); }
-.passo-leave-to { opacity: 0; transform: translateY(-6px); }
-
 @media (max-width: 575.98px) {
-  .ecra-entrar { padding: 0.5rem; }
-  .topo { padding: 1rem; }
-  .centro { padding: 1rem; }
+  .cabecalho { padding: 0.6rem 0.75rem; gap: 0.5rem; }
+  .cabecalho .btn { padding: 0.4rem 0.7rem; font-size: 0.875rem; }
+  .heroi, .factos, .palco-formulario { margin: 0.5rem; }
+  .cta-final { margin: 0 0.5rem; }
+  .seccao { padding: 3rem 1rem; }
   .cartao-entrar { padding: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .anel-2, .flutuante { animation: none; }
-  .passo-enter-active, .passo-leave-active, .opcao { transition: none; }
+  .revelar { opacity: 1; transform: none; transition: none; }
+  .cartao-perfil, .menu-enter-active, .menu-leave-active { transition: none; }
 }
 </style>
