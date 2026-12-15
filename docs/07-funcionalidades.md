@@ -1,6 +1,6 @@
 # O que o MVP faz
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Data:** 2026-11-10
 **Aplicação:** https://tonyhih.github.io/gest-oEscolar/ · **API:** https://gestao-escolar-api-8xji.onrender.com/api/v1
 
@@ -153,7 +153,7 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 | Migrações da base de dados | 11 |
 | Testes automáticos da API | 218 |
 | Testes automáticos do front-end | 21 |
-| Fluxos testados num browser real | 43 |
+| Fluxos testados num browser real | 44 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 

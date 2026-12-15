@@ -1,6 +1,6 @@
 # Fase 0: Enquadramento
 
-**Projeto:** Sistema de Gestão Escolar (realidade angolana)
+**Projeto:** PJschool, sistema de gestão escolar (realidade angolana)
 **Estado:** aprovado
 **Data:** 2026-11-08
 

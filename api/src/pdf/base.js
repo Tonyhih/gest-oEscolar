@@ -10,7 +10,7 @@ export const A4 = { largura: 595.28, altura: 841.89 };
 export function novoDocumento({ titulo, paisagem = false, margem = 40 }) {
   return new PDFDocument({
     size: 'A4', layout: paisagem ? 'landscape' : 'portrait', margin: margem, bufferPages: true,
-    info: { Title: titulo, Author: 'Sistema de Gestão Escolar', Creator: 'Sistema de Gestão Escolar' },
+    info: { Title: titulo, Author: 'PJschool', Creator: 'PJschool' },
   });
 }
 

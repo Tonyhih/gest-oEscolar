@@ -1,6 +1,6 @@
 # Fase 1: Requisitos
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Estado:** aprovado
 **Data:** 2026-11-08
 **Base:** [00-enquadramento.md](00-enquadramento.md)

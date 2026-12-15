@@ -91,6 +91,6 @@ export function criarRouter(auth) {
     scrollBehavior: () => ({ top: 0 }),
   });
   router.beforeEach(guarda(auth));
-  router.afterEach((para) => { document.title = `${para.meta.titulo ?? 'Início'} · Gestão Escolar`; });
+  router.afterEach((para) => { document.title = `${para.meta.titulo ?? 'Início'} · PJschool`; });
   return router;
 }

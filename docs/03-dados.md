@@ -1,6 +1,6 @@
 # Fase 3: Dados (PostgreSQL)
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Estado:** proposta para aprovação
 **Data:** 2026-11-08
 **Código:** [api/migrations/001_inicial.sql](../api/migrations/001_inicial.sql) · [api/src/bd/seed.js](../api/src/bd/seed.js) · testes em [api/tests/](../api/tests/)
