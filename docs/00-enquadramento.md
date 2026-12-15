@@ -47,10 +47,13 @@ Cada **classe** define as disciplinas do plano curricular, a escala de notas, se
 - **NPP**: nota da prova do professor.
 - **NPT**: nota da prova trimestral.
 - **MT** (média trimestral) = (MAC + NPP + NPT) / 3.
+- **Classes de exame do ensino geral, 3.º trimestre ✅:** só há avaliação contínua: **MT3 = MAC** (sem NPP nem NPT).
+- **Ensino técnico-profissional (II Ciclo) ✅:** em todos os trimestres há duas provas do professor, **CP1** e **CP2**: MT = (MAC + CP1 + CP2) / 3.
 
 ### Nota final ✅
 - **Classes normais:** **MFD** (média final da disciplina) = média aritmética das três MT.
-- **Classes de exame (6.ª, 9.ª e 12.ª):** **CF** (classificação final) = MFD × 40% + nota da prova de exame × 60%.
+- **Ensino técnico, classes normais ✅:** **MF** = (MT1 + MT2 + MT3) / 3, arredondada à unidade.
+- **Classes de exame (6.ª, 9.ª e 12.ª, e as do técnico):** **CAP** = (MT1 + MT2 + MT3) / 3; **PF** = prova final (exame); **CF** (classificação final) = CAP × 0,4 + PF × 0,6.
 - **Arredondamento ✅:** só a nota final de cada disciplina (MFD, ou CF nas classes de exame) é arredondada à unidade. As MT ficam com as casas decimais. Exemplo: MFD 9,5 → 10 (aprovado).
 - Nas classes de exame, a CF é calculada com a MFD ainda sem arredondar, e só a CF é arredondada ✅.
 
@@ -156,6 +159,7 @@ Exemplo (escala 0–20): MT = 12, 13 e 11 → MFD = 12; exame = 9 → CF = 12 ×
 | 2026-12-14 | Conselho de notas: o DT regista votos em qualquer nota, sem limite de valores (até à escala), e fecha a acta; só o director reabre; novo estado de matrícula «desistente» para o relatório | Resposta do autor |
 | 2026-12-14 | 5 avaliações contínuas por trimestre; MAC = média ponderada (pesos por classe, 20% por omissão; com AC em falta, pesos reajustados); o MAC deixa de ser lançado à mão; as notas antigas mantêm o MAC | Resposta do autor |
 | 2026-11-08 | Classes de exame: CF = MFD × 40% + exame × 60% | Resposta do autor |
+| 2026-12-15 | Classes de exame do geral: no 3.º trimestre só MAC (MT3 = MAC); CAP = (MT1 + MT2 + MT3) / 3, PF e CF = CAP × 0,4 + PF × 0,6. Técnico (II Ciclo): MAC, CP1 e CP2 em todos os trimestres, MT = (MAC + CP1 + CP2) / 3; classes normais MF = média das MT; classes de exame CAP, PF e CF | Resposta do autor |
 | 2026-11-08 | Primário: escala 0–10, aprovação com ≥ 5 | Resposta do autor |
 | 2026-11-08 | A 13.ª classe é só de estágio (sem exame nem disciplinas) | Resposta do autor |
 | 2026-11-08 | Transição: até 2 negativas, > 7 (0–20) ou > 3,5 (0–10), fora das disciplinas-chave | Resposta do autor |

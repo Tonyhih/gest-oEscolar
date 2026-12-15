@@ -5,6 +5,7 @@ import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
 import * as avisos from './avisos.js';
 import { disciplinasDaTurma, exigirProfessorDaDisciplina, obterTurmaAcessivel } from './turmas.js';
+import { soMac } from '../util/regimes.js';
 
 // ======================================================================
 // Verificações comuns
@@ -72,11 +73,18 @@ async function grelhaNotas(bd, turma, disciplinaId, trimestre) {
     SELECT n.id, m.id AS matricula,
            json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno,
            $3::int AS trimestre, json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) AS ac,
-           n.mac, n.npp, n.npt, n.mt, e.nota AS exame
+           n.mac, n.npp, n.npt, n.mt, e.nota AS exame,
+           -- Para o fim do ano: as MT dos três trimestres, a CAP (ou MFD) e a CF
+           json_build_array(
+             (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 1),
+             (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 2),
+             (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 3)) AS mts,
+           v.mfd AS cap, v.cf, v.nota_final, v.votos
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
     LEFT JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = $3
     LEFT JOIN exames e ON e.matricula_id = m.id AND e.disciplina_id = $2
+    LEFT JOIN v_resultados_disciplina v ON v.matricula_id = m.id AND v.disciplina_id = $2
     WHERE m.turma_id = $1 AND m.estado = 'activa'
     ORDER BY a.nome`, [turma.id, disciplinaId, trimestre]);
   return camel(rows).map((r) => ({ ...r, publicada: publicado }));
@@ -96,8 +104,10 @@ export async function lancarNotas(bd, u, turmaId, disciplinaId, trimestre, itens
   await exigirDisciplinaDoPlano(bd, turma, disciplinaId);
   await exigirTrimestreEditavel(bd, turma, trimestre);
   // As 5 avaliações contínuas: um "ac" omitido conta como 5 vazias (como npp e npt omitidos)
+  // No 3.º trimestre das classes de exame do ensino geral só há MAC: as provas não se guardam
+  const semProvas = soMac(turma, trimestre);
   itens = itens.map((it) => ({ matricula: it.matricula, ac: it.ac ?? [null, null, null, null, null],
-                               npp: it.npp ?? null, npt: it.npt ?? null }));
+                               npp: semProvas ? null : it.npp ?? null, npt: semProvas ? null : it.npt ?? null }));
   exigirEscala(turma, itens.map((it) => ({ ...Object.fromEntries(it.ac.map((v, k) => [`ac.${k}`, v])), npp: it.npp, npt: it.npt })),
     ['ac.0', 'ac.1', 'ac.2', 'ac.3', 'ac.4', 'npp', 'npt']);
   await exigirMatriculasDaTurma(bd, turma, itens.map((i) => i.matricula));
@@ -246,6 +256,9 @@ export async function corrigir(bd, u, notaId, { campo, valor, justificacao }) {
     } else {
       if (campo === 'mac' && [n.ac1, n.ac2, n.ac3, n.ac4, n.ac5].some((x) => x !== null)) {
         throw regra('O MAC desta nota é calculado das avaliações contínuas: corrija a avaliação contínua (AC1 a AC5).');
+      }
+      if ((campo === 'npp' || campo === 'npt') && n.so_mac) {
+        throw regra('No 3.º trimestre das classes de exame só há MAC: a MT é o próprio MAC.');
       }
       antes = { [campo]: n[campo] };
       // campo vem de um enum Zod (mac, npp, npt): seguro para usar como nome de coluna

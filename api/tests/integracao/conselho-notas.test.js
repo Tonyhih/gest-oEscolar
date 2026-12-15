@@ -115,6 +115,12 @@ describe('Mini-pautas das disciplinas', () => {
     expect(l).toMatchObject({ notaCalculada: 7, votos: 1, notaFinal: 8 });
     expect(l.mts).toHaveLength(3);
     expect(l.mts.every((v) => typeof v === 'number')).toBe(true);
+    // MAC, CPP (prova do professor) e MT de cada trimestre, para a mini-pauta final
+    expect(l.trimestres).toHaveLength(3);
+    l.trimestres.forEach((t, k) => {
+      expect(t).toEqual({ mac: expect.any(Number), cpp: expect.any(Number), cp2: expect.any(Number), mt: expect.any(Number) });
+      expect(t.mt).toBeCloseTo(l.mts[k]);
+    });
   });
 
   it('outro professor só vê as disciplinas que lecciona', async () => {

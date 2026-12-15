@@ -7,6 +7,7 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { obterAluno, SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import * as pdf from '../pdf/documentos.js';
 import { notasDaClasse } from './historico.js';
+import { nomesProvas, soMac } from '../util/regimes.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 const hoje = () => new Date().toISOString().slice(0, 10);
@@ -55,6 +56,7 @@ export async function miniPauta(bd, u, turmaId, disciplinaId, trimestre) {
   return pdf.miniPauta({
     ...ctx, trimestre, disciplina, professor: prof.rows[0]?.nome ?? '', escala: turma.escala_maxima,
     notaMinima: turma.nota_minima_aprovacao, pesosAc: turma.pesos_ac,
+    provas: nomesProvas(turma), soMac: soMac(turma, trimestre),
     linhas: linhas.map((l) => ({ nome: l.aluno.nome, ac: l.ac, mac: l.mac, npp: l.npp, npt: l.npt, mt: l.mt,
                                  faltas: nFaltas.get(l.matricula) ?? 0 })),
   });

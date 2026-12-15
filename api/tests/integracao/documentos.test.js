@@ -33,6 +33,11 @@ describe('Mini-pauta e pautas em PDF', () => {
   it('outro professor não descarrega a mini-pauta de uma disciplina que não lecciona', async () => {
     expect((await ctx.como(A.lurdes).get(`/turmas/${t7}/disciplinas/${fis}/mini-pauta?trimestre=1`)).status).toBe(403);
   });
+  it('o professor da disciplina descarrega a mini-pauta final; outro professor não', async () => {
+    expect(ehPdf(await comoPdf(ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${mat}/mini-pauta-final`)))).toBe(true);
+    expect((await ctx.como(A.lurdes).get(`/turmas/${t7}/disciplinas/${fis}/mini-pauta-final`)).status).toBe(403);
+    expect(ehPdf(await comoPdf(ctx.como(A.director).get(`/turmas/${t7}/disciplinas/${fis}/mini-pauta-final`)))).toBe(true);
+  });
   it('pauta trimestral e final em PDF', async () => {
     expect(ehPdf(await comoPdf(ctx.como(A.director).get(`/turmas/${t7}/pautas/trimestres/1?formato=pdf`)))).toBe(true);
     expect(ehPdf(await comoPdf(ctx.como(A.director).get(`/turmas/${t7}/pautas/final?formato=pdf`)))).toBe(true);

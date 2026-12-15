@@ -167,6 +167,7 @@ export function criarRotas(config) {
   r.get('/escola', ...escola, D.escola);
   r.patch('/escola', auth, perfil(...ADM), v({ body: E.dadosEscola }), D.actualizarEscola);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta', ...escola, v({ params: td, query: E.queryTrimestre }), D.miniPauta);
+  r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', ...escola, v({ params: td }), D.miniPautaFinal);
   r.get('/alunos/:id/termo', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, query: E.queryAnoLectivo }), D.termo);
   r.get('/alunos/:id/certificados/previa', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, query: E.queryCiclo }), D.previa);
   r.post('/alunos/:id/certificados', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.certificado }), D.emitir);

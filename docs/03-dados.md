@@ -148,8 +148,8 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 | Valor | Fórmula em SQL | Arredonda? |
 |---|---|---|
 | MAC | `mac_ponderada(ARRAY[ac1..ac5], classes.pesos_ac)` ao gravar; `numeric` sem escala fixa (migração 010) | Não |
-| MT | coluna gerada `(mac + npp + npt) / 3` | Não |
-| MFD | `soma(mac + npp + npt) / 9`, só com os 3 trimestres completos | Não |
+| MT | coluna gerada `CASE WHEN so_mac THEN mac ELSE (mac + npp + npt) / 3 END` (migração 015; `so_mac` = 3.º trimestre de classe de exame do ensino geral, preenchida por um *trigger*; no técnico, CP1 e CP2 vão em `npp` e `npt`) | Não |
+| MFD / MF / CAP | `soma / 9`, com soma = Σ (`3 × mac` se `so_mac`, senão `mac + npp + npt`), só com os 3 trimestres completos | Não |
 | CF (classes de exame) | `(0,4 × soma + 5,4 × exame) / 9` | Não |
 | Nota calculada | `round(MFD)` nas classes normais; `round(CF)` nas classes de exame | Sim, à unidade (9,5 → 10) |
 | Nota final | nota calculada + valores votados no conselho de notas, no máximo a escala da classe (NULL se não houver nota calculada) | Não (já é inteira) |

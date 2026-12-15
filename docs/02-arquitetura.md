@@ -279,7 +279,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET · PUT | `/alunos/:id/historico` · `/alunos/:id/historico/:classe` | SE, DE | — | 200, 409, 422 |
-| GET | `/alunos/:id/termo`, `…/mini-pauta`, `…/pautas/…?formato=pdf` | SE, DE, PR³, DT² | RF46–RF47 | 200 (PDF) |
+| GET | `/alunos/:id/termo`, `…/mini-pauta`, `…/mini-pauta-final`, `…/pautas/…?formato=pdf` | SE, DE, PR³, DT² | RF46–RF47 | 200 (PDF) |
 | GET, POST | `/alunos/:id/certificados/previa`, `/alunos/:id/certificados` | SE, DE | RF48 | 200 / 201, 422 |
 | POST | `/alunos/:id/declaracoes` | SE, DE | RF55, RF56 | 201, 422 |
 | GET | `/alunos/:id/documentos`, `/documentos/:id/pdf` | SE, DE | RF48 | 200 |
@@ -332,7 +332,7 @@ O cálculo divide-se em duas partes:
 1. **Na base de dados, em `numeric` (exacto):**
    - `notas.mt` é uma coluna gerada: `(mac + npp + npt) / 3`.
    - O MAC é a média ponderada das 5 avaliações contínuas (`ac1`…`ac5`), calculada ao gravar pela função `mac_ponderada()` com os pesos `classes.pesos_ac`. Fica em `numeric` sem escala fixa, para a MT e a MFD não terem arredondamentos intermédios.
-   - A vista `v_resultados_disciplina` calcula a MFD como `soma(MAC + NPP + NPT) / 9`, a CF como `(0,4 × soma + 5,4 × exame) / 9`, e a nota final com `round()`, que arredonda 9,5 para 10.
+   - A vista `v_resultados_disciplina` calcula a MFD (ou CAP) como `soma / 9`, com a soma de cada trimestre igual a `MAC + NPP + NPT` (ou `3 × MAC` no 3.º trimestre das classes de exame do ensino geral), a CF como `(0,4 × soma + 5,4 × exame) / 9`, e a nota final com `round()`, que arredonda 9,5 para 10.
 2. **No serviço `decidirTransicao` (JavaScript puro):** com as notas finais, que já são inteiros, decide se o aluno transita (RN13–RN17).
 
 > Porquê na base de dados: em JavaScript, `(8.7 + 10.1 + 9.7) / 3` dá 9,4999… e `Math.round` devolve 9 em vez de 10. O tipo `numeric` do PostgreSQL não tem este erro. Há um teste automático que confirma os dois comportamentos.
