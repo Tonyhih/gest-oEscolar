@@ -6,6 +6,7 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { aplicarRascunho, apagarRascunho, chaveRascunho, guardarRascunho, lerColagem, lerRascunho } from '@/util/rascunhoNotas.js';
 import { lerNota, nota1 } from '@/util/formatar.js';
+import { primeiroEUltimoNome } from '@/util/disciplinas.js';
 import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
@@ -306,7 +307,8 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
             </thead>
             <tbody>
               <tr v-for="(l, i) in linhas" :key="l.matricula" :class="{ alterada: podeEditar && l.ed.join('|') !== l.original }">
-                <th scope="row" class="aluno" :title="l.aluno.nome"><span class="numero">{{ i + 1 }}</span>{{ l.aluno.nome }}</th>
+                <!-- Na grelha, só o primeiro e o último nome; o nome completo aparece ao passar o rato (e no mapa geral) -->
+                <th scope="row" class="aluno" :title="l.aluno.nome"><span class="numero">{{ i + 1 }}</span>{{ primeiroEUltimoNome(l.aluno.nome) }}</th>
                 <template v-for="(c, k) in COLUNAS" :key="c">
                   <td v-if="k === 5" class="calc" :class="{ negativa: negativa(mac(l)), vazio: mac(l) === null }">{{ nota1(mac(l)) }}</td>
                   <td>

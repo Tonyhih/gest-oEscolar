@@ -63,3 +63,14 @@ describe('colar notas', () => {
     expect(lerColagem('')).toBeNull();
   });
 });
+
+describe('nome na grelha de notas', () => {
+  it('mostra só o primeiro e o último nome', async () => {
+    const { primeiroEUltimoNome } = await import('@/util/disciplinas.js');
+    expect(primeiroEUltimoNome('Beatriz da Conceição Chilombo')).toBe('Beatriz Chilombo');
+    expect(primeiroEUltimoNome('Pedro Nzau Lourenço Mussili')).toBe('Pedro Mussili');
+    expect(primeiroEUltimoNome('Abílio Jamba')).toBe('Abílio Jamba');
+    expect(primeiroEUltimoNome('  Ana  ')).toBe('Ana');
+    expect(primeiroEUltimoNome('')).toBe('');
+  });
+});

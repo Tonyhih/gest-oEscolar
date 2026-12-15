@@ -16,3 +16,8 @@ export function iniciais(nome = '') {
 
 /** Primeiro nome, para cumprimentar. */
 export const primeiroNome = (nome = '') => nome.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] ?? '';
+/** Só o primeiro e o último nome ("Beatriz da Conceição Chilombo" → "Beatriz Chilombo"). */
+export function primeiroEUltimoNome(nome = '') {
+  const partes = nome.replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean);
+  return partes.length <= 2 ? partes.join(' ') : `${partes[0]} ${partes.at(-1)}`;
+}
