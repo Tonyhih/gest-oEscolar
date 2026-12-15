@@ -119,3 +119,18 @@ describe('guarda de rotas', () => {
     expect(await guarda(auth)(rota({ perfis: ['director'] }))).toBe(true);
   });
 });
+
+describe('pesquisa rápida (realce sem acentos)', async () => {
+  const { semAcentos, partesRealce } = await import('@/util/pesquisa.js');
+  it('tira acentos e maiúsculas sem mudar o comprimento', () => {
+    expect(semAcentos('João da Conceição')).toBe('joao da conceicao');
+    expect(semAcentos('João').length).toBe(4);
+  });
+  it('realça o termo mesmo escrito sem acentos', () => {
+    expect(partesRealce('Beatriz da Conceição Chilombo', 'conceicao')).toEqual([
+      { texto: 'Beatriz da ', realce: false }, { texto: 'Conceição', realce: true }, { texto: ' Chilombo', realce: false }]);
+    expect(partesRealce('Ana Ana', 'ana').filter((p) => p.realce)).toHaveLength(2);
+    expect(partesRealce('DEM-0001', '')).toEqual([{ texto: 'DEM-0001', realce: false }]);
+    expect(partesRealce('DEM-0001', 'xyz')).toEqual([{ texto: 'DEM-0001', realce: false }]);
+  });
+});

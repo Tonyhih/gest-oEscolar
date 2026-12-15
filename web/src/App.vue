@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { vOnda } from '@/directivas/onda.js';
 import Notificacoes from '@/components/Notificacoes.vue';
+import PesquisaRapida from '@/components/PesquisaRapida.vue';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -30,6 +31,17 @@ const menu = computed(() => {
   if (p === 'director') itens.push({ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
   return itens;
 });
+
+// Pesquisa rápida de alunos: para quem trabalha com as fichas (o professor não pesquisa a escola toda)
+const pesquisaAlunos = computed(() => !auth.trocaPendente
+  && ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador'].includes(auth.perfil));
+const pesquisa = ref(null);
+// No telemóvel, a lupa da barra de cima abre o menu já com a caixa de pesquisa pronta a escrever
+async function abrirPesquisa() {
+  menuAberto.value = true;
+  await nextTick();
+  pesquisa.value?.focar();
+}
 
 const iniciais = computed(() => (auth.utilizador?.nome ?? '')
   .split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase());
@@ -67,9 +79,14 @@ function sair() {
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
         </RouterLink>
+        <button v-if="pesquisaAlunos && !menuAberto" v-onda class="botao-menu d-lg-none ms-auto" type="button"
+                aria-label="Abrir a pesquisa rápida" @click="abrirPesquisa">
+          <IconeMenu nome="pesquisa" :tamanho="20" />
+        </button>
       </div>
 
       <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
+        <PesquisaRapida v-if="pesquisaAlunos" ref="pesquisa" />
         <nav aria-label="Menu principal">
           <ul class="menu-lateral">
             <li v-for="item in menu" :key="item.nome">

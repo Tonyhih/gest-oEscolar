@@ -10,9 +10,11 @@
 ## 1. O que está feito
 
 - **SPA em Vue 3, Vite, Vue Router, Pinia e Bootstrap 5.3**, com 22 ecrãs (mais 6 separadores na configuração) cobrindo todos os requisitos.
-- **19 testes unitários** (Vitest): cliente HTTP, guardas de rota e formatação.
-- **Teste no browser** (`web/e2e/fluxos.cjs`, Playwright) com **53 passos** reais: secretaria, professores, director de turma, director, os dois subdirectores, o lançamento de notas numa turma de 40 alunos, coordenação, administrador da plataforma, encarregada de educação no portal, uma professora num telemóvel de 360 px (incluindo o menu em ecrã inteiro) e a página de entrada no telemóvel. Todos passam, sem erros na consola (além dos 401, 403 e 409 provocados de propósito).
+- **30 testes unitários** (Vitest): cliente HTTP, guardas de rota, formatação, rascunho das notas, importação e realce da pesquisa.
+- **Teste no browser** (`web/e2e/fluxos.cjs`, Playwright) com **55 passos** reais: secretaria (incluindo os separadores da ficha do aluno e a pesquisa rápida), professores, director de turma, director, os dois subdirectores, o lançamento de notas numa turma de 40 alunos, coordenação, administrador da plataforma, encarregada de educação no portal, uma professora num telemóvel de 360 px (incluindo o menu em ecrã inteiro) e a página de entrada no telemóvel. Todos passam, sem erros na consola (além dos 401, 403 e 409 provocados de propósito).
 - **Primeira página leve:** cada ecrã é carregado só quando é aberto.
+- **Pesquisa rápida de alunos** no topo do menu, em todas as páginas, para a direcção, os subdirectores, a secretaria e a coordenação: escreve-se o nome ou o n.º de processo (sem ligar a acentos nem maiúsculas: «conceicao» encontra «Conceição»), as setas escolhem e Enter abre a ficha. Atalho «/» ou Ctrl+K; no telemóvel, a lupa na barra de cima. Mostra até 6 alunos com a turma; «Ver os N resultados» abre a lista completa.
+- **Ficha do aluno em separadores:** cabeçalho com o processo, a turma actual, a idade e o encarregado principal (com o telefone); separadores **Dados** (dados pessoais e encarregados), **Matrículas** (matrículas, confirmação noutro ano e histórico escolar), **Documentos** (termo, declarações e certificados) e **Pagamentos** (propinas e recibos, com o aviso «em dívida» no separador). O separador escolhido fica no endereço (`?separador=`); as setas do teclado mudam de separador. O professor (director de turma) vê só Dados e Matrículas. Capturas em [docs/capturas/ficha-aluno](capturas/ficha-aluno).
 
 ### Ecrãs por perfil
 
