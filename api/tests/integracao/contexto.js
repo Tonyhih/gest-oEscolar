@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
-import { semear } from '../../src/bd/seed.js';
+import { semear, semearDemonstracao } from '../../src/bd/seed.js';
 import { criarApp } from '../../src/app.js';
 
 export const PALAVRA_PASSE = 'Teste#2026';
@@ -18,11 +18,12 @@ function adaptar(pglite) {
  * Cria uma API completa com uma base de dados PostgreSQL em memória, migrada e com o seed.
  * Devolve helpers para pedidos autenticados.
  */
-export async function criarContexto({ limiteLogin = 1000 } = {}) {
+export async function criarContexto({ limiteLogin = 1000, demonstracao = false } = {}) {
   const pglite = new PGlite({ parsers: { 1700: (v) => (v === null ? null : Number(v)), 1082: (v) => v } });
   await aplicarMigracoes(pglite);
   await pglite.query('BEGIN');
   await semear(pglite, { palavraPasse: PALAVRA_PASSE });
+  if (demonstracao) await semearDemonstracao(pglite, { palavraPasse: PALAVRA_PASSE });
   await pglite.query('COMMIT');
 
   const bd = adaptar(pglite);

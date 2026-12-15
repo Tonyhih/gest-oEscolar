@@ -11,7 +11,7 @@
 
 - **SPA em Vue 3, Vite, Vue Router, Pinia e Bootstrap 5.3**, com 22 ecrãs (mais 6 separadores na configuração) cobrindo todos os requisitos.
 - **19 testes unitários** (Vitest): cliente HTTP, guardas de rota e formatação.
-- **Teste no browser** (`web/e2e/fluxos.cjs`, Playwright) com **52 passos** reais: secretaria, professores, director de turma, director, os dois subdirectores, coordenação, administrador da plataforma, encarregada de educação no portal, uma professora num telemóvel de 360 px (incluindo o menu em ecrã inteiro) e a página de entrada no telemóvel. Todos passam, sem erros na consola (além dos 401, 403 e 409 provocados de propósito).
+- **Teste no browser** (`web/e2e/fluxos.cjs`, Playwright) com **53 passos** reais: secretaria, professores, director de turma, director, os dois subdirectores, o lançamento de notas numa turma de 40 alunos, coordenação, administrador da plataforma, encarregada de educação no portal, uma professora num telemóvel de 360 px (incluindo o menu em ecrã inteiro) e a página de entrada no telemóvel. Todos passam, sem erros na consola (além dos 401, 403 e 409 provocados de propósito).
 - **Primeira página leve:** cada ecrã é carregado só quando é aberto.
 
 ### Ecrãs por perfil
@@ -24,7 +24,7 @@
 | Subdirector(a) pedagógico(a) | Painel, início da escola (sem propinas), turmas, director de turma, atribuições, horários, pautas, publicação e correcção de notas, conselho de notas (reabrir), resumo e anulação de faltas, configuração académica (ano lectivo e trimestres, classes, cursos, disciplinas, planos, tempos lectivos), estágios e TFC, consulta das fichas dos alunos. Não cria contas, não activa o ano lectivo nem vê a auditoria |
 | Subdirector(a) administrativo(a) | Início da escola com as propinas, matrículas, fichas dos alunos e encarregados, documentos, pagamentos completos (preçário, gerar cobranças, anular), dados da escola, turmas (criar e editar), estágios. Consulta as pautas como a secretaria, mas não lança, publica nem corrige notas. Não cria contas, não activa o ano lectivo nem vê a auditoria |
 | Coordenação | Cursos, disciplinas, planos curriculares, atribuição de professores, horários, pautas, estágios e TFC (notas) |
-| Professor(a) | Início próprio (cartão com nome, n.º de agente e totais; acesso rápido a Lançar notas, Presenças, Mapa geral, O meu horário, Conselho de notas e Perfil; um cartão por disciplina e turma com «Lançar notas» e «Faltas»; turmas que dirige), perfil (dados da conta, ficha de professor, alterar palavra-passe), mapa geral (por turma e trimestre: MAC, NPP, NPT e MT de cada disciplina, negativas a vermelho, média da turma, imprimir), as minhas turmas, o meu horário, lançamento de notas numa só grelha por trimestre, aberta pelo botão «Lançar notas» da turma (avaliação contínua AC1–AC5 com o MAC calculado, prova do professor NPP, prova trimestral NPT e a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
+| Professor(a) | **Lançar notas** (página própria no menu e no acesso rápido: filtro com classe, turma, disciplina e trimestre; uma grelha simples com AC1–AC5, MAC, NPP, NPT e MT; Enter ou ↓ passa ao aluno seguinte na mesma coluna e, no fim da coluna, à coluna seguinte; Ctrl+S grava; só as linhas alteradas são enviadas; aviso ao sair ou mudar o filtro com notas por gravar; barra de progresso com os alunos que já têm MT; sem PDF), início próprio (cartão com nome, n.º de agente e totais; acesso rápido a Lançar notas, Presenças, Mapa geral, O meu horário, Conselho de notas e Perfil; um cartão por disciplina e turma com «Lançar notas» e «Faltas»; turmas que dirige), perfil (dados da conta, ficha de professor, alterar palavra-passe), mapa geral (por turma e trimestre: MAC, NPP, NPT e MT de cada disciplina, negativas a vermelho, média da turma, imprimir), as minhas turmas, o meu horário, lançamento de notas numa só grelha por trimestre, aberta pelo botão «Lançar notas» da turma (avaliação contínua AC1–AC5 com o MAC calculado, prova do professor NPP, prova trimestral NPT e a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
 | Director(a) de turma | Além do professor: menu «Direcção de turma» (as turmas que dirige, o estado do conselho e as fichas dos alunos), pautas, publicação do trimestre, conselho de notas (pauta geral com votos, mini-pautas, acta e relatório), resumo de faltas, justificação de faltas, fichas dos alunos da turma |
 | Encarregado(a) e aluno(a) | Portal: avisos, notas publicadas, situação no fim do ano, horário, propinas e recibos, faltas (incluindo as vermelhas) |
 
@@ -121,6 +121,8 @@ Utilizadores de teste (palavra-passe `Teste#2026`):
 | lurdes@lda101.test | Professora (LP, HIS, GEO, EMC); directora da Iniciação A e da 6.ª A |
 | adao@lda101.test | Professor (MAT, CN, FIS); director da 7.ª A e da 9.ª A |
 | marta@hbo201.test | Professora do técnico-profissional (MAT, TIC, PROG) |
+| director@dem301.test, secretaria@dem301.test | Escola de demonstração (só na API em memória e no seed de desenvolvimento) |
+| prof.lp@dem301.test, prof.mat@dem301.test, … (`prof.<sigla>@dem301.test`) | Os 12 professores da 7.ª A de demonstração (40 alunos, sem notas): LP, MAT, ING, BIO, FIS, QUI, GEO, HIS, EF, EMC, EVP e EL. O de LP é o director de turma. |
 
 ## 6. Publicação (GitHub Pages)
 

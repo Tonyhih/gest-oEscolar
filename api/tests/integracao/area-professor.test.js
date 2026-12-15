@@ -13,7 +13,8 @@ describe('GET /professores/eu (área do professor)', () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ nome: 'Lurdes Cambuta (fictícia)', numeroAgente: 'AG-1001', temFicha: true, escola: { nome: expect.any(String) } });
     const t = r.body.turmas.find((x) => x.id === t7);
-    expect(t).toMatchObject({ designacao: expect.stringMatching(/^7\.ª A/), ehDirectorTurma: false, avaliacao: 'numerica', minimaAprovacao: 10 });
+    expect(t).toMatchObject({ designacao: expect.stringMatching(/^7\.ª A/), ehDirectorTurma: false, avaliacao: 'numerica', minimaAprovacao: 10,
+                              classe: { codigo: '7', designacao: '7.ª classe', ordem: 7 } });
     expect(r.body.turmas.find((x) => /^Iniciação/.test(x.designacao))).toMatchObject({ avaliacao: 'descritiva' });
     expect(t.disciplinas.map((d) => d.sigla).sort()).toEqual(['GEO', 'HIS', 'LP']);
     const siglas = new Set(r.body.turmas.flatMap((x) => x.disciplinas.map((d) => d.sigla)));
