@@ -461,13 +461,22 @@ async function entrar(page, email) {
     await p.goto(URL);
     await p.getByRole('heading', { name: 'Escolha o seu perfil' }).waitFor();
     if ((await p.evaluate(() => document.documentElement.scrollWidth)) > 360) throw new Error('A landing tem scroll horizontal');
+    await p.getByRole('button', { name: 'Iniciar sessão' }).first().click();
+    const escolhaMovel = p.getByRole('dialog', { name: 'Aceder à sua conta como:' });
+    await escolhaMovel.waitFor();
+    await p.waitForTimeout(300);
+    const enc = await escolhaMovel.getByRole('button', { name: /^Encarregado/ }).boundingBox();
+    if (enc.y + enc.height > 740) throw new Error('A opção Encarregado fica fora do ecrã');
+    await p.screenshot({ path: `${OUT}/00-escolher-telemovel.png` });
+    await p.keyboard.press('Escape');
+    await escolhaMovel.waitFor({ state: 'detached' });
     await p.getByRole('button', { name: 'Abrir o menu' }).click();
     const menuLanding = p.getByRole('dialog', { name: 'Menu' });
     await menuLanding.waitFor();
     await p.screenshot({ path: `${OUT}/00-landing-menu.png` });
     await menuLanding.getByRole('button', { name: /^Professor/ }).click();
     await p.getByText('Como professor(a)').waitFor();
-    ok('landing no telemóvel: menu em ecrã inteiro leva ao formulário do perfil');
+    ok('landing no telemóvel: os 5 perfis cabem no ecrã e o menu em ecrã inteiro leva ao formulário');
     await p.close();
   } catch (e) {
     erros.push(`[teste] ${e.message}`);

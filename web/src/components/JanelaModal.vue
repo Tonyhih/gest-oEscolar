@@ -60,13 +60,19 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; });
   background: rgba(10, 22, 42, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .janela {
-  width: 100%; max-width: 34rem; max-height: calc(100vh - 2rem); overflow: auto; padding: 1.5rem;
+  width: 100%; max-width: 34rem; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.5rem;
   background: var(--bs-body-bg); color: var(--bs-body-color); border-radius: 1.25rem;
   box-shadow: 0 24px 60px rgba(10, 22, 42, 0.35); outline: none;
 }
 .janela-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
 .janela-titulo { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 1.4rem; color: var(--ge-azul); margin: 0; }
 :root[data-bs-theme='dark'] .janela-titulo { color: #fff; }
+@media (max-width: 575.98px) {
+  .janela-fundo { padding: 0.75rem; }
+  .janela { padding: 1.25rem; max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem); }
+  .janela-topo { margin-bottom: 1rem; }
+  .janela-titulo { font-size: 1.25rem; }
+}
 .janela-enter-active, .janela-leave-active { transition: opacity 0.2s ease; }
 .janela-enter-active .janela, .janela-leave-active .janela { transition: transform 0.2s ease; }
 .janela-enter-from, .janela-leave-to { opacity: 0; }
