@@ -455,6 +455,10 @@ let processoKiala = '';
     await p.getByRole('tab', { name: 'MAT' }).waitFor();
     await p.locator('#mapa-geral tbody tr').first().waitFor();
     await p.locator('#mapa-geral thead').getByText('MFD', { exact: true }).waitFor();
+    // MAC, CPP e MT de cada um dos três trimestres
+    await p.locator('#mapa-geral thead').getByText('2.º trimestre').waitFor();
+    if ((await p.locator('#mapa-geral thead').getByText('CPP', { exact: true }).count()) !== 3) throw new Error('faltam as colunas CPP');
+    await p.locator('#mapa-geral tbody tr').first().locator('[data-parte="cpp3"]').waitFor();
     await p.locator('[data-indicador="negativas"]').waitFor();
     await p.screenshot({ path: `${OUT}/16c-mapa-geral.png`, fullPage: true });
     const [pdfFinal] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Imprimir PDF' }).click()]);

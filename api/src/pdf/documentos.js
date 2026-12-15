@@ -71,20 +71,24 @@ export function miniPautaFinal(d) {
   linhaInfo(doc, [['Ano lectivo', d.anoLectivo], ['Turma', d.turma], ['Turno', d.turno]], doc.y);
   linhaInfo(doc, [['Disciplina', d.disciplina.nome], ['Professor(a)', d.professor]], doc.y);
   const exame = d.classeDeExame;
-  // Colunas: N.º, Nome, MT1, MT2, MT3, MFD, [Exame, CF], Nota final, Faltas, Observação
+  // Colunas: N.º, Nome, MAC/CPP/MT de cada trimestre, MFD, [Exame, CF], Nota final, Faltas, Observação
+  const PARTES = ['mac', 'cpp', 'mt'];
   const colunas = [
-    { titulo: 'N.º', largura: 26 }, { titulo: 'Nome do aluno', largura: exame ? 270 : 330, alinhar: 'left' },
-    { titulo: '1.º T', largura: 46 }, { titulo: '2.º T', largura: 46 }, { titulo: '3.º T', largura: 46 }, { titulo: 'MFD', largura: 46 },
-    ...(exame ? [{ titulo: 'Exame', largura: 46 }, { titulo: 'CF', largura: 46 }] : []),
-    { titulo: 'Nota final', largura: 58 }, { titulo: 'Faltas', largura: 42 }, { titulo: 'Observação', largura: 80 },
+    { titulo: 'N.º', largura: 22 }, { titulo: 'Nome do aluno', largura: exame ? 196 : 268, alinhar: 'left' },
+    ...[1, 2, 3].flatMap(() => [{ titulo: 'MAC', largura: 34 }, { titulo: 'CPP', largura: 34 }, { titulo: 'MT', largura: 34 }]),
+    { titulo: 'MFD', largura: 36 },
+    ...(exame ? [{ titulo: 'Exame', largura: 38 }, { titulo: 'CF', largura: 34 }] : []),
+    { titulo: 'Final', largura: 40 }, { titulo: 'Faltas', largura: 36 }, { titulo: 'Observação', largura: 74 },
   ];
   const obs = (l) => (l.notaFinal === null || l.notaFinal === undefined ? 'Incompleta' : l.notaFinal < d.notaMinima ? 'Negativa' : 'Positiva');
-  const valores = (l) => [...l.mts, l.mfd, ...(exame ? [l.exame, l.cf] : []), l.notaFinal];
+  const doTrimestre = (l) => [0, 1, 2].flatMap((k) => PARTES.map((c) => l.trimestres?.[k]?.[c] ?? null));
+  const valores = (l) => [...doTrimestre(l), l.mfd, ...(exame ? [l.exame, l.cf] : []), l.notaFinal];
   tabela(doc, {
-    x: 30, y: doc.y + 4, tamanho: 9,
-    cabecalhoExtra: [[{ texto: '', colunas: 2 }, { texto: 'Médias dos trimestres', colunas: 3 }, { texto: '', colunas: colunas.length - 5 }]],
+    x: 30, y: doc.y + 4, tamanho: 8.5,
+    cabecalhoExtra: [[{ texto: '', colunas: 2 }, { texto: '1.º trimestre', colunas: 3 }, { texto: '2.º trimestre', colunas: 3 },
+      { texto: '3.º trimestre', colunas: 3 }, { texto: 'Classificação final', colunas: colunas.length - 11 }]],
     colunas,
-    linhas: d.linhas.map((l, i) => [i + 1, l.nome, ...l.mts.map((v) => nota(v)), nota(l.mfd),
+    linhas: d.linhas.map((l, i) => [i + 1, l.nome, ...doTrimestre(l).map((v) => nota(v)), nota(l.mfd),
       ...(exame ? [nota(l.exame), nota(l.cf)] : []), `${nota(l.notaFinal, 0)}${l.votos ? ' (v)' : ''}`, l.faltas || '', obs(l)]),
     destacar: (li, ci) => {
       const v = valores(d.linhas[li])[ci - 2];
@@ -94,7 +98,7 @@ export function miniPautaFinal(d) {
   const pos = d.linhas.filter((l) => l.notaFinal !== null && l.notaFinal >= d.notaMinima).length;
   const neg = d.linhas.filter((l) => l.notaFinal !== null && l.notaFinal < d.notaMinima).length;
   doc.font('Times-Bold').fontSize(9).text(`Positivas: ${pos} · Negativas: ${neg} · Incompletas: ${d.linhas.length - pos - neg} · Alunos: ${d.linhas.length}`, 30);
-  const regra = exame ? 'MFD = média das três MT · CF = MFD × 40% + exame × 60%' : 'MFD = média das três MT · nota final = MFD arredondada à unidade';
+  const regra = 'MAC = média das avaliações contínuas · CPP = classificação da prova do professor · MT = média do trimestre · ' + (exame ? 'MFD = média das três MT · CF = MFD × 40% + exame × 60%' : 'MFD = média das três MT · nota final = MFD arredondada à unidade');
   const votada = d.linhas.some((l) => l.votos) ? ' · (v) nota com valores votados no conselho de notas' : '';
   doc.font('Times-Roman').fontSize(8).text(`${regra} · escala 0–${d.escala} · as negativas estão a negrito${votada}.`, 30);
   assinaturas(doc, [{ titulo: 'O(A) Professor(a)', nome: d.professor }, { titulo: 'O(A) Director(a) de Turma', nome: d.directorTurma }]);

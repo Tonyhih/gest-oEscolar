@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, descarregar } from '@/api/cliente.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
@@ -77,6 +77,16 @@ const m = computed(() => (mapa.dados.value?.chave === chave.value ? mapa.dados.v
 const notaDe = (l) => (m.value.final ? l.notaFinal : l.mt);
 const r = computed(() => (m.value ? resumo(m.value.linhas.map(notaDe), minima.value) : null));
 const negativa = (v) => situacao(v, minima.value) === 'negativa';
+// Mini-pauta final: MAC, CPP (prova do professor) e MT de cada trimestre
+const PARTES = [
+  { chave: 'mac', nome: 'MAC', titulo: 'Média das avaliações contínuas' },
+  { chave: 'cpp', nome: 'CPP', titulo: 'Classificação da prova do professor' },
+  { chave: 'mt', nome: 'MT', titulo: 'Média do trimestre' },
+];
+const parte = (l, k, c) => l.trimestres?.[k]?.[c] ?? null;
+// No telemóvel não cabe tudo: vê-se um grupo de colunas de cada vez (um trimestre ou a classificação final)
+const GRUPOS = [{ id: 'g1', nome: '1.º T' }, { id: 'g2', nome: '2.º T' }, { id: 'g3', nome: '3.º T' }, { id: 'gf', nome: 'Final' }];
+const grupo = ref('gf');
 
 const titulo = computed(() => tituloMapa(turma.value, vista.value, trimestre.value));
 function pdf() {
@@ -185,19 +195,29 @@ function pdf() {
               <div class="indicador" data-indicador="media"><span class="valor">{{ nota1(r.media) }}</span><span>Média da turma</span></div>
             </div>
 
+            <div v-if="m.final" class="btn-group w-100 mb-2 d-sm-none" role="group" aria-label="Colunas a mostrar">
+              <button v-for="g in GRUPOS" :key="g.id" type="button" class="btn btn-sm"
+                      :class="grupo === g.id ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="grupo === g.id"
+                      @click="grupo = g.id">{{ g.nome }}</button>
+            </div>
             <div class="card shadow-sm">
               <div class="table-responsive">
-                <table id="mapa-geral" class="table table-sm align-middle mb-0 mapa">
+                <table id="mapa-geral" class="table table-sm align-middle mb-0 mapa" :class="m.final ? ['por-grupos', `ver-${grupo}`] : []">
                   <thead v-if="m.final">
+                    <tr class="grupos-cabecalho">
+                      <th class="num" rowspan="2">N.º</th><th class="nome" rowspan="2">Aluno</th>
+                      <th v-for="k in 3" :key="k" colspan="3" class="text-center grupo" :class="`g${k}`">{{ k }}.º trimestre</th>
+                      <th :colspan="m.classeDeExame ? 4 : 2" class="text-center grupo gf">Classificação final</th>
+                      <th class="situacao" rowspan="2">Situação</th>
+                    </tr>
                     <tr>
-                      <th class="num">N.º</th><th class="nome">Aluno</th>
-                      <th class="text-center" title="Média do 1.º trimestre">1.º<span class="d-none d-sm-inline"> T</span></th>
-                      <th class="text-center" title="Média do 2.º trimestre">2.º<span class="d-none d-sm-inline"> T</span></th>
-                      <th class="text-center" title="Média do 3.º trimestre">3.º<span class="d-none d-sm-inline"> T</span></th>
-                      <th class="text-center" title="Média final da disciplina">MFD</th>
-                      <template v-if="m.classeDeExame"><th class="text-center">Exame</th><th class="text-center" title="Classificação final">CF</th></template>
-                      <th class="text-center destaque">Final</th>
-                      <th class="situacao">Situação</th>
+                      <template v-for="k in 3" :key="k">
+                        <th v-for="c in PARTES" :key="c.chave" class="text-center" :class="[`g${k}`, { destaque: c.chave === 'mt', inicio: c.chave === 'mac' }]"
+                            :title="`${c.titulo} (${k}.º trimestre)`">{{ c.nome }}</th>
+                      </template>
+                      <th class="text-center gf inicio" title="Média final da disciplina">MFD</th>
+                      <template v-if="m.classeDeExame"><th class="text-center gf">Exame</th><th class="text-center gf" title="Classificação final">CF</th></template>
+                      <th class="text-center destaque gf">Final</th>
                     </tr>
                   </thead>
                   <thead v-else>
@@ -215,13 +235,17 @@ function pdf() {
                       <td class="num text-body-secondary">{{ i + 1 }}</td>
                       <td class="nome">{{ l.aluno.nome }}</td>
                       <template v-if="m.final">
-                        <td v-for="(mt, k) in l.mts" :key="k" class="text-center" :class="{ negativa: negativa(mt) }">{{ nota1(mt) }}</td>
-                        <td class="text-center" :class="{ negativa: negativa(l.mfd) }">{{ nota1(l.mfd) }}</td>
-                        <template v-if="m.classeDeExame">
-                          <td class="text-center" :class="{ negativa: negativa(l.exame) }">{{ nota1(l.exame) }}</td>
-                          <td class="text-center" :class="{ negativa: negativa(l.cf) }">{{ nota1(l.cf) }}</td>
+                        <template v-for="k in 3" :key="k">
+                          <td v-for="c in PARTES" :key="c.chave" class="text-center" :data-parte="`${c.chave}${k}`"
+                              :class="[`g${k}`, { destaque: c.chave === 'mt', 'fw-semibold': c.chave === 'mt', inicio: c.chave === 'mac', negativa: negativa(parte(l, k - 1, c.chave)) }]">
+                            {{ nota1(parte(l, k - 1, c.chave)) }}</td>
                         </template>
-                        <td class="text-center destaque fw-bold" :class="{ negativa: negativa(l.notaFinal) }">
+                        <td class="text-center gf inicio" :class="{ negativa: negativa(l.mfd) }">{{ nota1(l.mfd) }}</td>
+                        <template v-if="m.classeDeExame">
+                          <td class="text-center gf" :class="{ negativa: negativa(l.exame) }">{{ nota1(l.exame) }}</td>
+                          <td class="text-center gf" :class="{ negativa: negativa(l.cf) }">{{ nota1(l.cf) }}</td>
+                        </template>
+                        <td class="text-center destaque fw-bold gf" :class="{ negativa: negativa(l.notaFinal) }">
                           {{ notaInteira(l.notaFinal) }}<sup v-if="l.votos" class="ms-1" title="Inclui votos do conselho de notas">v</sup>
                         </td>
                       </template>
@@ -238,7 +262,8 @@ function pdf() {
               </div>
             </div>
             <p class="small text-body-secondary mt-2 mb-0">
-              <template v-if="m.final">MFD: média das médias dos 3 trimestres<template v-if="m.classeDeExame"> · CF = MFD × 40% + exame × 60%</template>.
+              <template v-if="m.final">MAC: média das avaliações contínuas · CPP: classificação da prova do professor · MT: média do trimestre ·
+                MFD: média das médias dos 3 trimestres<template v-if="m.classeDeExame"> · CF = MFD × 40% + exame × 60%</template>.
                 A nota final é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.</template>
               <template v-else>MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre.</template>
               A vermelho, as notas abaixo de {{ minima }} valores.
@@ -289,6 +314,9 @@ function pdf() {
 .mapa .num { width: 2.5rem; }
 .mapa .nome { min-width: 14rem; white-space: normal; }
 .mapa .destaque { background: var(--bs-primary-bg-subtle); }
+.mapa .grupo { border-bottom: 0; text-transform: none; letter-spacing: 0; }
+/* Separa os trimestres com uma linha vertical */
+.mapa .inicio, .mapa .grupo { border-left: 2px solid var(--ge-borda); }
 .mapa .negativa { color: var(--bs-danger); font-weight: 700; }
 .situacao { font-weight: 600; font-size: 0.85rem; }
 .situacao .ponto { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; margin-right: 0.35rem; }
@@ -297,6 +325,10 @@ function pdf() {
   .mapa { font-size: 0.82rem; }
   .mapa .nome { min-width: 7rem; }
   .mapa .num { display: none; }
+  /* Mini-pauta final: só o grupo escolhido (um trimestre ou a classificação final) */
+  .mapa.por-grupos :is(.g1, .g2, .g3, .gf) { display: none; }
+  .mapa.ver-g1 .g1, .mapa.ver-g2 .g2, .mapa.ver-g3 .g3, .mapa.ver-gf .gf { display: table-cell; }
+  .mapa .inicio, .mapa .grupo { border-left: 0; }
   .mapa th, .mapa td { padding-inline: 0.22rem; }
   .mapa thead th { font-size: 0.72rem; }
   /* No telemóvel a situação fica só com o ponto de cor */

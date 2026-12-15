@@ -167,6 +167,11 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS mts,
+           -- MAC, CPP (nota da prova do professor, NPP) e MT de cada trimestre, para a mini-pauta final
+           json_build_array(
+             (SELECT json_build_object('mac', mac, 'cpp', npp, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
+             (SELECT json_build_object('mac', mac, 'cpp', npp, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
+             (SELECT json_build_object('mac', mac, 'cpp', npp, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS trimestres,
            r.mfd, r.exame, r.cf, r.nota_calculada, coalesce(r.votos, 0) AS votos, r.nota_final
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
@@ -181,7 +186,7 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
 }
 
 /**
- * Mini-pauta final de uma disciplina em PDF: MT dos 3 trimestres, MFD (e exame e CF nas classes de exame),
+ * Mini-pauta final de uma disciplina em PDF: MAC, CPP e MT de cada trimestre, MFD (e exame e CF nas classes de exame),
  * nota final, faltas do ano e a observação de cada aluno. Mesmas permissões que a grelha de notas.
  */
 export async function miniPautaFinalPdf(bd, u, turmaId, disciplinaId) {
