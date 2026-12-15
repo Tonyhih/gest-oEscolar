@@ -168,13 +168,16 @@ L = ler · C = criar · R = ler · U = actualizar · D = desactivar
 
 ## 6. Contrato da API (resumo)
 
-O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Todas as rotas, excepto `/saude` e `/auth/login`, exigem um token.
+O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Todas as rotas, excepto `/saude`, `/auth/login`, `/auth/activar`, `/auth/recuperar` e `/auth/pedido-acesso`, exigem um token.
 
 ### Sistema e autenticação
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET | `/saude` | público | RNF11 | 200 |
-| POST | `/auth/login` | público | RF05 | 200, 400, 401, 429 |
+| POST | `/auth/login` (email, ou telemóvel para o encarregado) | público | RF05 | 200, 400, 401, 429 |
+| POST | `/auth/activar` (telemóvel, código de activação, palavra-passe) | público | RF50 | 200, 400, 409, 429 |
+| POST | `/auth/recuperar` (telemóvel, código de recuperação, palavra-passe) | público | RF50 | 200, 400, 429 |
+| POST | `/auth/pedido-acesso` (nome, n.º de processo, telemóvel) | público | RF50 | 202, 400, 429 |
 | GET | `/auth/eu` | todos | RF05 | 200, 401 |
 | POST | `/auth/palavra-passe` | todos | RF06 | 204, 400, 401, 422 |
 
@@ -297,7 +300,12 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 ### Portal do encarregado e do aluno
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
-| POST | `/encarregados/:id/acesso-portal`, `/alunos/:id/acesso-portal` | SE, DE | RF50 | 201, 409 |
+| POST | `/encarregados/:id/acesso-portal`, `/alunos/:id/acesso-portal` (email e palavra-passe provisória) | SE, DE | RF50 | 201, 409 |
+| POST | `/encarregados/:id/codigo-acesso` (código de activação) | SE, DI, SA | RF50 | 201, 404 |
+| GET | `/encarregados/por-telefone?telefone=` | SE | RF16 | 200 |
+| GET, POST | `/turmas/:id/acessos-encarregados` (estado; folhas com códigos novos) | SE, DI, SA, DT | RF50 | 200/201, 403, 404 |
+| GET | `/pedidos-acesso` | SE, DI, SA | RF50 | 200 |
+| POST | `/pedidos-acesso/:id` (`{ aprovar }`) | SE, DI, SA | RF50 | 200, 404, 422 |
 | GET | `/portal/educandos`, `/portal/alunos/:id` | EE, AL | RF51, RF54, RF63 | 200, 404 |
 | GET | `/portal/pagamentos/:id/recibo` | EE, AL | RF63 | 200 (PDF), 404 |
 | GET | `/portal/avisos` · POST `/portal/avisos/lidos` | EE, AL | RF66, RF67 | 200 |

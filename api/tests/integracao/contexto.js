@@ -32,6 +32,7 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false }
     jwt: { segredo: 'segredo-de-teste-com-mais-de-32-caracteres', expira: '1h' },
     corsOrigens: ['http://localhost:5173'],
     limiteLogin,
+    limitePedidos: limiteLogin,
   };
   const app = criarApp({ bd, config });
   const tokens = new Map();

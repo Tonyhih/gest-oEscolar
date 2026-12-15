@@ -82,6 +82,11 @@ const atencao = computed(() => {
     itens.push({ chave: 'cheias', icone: 'matriculas', cor: 'disc-cor-5', to: { name: 'turmas' },
                  titulo: 'Turmas cheias', texto: `${plural(p.turmasCheias, 'turma chegou', 'turmas chegaram')} à lotação máxima.` });
   }
+  if (p.pedidosAcesso) {
+    itens.push({ chave: 'pedidos-acesso', icone: 'alunos', cor: 'disc-cor-2', to: { name: 'acessos-portal' },
+                 titulo: 'Pedidos de acesso ao portal',
+                 texto: `${plural(p.pedidosAcesso, 'encarregado pediu', 'encarregados pediram')} acesso. Confirme e envie o código.` });
+  }
   if (x.financas?.alunosEmDivida) {
     itens.push({ chave: 'dividas', icone: 'pagamentos', cor: 'disc-cor-3', to: { name: 'pagamentos' },
                  titulo: 'Propinas em atraso',

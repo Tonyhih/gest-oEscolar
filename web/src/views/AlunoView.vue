@@ -10,6 +10,8 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import DocumentosAluno from '@/components/DocumentosAluno.vue';
 import HistoricoAluno from '@/components/HistoricoAluno.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
+import CartaoAcesso from '@/components/CartaoAcesso.vue';
+import { ESTADOS_ACESSO } from '@/util/acessoPortal.js';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -18,7 +20,7 @@ const podeDarAcesso = computed(() => auth.temPerfil('secretaria', 'director', 's
 const origem = `${window.location.origin}${window.location.pathname}`;
 const { dados: aluno, carregando, erro, executar } = usePedido(() => api.get(`/alunos/${props.id}`));
 // A pesquisa rápida pode abrir outro aluno sem sair desta página
-watch(() => props.id, () => { edicao.value = null; novoEE.value = false; credenciais.value = null; dividas.value = null; executar(); });
+watch(() => props.id, () => { edicao.value = null; novoEE.value = false; credenciais.value = null; cartao.value = null; dividas.value = null; executar(); });
 
 // Separadores: o escolhido fica no endereço (?separador=), para voltar ao mesmo sítio
 const route = useRoute();
@@ -72,6 +74,14 @@ async function darAcesso(tipo, id, nome, emailSugerido = '') {
 }
 const accao = useAccao();
 
+// Acesso do encarregado: código de activação (folha com QR ou WhatsApp); o encarregado escolhe a palavra-passe
+const cartao = ref(null);
+async function codigoAcesso(e) {
+  if (e.acessoPortal && !confirm(`${e.nome} já tem conta no portal. Criar um código novo? Com ele, escolhe outra palavra-passe.`)) return;
+  const r = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`));
+  if (r) { cartao.value = r; executar(); }
+}
+
 // Edição dos dados pessoais
 const edicao = ref(null);
 function editar() {
@@ -94,14 +104,24 @@ async function gravar() {
 // Encarregados (RF16)
 const ee = reactive({ nome: '', telefone: '', parentesco: 'Mãe' });
 const novoEE = ref(false);
+// O mesmo número já está registado (pai ou mãe de um irmão): fica ligado ao mesmo encarregado e à mesma conta
+const conhecido = ref(null);
+async function procurarTelefone() {
+  conhecido.value = null;
+  if (ee.telefone.replace(/\D/g, '').length < 9) return;
+  const r = await api.get('/encarregados/por-telefone', { telefone: ee.telefone }).catch(() => null);
+  conhecido.value = r?.encarregado ?? null;
+  if (conhecido.value && !ee.nome) ee.nome = conhecido.value.nome;
+}
 async function acrescentarEncarregado() {
   const r = await accao.correr(async () => {
     const novo = await api.post('/encarregados', { nome: ee.nome, telefone: ee.telefone });
     const lista = aluno.value.encarregados.map((x) => ({ encarregado: x.encarregado.id, parentesco: x.parentesco, principal: x.principal }));
+    if (lista.some((x) => x.encarregado === novo.id)) return aluno.value; // já é encarregado deste aluno
     lista.push({ encarregado: novo.id, parentesco: ee.parentesco, principal: lista.length === 0 });
     return api.put(`/alunos/${props.id}/encarregados`, lista);
   }, 'Encarregado acrescentado.');
-  if (r) { aluno.value = r; novoEE.value = false; Object.assign(ee, { nome: '', telefone: '', parentesco: 'Mãe' }); }
+  if (r) { aluno.value = r; novoEE.value = false; conhecido.value = null; Object.assign(ee, { nome: '', telefone: '', parentesco: 'Mãe' }); }
 }
 
 // Confirmação de matrícula noutro ano lectivo (RF22)
@@ -149,6 +169,7 @@ async function confirmar() {
         <div class="mt-2 font-monospace">Endereço: {{ origem }}<br />Email: {{ credenciais.email }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
         <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
       </div>
+      <CartaoAcesso v-if="cartao" :acesso="cartao" class="mb-3" @fechar="cartao = null" />
 
       <ul class="nav nav-tabs ficha-separadores mb-3" role="tablist" aria-label="Ficha do aluno" @keydown="teclaSeparador">
         <li v-for="sep in separadores" :key="sep.id" class="nav-item" role="presentation">
@@ -219,18 +240,28 @@ async function confirmar() {
                 <strong>{{ e.encarregado.nome }}</strong> <span class="text-body-secondary">({{ e.parentesco }})</span>
                 <span v-if="e.principal" class="badge text-bg-success ms-1">principal</span><br />
                 <a :href="`tel:${e.encarregado.telefone}`" class="small">{{ e.encarregado.telefone }}</a>
-                <span v-if="e.encarregado.acessoPortal" class="badge text-bg-light border ms-2">com acesso ao portal</span>
-                <button v-else-if="podeDarAcesso" type="button" class="btn btn-sm btn-link p-0 ms-2"
-                        @click="darAcesso('encarregado', e.encarregado.id, e.encarregado.nome, e.encarregado.email)">Dar acesso ao portal</button>
+                <span v-if="ESTADOS_ACESSO[e.encarregado.estadoAcesso]" class="badge ms-2" :class="ESTADOS_ACESSO[e.encarregado.estadoAcesso].classe"
+                      data-estado-acesso>{{ ESTADOS_ACESSO[e.encarregado.estadoAcesso].texto }}</span>
+                <template v-if="podeDarAcesso">
+                  <button v-if="e.encarregado.estadoAcesso === 'activo'" type="button" class="btn btn-sm btn-link p-0 ms-2 small"
+                          @click="codigoAcesso(e.encarregado)">Novo código</button>
+                  <button v-else type="button" class="btn btn-sm btn-link p-0 ms-2" @click="codigoAcesso(e.encarregado)">
+                    {{ e.encarregado.estadoAcesso === 'codigo' ? 'Enviar outro código' : 'Dar acesso ao portal' }}</button>
+                </template>
               </li>
               <li v-if="!aluno.encarregados.length" class="list-group-item text-body-secondary">Sem encarregados registados.</li>
             </ul>
             <form v-if="ehSecretaria && novoEE" class="card-body border-top" @submit.prevent="acrescentarEncarregado">
               <div class="row g-2">
                 <div class="col-md-5"><label class="form-label small" for="ee-nome">Nome</label><input id="ee-nome" v-model="ee.nome" class="form-control form-control-sm" required /></div>
-                <div class="col-md-4"><label class="form-label small" for="ee-tel">Telefone</label><input id="ee-tel" v-model="ee.telefone" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small" for="ee-tel">Telefone</label><input id="ee-tel" v-model="ee.telefone" type="tel" class="form-control form-control-sm" required @change="procurarTelefone" /></div>
                 <div class="col-md-3"><label class="form-label small" for="ee-par">Parentesco</label><input id="ee-par" v-model="ee.parentesco" class="form-control form-control-sm" required /></div>
               </div>
+              <p v-if="conhecido" class="small alert alert-info py-1 px-2 mt-2 mb-0" role="status" data-encarregado-conhecido>
+                Este número já é de <strong>{{ conhecido.nome }}</strong>
+                <template v-if="conhecido.alunos?.length">(encarregado de {{ conhecido.alunos.map((a) => a.nome).join(', ') }})</template>.
+                Fica ligado ao mesmo encarregado{{ conhecido.acessoPortal ? ', que passa a ver também este aluno no portal' : '' }}.
+              </p>
               <div class="d-flex gap-2 mt-2">
                 <button type="submit" class="btn btn-sm btn-outline-primary" :disabled="accao.ocupado.value">Acrescentar</button>
                 <button type="button" class="btn btn-sm btn-link" @click="novoEE = false">Cancelar</button>

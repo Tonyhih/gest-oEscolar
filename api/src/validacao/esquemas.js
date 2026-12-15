@@ -1,16 +1,30 @@
 import { z } from 'zod';
 import { data, email, estado, nota, notaOuNula, ramo, texto, trimestre, turno, uuid } from './comum.js';
+import { normalizarTelefone as normalizar } from '../util/telefone.js';
 
 // Os esquemas descartam campos desconhecidos (comportamento por omissão do Zod):
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
 
 // ---------------------------------------------------------------- Autenticação
+// «email» aceita o email ou o número de telemóvel (os encarregados entram com o telemóvel)
+const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o email ou o telemóvel.').max(200);
 export const login = z.object({
-  email, palavraPasse: z.string().min(1).max(200),
+  email: emailOuTelefone, palavraPasse: z.string().min(1).max(200),
   // Opção escolhida no ecrã de entrada (opcional, para os clientes que não a enviam)
   perfil: z.enum(['director', 'professor', 'secretaria', 'aluno', 'encarregado']).optional(),
 });
-export const alterarPalavraPasse = z.object({ actual: z.string().min(1), nova: z.string().min(8, 'Mínimo de 8 caracteres.').max(200) });
+const novaPalavraPasse = z.string().min(8, 'Mínimo de 8 caracteres.').max(200);
+export const alterarPalavraPasse = z.object({ actual: z.string().min(1), nova: novaPalavraPasse });
+
+// ---------------------------------------------------------------- Acesso dos encarregados ao portal
+const telefone = z.string().trim().min(9, 'Número de telemóvel inválido.').max(25)
+  .refine((t) => /^\d{9,15}$/.test(normalizar(t)), 'Número de telemóvel inválido.');
+const codigo = z.string().trim().min(4).max(30);
+export const activarConta = z.object({ telefone, codigo, palavraPasse: novaPalavraPasse });
+export const recuperarConta = z.object({ telefone, codigo, palavraPasse: novaPalavraPasse });
+export const pedidoAcesso = z.object({ nome: texto(3, 120), numeroProcesso: texto(3, 40), telefone });
+export const resolverPedido = z.object({ aprovar: z.boolean() });
+export const filtroTelefone = z.object({ telefone });
 
 // ---------------------------------------------------------------- Plataforma
 export const escola = z.object({
@@ -118,7 +132,8 @@ export const atribuicoes = z.array(z.object({ disciplina: uuid, professor: uuid 
 
 export const matricula = z.object({ aluno: uuid, turma: uuid });
 const encarregadoFicha = z.object({ nome: texto(3), telefone: texto(9, 20), parentesco: texto(2, 40).default('Encarregado(a)') });
-export const novaMatricula = z.object({ aluno, encarregado: encarregadoFicha.optional(), turma: uuid });
+// acessoPortal: cria logo o código de activação do encarregado (a ficha da secretaria envia-o marcado)
+export const novaMatricula = z.object({ aluno, encarregado: encarregadoFicha.optional(), turma: uuid, acessoPortal: z.boolean().default(false) });
 export const importacao = z.object({
   turma: uuid,
   alunos: z.array(z.object({

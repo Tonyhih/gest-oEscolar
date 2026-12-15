@@ -7,6 +7,7 @@ import { data as fData } from '@/util/formatar.js';
 import { lerLista, exemploDeTeste } from '@/util/importacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import CartaoAcesso from '@/components/CartaoAcesso.vue';
 
 const auth = useAutenticacao();
 const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
@@ -27,20 +28,34 @@ const fichaVazia = () => ({
   aluno: { nome: '', dataNascimento: '', sexo: 'F', telefone: '', morada: '', naturalidade: '' },
   comEncarregado: true,
   encarregado: { nome: '', telefone: '', parentesco: 'Mãe' },
+  // O acesso ao portal nasce com a matrícula: sai logo o código de activação (folha com QR ou WhatsApp)
+  acessoPortal: true,
 });
 const ficha = reactive(fichaVazia());
 const turmaFicha = ref('');
 const ultima = ref(null);
 async function matricular() {
   const aluno = Object.fromEntries(Object.entries(ficha.aluno).filter(([, v]) => v !== ''));
-  const corpo = { aluno, turma: turmaFicha.value, ...(ficha.comEncarregado ? { encarregado: ficha.encarregado } : {}) };
+  const corpo = { aluno, turma: turmaFicha.value,
+    ...(ficha.comEncarregado ? { encarregado: ficha.encarregado, acessoPortal: ficha.acessoPortal } : {}) };
   const r = await accao.correr(() => api.post('/matriculas/novas', corpo));
   if (r) {
     ultima.value = r;
+    conhecido.value = null;
     Object.assign(ficha, fichaVazia()); // a turma fica escolhida para a matrícula seguinte
     turmas.executar();
     lista.executar();
   }
+}
+
+// O número do encarregado já está registado (irmão na escola): fica o mesmo encarregado, com a mesma conta
+const conhecido = ref(null);
+async function procurarTelefone() {
+  conhecido.value = null;
+  if (ficha.encarregado.telefone.replace(/\D/g, '').length < 9) return;
+  const r = await api.get('/encarregados/por-telefone', { telefone: ficha.encarregado.telefone }).catch(() => null);
+  conhecido.value = r?.encarregado ?? null;
+  if (conhecido.value && !ficha.encarregado.nome) ficha.encarregado.nome = conhecido.value.nome;
 }
 
 // ---------------------------------------------------------------- Importar lista
@@ -94,6 +109,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
           <strong>{{ ultima.aluno.numeroProcesso }}</strong>.
           <RouterLink :to="{ name: 'aluno', params: { id: ultima.aluno.id } }">Abrir a ficha</RouterLink>
         </div>
+        <CartaoAcesso v-if="ultima?.acesso" :acesso="ultima.acesso" class="mb-3" @fechar="ultima.acesso = null" />
         <h2 class="h6">Aluno</h2>
         <div class="row g-2 mb-3">
           <div class="col-md-6"><label class="form-label small" for="m-nome">Nome completo</label><input id="m-nome" v-model="ficha.aluno.nome" class="form-control" required minlength="3" /></div>
@@ -111,8 +127,22 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
         </div>
         <div v-if="ficha.comEncarregado" class="row g-2 mb-3">
           <div class="col-md-5"><label class="form-label small" for="m-ee-nome">Nome</label><input id="m-ee-nome" v-model="ficha.encarregado.nome" class="form-control" required minlength="3" /></div>
-          <div class="col-md-4"><label class="form-label small" for="m-ee-tel">Telefone</label><input id="m-ee-tel" v-model="ficha.encarregado.telefone" type="tel" class="form-control" required /></div>
+          <div class="col-md-4"><label class="form-label small" for="m-ee-tel">Telefone</label><input id="m-ee-tel" v-model="ficha.encarregado.telefone" type="tel" class="form-control" required @change="procurarTelefone" /></div>
           <div class="col-md-3"><label class="form-label small" for="m-ee-par">Parentesco</label><input id="m-ee-par" v-model="ficha.encarregado.parentesco" class="form-control" required /></div>
+          <div v-if="conhecido" class="col-12">
+            <p class="small alert alert-info py-1 px-2 mb-0" role="status" data-encarregado-conhecido>
+              Este número já é de <strong>{{ conhecido.nome }}</strong>
+              <template v-if="conhecido.alunos?.length">(encarregado de {{ conhecido.alunos.map((a) => a.nome).join(', ') }})</template>.
+              O novo aluno fica ligado ao mesmo encarregado{{ conhecido.acessoPortal ? ' e aparece na conta que ele já tem' : '' }}.
+            </p>
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input id="m-acesso" v-model="ficha.acessoPortal" class="form-check-input" type="checkbox" />
+              <label class="form-check-label" for="m-acesso">Criar o acesso do encarregado ao portal</label>
+              <div class="form-text mt-0">Sai um código para entregar em papel (com QR) ou enviar por WhatsApp. O encarregado escolhe a palavra-passe.</div>
+            </div>
+          </div>
         </div>
 
         <h2 class="h6">Turma</h2>

@@ -39,6 +39,8 @@ watch(() => route.query.perfil, (novo) => {
 const perfilDiferente = computed(() => erro.value?.codigo === 'PERFIL_DIFERENTE');
 /** Email ou palavra-passe errados: lembra quem cria a conta deste perfil. */
 const semConta = computed(() => erro.value?.estado === 401 && p.value);
+/** O encarregado entra com o número de telemóvel (ou com o email, se a escola o registou). */
+const encarregado = computed(() => perfil.value === 'encarregado');
 const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
 const menuAberto = ref(false);
 
@@ -270,9 +272,10 @@ const FACTOS = [
         <div v-if="route.query.expirou" class="alert alert-warning py-2" role="status">A sessão terminou. Entre de novo.</div>
         <form novalidate @submit.prevent="entrar">
           <div class="mb-3">
-            <label for="email" class="form-label fw-semibold">Email</label>
-            <input id="email" ref="campoEmail" v-model.trim="email" type="email" class="form-control form-control-lg"
-                   autocomplete="username" placeholder="nome@escola.ao" required />
+            <label for="email" class="form-label fw-semibold">{{ encarregado ? 'Telemóvel ou email' : 'Email' }}</label>
+            <input id="email" ref="campoEmail" v-model.trim="email" :type="encarregado ? 'text' : 'email'" class="form-control form-control-lg"
+                   :inputmode="encarregado ? 'email' : undefined" autocomplete="username"
+                   :placeholder="encarregado ? '923 456 789' : 'nome@escola.ao'" required />
           </div>
           <div class="mb-4">
             <label for="palavra-passe" class="form-label fw-semibold">Palavra-passe</label>
@@ -281,7 +284,7 @@ const FACTOS = [
           </div>
           <MensagemAccao :erro="erro" />
           <button v-if="perfilDiferente" type="button" class="btn btn-outline-primary w-100 mb-3" @click="escolher = true">Escolher outro perfil</button>
-          <div v-if="semConta && !perfilDiferente" class="aviso-entrada mb-3" role="status">
+          <div v-if="semConta && !perfilDiferente && !encarregado" class="aviso-entrada mb-3" role="status">
             <strong>Ainda não tem conta?</strong> {{ p.passos[0] }}
             <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="abrirAjuda(perfil)">Saber mais</button>
           </div>
@@ -289,7 +292,18 @@ const FACTOS = [
             <span v-if="ocupado" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Entrar
           </button>
         </form>
-        <p class="small text-body-secondary text-center mt-4 mb-0">
+        <nav v-if="encarregado" class="ligacoes-encarregado mt-4" aria-label="Acesso do encarregado">
+          <RouterLink :to="{ name: 'activar' }" class="ligacao-ee">
+            <strong>Tenho um código da escola</strong><span>Activar a conta e escolher a palavra-passe</span>
+          </RouterLink>
+          <RouterLink :to="{ name: 'pedir-acesso' }" class="ligacao-ee">
+            <strong>Ainda não tenho acesso</strong><span>Pedir o acesso à secretaria</span>
+          </RouterLink>
+          <RouterLink :to="{ name: 'recuperar' }" class="ligacao-ee">
+            <strong>Esqueci a palavra-passe</strong><span>Com o código de recuperação</span>
+          </RouterLink>
+        </nav>
+        <p v-else class="small text-body-secondary text-center mt-4 mb-0">
           Primeiro acesso ou esqueceu-se da palavra-passe?
           <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="perfil ? abrirAjuda(perfil) : (escolher = true)">Como aceder</button>
         </p>
@@ -315,7 +329,12 @@ const FACTOS = [
         <ol class="passos">
           <li v-for="(t, i) in PERFIS_ENTRADA[ajuda].passos" :key="t"><span class="numero">{{ i + 1 }}</span><span>{{ t }}</span></li>
         </ol>
-        <p class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo email.</p>
+        <p v-if="ajuda === 'encarregado'" class="small">
+          <RouterLink :to="{ name: 'activar' }">Activar a conta com o código</RouterLink> ·
+          <RouterLink :to="{ name: 'pedir-acesso' }">Pedir acesso</RouterLink> ·
+          <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink>
+        </p>
+        <p v-else class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo email.</p>
         <button type="button" class="btn btn-primary w-100" data-foco @click="entrarComo(ajuda)">Entrar na minha conta</button>
       </template>
     </JanelaModal>
@@ -323,6 +342,14 @@ const FACTOS = [
 </template>
 
 <style scoped>
+.ligacoes-encarregado { display: grid; gap: 0.5rem; }
+.ligacao-ee {
+  display: flex; flex-direction: column; padding: 0.6rem 0.85rem; border-radius: 0.75rem; border: 1px solid var(--ge-borda, #dbe3ee);
+  text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s;
+}
+.ligacao-ee:hover, .ligacao-ee:focus-visible { border-color: var(--ge-azul); background: #f3f7fc; }
+.ligacao-ee strong { color: var(--ge-azul); font-size: 0.9375rem; }
+.ligacao-ee span { font-size: 0.8125rem; color: var(--bs-secondary-color); }
 .pagina-entrada { min-height: 100vh; background: var(--ge-moldura); }
 
 /* Cabeçalho fixo no topo */

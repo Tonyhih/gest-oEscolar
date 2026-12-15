@@ -2,6 +2,7 @@ import { camel, inserir } from '../util/sql.js';
 import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { inserirAluno, inserirEncarregadoPrincipal, SQL_DESIGNACAO_TURMA } from './pessoas.js';
+import { codigoNaMatricula } from './acessos.js';
 
 const SQL_MATRICULA = `
   SELECT m.id, m.turma_id AS turma, ${SQL_DESIGNACAO_TURMA} AS turma_designacao, t.turno,
@@ -162,24 +163,28 @@ export async function desistir(bd, u, id, { motivo }) {
 /** Cria o aluno (e o encarregado, se indicado) e matricula-o, tudo na mesma transacção. */
 async function criarEMatricular(c, u, t, { aluno, encarregado }) {
   const a = await inserirAluno(c, u, aluno);
-  if (encarregado) await inserirEncarregadoPrincipal(c, u, a.id, encarregado);
+  const ee = encarregado ? await inserirEncarregadoPrincipal(c, u, a.id, encarregado) : null;
   const m = await inserir(c, 'matriculas', {
     escola_id: u.escolaId, aluno_id: a.id, turma_id: t.id, ano_lectivo_id: t.ano_lectivo_id, tipo: 'matricula' });
   await historico(c, u, m.id, 'criar');
   await registar(c, u, { entidade: 'matricula', entidadeId: m.id, accao: 'criar', depois: m });
-  return m.id;
+  return { id: m.id, encarregadoId: ee?.id ?? null };
 }
 
 /**
  * Ficha de matrícula de um aluno novo: aluno, encarregado e matrícula numa só operação.
  * Se alguma parte falhar (turma cheia, número de processo repetido…), nada fica gravado.
  */
-export async function matricularNovo(bd, u, { aluno, encarregado, turma }) {
+export async function matricularNovo(bd, u, chave, { aluno, encarregado, turma, acessoPortal }) {
+  let acesso = null;
   const id = await bd.transaccao(async (c) => {
     const t = await reservarLugar(c, u, turma);
-    return criarEMatricular(c, u, t, { aluno, encarregado });
+    const r = await criarEMatricular(c, u, t, { aluno, encarregado });
+    // O acesso do encarregado ao portal nasce com a matrícula (código de activação)
+    if (acessoPortal && r.encarregadoId) acesso = await codigoNaMatricula(c, u, chave, r.encarregadoId);
+    return r.id;
   });
-  return obter(bd, id);
+  return { ...(await obter(bd, id)), acesso };
 }
 
 /**
@@ -194,8 +199,8 @@ export async function importar(bd, u, { turma, alunos }) {
       const encarregado = l.encarregadoNome && l.encarregadoTelefone
         ? { nome: l.encarregadoNome, telefone: l.encarregadoTelefone, parentesco: l.parentesco }
         : undefined;
-      criadas.push(await criarEMatricular(c, u, t, {
-        aluno: { nome: l.nome, dataNascimento: l.dataNascimento, sexo: l.sexo }, encarregado }));
+      criadas.push((await criarEMatricular(c, u, t, {
+        aluno: { nome: l.nome, dataNascimento: l.dataNascimento, sexo: l.sexo }, encarregado })).id);
     }
     return criadas;
   });

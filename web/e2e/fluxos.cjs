@@ -33,6 +33,8 @@ async function entrar(page, email) {
   await page.getByRole('heading', { name: /Olá/ }).waitFor();
 }
 
+let telJoana = '';
+let processoKiala = '';
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -233,6 +235,10 @@ async function entrar(page, email) {
     await p.getByRole('button', { name: 'Matricular' }).click();
     await p.getByText(/Kiala Novo\s*matriculado\(a\) na 7\.ª A/).waitFor();
     ok('secretaria matricula um aluno novo com encarregado numa só ficha');
+    await p.locator('.cartao-acesso [data-codigo]').waitFor();
+    processoKiala = (await p.getByRole('status').filter({ hasText: 'matriculado(a)' }).innerText()).match(/processo\s+([^\s.]+(?:\.[^\s.]+)*)/)[1];
+    await p.screenshot({ path: `${OUT}/14b-matricula-acesso.png`, fullPage: true });
+    ok('a matrícula sai já com o código de acesso do encarregado (QR e WhatsApp)');
     await p.getByRole('tab', { name: 'Importar lista' }).click();
     await p.locator('#i-turma').selectOption(await p.locator('#i-turma option', { hasText: '9.ª A' }).getAttribute('value'));
     await p.getByRole('button', { name: 'Preencher com 10 alunos de teste' }).click();
@@ -323,23 +329,29 @@ async function entrar(page, email) {
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
     await p.locator('#pesquisa').fill('Graça');
     await p.getByText('Graça Lukeny').click();
-    p.once('dialog', (d) => d.accept('joana@familia.test'));
-    await p.locator('li', { hasText: 'Joana Lukeny' }).getByRole('button', { name: 'Dar acesso ao portal' }).click();
-    const aviso = p.getByRole('alert').filter({ hasText: 'Acesso ao portal criado' });
-    await aviso.waitFor();
-    const provisoria = (await aviso.innerText()).match(/Palavra-passe provisória: (\S+)/)[1];
-    ok('secretaria dá acesso ao portal à encarregada de educação');
+    const liJoana = p.locator('li', { hasText: 'Joana Lukeny' });
+    telJoana = (await liJoana.locator('a[href^="tel:"]').innerText()).trim();
+    await liJoana.getByRole('button', { name: 'Dar acesso ao portal' }).click();
+    const codigo = (await p.locator('.cartao-acesso [data-codigo]').innerText()).trim();
+    if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigo)) throw new Error(`Código de activação inesperado: ${codigo}`);
+    await liJoana.getByText('código entregue').waitFor();
+    await p.screenshot({ path: `${OUT}/15a-codigo-acesso.png`, fullPage: true });
+    ok('secretaria cria o código de acesso da encarregada (sem email nem palavra-passe provisória)');
     await p.getByRole('button', { name: 'Sair' }).click();
     await p.getByText('Como secretária').waitFor(); // o formulário lembra o último perfil
-    await p.getByRole('button', { name: 'Mudar' }).click();
-    await p.getByRole('dialog', { name: 'Aceder à sua conta como:' }).getByRole('button', { name: /^Encarregado/ }).click();
-    await p.getByLabel('Email').fill('joana@familia.test');
-    await p.getByLabel('Palavra-passe').fill(provisoria);
-    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await p.locator('#actual').fill(provisoria);
-    await p.locator('#nova').fill('Familia#2026');
-    await p.locator('#confirmar').fill('Familia#2026');
-    await p.getByRole('button', { name: 'Gravar' }).click();
+    // A encarregada abre a ligação do QR / WhatsApp: o código já vem escrito
+    await p.goto(`${URL}#/activar?codigo=${codigo}`);
+    if ((await p.locator('#codigo').inputValue()) !== codigo) throw new Error('O código da ligação não foi preenchido');
+    await p.locator('#telefone').fill(telJoana.replace(/^\+244\s*/, ''));
+    await p.locator('#palavra-passe').fill('Familia#2025');
+    await p.locator('#confirmar').fill('Familia#2025');
+    await p.screenshot({ path: `${OUT}/15b-activar.png`, fullPage: true });
+    await p.getByRole('button', { name: 'Activar a conta' }).click();
+    await p.getByText('Conta activada.').waitFor();
+    const recuperacao = (await p.locator('[data-codigo-recuperacao]').innerText()).trim();
+    await p.screenshot({ path: `${OUT}/15c-conta-activada.png`, fullPage: true });
+    ok('encarregada activa a conta com o telemóvel e o código e recebe o código de recuperação');
+    await p.getByRole('button', { name: 'Entrar no portal' }).click();
     await p.getByRole('heading', { name: 'Notas e faltas dos educandos' }).waitFor();
     await p.getByText('Publicados: 1.º trimestre.').waitFor();
     const lp = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(1).innerText();
@@ -351,6 +363,50 @@ async function entrar(page, email) {
     await p.getByRole('heading', { name: 'Notas e faltas dos educandos' }).waitFor();
     ok('encarregada não chega às turmas: volta ao portal');
     await p.screenshot({ path: `${OUT}/15-portal.png`, fullPage: true });
+    // Esqueceu-se da palavra-passe: recupera sozinha com o código de recuperação
+    await p.getByRole('button', { name: 'Sair' }).click();
+    await p.getByRole('link', { name: /Esqueci a palavra-passe/ }).click();
+    await p.locator('#telefone').fill(telJoana);
+    await p.locator('#codigo').fill(recuperacao.toLowerCase());
+    await p.locator('#palavra-passe').fill('Familia#2026');
+    await p.locator('#confirmar').fill('Familia#2026');
+    await p.getByRole('button', { name: 'Gravar a nova palavra-passe' }).click();
+    await p.getByText('Palavra-passe alterada.').waitFor();
+    const novaRecuperacao = (await p.locator('[data-codigo-recuperacao]').innerText()).trim();
+    if (novaRecuperacao === recuperacao) throw new Error('O código de recuperação devia mudar');
+    ok('encarregada recupera a palavra-passe sozinha, com o código de recuperação');
+    await p.close();
+
+    // 5e'. Pedido de acesso: o pai do Kiala pede o acesso na página pública; a secretaria aprova
+    p = await novaPagina(browser);
+    await p.goto(`${URL}#/entrar?perfil=encarregado`);
+    await p.getByRole('link', { name: /Ainda não tenho acesso/ }).click();
+    await p.getByLabel('O seu nome').fill('Maria Novo');
+    await p.getByLabel('N.º de processo do aluno').fill(processoKiala);
+    await p.getByLabel('Número de telemóvel').fill('923 111 222');
+    await p.getByRole('button', { name: 'Enviar o pedido' }).click();
+    await p.getByText(/Pedido recebido/).waitFor();
+    ok('encarregado pede o acesso sem ir à escola');
+    await entrar(p, 'secretaria@lda101.test');
+    await p.getByText('Pedidos de acesso ao portal').click();
+    const pedido = p.locator('[data-pedido-acesso]', { hasText: 'Maria Novo' });
+    await pedido.getByText(/O número é de Maria Novo/).waitFor();
+    await p.waitForTimeout(400); // fim da transição da página
+    await p.screenshot({ path: `${OUT}/15d-pedidos-acesso.png`, fullPage: true });
+    await pedido.getByRole('button', { name: 'Aprovar' }).click();
+    await p.locator('.cartao-acesso [data-codigo]').waitFor();
+    await pedido.waitFor({ state: 'detached' });
+    ok('secretaria vê o pedido no início, confere o número com a ficha e aprova (sai o código)');
+    // Turma: estado dos acessos e folhas para a reunião de pais
+    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await p.getByRole('link', { name: /7\.ª A/ }).click();
+    const acessos = p.locator('[data-acessos-turma]');
+    await acessos.getByText(/com acesso activo/).waitFor();
+    await acessos.getByRole('button', { name: 'Folhas de acesso dos encarregados' }).click();
+    await acessos.getByText(/folhas? com código novo/).waitFor();
+    if (!(await p.locator('.folhas-impressao .folha').count())) throw new Error('Sem folhas de acesso para imprimir');
+    await p.screenshot({ path: `${OUT}/15e-acessos-turma.png`, fullPage: true });
+    ok('turma mostra quem já tem acesso e prepara as folhas com QR para a reunião de pais');
     await p.close();
 
     // 5f. Horários: o director marca aulas na 7.ª A; o conflito na 9.ª A é recusado; o professor vê o seu horário
@@ -449,7 +505,7 @@ async function entrar(page, email) {
     await p.goto(URL);
     await p.locator('#perfis').getByRole('button', { name: 'Entrar como encarregado' }).click();
     await p.getByText('Como encarregado(a)').waitFor();
-    await p.getByLabel('Email').fill('joana@familia.test');
+    await p.getByLabel('Telemóvel ou email').fill(telJoana);
     await p.getByLabel('Palavra-passe').fill('Familia#2026');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: 'Propinas e pagamentos' }).waitFor();
