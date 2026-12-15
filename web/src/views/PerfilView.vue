@@ -1,0 +1,107 @@
+<script setup>
+import { computed } from 'vue';
+import { api } from '@/api/cliente.js';
+import { usePedido } from '@/composables/usePedido.js';
+import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
+import { corDisciplina, iniciais } from '@/util/disciplinas.js';
+import EstadoPedido from '@/components/EstadoPedido.vue';
+import IconeMenu from '@/components/IconeMenu.vue';
+
+// Perfil do utilizador. O professor vê também a sua ficha (n.º de agente, habilitações) e o que lecciona.
+const auth = useAutenticacao();
+const u = computed(() => auth.utilizador);
+const ehProfessor = auth.perfil === 'professor';
+const area = usePedido(() => (ehProfessor ? api.get('/professores/eu') : Promise.resolve(null)));
+const a = computed(() => area.dados.value);
+</script>
+
+<template>
+  <section class="cartao-azul mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-3 position-relative" style="z-index: 1">
+      <span class="avatar-grande" aria-hidden="true">{{ iniciais(u.nome) }}</span>
+      <div class="min-w-0">
+        <p class="texto-suave small mb-1">O meu perfil</p>
+        <h1 class="h3 mb-2">{{ u.nome }}</h1>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="etiqueta-clara">{{ NOMES_PERFIL[auth.perfil] }}</span>
+          <span v-if="u.escola" class="etiqueta-clara">{{ u.escola.nome }}</span>
+          <span v-if="a?.numeroAgente" class="etiqueta-clara">N.º de agente {{ a.numeroAgente }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <section class="card shadow-sm mb-3">
+        <div class="card-header">Dados da conta</div>
+        <div class="card-body">
+          <dl class="dados mb-0">
+            <dt>Nome</dt><dd>{{ u.nome }}</dd>
+            <dt>Email</dt><dd>{{ u.email }}</dd>
+            <dt>Perfil</dt><dd>{{ NOMES_PERFIL[auth.perfil] }}</dd>
+            <template v-if="u.escola"><dt>Escola</dt><dd>{{ u.escola.nome }}</dd></template>
+          </dl>
+        </div>
+      </section>
+
+      <section v-if="ehProfessor" class="card shadow-sm mb-3">
+        <div class="card-header">Ficha de professor</div>
+        <EstadoPedido :carregando="area.carregando.value" :erro="area.erro.value" @repetir="area.executar()">
+          <div v-if="a" class="card-body">
+            <p v-if="!a.temFicha" class="text-body-secondary mb-0">A sua ficha ainda não foi criada pela direcção.</p>
+            <template v-else>
+              <dl class="dados">
+                <dt>N.º de agente</dt><dd>{{ a.numeroAgente ?? '—' }}</dd>
+                <dt>Habilitações</dt><dd>{{ a.habilitacoes ?? '—' }}</dd>
+                <dt>Este ano</dt>
+                <dd>{{ a.totais.turmas }} turma(s) · {{ a.totais.disciplinas }} disciplina(s) · {{ a.totais.alunos }} alunos</dd>
+              </dl>
+              <h2 class="h6 mt-3">Turmas e disciplinas</h2>
+              <p v-if="a.turmas.length === 0" class="small text-body-secondary mb-0">Sem turmas no ano lectivo activo.</p>
+              <ul v-else class="list-unstyled mb-0 turmas">
+                <li v-for="t in a.turmas" :key="t.id">
+                  <RouterLink :to="{ name: 'turma', params: { id: t.id } }" class="fw-semibold">{{ t.designacao }}</RouterLink>
+                  <span v-if="t.ehDirectorTurma" class="badge bg-primary-subtle text-primary-emphasis ms-2">Director(a) de turma</span>
+                  <div class="d-flex flex-wrap gap-1 mt-1">
+                    <span v-for="d in t.disciplinas" :key="d.id" class="pastilha" :class="corDisciplina(d.sigla)" :title="d.nome">{{ d.sigla }}</span>
+                  </div>
+                </li>
+              </ul>
+            </template>
+          </div>
+        </EstadoPedido>
+      </section>
+    </div>
+
+    <div class="col-lg-5">
+      <section class="card shadow-sm mb-3">
+        <div class="card-header">Segurança</div>
+        <div class="card-body">
+          <p class="small text-body-secondary">Use uma palavra-passe só sua, com pelo menos 8 caracteres. Não a partilhe com ninguém.</p>
+          <RouterLink class="btn btn-primary d-inline-flex align-items-center gap-2" :to="{ name: 'trocar-palavra-passe' }">
+            <IconeMenu nome="chave" :tamanho="16" />Alterar palavra-passe
+          </RouterLink>
+        </div>
+      </section>
+      <div class="nota small text-body-secondary">
+        Os seus dados são geridos pela direcção da escola. Se algo estiver errado (nome, email, n.º de agente ou disciplinas),
+        peça a correcção à direcção.
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.min-w-0 { min-width: 0; }
+.dados { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; }
+.dados dt { font-weight: 500; color: var(--bs-secondary-color); }
+.dados dd { margin: 0; word-break: break-word; }
+.turmas li { padding: 0.6rem 0; border-top: 1px solid var(--ge-borda); }
+.turmas li:first-child { border-top: 0; padding-top: 0; }
+.pastilha {
+  display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+  background: var(--disc-fundo); color: var(--disc-texto);
+}
+.nota { padding: 0.9rem 1rem; border-radius: 0.875rem; background: var(--bs-primary-bg-subtle); }
+</style>

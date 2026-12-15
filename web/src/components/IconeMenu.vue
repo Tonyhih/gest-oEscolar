@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 
-// Ícones de traço (24×24) do menu lateral, um por rota. Decorativos: o texto da ligação dá o nome.
+// Ícones de traço (24×24) do menu lateral (um por rota) e dos atalhos. Decorativos: o texto da ligação dá o nome.
 const CAMINHOS = {
   escola: ['M22 10 12 5 2 10l10 5 10-5Z', 'M6 12v5c3 2 9 2 12 0v-5'],
   inicio: ['M3 11 12 4l9 7', 'M5 10v10h14V10', 'M10 20v-5h4v5'],
@@ -18,6 +18,13 @@ const CAMINHOS = {
   auditoria: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 8v4l3 2'],
   escolas: ['M22 10 12 5 2 10l10 5 10-5Z', 'M6 12v5c3 2 9 2 12 0v-5'],
   portal: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z', 'M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'],
+  'mapa-geral': ['M3 4h18v16H3z', 'M3 9h18', 'M3 14h18', 'M9 4v16', 'M15 4v16'],
+  perfil: ['M3 5h18v14H3z', 'M9 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z', 'M5.5 16c.6-1.8 1.9-2.6 3.5-2.6s2.9.8 3.5 2.6', 'M15 10h3', 'M15 14h3'],
+  notas: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
+  presencas: ['M9 5h11', 'M9 12h11', 'M9 19h11', 'm3 5 1.5 1.5L7 4', 'm3 12 1.5 1.5L7 11', 'm3 19 1.5 1.5L7 18'],
+  conselho: ['M8 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z', 'M16 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z', 'M2 20c0-3.5 2.5-6 6-6 1.5 0 2.9.5 4 1.4', 'M22 20c0-3.5-2.5-6-6-6-1.5 0-2.9.5-4 1.4'],
+  imprimir: ['M6 9V3h12v6', 'M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2', 'M6 14h12v7H6z'],
+  seta: ['M5 12h14', 'm13 6 6 6-6 6'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   sair: ['M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4', 'M10 17l5-5-5-5', 'M15 12H3'],
   chave: ['M15 3a6 6 0 1 0 0 12 6 6 0 1 0 0-12Z', 'M10.5 13.5 3 21', 'M6 18l2 2', 'M8 16l2 2'],

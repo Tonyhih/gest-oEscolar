@@ -300,9 +300,24 @@ async function entrar(page, email) {
     await p.close();
     p = await novaPagina(browser);
     await entrar(p, 'adao@lda101.test');
-    await p.getByRole('link', { name: 'O meu horário' }).click();
+    await p.getByRole('link', { name: 'O meu horário', exact: true }).click();
     await p.getByText('1 tempos por semana.').waitFor();
     ok('professor vê o seu horário');
+    // 5f'. Área do professor: início com a ficha e as disciplinas, mapa geral e perfil
+    await p.goto(URL);
+    await p.getByRole('heading', { name: 'As minhas disciplinas' }).waitFor();
+    await p.getByText('N.º de agente AG-1002').waitFor();
+    await p.screenshot({ path: `${OUT}/16b-inicio-professor.png`, fullPage: true });
+    ok('o início do professor mostra a ficha, os números e as disciplinas');
+    await p.getByRole('link', { name: 'Mapa geral', exact: true }).click();
+    await p.locator('#mapa-geral tbody tr').first().waitFor();
+    await p.locator('#mapa-geral thead').getByText('MAT', { exact: true }).waitFor();
+    await p.screenshot({ path: `${OUT}/16c-mapa-geral.png`, fullPage: true });
+    ok('mapa geral: as notas das disciplinas do professor na turma');
+    await p.getByRole('link', { name: 'Perfil', exact: true }).click();
+    await p.getByRole('heading', { name: 'Adão Ngola (fictício)' }).waitFor();
+    await p.getByRole('link', { name: 'Alterar palavra-passe' }).waitFor();
+    ok('perfil do professor com a ficha e o acesso à palavra-passe');
     await p.close();
 
     // 5g. Pagamentos: o director cria a propina e gera as mensalidades; a secretaria recebe e emite o recibo; a encarregada vê-o

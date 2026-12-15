@@ -34,7 +34,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 | **Director(a)** | Painel de indicadores e configuração da escola: ano lectivo, trimestres, classes, cursos, disciplinas, planos curriculares, dados da escola. Gere utilizadores, turmas e atribuições. Publica e corrige notas, gera pautas, emite documentos e consulta a auditoria. |
 | **Secretaria** | Matrículas (ficha de aluno novo, importação de listas, confirmação no ano seguinte, mudança de turma, anulação), fichas dos alunos e encarregados, notas de exame, estágios, termos e certificados. |
 | **Coordenação** | Cursos, disciplinas, planos curriculares, atribuição de professores, notas do estágio e do TFC. |
-| **Professor(a)** | Vê as suas turmas, lança as 5 avaliações contínuas, a prova do professor e a prova trimestral, exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
+| **Professor(a)** | Tem um início próprio (ficha com o n.º de agente, totais de turmas, disciplinas e alunos, acesso rápido e um cartão por disciplina leccionada), o seu perfil e o **mapa geral** (as notas de todas as suas disciplinas numa turma, lado a lado). Vê as suas turmas, lança as 5 avaliações contínuas, a prova do professor e a prova trimestral, exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
 | **Encarregado(a) de educação** | No **portal**, vê os seus educandos: turma, director de turma, notas dos trimestres já publicados, notas finais e situação no fim do ano, e faltas. Não acede a mais nada. |
 | **Aluno(a)** | No **portal**, vê as suas próprias notas publicadas, faltas e situação. |
 | **Director(a) de turma** | O mesmo que o professor, e ainda o painel «Direcção de turma», pautas da turma, publicação do trimestre, conselho de notas (votos, acta e relatório), resumo e justificação de faltas, fichas dos alunos da turma. |
@@ -147,13 +147,13 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 
 | | |
 |---|---|
-| Rotas na API | 107 |
-| Ecrãs | 29 |
+| Rotas na API | 117 |
+| Ecrãs | 32 |
 | Requisitos funcionais documentados | 68 |
-| Migrações da base de dados | 9 |
-| Testes automáticos da API | 172 |
-| Testes automáticos do front-end | 19 |
-| Fluxos testados num browser real | 39 |
+| Migrações da base de dados | 11 |
+| Testes automáticos da API | 218 |
+| Testes automáticos do front-end | 21 |
+| Fluxos testados num browser real | 43 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 

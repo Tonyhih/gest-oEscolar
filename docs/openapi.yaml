@@ -1027,6 +1027,17 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Encarregado' }
         '400': { $ref: '#/components/responses/Invalido' }
+  /professores/eu:
+    get:
+      tags: [Pessoas]
+      summary: Área do professor (o próprio) – PR
+      description: >
+        Ficha (n.º de agente, habilitações), turmas do ano lectivo activo onde lecciona ou que dirige,
+        as disciplinas que lecciona em cada turma e os totais (turmas, disciplinas, alunos).
+        Usado pelo início, pelo perfil e pelo mapa geral do professor.
+      responses:
+        '200': { description: 'Objecto { nome, email, escola, temFicha, numeroAgente, habilitacoes, turmas[], totais }' }
+        '403': { description: Perfil sem acesso }
   /professores:
     get:
       tags: [Pessoas]

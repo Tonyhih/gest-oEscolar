@@ -22,7 +22,7 @@
 | Director(a) | Painel, configuração (ano lectivo e trimestres, classes e regras de avaliação, cursos, disciplinas, planos curriculares, tempos lectivos, dados da escola e limite de faltas para o aviso), utilizadores, turmas e atribuições, horários, pautas, publicação, correcção de notas, faltas e anulação de faltas vermelhas, pagamentos (preçário, gerar propinas, anular recibos e cobranças), auditoria |
 | Secretaria | Matrículas (ficha de aluno novo, importação de listas, lista do ano), alunos (ficha, encarregados, contas do portal, histórico escolar, termo, declarações, certificados), pagamentos (receber e emitir recibo, dívidas, resumo do mês), estágios, exames |
 | Coordenação | Cursos, disciplinas, planos curriculares, atribuição de professores, horários, pautas, estágios e TFC (notas) |
-| Professor(a) | As minhas turmas, o meu horário, lançamento de notas numa só grelha por trimestre, aberta pelo botão «Lançar notas» da turma (avaliação contínua AC1–AC5 com o MAC calculado, prova do professor NPP, prova trimestral NPT e a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
+| Professor(a) | Início próprio (cartão com nome, n.º de agente e totais; acesso rápido a Lançar notas, Presenças, Mapa geral, O meu horário, Conselho de notas e Perfil; um cartão por disciplina e turma com «Lançar notas» e «Faltas»; turmas que dirige), perfil (dados da conta, ficha de professor, alterar palavra-passe), mapa geral (por turma e trimestre: MAC, NPP, NPT e MT de cada disciplina, negativas a vermelho, média da turma, imprimir), as minhas turmas, o meu horário, lançamento de notas numa só grelha por trimestre, aberta pelo botão «Lançar notas» da turma (avaliação contínua AC1–AC5 com o MAC calculado, prova do professor NPP, prova trimestral NPT e a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
 | Director(a) de turma | Além do professor: menu «Direcção de turma» (as turmas que dirige e o estado do conselho), pautas, publicação do trimestre, conselho de notas (pauta geral com votos, mini-pautas, acta e relatório), resumo de faltas, justificação de faltas, fichas dos alunos da turma |
 | Encarregado(a) e aluno(a) | Portal: avisos, notas publicadas, situação no fim do ano, horário, propinas e recibos, faltas (incluindo as vermelhas) |
 
@@ -83,9 +83,10 @@ web/src/
 | `GET /alunos/:id` devolve as matrículas do aluno | A confirmação de matrícula precisa da matrícula anterior |
 | A sessão (`/auth/eu`, login) inclui `professorId` | O ecrã da turma identifica as disciplinas do professor |
 | A grelha de notas inclui a nota de exame já lançada | O ecrã de exames mostra os valores actuais |
+| `GET /professores/eu` (perfil professor) | Início, perfil e mapa geral do professor: ficha, turmas do ano activo com as disciplinas que lecciona, tipo de avaliação da turma e totais |
 | `npm run dev:memoria` na API | API com PostgreSQL em memória e o seed, sem instalar nada (demonstrações e desenvolvimento) |
 
-Os 86 testes da API continuam a passar.
+Os testes da API continuam a passar (218 com os da área do professor).
 
 ---
 

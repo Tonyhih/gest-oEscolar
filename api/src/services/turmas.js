@@ -181,3 +181,43 @@ export async function definirAtribuicoes(bd, u, turmaId, lista) {
   });
   return listarAtribuicoes(bd, u, turmaId);
 }
+
+/**
+ * Área do professor (o próprio): ficha, turmas do ano activo onde lecciona ou que dirige,
+ * as disciplinas que lecciona em cada uma e os totais para o início.
+ */
+export async function areaDoProfessor(bd, u) {
+  const ficha = u.professorId
+    ? (await bd.query('SELECT numero_agente, habilitacoes FROM professores WHERE id = $1 AND escola_id = $2',
+      [u.professorId, u.escolaId])).rows[0]
+    : undefined;
+  const base = {
+    nome: u.nome, email: u.email, escola: u.escola ? { id: u.escola.id, nome: u.escola.nome } : null,
+    temFicha: Boolean(ficha), numeroAgente: ficha?.numero_agente ?? null, habilitacoes: ficha?.habilitacoes ?? null,
+  };
+  if (!ficha) return { ...base, turmas: [], totais: { turmas: 0, disciplinas: 0, alunos: 0 } };
+
+  const turmas = await listar(bd, u, {});
+  const { rows } = await bd.query(`
+    SELECT a.turma_id, d.id, d.sigla, d.nome
+    FROM atribuicoes a JOIN disciplinas d ON d.id = a.disciplina_id
+    WHERE a.professor_id = $1 AND a.escola_id = $2 ORDER BY d.nome`, [u.professorId, u.escolaId]);
+  const porTurma = new Map();
+  for (const r of rows) {
+    if (!porTurma.has(r.turma_id)) porTurma.set(r.turma_id, []);
+    porTurma.get(r.turma_id).push({ id: r.id, sigla: r.sigla, nome: r.nome });
+  }
+  const lista = turmas.map((t) => ({
+    id: t.id, designacao: t.designacao, turno: t.turno, totalAlunos: t.totalAlunos,
+    // numerica: grelha de notas; descritiva: avaliação qualitativa (Iniciação); estagio: só estágio e TFC
+    avaliacao: t.avaliacao.apenasEstagio ? 'estagio' : t.avaliacao.avaliacaoQualitativa ? 'descritiva' : 'numerica',
+    minimaAprovacao: t.avaliacao.notaMinimaAprovacao,
+    ehDirectorTurma: u.turmasDirigidas.includes(t.id), disciplinas: porTurma.get(t.id) ?? [],
+  }));
+  const disciplinas = new Set(lista.flatMap((t) => t.disciplinas.map((d) => d.id)));
+  return {
+    ...base,
+    turmas: lista,
+    totais: { turmas: lista.length, disciplinas: disciplinas.size, alunos: lista.reduce((s, t) => s + t.totalAlunos, 0) },
+  };
+}
