@@ -460,6 +460,17 @@ const FACTOS = [
 .opcao.escolhida .opcao-icone { background: var(--ge-amarelo); color: #16305a; }
 .opcao-nome { font-weight: 700; font-size: 1.05rem; }
 .opcao-resumo { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
+/* Telemóvel: uma linha por perfil, para os 5 caberem no ecrã sem scroll */
+@media (max-width: 575.98px) {
+  .opcoes { grid-template-columns: 1fr; gap: 0.5rem; }
+  .opcao {
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 0.85rem; row-gap: 0;
+    align-items: center; padding: 0.6rem 0.85rem; min-height: 3.75rem;
+  }
+  .opcao-icone { grid-row: 1 / 3; width: 2.4rem; height: 2.4rem; margin: 0; }
+  .opcao-nome { align-self: end; font-size: 1rem; }
+  .opcao-resumo { align-self: start; }
+}
 .passos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.75rem; }
 .passos li { display: flex; gap: 0.75rem; align-items: flex-start; }
 .numero {
