@@ -73,7 +73,7 @@ export const rotas = [
   { path: '/painel', name: 'painel', component: () => import('@/views/PainelView.vue'),
     meta: { perfis: ['director', SP], titulo: 'Painel' } },
   { path: '/portal', name: 'portal', component: () => import('@/views/PortalView.vue'),
-    meta: { perfis: ['encarregado', 'aluno'], titulo: 'Notas e faltas' } },
+    meta: { perfis: ['encarregado', 'aluno'], titulo: 'Portal' } },
   { path: '/auditoria', name: 'auditoria', component: () => import('@/views/AuditoriaView.vue'),
     meta: { perfis: ['director'], titulo: 'Auditoria' } },
 

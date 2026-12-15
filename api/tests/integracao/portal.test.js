@@ -59,6 +59,28 @@ describe('O que o encarregado vê', () => {
     expect(r.body.faltas.length).toBeGreaterThan(0); // a Graça tem faltas no seed
   });
 
+  it('vê cada falta com a data e os contactos da escola com as instruções de pagamento', async () => {
+    const r = await ctx.como('joana@familia.test').get(`/portal/alunos/${graca.id}`);
+    const total = r.body.faltas.reduce((n, f) => n + f.justificadas + f.injustificadas, 0);
+    expect(r.body.faltasLista).toHaveLength(total);
+    expect(r.body.faltasLista[0]).toMatchObject({ data: expect.anything(), disciplina: expect.any(String), estado: expect.any(String) });
+    const datas = r.body.faltasLista.map((f) => String(f.data).slice(0, 10));
+    expect([...datas].sort().reverse()).toEqual(datas); // as mais recentes primeiro
+    expect(r.body.escola).toMatchObject({ nome: 'Complexo Escolar Fictício n.º 101', telefone: '+244 222 000 101',
+      horarioAtendimento: expect.any(String), instrucoesPagamento: expect.stringContaining('secretaria') });
+  });
+
+  it('a direcção altera os contactos da escola; um valor vazio apaga-o', async () => {
+    const r = await ctx.como(A.director).patch('/escola').send({ telefone: '+244 923 000 000', emailContacto: 'Geral@Escola.test', morada: '' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ telefone: '+244 923 000 000', emailContacto: 'geral@escola.test', morada: null,
+      horarioAtendimento: 'Segunda a sexta, das 8h00 às 15h00' });
+    expect((await ctx.como(A.director).patch('/escola').send({ emailContacto: 'nao-e-email' })).status).toBe(400);
+    expect((await ctx.como(A.secretaria).patch('/escola').send({ telefone: '+244 900 000 000' })).status).toBe(403);
+    const portal = await ctx.como('joana@familia.test').get(`/portal/alunos/${graca.id}`);
+    expect(portal.body.escola).toMatchObject({ telefone: '+244 923 000 000', morada: null });
+  });
+
   it('depois de publicado o 1.º trimestre, vê as MT desse trimestre e mais nenhuma', async () => {
     expect((await ctx.como(A.adao).post(`/turmas/${turmaA7}/trimestres/1/publicar`)).status).toBe(200);
     const r = await ctx.como('joana@familia.test').get(`/portal/alunos/${graca.id}`);

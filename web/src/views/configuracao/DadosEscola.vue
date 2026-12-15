@@ -1,20 +1,27 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { reactive, watch } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
-// Dados da escola usados nos documentos (o decreto de criação aparece no certificado)
+// Dados da escola: o decreto de criação (certificados), o aviso de faltas e os contactos
+// que os encarregados vêem no portal (com as instruções de pagamento).
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/escola'));
 const accao = useAccao();
-const decreto = ref('');
-const limite = ref(3);
-watch(dados, (e) => { decreto.value = e?.decretoCriacao ?? ''; limite.value = e?.limiteAvisoFaltas ?? 3; });
+const f = reactive({ decreto: '', limite: 3, telefone: '', emailContacto: '', morada: '', horarioAtendimento: '', instrucoesPagamento: '' });
+watch(dados, (e) => Object.assign(f, {
+  decreto: e?.decretoCriacao ?? '', limite: e?.limiteAvisoFaltas ?? 3, telefone: e?.telefone ?? '', emailContacto: e?.emailContacto ?? '',
+  morada: e?.morada ?? '', horarioAtendimento: e?.horarioAtendimento ?? '', instrucoesPagamento: e?.instrucoesPagamento ?? '',
+}));
 const NATUREZA = { publica: 'Pública', privada: 'Privada', comparticipada: 'Comparticipada' };
 
 async function gravar() {
-  const r = await accao.correr(() => api.patch('/escola', { decretoCriacao: decreto.value || undefined, limiteAvisoFaltas: Number(limite.value) }), 'Dados da escola gravados.');
+  const r = await accao.correr(() => api.patch('/escola', {
+    decretoCriacao: f.decreto || undefined, limiteAvisoFaltas: Number(f.limite),
+    telefone: f.telefone.trim(), emailContacto: f.emailContacto.trim(), morada: f.morada.trim(),
+    horarioAtendimento: f.horarioAtendimento.trim(), instrucoesPagamento: f.instrucoesPagamento.trim(),
+  }), 'Dados da escola gravados.');
   if (r) dados.value = r;
 }
 </script>
@@ -30,19 +37,35 @@ async function gravar() {
         <dt class="col-sm-3">Natureza</dt><dd class="col-sm-9">{{ NATUREZA[dados.natureza] }}</dd>
       </dl>
       <p class="small text-body-secondary">O nome, o código e o local são alterados pela administração da plataforma.</p>
-      <div class="row g-2 align-items-end">
-        <div class="col-md-6">
+      <div class="row g-2 mb-4">
+        <div class="col-md-8">
           <label class="form-label" for="decreto">Decreto executivo de criação</label>
-          <input id="decreto" v-model="decreto" class="form-control" placeholder="Ex.: 123/2015, de 10 de Março" minlength="3" aria-describedby="decreto-ajuda" />
+          <input id="decreto" v-model="f.decreto" class="form-control" placeholder="Ex.: 123/2015, de 10 de Março" minlength="3" aria-describedby="decreto-ajuda" />
           <div id="decreto-ajuda" class="form-text">Aparece nos certificados: "… criado sob o Decreto Executivo n.º …".</div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="limite">Aviso de faltas</label>
-          <input id="limite" v-model="limite" type="number" min="1" max="30" class="form-control" aria-describedby="limite-ajuda" />
+          <input id="limite" v-model="f.limite" type="number" min="1" max="30" class="form-control" aria-describedby="limite-ajuda" />
           <div id="limite-ajuda" class="form-text">Faltas injustificadas numa disciplina, no trimestre, para avisar o encarregado no portal.</div>
         </div>
-        <div class="col-md-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar</button></div>
       </div>
+
+      <h2 class="h6">Contactos no portal dos encarregados</h2>
+      <p class="small text-body-secondary">Aparecem no separador «Escola» do portal. Deixe em branco o que não quiser mostrar.</p>
+      <div class="row g-2">
+        <div class="col-md-4"><label class="form-label" for="e-tel">Telefone</label>
+          <input id="e-tel" v-model="f.telefone" type="tel" class="form-control" placeholder="+244 222 000 000" /></div>
+        <div class="col-md-4"><label class="form-label" for="e-email">Email</label>
+          <input id="e-email" v-model="f.emailContacto" type="email" class="form-control" placeholder="secretaria@escola.ao" /></div>
+        <div class="col-md-4"><label class="form-label" for="e-atend">Horário de atendimento</label>
+          <input id="e-atend" v-model="f.horarioAtendimento" class="form-control" placeholder="Segunda a sexta, 8h00–15h00" /></div>
+        <div class="col-12"><label class="form-label" for="e-morada">Morada</label>
+          <input id="e-morada" v-model="f.morada" class="form-control" /></div>
+        <div class="col-12"><label class="form-label" for="e-pagar">Como pagar as propinas</label>
+          <textarea id="e-pagar" v-model="f.instrucoesPagamento" class="form-control" rows="3" maxlength="500"
+                    placeholder="Ex.: Na secretaria (dinheiro ou TPA) ou por transferência para o IBAN …, com o n.º de processo no descritivo." /></div>
+      </div>
+      <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar</button></div>
     </form>
   </EstadoPedido>
 </template>

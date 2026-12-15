@@ -82,6 +82,15 @@ export async function resumo(bd, u, alunoId) {
     WHERE m.aluno_id = $1 AND m.estado = 'activa' ORDER BY al.activo DESC, al.designacao DESC LIMIT 1`, [alunoId])).rows[0];
   if (!m) return { aluno, matricula: null };
   const r = await resumoMatricula(bd, u, aluno, m);
+  // Faltas uma a uma (as mais recentes primeiro), para o encarregado saber quando foram
+  r.faltasLista = camel((await bd.query(`
+    SELECT f.id, f.data, f.trimestre, f.estado, f.tipo, f.ocorrencia, f.motivo, d.sigla, d.nome AS disciplina
+    FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
+    WHERE f.matricula_id = $1 AND f.estado <> 'anulada' ORDER BY f.data DESC, d.nome LIMIT 200`, [m.id])).rows);
+  // Contactos da escola e como pagar
+  r.escola = camel((await bd.query(`
+    SELECT nome, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento FROM escolas WHERE id = $1`,
+  [u.escolaId])).rows[0]);
   // Pagamentos: o que está em dívida e os últimos recibos
   const f = await fichaFinanceira(bd, u, alunoId);
   r.financas = {
