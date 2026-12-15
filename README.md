@@ -1,4 +1,4 @@
-# Sistema de Gestão Escolar (Angola)
+# PJschool: sistema de gestão escolar (Angola)
 
 Projecto final de Desenvolvimento Web Avançado. É uma plataforma web para **várias escolas**, segundo o sistema de ensino angolano:
 

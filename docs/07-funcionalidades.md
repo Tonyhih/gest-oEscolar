@@ -1,6 +1,6 @@
 # O que o MVP faz
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Data:** 2026-11-10
 **Aplicação:** https://tonyhih.github.io/gest-oEscolar/ · **API:** https://gestao-escolar-api-8xji.onrender.com/api/v1
 

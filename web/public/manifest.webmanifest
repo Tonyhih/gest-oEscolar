@@ -1,6 +1,6 @@
 {
-  "name": "Gestão Escolar",
-  "short_name": "Gestão Escolar",
+  "name": "PJschool",
+  "short_name": "PJschool",
   "description": "Alunos, turmas, notas, faltas e pautas da escola.",
   "lang": "pt-AO",
   "start_url": "./",

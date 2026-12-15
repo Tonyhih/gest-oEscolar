@@ -6,7 +6,7 @@
 
       <h2 class="h6 mt-4">Quem é responsável pelos dados</h2>
       <p>Cada escola é a responsável pelo tratamento dos dados dos seus alunos, encarregados e funcionários.
-        A plataforma Gestão Escolar trata os dados por conta da escola, só para as finalidades abaixo.</p>
+        A plataforma PJschool trata os dados por conta da escola, só para as finalidades abaixo.</p>
 
       <h2 class="h6 mt-4">Que dados recolhemos e para quê</h2>
       <ul>

@@ -3,7 +3,7 @@ import { assinaturas, cabecalho, marcaDagua, novoDocumento, paraBuffer, rodape, 
 import { dataCurta, kwanzas, kwanzasPorExtenso, nota, partesData, porExtenso } from '../util/extenso.js';
 
 const SITUACOES = { transita: 'Transita', nao_transita: 'Não transita', pendente: 'Pendente', concluido: 'Concluído' };
-const emitidoEm = (d) => `Emitido pelo Sistema de Gestão Escolar em ${dataCurta(d.hoje)}.`;
+const emitidoEm = (d) => `Emitido pelo sistema PJschool em ${dataCurta(d.hoje)}.`;
 
 /** Cabeçalho das escolas: República, Governo da Província e nome da escola (como no termo). */
 const cabecalhoEscola = (doc, escola) => cabecalho(doc, [
@@ -247,7 +247,7 @@ export function certificado(d) {
   doc.text(`${ou(e.municipio, '__________')}, aos ${p.dia} de ${p.mes} de ${p.ano}.`, { width: larg });
   assinaturas(doc, [{ titulo: 'Conferido por', nome: d.conferidoPor }, { titulo: 'O(A) Director(a)', nome: e.director }],
     { y: doc.y + 16, larguraLinha: 180 });
-  rodape(doc, `${d.rascunho ? 'RASCUNHO sem valor legal. ' : ''}Documento n.º ${d.numeroTexto} emitido pelo Sistema de Gestão Escolar em ${dataCurta(d.dataEmissao)}. `
+  rodape(doc, `${d.rascunho ? 'RASCUNHO sem valor legal. ' : ''}Documento n.º ${d.numeroTexto} emitido pelo sistema PJschool em ${dataCurta(d.dataEmissao)}. `
     + 'Válido só com a assinatura do(a) Director(a) e o carimbo a óleo/selo branco da escola.');
   return paraBuffer(doc);
 }
@@ -314,7 +314,7 @@ export function declaracao(d) {
   const p = partesData(d.dataEmissao);
   doc.text(`${d.escola.municipio ?? '__________'}, aos ${p.dia} de ${p.mes} de ${p.ano}.`, 55, doc.y, { width: larg });
   assinaturas(doc, [{ titulo: 'O(A) Director(a)', nome: d.escola.director }], { y: doc.y + 28, larguraLinha: 200 });
-  rodape(doc, `Declaração n.º ${d.numeroTexto} emitida pelo Sistema de Gestão Escolar em ${dataCurta(d.dataEmissao)}. `
+  rodape(doc, `Declaração n.º ${d.numeroTexto} emitida pelo sistema PJschool em ${dataCurta(d.dataEmissao)}. `
     + 'Válida só com a assinatura do(a) Director(a) e o carimbo da escola.');
   return paraBuffer(doc);
 }
@@ -361,7 +361,7 @@ export function recibo(d) {
   const p = partesData(d.data);
   doc.moveDown(1).font('Times-Roman').text(`${d.escola.municipio ?? '__________'}, aos ${p.dia} de ${p.mes} de ${p.ano}.`, { width: larg });
   assinaturas(doc, [{ titulo: 'Pela Secretaria', nome: d.registadoPor }], { y: doc.y + 24, larguraLinha: 200 });
-  rodape(doc, `Recibo n.º ${d.numeroTexto} emitido pelo Sistema de Gestão Escolar. Conserve este recibo.`);
+  rodape(doc, `Recibo n.º ${d.numeroTexto} emitido pelo sistema PJschool. Conserve este recibo.`);
   return paraBuffer(doc);
 }
 

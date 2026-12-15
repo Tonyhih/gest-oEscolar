@@ -55,7 +55,7 @@ function sair() {
         <RouterLink class="marca" :to="{ name: 'inicio' }">
           <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>
           <span class="marca-texto">
-            <span class="marca-nome">Gestão Escolar</span>
+            <span class="marca-nome">PJschool</span>
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
         </RouterLink>

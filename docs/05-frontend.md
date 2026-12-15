@@ -1,6 +1,6 @@
 # Fase 5: Front-end (Vue 3)
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Estado:** proposta para aprovação
 **Data:** 2026-11-08
 **Código:** [web/src](../web/src)

@@ -1,6 +1,6 @@
 # Fase 4: Back-end (API)
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Estado:** proposta para aprovação
 **Data:** 2026-11-08
 **Código:** [api/src](../api/src) · Contrato: [openapi.yaml](openapi.yaml)

@@ -1,6 +1,6 @@
 # Fase 6: Publicação e operação
 
-**Projeto:** Sistema de Gestão Escolar (Angola, várias escolas)
+**Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Estado:** pronto a publicar (faltam 5 passos no browser, nas contas do autor)
 **Data:** 2026-11-08
 

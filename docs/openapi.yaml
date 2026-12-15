@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Sistema de Gestão Escolar (Angola)
+  title: PJschool – API de gestão escolar (Angola)
   version: 0.1.0
   description: |
     API REST de uma plataforma de gestão escolar para várias escolas, segundo o sistema de ensino angolano

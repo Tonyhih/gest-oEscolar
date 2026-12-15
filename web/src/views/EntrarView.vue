@@ -60,7 +60,7 @@ async function entrar() {
       </svg>
 
       <header class="topo">
-        <div class="marca"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>Gestão Escolar</div>
+        <div class="marca"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>PJschool</div>
         <button type="button" class="btn-perfil" :aria-label="`Perfil: ${p.nome}. Mudar de perfil`" @click="escolher = true">
           <IconeMenu :nome="p.icone" :tamanho="16" /><span class="d-none d-sm-inline">{{ p.nome }}</span><span class="mudar">Mudar</span>
         </button>
@@ -72,7 +72,7 @@ async function entrar() {
           <section v-if="passo === 'apresentacao'" :key="'a-' + perfil" class="apresentacao">
             <div class="texto-apresentacao">
               <span class="ilustracao-pequena d-lg-none" aria-hidden="true"><IconeMenu :nome="p.icone" :tamanho="30" /></span>
-              <p class="sobretitulo">{{ p.area ?? 'Gestão Escolar' }}</p>
+              <p class="sobretitulo">{{ p.area ?? 'PJschool' }}</p>
               <h1 class="titulo">{{ p.titulo }}</h1>
               <p class="descricao">{{ p.texto }}</p>
               <div class="botoes">
