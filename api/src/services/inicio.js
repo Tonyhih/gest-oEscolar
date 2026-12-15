@@ -2,7 +2,7 @@ import { camel } from '../util/sql.js';
 import { listar as listarTurmas } from './turmas.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
-const VER_FINANCAS = ['director', 'secretaria'];
+const VER_FINANCAS = ['director', 'subdirector_administrativo', 'secretaria'];
 
 /**
  * Início da escola (director, secretaria e coordenador): o ano lectivo, o trimestre em curso,

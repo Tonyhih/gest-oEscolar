@@ -1,5 +1,6 @@
 import { camel } from '../util/sql.js';
 import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { ehPedagogica } from '../middleware/autorizacao.js';
 import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
@@ -24,7 +25,7 @@ async function turmaDoConselho(bd, u, turmaId) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
   if (turma.avaliacao_qualitativa) throw regra('A Iniciação tem avaliação descritiva: não há conselho de notas com votos.');
   if (turma.apenas_estagio) throw regra('A 13.ª classe é só de estágio e TFC: não há conselho de notas com votos.');
-  turma.podeGerir = u.perfil === 'director' || turma.ehDirectorTurma;
+  turma.podeGerir = ehPedagogica(u) || turma.ehDirectorTurma;
   return turma;
 }
 
@@ -143,7 +144,7 @@ export async function obter(bd, u, turmaId) {
     conselho: formatarConselho(cn),
     terceiroTrimestrePublicado: publicado,
     podeGerir: turma.podeGerir,
-    podeReabrir: u.perfil === 'director',
+    podeReabrir: ehPedagogica(u),
     professores,
     disciplinas: disciplinas.map((d) => ({ id: d.id, sigla: d.sigla, nome: d.nome, chave: d.chave })),
     linhas,
@@ -236,7 +237,7 @@ export async function fechar(bd, u, turmaId) {
 }
 
 export async function reabrir(bd, u, turmaId, { motivo }) {
-  if (u.perfil !== 'director') throw proibido('Só o director reabre a acta do conselho de notas.');
+  if (!ehPedagogica(u)) throw proibido('Só a direcção pedagógica reabre a acta do conselho de notas.');
   await turmaDoConselho(bd, u, turmaId);
   await bd.transaccao(async (c) => {
     const cn = await conselhoDaTurma(c, turmaId, { bloquear: true });

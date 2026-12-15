@@ -22,8 +22,8 @@ const qualitativa = computed(() => p.value?.linhas[0] && 'descritiva' in p.value
 const colunas = computed(() => (p.value?.linhas[0]?.notas ? Object.keys(p.value.linhas[0].notas) : (p.value?.disciplinas ?? []).map((d) => d.sigla)));
 const chaves = computed(() => new Set((p.value?.disciplinas ?? []).filter((d) => d.chave).map((d) => d.sigla)));
 const minima = computed(() => p.value?.turma.notaMinimaAprovacao ?? 10);
-const podePublicar = computed(() => vista.value !== 'final' && p.value && !p.value.publicada && (auth.perfil === 'director' || auth.dirige(props.id)));
-const podeExportar = computed(() => auth.perfil === 'director' || auth.dirige(props.id));
+const podePublicar = computed(() => vista.value !== 'final' && p.value && !p.value.publicada && (auth.pedagogica || auth.dirige(props.id)));
+const podeExportar = computed(() => auth.pedagogica || auth.dirige(props.id));
 
 const resumo = computed(() => {
   if (vista.value !== 'final' || !p.value) return null;

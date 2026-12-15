@@ -20,7 +20,7 @@ async function novaPagina(browser, opcoes = {}) {
 }
 // Opção do ecrã de entrada de cada conta de teste: a API recusa contas de outro perfil
 function perfilDe(email) {
-  if (/^(director|coordenador)@|^admin@/.test(email)) return 'director';
+  if (/^(director|coordenador|subpedagogico|subadministrativo)@|^admin@/.test(email)) return 'director';
   if (email.startsWith('secretaria@')) return 'secretaria';
   if (email.endsWith('@familia.test')) return 'encarregado';
   return 'professor';
@@ -464,6 +464,31 @@ async function entrar(page, email) {
     await cartao.getByText('Curso concluído').waitFor();
     ok('coordenação lança estágio e TFC; curso concluído');
     await p.screenshot({ path: `${OUT}/11-estagios.png`, fullPage: true });
+    await p.close();
+
+    // 6b. Subdirectores: cada um só tem o menu da sua área
+    p = await novaPagina(browser);
+    await entrar(p, 'subpedagogico@lda101.test');
+    await p.getByText('Subdirector(a) pedagógico(a)').first().waitFor();
+    const menuDe = async () => (await p.locator('#menu .menu-ligacao').allInnerTexts()).map((t) => t.trim());
+    let menu = await menuDe();
+    for (const item of ['Painel', 'Turmas', 'Configuração']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector pedagógico`);
+    for (const item of ['Pagamentos', 'Utilizadores', 'Auditoria']) if (menu.includes(item)) throw new Error(`«${item}» não é do subdirector pedagógico`);
+    await p.screenshot({ path: `${OUT}/21-subdirector-pedagogico.png`, fullPage: true });
+    ok('subdirector pedagógico: painel, turmas e configuração; sem pagamentos, utilizadores nem auditoria');
+    await p.close();
+    p = await novaPagina(browser);
+    await entrar(p, 'subadministrativo@lda101.test');
+    await p.getByRole('heading', { name: 'Propinas' }).waitFor();
+    menu = await menuDe();
+    for (const item of ['Matrículas', 'Pagamentos', 'Alunos']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector administrativo`);
+    for (const item of ['Painel', 'Utilizadores', 'Auditoria']) if (menu.includes(item)) throw new Error(`«${item}» não é do subdirector administrativo`);
+    await p.getByRole('link', { name: 'Pagamentos', exact: true }).click();
+    await p.getByRole('tab', { name: 'Preçário' }).click();
+    await p.getByRole('button', { name: 'Criar' }).waitFor();
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: `${OUT}/22-subdirector-administrativo.png`, fullPage: true });
+    ok('subdirector administrativo: matrículas e pagamentos com o preçário; sem painel, utilizadores nem auditoria');
     await p.close();
 
     // 7. Telemóvel (360 px): professora a lançar notas

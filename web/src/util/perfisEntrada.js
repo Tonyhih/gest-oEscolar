@@ -54,7 +54,7 @@ export const PERFIS_ENTRADA = {
     nome: 'Director',
     rotulo: 'Director(a)',
     icone: 'painel',
-    resumo: 'Direcção e coordenação',
+    resumo: 'Direcção, subdirecção e coordenação',
     titulo: 'Director',
     texto: 'Acompanhe a escola em tempo real: painel de indicadores, turmas, pautas, publicação de notas e auditoria.',
     vantagens: ['Painel com a transição por classe', 'Publicação e correcção de notas', 'Utilizadores e auditoria'],
@@ -62,7 +62,8 @@ export const PERFIS_ENTRADA = {
       'A conta do director é criada pela administração da plataforma.',
       'Recebe o email de acesso e uma palavra-passe provisória.',
       'No primeiro acesso, escolha uma palavra-passe só sua.',
-      'O director cria as contas da secretaria, da coordenação e dos professores.',
+      'O director cria as contas dos subdirectores, da secretaria, da coordenação e dos professores.',
+      'Subdirectores e coordenação entram também por esta opção, com a conta criada pelo director.',
     ],
   },
   secretaria: {

@@ -7,7 +7,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 const auth = useAutenticacao();
-const gere = computed(() => auth.temPerfil('director', 'secretaria'));
+const gere = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
 
 const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
 const anoId = ref('');

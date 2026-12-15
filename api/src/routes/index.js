@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { validar } from '../middleware/validar.js';
 import { exigirAutenticacao } from '../middleware/autenticacao.js';
-import { exigirPerfil, GESTAO, PERFIS_ESCOLA } from '../middleware/autorizacao.js';
+import {
+  exigirPerfil, GESTAO, PERFIS_ESCOLA, PEDAGOGICA, ADMINISTRATIVA, SUBDIRECTOR_PEDAGOGICO, SUBDIRECTOR_ADMINISTRATIVO,
+} from '../middleware/autorizacao.js';
 import { limitarLogin } from '../middleware/limites.js';
 import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
@@ -20,10 +22,14 @@ export function criarRotas(config) {
   const v = validar;
   const A = C.auth(config);
 
-  const DIR = ['director'];
-  const EST = ['director', 'coordenador'];       // estrutura: director e coordenador
-  const SEC = ['secretaria'];
-  const LEITURA_ALUNOS = ['director', 'secretaria', 'coordenador', 'professor'];
+  const DIR = ['director'];                      // só o director: contas, activar o ano lectivo, auditoria
+  const PED = PEDAGOGICA;                        // director e subdirector pedagógico
+  const ADM = ADMINISTRATIVA;                    // director e subdirector administrativo
+  const SP = SUBDIRECTOR_PEDAGOGICO;
+  const SA = SUBDIRECTOR_ADMINISTRATIVO;
+  const EST = [...PED, 'coordenador'];           // estrutura: direcção pedagógica e coordenador
+  const SEC = ['secretaria', SA];                // trabalho da secretaria (o subdirector administrativo também)
+  const LEITURA_ALUNOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
 
   // ---------------------------------------------------------- Sistema e autenticação
   r.get('/saude', C.sistema.saude);
@@ -48,13 +54,13 @@ export function criarRotas(config) {
   const S = C.estruturaCtrl;
   const escola = [auth, perfil(...PERFIS_ESCOLA)];
   r.get('/anos-lectivos', ...escola, S.listarAnos);
-  r.post('/anos-lectivos', auth, perfil(...DIR), v({ body: E.anoLectivo }), S.criarAno);
-  r.patch('/anos-lectivos/:id', auth, perfil(...DIR), v({ params: paramsId, body: E.actualizarAno }), S.actualizarAno);
+  r.post('/anos-lectivos', auth, perfil(...PED), v({ body: E.anoLectivo }), S.criarAno);
+  r.patch('/anos-lectivos/:id', auth, perfil(...PED), v({ params: paramsId, body: E.actualizarAno }), S.actualizarAno);
   r.post('/anos-lectivos/:id/activar', auth, perfil(...DIR), v({ params: paramsId }), S.activarAno);
   r.get('/catalogo/classes', ...escola, S.catalogo);
   r.get('/classes', ...escola, S.listarClasses);
-  r.post('/classes', auth, perfil(...DIR), v({ body: E.classe }), S.criarClasse);
-  r.patch('/classes/:id', auth, perfil(...DIR), v({ params: paramsId, body: E.configClasse }), S.actualizarClasse);
+  r.post('/classes', auth, perfil(...PED), v({ body: E.classe }), S.criarClasse);
+  r.patch('/classes/:id', auth, perfil(...PED), v({ params: paramsId, body: E.configClasse }), S.actualizarClasse);
   r.get('/cursos', ...escola, S.listarCursos);
   r.post('/cursos', auth, perfil(...EST), v({ body: E.curso }), S.criarCurso);
   r.patch('/cursos/:id', auth, perfil(...EST), v({ params: paramsId, body: E.actualizarCurso }), S.actualizarCurso);
@@ -75,16 +81,16 @@ export function criarRotas(config) {
   r.get('/encarregados', auth, perfil(...SEC), v({ query: E.filtroPesquisa }), P.listarEncarregados);
   r.post('/encarregados', auth, perfil(...SEC), v({ body: E.encarregado }), P.criarEncarregado);
   r.get('/professores/eu', auth, perfil('professor'), C.turmasCtrl.areaDoProfessor);
-  r.get('/professores', auth, perfil(...GESTAO, 'coordenador'), P.listarProfessores);
-  r.post('/professores', auth, perfil(...GESTAO), v({ body: E.professor }), P.criarProfessor);
-  r.patch('/professores/:id', auth, perfil(...GESTAO), v({ params: paramsId, body: E.actualizarProfessor }), P.actualizarProfessor);
+  r.get('/professores', auth, perfil(...GESTAO, SP, SA, 'coordenador'), P.listarProfessores);
+  r.post('/professores', auth, perfil(...GESTAO, SA), v({ body: E.professor }), P.criarProfessor);
+  r.patch('/professores/:id', auth, perfil(...GESTAO, SA), v({ params: paramsId, body: E.actualizarProfessor }), P.actualizarProfessor);
 
   // ---------------------------------------------------------- Turmas e matrículas
   const T = C.turmasCtrl;
   r.get('/turmas', ...escola, v({ query: E.filtroTurmas }), T.listar);
-  r.post('/turmas', auth, perfil(...GESTAO), v({ body: E.turma }), T.criar);
+  r.post('/turmas', auth, perfil(...GESTAO, SP, SA), v({ body: E.turma }), T.criar);
   r.get('/turmas/:id', ...escola, v({ params: paramsId }), T.obter);
-  r.patch('/turmas/:id', auth, perfil(...GESTAO), v({ params: paramsId, body: E.actualizarTurma }), T.actualizar);
+  r.patch('/turmas/:id', auth, perfil(...GESTAO, SP, SA), v({ params: paramsId, body: E.actualizarTurma }), T.actualizar);
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
@@ -94,7 +100,7 @@ export function criarRotas(config) {
   r.post('/matriculas/confirmacoes', auth, perfil(...SEC), v({ body: E.confirmacao }), M.confirmar);
   r.post('/matriculas/novas', auth, perfil(...SEC), v({ body: E.novaMatricula }), M.matricularNovo);
   r.post('/matriculas/importacao', auth, perfil(...SEC), v({ body: E.importacao }), M.importar);
-  r.get('/matriculas', auth, perfil('director', 'secretaria', 'professor'), v({ query: E.filtroMatriculas }), M.listar);
+  r.get('/matriculas', auth, perfil('director', SP, SA, 'secretaria', 'professor'), v({ query: E.filtroMatriculas }), M.listar);
   r.post('/matriculas', auth, perfil(...SEC), v({ body: E.matricula }), M.matricular);
   r.post('/matriculas/:id/mudar-turma', auth, perfil(...SEC), v({ params: paramsId, body: E.mudarTurma }), M.mudarTurma);
   r.post('/matriculas/:id/anular', auth, perfil(...SEC), v({ params: paramsId, body: E.motivo }), M.anular);
@@ -110,21 +116,21 @@ export function criarRotas(config) {
     v({ params: td, body: E.examesLote }), N.exames);
   r.put('/turmas/:id/avaliacoes-descritivas', auth, perfil('professor'),
     v({ params: paramsId, query: E.queryTrimestre, body: E.descritivasLote }), N.descritivas);
-  r.post('/turmas/:id/trimestres/:n/publicar', auth, perfil('director', 'professor'), v({ params: E.paramsTurmaTrimestre }), N.publicar);
-  r.post('/notas/:id/correccoes', auth, perfil(...DIR), v({ params: paramsId, body: E.correccao }), N.corrigir);
+  r.post('/turmas/:id/trimestres/:n/publicar', auth, perfil(...PED, 'professor'), v({ params: E.paramsTurmaTrimestre }), N.publicar);
+  r.post('/notas/:id/correccoes', auth, perfil(...PED), v({ params: paramsId, body: E.correccao }), N.corrigir);
   r.get('/turmas/:id/pautas/trimestres/:n', ...escola, v({ params: E.paramsTurmaTrimestre, query: E.formatoPautaTrimestral }), N.pautaTrimestral);
   r.get('/turmas/:id/pautas/final', ...escola, v({ params: paramsId, query: E.formatoPauta }), N.pautaFinal);
 
   // ---------------------------------------------------------- Conselho de notas (fim do ano)
-  // Vê: quem vê a turma. Gere (abrir, votar, fechar): director de turma ou director, verificado no serviço.
+  // Vê: quem vê a turma. Gere (abrir, votar, fechar): director de turma ou direcção pedagógica, verificado no serviço.
   const CN = C.conselhoCtrl;
-  const GERE_CN = [auth, perfil('director', 'professor')];
+  const GERE_CN = [auth, perfil(...PED, 'professor')];
   r.get('/turmas/:id/conselho', ...escola, v({ params: paramsId }), CN.obter);
   r.post('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.abrirConselho }), CN.abrir);
   r.patch('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.actualizarConselho }), CN.actualizar);
   r.put('/turmas/:id/conselho/votos', ...GERE_CN, v({ params: paramsId, body: E.votosConselho }), CN.votar);
   r.post('/turmas/:id/conselho/fechar', ...GERE_CN, v({ params: paramsId }), CN.fechar);
-  r.post('/turmas/:id/conselho/reabrir', auth, perfil(...DIR), v({ params: paramsId, body: E.motivo }), CN.reabrir);
+  r.post('/turmas/:id/conselho/reabrir', auth, perfil(...PED), v({ params: paramsId, body: E.motivo }), CN.reabrir);
   r.get('/turmas/:id/conselho/relatorio', ...escola, v({ params: paramsId, query: E.formatoRelatorio }), CN.relatorio);
   r.get('/turmas/:id/disciplinas/:disciplinaId/resultados', ...escola, v({ params: td }), CN.miniPautaAnual);
 
@@ -132,28 +138,28 @@ export function criarRotas(config) {
   const F = C.faltasCtrl;
   r.put('/turmas/:id/disciplinas/:disciplinaId/faltas', auth, perfil('professor'),
     v({ params: td, query: E.queryData, body: E.faltasLote }), F.marcar);
-  r.get('/turmas/:id/faltas/resumo', auth, perfil('director', 'professor'), v({ params: paramsId, query: E.queryTrimestre }), F.resumo);
-  r.get('/turmas/:id/faltas', auth, perfil('director', 'professor'), v({ params: paramsId, query: E.filtroFaltas }), F.listar);
+  r.get('/turmas/:id/faltas/resumo', auth, perfil(...PED, 'professor'), v({ params: paramsId, query: E.queryTrimestre }), F.resumo);
+  r.get('/turmas/:id/faltas', auth, perfil(...PED, 'professor'), v({ params: paramsId, query: E.filtroFaltas }), F.listar);
   r.post('/faltas/:id/justificar', auth, perfil('professor'), v({ params: paramsId, body: E.motivo }), F.justificar);
   r.post('/turmas/:id/disciplinas/:disciplinaId/faltas-disciplinares', auth, perfil('professor'),
     v({ params: td, body: E.faltaDisciplinar }), F.disciplinar);
-  r.post('/faltas/:id/anular', auth, perfil('director'), v({ params: paramsId, body: E.motivo }), F.anularDisciplinar);
+  r.post('/faltas/:id/anular', auth, perfil(...PED), v({ params: paramsId, body: E.motivo }), F.anularDisciplinar);
 
   // ---------------------------------------------------------- Estágio e TFC (13.ª classe) e painel
   const G = C.estagiosCtrl;
-  const ESTAGIO = ['director', 'secretaria', 'coordenador'];
+  const ESTAGIO = ['director', SP, SA, 'secretaria', 'coordenador'];
   r.get('/estagios', auth, perfil(...ESTAGIO), v({ query: E.filtroAno }), G.listar);
   r.post('/estagios', auth, perfil(...ESTAGIO), v({ body: E.estagio }), G.criar);
   r.patch('/estagios/:id', auth, perfil(...ESTAGIO), v({ params: paramsId, body: E.actualizarEstagio }), G.actualizar);
-  r.patch('/estagios/:id/tfc', auth, perfil('director', 'coordenador'), v({ params: paramsId, body: E.tfc }), G.tfc);
-  r.get('/painel', auth, perfil(...DIR), v({ query: E.filtroAno }), C.painelCtrl.obter);
-  r.get('/inicio/escola', auth, perfil('director', 'secretaria', 'coordenador'), C.inicioCtrl.daEscola);
+  r.patch('/estagios/:id/tfc', auth, perfil(...PED, 'coordenador'), v({ params: paramsId, body: E.tfc }), G.tfc);
+  r.get('/painel', auth, perfil(...PED), v({ query: E.filtroAno }), C.painelCtrl.obter);
+  r.get('/inicio/escola', auth, perfil('director', SP, SA, 'secretaria', 'coordenador'), C.inicioCtrl.daEscola);
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola
   const D = C.documentosCtrl;
-  const SECRETARIA_DIRECCAO = ['director', 'secretaria'];
+  const SECRETARIA_DIRECCAO = ['director', SA, 'secretaria'];
   r.get('/escola', ...escola, D.escola);
-  r.patch('/escola', auth, perfil(...DIR), v({ body: E.dadosEscola }), D.actualizarEscola);
+  r.patch('/escola', auth, perfil(...ADM), v({ body: E.dadosEscola }), D.actualizarEscola);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta', ...escola, v({ params: td, query: E.queryTrimestre }), D.miniPauta);
   r.get('/alunos/:id/termo', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, query: E.queryAnoLectivo }), D.termo);
   r.get('/alunos/:id/certificados/previa', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, query: E.queryCiclo }), D.previa);
@@ -166,26 +172,26 @@ export function criarRotas(config) {
   // Horários
   const H = C.horariosCtrl;
   r.get('/tempos', ...escola, v({ query: E.queryTurno }), H.tempos);
-  r.put('/tempos/:turno', auth, perfil(...DIR), v({ params: E.paramsTurno, body: E.tempos }), H.definirTempos);
+  r.put('/tempos/:turno', auth, perfil(...PED), v({ params: E.paramsTurno, body: E.tempos }), H.definirTempos);
   r.get('/turmas/:id/horario', ...escola, v({ params: paramsId }), H.turma);
   r.put('/turmas/:id/horario', auth, perfil(...EST), v({ params: paramsId, body: E.horario }), H.definirTurma);
   r.get('/horario/professor', auth, perfil('professor'), H.professor);
 
   // Pagamentos e propinas
   const P2 = C.financasCtrl;
-  const FIN = ['director', 'secretaria'];
+  const FIN = ['director', SA, 'secretaria'];
   r.get('/financas/rubricas', auth, perfil(...FIN), v({ query: E.filtroAno }), P2.rubricas);
-  r.post('/financas/rubricas', auth, perfil(...DIR), v({ body: E.rubrica }), P2.criarRubrica);
-  r.patch('/financas/rubricas/:id', auth, perfil(...DIR), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
-  r.post('/financas/rubricas/:id/gerar', auth, perfil(...DIR), v({ params: paramsId }), P2.gerar);
+  r.post('/financas/rubricas', auth, perfil(...ADM), v({ body: E.rubrica }), P2.criarRubrica);
+  r.patch('/financas/rubricas/:id', auth, perfil(...ADM), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
+  r.post('/financas/rubricas/:id/gerar', auth, perfil(...ADM), v({ params: paramsId }), P2.gerar);
   r.get('/financas/dividas', auth, perfil(...FIN), v({ query: E.filtroDividas }), P2.dividas);
   r.get('/financas/resumo', auth, perfil(...FIN), v({ query: E.queryMes }), P2.resumo);
   r.get('/alunos/:id/financas', auth, perfil(...FIN), v({ params: paramsId }), P2.ficha);
   r.post('/alunos/:id/cobrancas', auth, perfil(...FIN), v({ params: paramsId, body: E.cobranca }), P2.cobrar);
   r.post('/alunos/:id/pagamentos', auth, perfil(...FIN), v({ params: paramsId, body: E.pagamento }), P2.pagar);
   r.get('/pagamentos/:id/recibo', auth, perfil(...FIN), v({ params: paramsId }), P2.recibo);
-  r.post('/pagamentos/:id/anular', auth, perfil(...DIR), v({ params: paramsId, body: E.motivo }), P2.anularPagamento);
-  r.post('/cobrancas/:id/anular', auth, perfil(...DIR), v({ params: paramsId, body: E.motivo }), P2.anularCobranca);
+  r.post('/pagamentos/:id/anular', auth, perfil(...ADM), v({ params: paramsId, body: E.motivo }), P2.anularPagamento);
+  r.post('/cobrancas/:id/anular', auth, perfil(...ADM), v({ params: paramsId, body: E.motivo }), P2.anularCobranca);
 
   // Portal do encarregado e do aluno
   const PORTAL = ['encarregado', 'aluno'];

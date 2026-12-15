@@ -10,6 +10,8 @@ const gravar = (t) => { try { t ? sessionStorage.setItem(CHAVE, t) : sessionStor
 export const NOMES_PERFIL = {
   admin_plataforma: 'Administração da plataforma',
   director: 'Director(a)',
+  subdirector_pedagogico: 'Subdirector(a) pedagógico(a)',
+  subdirector_administrativo: 'Subdirector(a) administrativo(a)',
   secretaria: 'Secretaria',
   coordenador: 'Coordenação',
   professor: 'Professor(a)',
@@ -24,6 +26,10 @@ export const useAutenticacao = defineStore('autenticacao', {
     autenticado: (s) => Boolean(s.token && s.utilizador),
     perfil: (s) => s.utilizador?.perfil ?? null,
     trocaPendente: (s) => Boolean(s.utilizador?.trocarPalavraPasse),
+    /** Direcção pedagógica: director e subdirector pedagógico (notas, pautas, turmas, plano de estudos) */
+    pedagogica: (s) => ['director', 'subdirector_pedagogico'].includes(s.utilizador?.perfil),
+    /** Direcção administrativa: director e subdirector administrativo (matrículas, propinas, documentos) */
+    administrativa: (s) => ['director', 'subdirector_administrativo'].includes(s.utilizador?.perfil),
     /** Professor que dirige pelo menos uma turma */
     ehDirectorTurma: (s) => (s.utilizador?.turmasDirigidas?.length ?? 0) > 0,
   },

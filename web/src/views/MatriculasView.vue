@@ -9,7 +9,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 const auth = useAutenticacao();
-const ehSecretaria = computed(() => auth.perfil === 'secretaria');
+const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
 const separadores = computed(() => [
   ...(ehSecretaria.value ? [{ id: 'nova', texto: 'Nova matrícula' }, { id: 'importar', texto: 'Importar lista' }] : []),
   { id: 'lista', texto: 'Matrículas do ano' },

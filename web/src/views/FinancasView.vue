@@ -11,7 +11,8 @@ import FinancasAluno from '@/components/FinancasAluno.vue';
 
 const auth = useAutenticacao();
 const route = useRoute();
-const ehDirector = computed(() => auth.perfil === 'director');
+// Preçário, gerar propinas e anular: director e subdirector administrativo
+const ehDirector = computed(() => auth.administrativa);
 const SEPARADORES = [
   { id: 'pagamentos', texto: 'Receber pagamento' }, { id: 'dividas', texto: 'Dívidas' },
   { id: 'resumo', texto: 'Resumo do mês' }, { id: 'precario', texto: 'Preçário' },

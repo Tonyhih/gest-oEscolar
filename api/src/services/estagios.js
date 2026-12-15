@@ -5,6 +5,9 @@ import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 
 // Estágio e Trabalho de Fim de Curso da 13.ª classe (RF40–RF43)
 
+// A secretaria e o subdirector administrativo gerem os dados do estágio, não as notas
+const ADMINISTRATIVOS = ['secretaria', 'subdirector_administrativo'];
+
 const SQL_ESTAGIO = `
   SELECT e.id, e.matricula_id AS matricula, m.turma_id AS turma, ${SQL_DESIGNACAO_TURMA} AS turma_designacao,
          json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno,
@@ -78,7 +81,7 @@ async function carregar(bd, u, id) {
 /** RF40, RF41: dados do estágio e a nota (0–20, aprovação ≥ 10). A nota só a coordenação ou a direcção lançam. */
 export async function actualizar(bd, u, id, d) {
   const e = await carregar(bd, u, id);
-  if (d.nota !== undefined && u.perfil === 'secretaria') throw proibido('A nota do estágio é lançada pela coordenação.');
+  if (d.nota !== undefined && ADMINISTRATIVOS.includes(u.perfil)) throw proibido('A nota do estágio é lançada pela coordenação.');
   const inicio = d.inicio ?? e.inicio;
   const fim = d.fim === undefined ? e.fim : d.fim;
   if (fim && fim < inicio) throw regra('O estágio não pode terminar antes de começar.');
@@ -98,7 +101,7 @@ export async function actualizar(bd, u, id, d) {
 
 /** RF42, RF43: TFC. A nota da defesa exige a data da defesa. */
 export async function definirTfc(bd, u, id, d) {
-  if (u.perfil === 'secretaria') throw proibido('O TFC é gerido pela coordenação.');
+  if (ADMINISTRATIVOS.includes(u.perfil)) throw proibido('O TFC é gerido pela coordenação.');
   const e = await carregar(bd, u, id);
   const dataDefesa = d.dataDefesa ?? e.tfc_data_defesa;
   if (d.nota !== undefined && d.nota !== null && !dataDefesa) throw regra('Indique a data da defesa antes de lançar a nota do TFC.');

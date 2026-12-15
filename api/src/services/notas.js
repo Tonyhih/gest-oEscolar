@@ -1,5 +1,6 @@
 import { camel } from '../util/sql.js';
 import { ErroAplicacao, conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { ehPedagogica } from '../middleware/autorizacao.js';
 import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
 import * as avisos from './avisos.js';
@@ -183,7 +184,7 @@ export async function lancarDescritivas(bd, u, turmaId, trimestre, itens) {
 
 export async function publicar(bd, u, turmaId, trimestre) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  if (u.perfil !== 'director' && !turma.ehDirectorTurma) throw proibido('Só o director de turma ou o director publicam as notas.');
+  if (!ehPedagogica(u) && !turma.ehDirectorTurma) throw proibido('Só o director de turma ou a direcção pedagógica publicam as notas.');
   if (turma.apenas_estagio) throw regra('A 13.ª classe não tem notas trimestrais para publicar.');
   const e = await estadoTrimestre(bd, turma, trimestre);
   if (e.publicado) throw conflito('Este trimestre já foi publicado.');

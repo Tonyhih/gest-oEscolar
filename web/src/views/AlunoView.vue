@@ -12,8 +12,8 @@ import FinancasAluno from '@/components/FinancasAluno.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
-const ehSecretaria = computed(() => auth.perfil === 'secretaria');
-const podeDarAcesso = computed(() => auth.temPerfil('secretaria', 'director'));
+const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
+const podeDarAcesso = computed(() => auth.temPerfil('secretaria', 'director', 'subdirector_administrativo'));
 const origem = `${window.location.origin}${window.location.pathname}`;
 const { dados: aluno, carregando, erro, executar } = usePedido(() => api.get(`/alunos/${props.id}`));
 
@@ -193,7 +193,7 @@ async function confirmar() {
           </div>
         </section>
       </div>
-      <template v-if="auth.temPerfil('secretaria', 'director')">
+      <template v-if="podeDarAcesso">
         <HistoricoAluno :aluno="aluno" />
         <DocumentosAluno :aluno="aluno" />
         <FinancasAluno :aluno-id="aluno.id" />

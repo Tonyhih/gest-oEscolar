@@ -49,6 +49,12 @@ export async function semear(cliente, { palavraPasse }) {
     const coordenador = config.coordenador
       ? await utilizador(escola, config.coordenador.nome, config.coordenador.email, 'coordenador')
       : null;
+    // Subdirectores (só na escola A)
+    const subdirectores = [];
+    for (const [chave, perfil] of [['pedagogico', 'subdirector_pedagogico'], ['administrativo', 'subdirector_administrativo']]) {
+      const s = config.subdirectores?.[chave];
+      if (s) subdirectores.push(await utilizador(escola, s.nome, s.email, perfil));
+    }
 
     // Ano lectivo activo e trimestres
     const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: '2026/2027', activo: true });
@@ -84,7 +90,8 @@ export async function semear(cliente, { palavraPasse }) {
     let numeroAluno = 0;
     const resumoEscola = {
       escola: escola.nome,
-      utilizadores: [director.email, secretaria.email, coordenador?.email, ...config.professores.map((p) => p.email)].filter(Boolean),
+      utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email, coordenador?.email,
+                    ...config.professores.map((p) => p.email)].filter(Boolean),
       turmas: [],
     };
 
@@ -198,6 +205,10 @@ function configEscolaA(escola) {
     escola,
     director:   { nome: 'Beatriz Mavinga (fictícia)', email: 'director@lda101.test' },
     secretaria: { nome: 'Carlos Ndumba (fictício)',   email: 'secretaria@lda101.test' },
+    subdirectores: {
+      pedagogico:     { nome: 'Domingas Quipaca (fictícia)', email: 'subpedagogico@lda101.test' },
+      administrativo: { nome: 'Ernesto Tchiwale (fictício)', email: 'subadministrativo@lda101.test' },
+    },
     disciplinas: [
       ['LP', 'Língua Portuguesa'], ['MAT', 'Matemática'], ['CN', 'Ciências da Natureza'], ['HIS', 'História'],
       ['EMC', 'Educação Moral e Cívica'], ['FIS', 'Física'], ['GEO', 'Geografia'],

@@ -19,14 +19,15 @@ const menu = computed(() => {
   const itens = [{ nome: 'turmas', texto: p === 'professor' ? 'As minhas turmas' : 'Turmas' }];
   if (p === 'professor') itens.push({ nome: 'mapa-geral', texto: 'Mapa geral' }, { nome: 'meu-horario', texto: 'O meu horário' }, { nome: 'perfil', texto: 'Perfil' });
   if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
-  if (['director', 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' });
-  if (['director', 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
-  if (['director', 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });
-  if (['director', 'coordenador'].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
-  if (p === 'director') {
-    itens.unshift({ nome: 'painel', texto: 'Painel' });
-    itens.push({ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
-  }
+  const SP = 'subdirector_pedagogico';
+  const SA = 'subdirector_administrativo';
+  if (['director', SA, 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' });
+  if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
+  if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });
+  if (['director', SP, SA, 'coordenador'].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
+  if (['director', SP].includes(p)) itens.unshift({ nome: 'painel', texto: 'Painel' });
+  // Só o director: contas e auditoria
+  if (p === 'director') itens.push({ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
   return itens;
 });
 

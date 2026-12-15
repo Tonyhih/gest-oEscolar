@@ -71,7 +71,7 @@ const mtPrevista = (l) => (podeEditar.value ? mtDe(macPrevisto(l), lerNota(l.ed.
 const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const temErros = computed(() => linhas.value.some((l) => [...l.ed.ac, l.ed.npp, l.ed.npt].some(erroCelula)));
-const podeCorrigir = computed(() => auth.perfil === 'director' && publicada.value);
+const podeCorrigir = computed(() => auth.pedagogica && publicada.value);
 
 async function gravar() {
   // Grava a grelha toda de uma vez: as AC, a NPP e a NPT de cada aluno com alguma nota
