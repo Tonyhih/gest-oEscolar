@@ -180,6 +180,28 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
   };
 }
 
+/**
+ * Mini-pauta final de uma disciplina em PDF: MT dos 3 trimestres, MFD (e exame e CF nas classes de exame),
+ * nota final, faltas do ano e a observação de cada aluno. Mesmas permissões que a grelha de notas.
+ */
+export async function miniPautaFinalPdf(bd, u, turmaId, disciplinaId) {
+  const anual = await miniPautaAnual(bd, u, turmaId, disciplinaId); // verifica o acesso
+  const turma = await obterTurmaAcessivel(bd, u, turmaId);
+  const [ctx, prof, faltas] = await Promise.all([
+    contexto(bd, u, turma),
+    bd.query(`SELECT us.nome FROM atribuicoes a JOIN professores p ON p.id = a.professor_id
+              JOIN utilizadores us ON us.id = p.utilizador_id WHERE a.turma_id = $1 AND a.disciplina_id = $2`, [turmaId, disciplinaId]),
+    bd.query(`SELECT matricula_id, count(*)::int AS n FROM faltas WHERE disciplina_id = $1 AND estado <> 'anulada'
+                AND matricula_id IN (SELECT id FROM matriculas WHERE turma_id = $2) GROUP BY matricula_id`, [disciplinaId, turmaId]),
+  ]);
+  const nFaltas = new Map(faltas.rows.map((f) => [f.matricula_id, f.n]));
+  return pdf.miniPautaFinal({
+    ...ctx, disciplina: anual.disciplina, professor: prof.rows[0]?.nome ?? '', escala: turma.escala_maxima,
+    notaMinima: Number(anual.notaMinimaAprovacao), classeDeExame: anual.classeDeExame,
+    linhas: anual.linhas.map((l) => ({ ...l, nome: l.aluno.nome, faltas: nFaltas.get(l.matricula) ?? 0 })),
+  });
+}
+
 // ----------------------------------------------------------------------
 // Acta: abrir, actualizar, fechar e reabrir
 // ----------------------------------------------------------------------

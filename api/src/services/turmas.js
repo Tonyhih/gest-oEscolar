@@ -213,12 +213,24 @@ export async function areaDoProfessor(bd, u) {
     FROM turmas t JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
     WHERE t.escola_id = $1 AND t.id = ANY($2::uuid[])`, [u.escolaId, turmas.map((t) => t.id)]);
   const classeDe = new Map(classes.map((c) => [c.id, { codigo: c.codigo, designacao: c.designacao, ordem: c.ordem }]));
+  // Estado de cada trimestre em cada turma: publicado (pauta publicada), aberto (aceita notas) ou fechado
+  const { rows: tris } = await bd.query(`
+    SELECT t.id AS turma_id, tr.numero, tr.aberto,
+           EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = t.id AND p.trimestre = tr.numero) AS publicado
+    FROM turmas t JOIN trimestres tr ON tr.ano_lectivo_id = t.ano_lectivo_id
+    WHERE t.escola_id = $1 AND t.id = ANY($2::uuid[]) ORDER BY tr.numero`, [u.escolaId, turmas.map((t) => t.id)]);
+  const trimestresDe = new Map();
+  for (const r of tris) {
+    if (!trimestresDe.has(r.turma_id)) trimestresDe.set(r.turma_id, []);
+    trimestresDe.get(r.turma_id).push({ numero: r.numero, estado: r.publicado ? 'publicado' : r.aberto ? 'aberto' : 'fechado' });
+  }
   const lista = turmas.map((t) => ({
     id: t.id, designacao: t.designacao, turno: t.turno, totalAlunos: t.totalAlunos, classe: classeDe.get(t.id),
     // numerica: grelha de notas; descritiva: avaliação qualitativa (Iniciação); estagio: só estágio e TFC
     avaliacao: t.avaliacao.apenasEstagio ? 'estagio' : t.avaliacao.avaliacaoQualitativa ? 'descritiva' : 'numerica',
     minimaAprovacao: t.avaliacao.notaMinimaAprovacao,
     ehDirectorTurma: u.turmasDirigidas.includes(t.id), disciplinas: porTurma.get(t.id) ?? [],
+    trimestres: trimestresDe.get(t.id) ?? [],
   }));
   const disciplinas = new Set(lista.flatMap((t) => t.disciplinas.map((d) => d.id)));
   return {

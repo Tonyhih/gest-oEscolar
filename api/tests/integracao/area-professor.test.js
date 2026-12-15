@@ -17,6 +17,9 @@ describe('GET /professores/eu (área do professor)', () => {
                               classe: { codigo: '7', designacao: '7.ª classe', ordem: 7 } });
     expect(r.body.turmas.find((x) => /^Iniciação/.test(x.designacao))).toMatchObject({ avaliacao: 'descritiva' });
     expect(t.disciplinas.map((d) => d.sigla).sort()).toEqual(['GEO', 'HIS', 'LP']);
+    expect(t.trimestres).toEqual([
+      { numero: 1, estado: 'aberto' }, { numero: 2, estado: 'fechado' }, { numero: 3, estado: 'fechado' },
+    ]);
     const siglas = new Set(r.body.turmas.flatMap((x) => x.disciplinas.map((d) => d.sigla)));
     expect(r.body.totais).toEqual({
       turmas: r.body.turmas.length,

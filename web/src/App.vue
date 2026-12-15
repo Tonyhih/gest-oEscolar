@@ -235,12 +235,20 @@ function sair() {
 /* Telemóvel e tablet: barra no topo com o botão do menu à esquerda.
    Aberto, o menu ocupa o ecrã todo: não fica nada por baixo. */
 @media (max-width: 991.98px) {
-  .disposicao { flex-direction: column; gap: 0.5rem; padding: 0.5rem; }
-  .lateral { width: auto; height: auto; position: static; padding: 0.75rem; overflow: visible; border-radius: 14px; }
+  .disposicao {
+    flex-direction: column; gap: 0.5rem;
+    padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  }
+  /* A barra fica sempre à vista ao deslizar e nunca por baixo da barra de estado do iPhone */
+  .lateral {
+    width: auto; height: auto; position: sticky; top: 0; z-index: 1030; overflow: visible; border-radius: 0 0 14px 14px;
+    margin: -0.5rem 0 0; padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem 0.75rem;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+  }
   .area { border-radius: 14px; }
   .lateral-corpo { display: none; padding-top: 1rem; }
   .lateral.aberta {
-    position: fixed; inset: 0; z-index: 1050; height: 100vh; height: 100dvh; border-radius: 0; overflow-y: auto;
+    position: fixed; inset: 0; z-index: 1050; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; overflow-y: auto;
     padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
     animation: menu-entra 0.22s ease;
   }

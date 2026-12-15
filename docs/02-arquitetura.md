@@ -279,7 +279,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET · PUT | `/alunos/:id/historico` · `/alunos/:id/historico/:classe` | SE, DE | — | 200, 409, 422 |
-| GET | `/alunos/:id/termo`, `…/mini-pauta`, `…/pautas/…?formato=pdf` | SE, DE, PR³, DT² | RF46–RF47 | 200 (PDF) |
+| GET | `/alunos/:id/termo`, `…/mini-pauta`, `…/mini-pauta-final`, `…/pautas/…?formato=pdf` | SE, DE, PR³, DT² | RF46–RF47 | 200 (PDF) |
 | GET, POST | `/alunos/:id/certificados/previa`, `/alunos/:id/certificados` | SE, DE | RF48 | 200 / 201, 422 |
 | POST | `/alunos/:id/declaracoes` | SE, DE | RF55, RF56 | 201, 422 |
 | GET | `/alunos/:id/documentos`, `/documentos/:id/pdf` | SE, DE | RF48 | 200 |

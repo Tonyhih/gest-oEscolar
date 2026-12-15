@@ -61,6 +61,48 @@ export function miniPauta(d) {
 }
 
 // ======================================================================
+// Mini-pauta final: uma disciplina, uma turma, o ano inteiro
+// ======================================================================
+export function miniPautaFinal(d) {
+  const doc = novoDocumento({ titulo: `Mini-pauta final ${d.disciplina.sigla} ${d.turma}`, paisagem: true, margem: 30 });
+  cabecalhoEscola(doc, d.escola);
+  doc.font('Times-Bold').fontSize(13).text('MINI-PAUTA FINAL', { align: 'center' });
+  doc.moveDown(0.4);
+  linhaInfo(doc, [['Ano lectivo', d.anoLectivo], ['Turma', d.turma], ['Turno', d.turno]], doc.y);
+  linhaInfo(doc, [['Disciplina', d.disciplina.nome], ['Professor(a)', d.professor]], doc.y);
+  const exame = d.classeDeExame;
+  // Colunas: N.º, Nome, MT1, MT2, MT3, MFD, [Exame, CF], Nota final, Faltas, Observação
+  const colunas = [
+    { titulo: 'N.º', largura: 26 }, { titulo: 'Nome do aluno', largura: exame ? 270 : 330, alinhar: 'left' },
+    { titulo: '1.º T', largura: 46 }, { titulo: '2.º T', largura: 46 }, { titulo: '3.º T', largura: 46 }, { titulo: 'MFD', largura: 46 },
+    ...(exame ? [{ titulo: 'Exame', largura: 46 }, { titulo: 'CF', largura: 46 }] : []),
+    { titulo: 'Nota final', largura: 58 }, { titulo: 'Faltas', largura: 42 }, { titulo: 'Observação', largura: 80 },
+  ];
+  const obs = (l) => (l.notaFinal === null || l.notaFinal === undefined ? 'Incompleta' : l.notaFinal < d.notaMinima ? 'Negativa' : 'Positiva');
+  const valores = (l) => [...l.mts, l.mfd, ...(exame ? [l.exame, l.cf] : []), l.notaFinal];
+  tabela(doc, {
+    x: 30, y: doc.y + 4, tamanho: 9,
+    cabecalhoExtra: [[{ texto: '', colunas: 2 }, { texto: 'Médias dos trimestres', colunas: 3 }, { texto: '', colunas: colunas.length - 5 }]],
+    colunas,
+    linhas: d.linhas.map((l, i) => [i + 1, l.nome, ...l.mts.map((v) => nota(v)), nota(l.mfd),
+      ...(exame ? [nota(l.exame), nota(l.cf)] : []), `${nota(l.notaFinal, 0)}${l.votos ? ' (v)' : ''}`, l.faltas || '', obs(l)]),
+    destacar: (li, ci) => {
+      const v = valores(d.linhas[li])[ci - 2];
+      return v !== null && v !== undefined && Number(v) < d.notaMinima;
+    },
+  });
+  const pos = d.linhas.filter((l) => l.notaFinal !== null && l.notaFinal >= d.notaMinima).length;
+  const neg = d.linhas.filter((l) => l.notaFinal !== null && l.notaFinal < d.notaMinima).length;
+  doc.font('Times-Bold').fontSize(9).text(`Positivas: ${pos} · Negativas: ${neg} · Incompletas: ${d.linhas.length - pos - neg} · Alunos: ${d.linhas.length}`, 30);
+  const regra = exame ? 'MFD = média das três MT · CF = MFD × 40% + exame × 60%' : 'MFD = média das três MT · nota final = MFD arredondada à unidade';
+  const votada = d.linhas.some((l) => l.votos) ? ' · (v) nota com valores votados no conselho de notas' : '';
+  doc.font('Times-Roman').fontSize(8).text(`${regra} · escala 0–${d.escala} · as negativas estão a negrito${votada}.`, 30);
+  assinaturas(doc, [{ titulo: 'O(A) Professor(a)', nome: d.professor }, { titulo: 'O(A) Director(a) de Turma', nome: d.directorTurma }]);
+  rodape(doc, emitidoEm(d));
+  return paraBuffer(doc);
+}
+
+// ======================================================================
 // Pauta trimestral ou final da turma
 // ======================================================================
 export function pauta(d) {
