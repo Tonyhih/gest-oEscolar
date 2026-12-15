@@ -1,0 +1,82 @@
+// Perfis do ecrã de entrada: textos da apresentação e os passos de «Como aceder».
+// A entrada é a mesma para todos (email e palavra-passe); o perfil escolhido só adapta o ecrã.
+export const PERFIS_ENTRADA = {
+  aluno: {
+    area: 'Área do aluno',
+    nome: 'Aluno',
+    rotulo: 'Aluno(a)',
+    icone: 'portal',
+    resumo: 'Notas, faltas e horário',
+    titulo: 'Aluno',
+    texto: 'Acompanhe as suas notas, faltas, horário e propinas, onde estiver.',
+    vantagens: ['Notas dos trimestres publicados', 'Faltas e avisos da escola', 'Horário da turma'],
+    passos: [
+      'A conta é criada pela secretaria da escola, com o seu email.',
+      'Recebe uma palavra-passe provisória da secretaria.',
+      'No primeiro acesso, escolha uma palavra-passe só sua.',
+      'Esqueceu-se da palavra-passe? Peça à secretaria para a repor.',
+    ],
+  },
+  professor: {
+    area: 'Área do professor',
+    nome: 'Professor',
+    rotulo: 'Professor(a)',
+    icone: 'notas',
+    resumo: 'Notas, faltas e pautas',
+    titulo: 'Professor',
+    texto: 'Faça a gestão de todo o processo pedagógico de forma simples: avaliação contínua, provas, faltas e pautas.',
+    vantagens: ['Avaliação contínua e MAC calculado', 'Faltas por aula', 'Mapa geral e conselho de notas'],
+    passos: [
+      'A conta é criada pela direcção da escola, que lhe atribui as turmas e as disciplinas.',
+      'Recebe o email de acesso e uma palavra-passe provisória.',
+      'No primeiro acesso, escolha uma palavra-passe só sua.',
+      'Esqueceu-se da palavra-passe? Peça à direcção para a repor.',
+    ],
+  },
+  encarregado: {
+    area: 'Área do encarregado',
+    nome: 'Encarregado',
+    rotulo: 'Encarregado(a)',
+    icone: 'alunos',
+    resumo: 'Acompanhar os educandos',
+    titulo: 'Encarregado de educação',
+    texto: 'Acompanhe os seus educandos: notas publicadas, faltas, avisos e propinas.',
+    vantagens: ['Todos os educandos numa conta', 'Avisos de faltas e notas', 'Propinas e recibos'],
+    passos: [
+      'Peça o acesso ao portal na secretaria da escola, com o seu email.',
+      'A secretaria entrega-lhe uma palavra-passe provisória.',
+      'No primeiro acesso, escolha uma palavra-passe só sua.',
+      'Esqueceu-se da palavra-passe? Peça à secretaria para a repor.',
+    ],
+  },
+  escola: {
+    area: 'Área da escola',
+    nome: 'Escola',
+    rotulo: 'Direcção e secretaria',
+    icone: 'turmas',
+    resumo: 'Direcção, secretaria e coordenação',
+    titulo: 'Direcção e secretaria',
+    texto: 'Matrículas, turmas, pagamentos, pautas e documentos da escola num só lugar.',
+    vantagens: ['Matrículas e processos dos alunos', 'Propinas e recibos', 'Pautas e documentos em PDF'],
+    passos: [
+      'A conta do director é criada pela administração da plataforma.',
+      'O director cria as contas da secretaria, da coordenação e dos professores.',
+      'No primeiro acesso, cada pessoa escolhe uma palavra-passe só sua.',
+      'Esqueceu-se da palavra-passe? Peça ao director para a repor.',
+    ],
+  },
+};
+
+export const ORDEM_PERFIS = ['aluno', 'professor', 'encarregado', 'escola'];
+
+const CHAVE = 'ge-perfil-entrada';
+/** O perfil escolhido da última vez neste aparelho (ou null). */
+export function perfilLembrado() {
+  try {
+    const p = localStorage.getItem(CHAVE);
+    return PERFIS_ENTRADA[p] ? p : null;
+  } catch { return null; }
+}
+export function lembrarPerfil(p) {
+  try { localStorage.setItem(CHAVE, p); } catch { /* sem armazenamento: não faz mal */ }
+}

@@ -153,7 +153,7 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 | Migrações da base de dados | 11 |
 | Testes automáticos da API | 218 |
 | Testes automáticos do front-end | 21 |
-| Fluxos testados num browser real | 43 |
+| Fluxos testados num browser real | 44 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 

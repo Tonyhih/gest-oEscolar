@@ -51,6 +51,7 @@ web/src/
 
 ## 3. Pormenores pensados para as escolas
 
+- **Entrada por perfil:** na primeira visita aparece a janela «Aceder à sua conta como:», com as opções Aluno, Professor, Encarregado e Escola. A escolha fica guardada no aparelho e pode mudar-se no botão «Mudar». Cada perfil tem uma apresentação própria com os botões «Entrar na minha conta» e «Como aceder». «Como aceder» explica quem cria a conta, a palavra-passe provisória e a quem pedir a reposição. O formulário (email e palavra-passe) é o mesmo para todos: o perfil real vem da conta. Abre-se directamente o formulário depois de «Sair», quando a sessão termina e nas ligações directas (`#/entrar?passo=formulario` ou `?perfil=professor`).
 - **Vírgula decimal:** o professor pode escrever "12,5". As células fora da escala da classe (0–10 ou 0–20) ficam a vermelho e o botão de gravar fica desactivado.
 - **Telemóvel (RNF07):** a grelha de notas cabe em 360 px sem deslizar a página (verificado no teste do browser).
 - **Faltas:** o professor marca quem faltou numa lista de caixas. Desmarcar anula a falta, sem a apagar.

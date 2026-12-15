@@ -42,7 +42,7 @@ watch(() => route.fullPath, () => {
 
 function sair() {
   auth.limpar();
-  router.push({ name: 'entrar' });
+  router.push({ name: 'entrar', query: { passo: 'formulario' } });
 }
 </script>
 

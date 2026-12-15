@@ -19,7 +19,7 @@ async function novaPagina(browser, opcoes = {}) {
   return page;
 }
 async function entrar(page, email) {
-  await page.goto(URL);
+  await page.goto(`${URL}#/entrar?passo=formulario`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Palavra-passe').fill(PW);
   await page.getByRole('button', { name: 'Entrar' }).click();
@@ -32,6 +32,19 @@ async function entrar(page, email) {
     // 1. Login errado e login da secretaria
     let p = await novaPagina(browser);
     await p.goto(URL);
+    // Primeira visita: escolher o perfil, ver a apresentação e «Como aceder»
+    const escolha = p.getByRole('dialog', { name: 'Aceder à sua conta como:' });
+    await escolha.waitFor();
+    await p.screenshot({ path: `${OUT}/00-escolher-perfil.png` });
+    await escolha.getByRole('button', { name: /^Escola/ }).click();
+    await p.getByRole('heading', { name: 'Direcção e secretaria' }).waitFor();
+    await p.screenshot({ path: `${OUT}/00-apresentacao.png` });
+    await p.getByRole('button', { name: 'Como aceder' }).click();
+    const ajuda = p.getByRole('dialog', { name: 'Como aceder · Escola' });
+    await ajuda.getByText('A conta do director é criada pela administração da plataforma.').waitFor();
+    await ajuda.getByRole('button', { name: 'Entrar na minha conta' }).click();
+    await ajuda.waitFor({ state: 'detached' });
+    ok('entrada: escolha do perfil, apresentação e «Como aceder»');
     await p.getByLabel('Email').fill('secretaria@lda101.test');
     await p.getByLabel('Palavra-passe').fill('errada');
     await p.getByRole('button', { name: 'Entrar' }).click();
@@ -357,6 +370,9 @@ async function entrar(page, email) {
 
     p = await novaPagina(browser);
     await p.goto(URL);
+    await p.getByRole('dialog').getByRole('button', { name: /^Encarregado/ }).click();
+    await p.getByRole('heading', { name: 'Encarregado de educação' }).waitFor();
+    await p.getByRole('button', { name: 'Entrar na minha conta' }).click();
     await p.getByLabel('Email').fill('joana@familia.test');
     await p.getByLabel('Palavra-passe').fill('Familia#2026');
     await p.getByRole('button', { name: 'Entrar' }).click();
