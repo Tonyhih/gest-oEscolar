@@ -230,14 +230,14 @@ async function corrigir() {
           <div class="card-header">Prova final (PF) <span class="small text-body-secondary">· CF = {{ mediaAnual }} × 0,4 + PF × 0,6</span></div>
           <div class="table-responsive">
             <table class="table table-sm mb-0 grelha-notas">
-              <thead><tr><th>Aluno</th><th>PF</th><th>{{ mediaAnual }}</th><th>CF</th><th>Final</th></tr></thead>
+              <thead><tr><th>Aluno</th><th>PF</th><th>{{ mediaAnual }}</th><th title="Arredondada à unidade">CF</th></tr></thead>
               <tbody>
                 <tr v-for="l in linhas" :key="l.matricula">
                   <td class="nome">{{ l.aluno.nome }}</td>
                   <td><input v-model="l.ed.exame" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed.exame) }"
                              inputmode="decimal" :aria-label="`Prova final de ${l.aluno.nome}`" /></td>
                   <td>{{ nota1(resultadosExame[l.matricula]?.mfd) }}</td>
-                  <td>{{ nota1(resultadosExame[l.matricula]?.cf) }}</td>
+                  <!-- CF arredondada à unidade (é a nota final da disciplina) -->
                   <td><strong :class="{ negativa: resultadosExame[l.matricula]?.aprovado === false }">{{ resultadosExame[l.matricula]?.notaFinal ?? '—' }}</strong></td>
                 </tr>
               </tbody>

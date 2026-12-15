@@ -79,7 +79,7 @@ async function grelhaNotas(bd, turma, disciplinaId, trimestre) {
              (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 1),
              (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 2),
              (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 3)) AS mts,
-           v.mfd AS cap, v.cf
+           v.mfd AS cap, v.cf, v.nota_final, v.votos
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
     LEFT JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = $3

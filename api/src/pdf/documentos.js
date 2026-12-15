@@ -85,10 +85,12 @@ export function miniPautaFinal(d) {
     : exame && k === 2 ? [['mac', 'MAC'], ['mt', 'MT']] : [['mac', 'MAC'], ['cpp', 'CPP'], ['mt', 'MT']]);
   const grupos = [0, 1, 2].map(partes);
   const largura = d.tecnico ? 30 : 33;
+  // Sem coluna «Final»: a nota que conta (arredondada, com os votos do conselho) é a CF nas classes de exame
+  // e a MFD (ou MF) nas restantes
   const fim = [
-    { titulo: d.nomeMedia ?? 'MFD', largura: 36 },
-    ...(exame ? [{ titulo: 'PF', largura: 34 }, { titulo: 'CF', largura: 34 }] : []),
-    { titulo: 'Final', largura: 38 }, { titulo: 'Faltas', largura: 34 }, { titulo: 'Observação', largura: 66 },
+    { titulo: d.nomeMedia ?? 'MFD', largura: 38 },
+    ...(exame ? [{ titulo: 'PF', largura: 34 }, { titulo: 'CF', largura: 38 }] : []),
+    { titulo: 'Faltas', largura: 34 }, { titulo: 'Observação', largura: 66 },
   ];
   const fixas = 22 + grupos.flat().length * largura + fim.reduce((s, c) => s + c.largura, 0);
   const colunas = [
@@ -97,14 +99,15 @@ export function miniPautaFinal(d) {
   ];
   const obs = (l) => (l.notaFinal === null || l.notaFinal === undefined ? 'Incompleta' : l.notaFinal < d.notaMinima ? 'Negativa' : 'Positiva');
   const doTrimestre = (l) => grupos.flatMap((g, k) => g.map(([c]) => l.trimestres?.[k]?.[c] ?? null));
-  const valores = (l) => [...doTrimestre(l), l.mfd, ...(exame ? [l.exame, l.cf] : []), l.notaFinal];
+  const valores = (l) => [...doTrimestre(l), ...(exame ? [l.mfd, l.exame] : []), l.notaFinal];
+  const final = (l) => `${nota(l.notaFinal, 0)}${l.votos ? ' (v)' : ''}`;
   tabela(doc, {
     x: 30, y: doc.y + 4, tamanho: 8.5,
     cabecalhoExtra: [[{ texto: '', colunas: 2 }, ...grupos.map((g, k) => ({ texto: `${k + 1}.º trimestre`, colunas: g.length })),
       { texto: 'Classificação final', colunas: fim.length - 2 }, { texto: '', colunas: 2 }]],
     colunas,
-    linhas: d.linhas.map((l, i) => [i + 1, l.nome, ...doTrimestre(l).map((v) => nota(v)), nota(l.mfd),
-      ...(exame ? [nota(l.exame), nota(l.cf)] : []), `${nota(l.notaFinal, 0)}${l.votos ? ' (v)' : ''}`, l.faltas || '', obs(l)]),
+    linhas: d.linhas.map((l, i) => [i + 1, l.nome, ...doTrimestre(l).map((v) => nota(v)),
+      ...(exame ? [nota(l.mfd), nota(l.exame)] : []), final(l), l.faltas || '', obs(l)]),
     destacar: (li, ci) => {
       const v = valores(d.linhas[li])[ci - 2];
       return v !== null && v !== undefined && Number(v) < d.notaMinima;
@@ -119,7 +122,7 @@ export function miniPautaFinal(d) {
     d.tecnico ? 'CP1 e CP2 = provas do professor · MT = (MAC + CP1 + CP2) / 3' : 'CPP = classificação da prova do professor · MT = média do trimestre',
     exame && !d.tecnico ? 'no 3.º trimestre MT = MAC' : '',
     `${media} = (MT1 + MT2 + MT3) / 3`,
-    exame ? `PF = prova final (exame) · CF = ${media} × 0,4 + PF × 0,6` : `nota final = ${media} arredondada à unidade`,
+    exame ? `PF = prova final (exame) · CF = ${media} × 0,4 + PF × 0,6, arredondada à unidade` : `${media} arredondada à unidade`,
   ].filter(Boolean).join(' · ');
   const votada = d.linhas.some((l) => l.votos) ? ' · (v) nota com valores votados no conselho de notas' : '';
   doc.font('Times-Roman').fontSize(8).text(`${regra} · escala 0–${d.escala} · as negativas estão a negrito${votada}.`, 30);

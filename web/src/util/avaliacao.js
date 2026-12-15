@@ -26,3 +26,12 @@ export function mtDe(mac, npp, npt) {
   const v = [mac, npp, npt];
   return v.some((x) => x === null || x === undefined || Number.isNaN(x)) ? null : (mac + npp + npt) / 3;
 }
+
+/**
+ * Arredonda à unidade, com as metades para cima (9,5 → 10), como o servidor.
+ * A pequena folga corrige o erro da vírgula flutuante (ex.: 9,4999999… que devia ser 9,5).
+ */
+export function arredondar(v) {
+  if (v === null || v === undefined || Number.isNaN(v)) return null;
+  return Math.floor(Math.round(v * 1e9) / 1e9 + 0.5);
+}

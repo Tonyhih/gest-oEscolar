@@ -29,3 +29,15 @@ describe('mapa geral', () => {
     expect(tituloMapa(t, 'trimestral', 3)).toBe('7.ª A – Manhã · 3.º trimestre');
   });
 });
+
+describe('arredondamento da CF', () => {
+  it('arredonda à unidade com as metades para cima, sem o erro da vírgula flutuante', async () => {
+    const { arredondar } = await import('../src/util/avaliacao.js');
+    expect(arredondar(11.93)).toBe(12);
+    expect(arredondar(10.2)).toBe(10);
+    expect(arredondar(9.5)).toBe(10);
+    // CAP 12,5 e PF 7: 12,5 × 0,4 + 7 × 0,6 = 9,2; CAP (8,7 + 10,1 + 9,7) / 3 = 9,4999… em JavaScript
+    expect(arredondar((8.7 + 10.1 + 9.7) / 3)).toBe(10);
+    expect(arredondar(null)).toBeNull();
+  });
+});

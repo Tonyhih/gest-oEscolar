@@ -5,9 +5,9 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { aplicarRascunho, apagarRascunho, chaveRascunho, guardarRascunho, lerColagem, lerRascunho } from '@/util/rascunhoNotas.js';
-import { lerNota, nota1 } from '@/util/formatar.js';
+import { lerNota, nota1, notaInteira } from '@/util/formatar.js';
 import { primeiroEUltimoNome } from '@/util/disciplinas.js';
-import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
+import { arredondar, macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -184,10 +184,15 @@ function cap(l) {
   return mts.some((v) => v === null || v === undefined) ? null : (mts[0] + mts[1] + mts[2]) / 3;
 }
 const pf = (l) => (podePF.value ? lerNota(l.ed[iPF.value]) : l.exame ?? null);
-/** CF = CAP × 0,4 + PF × 0,6. */
+/**
+ * CF = CAP × 0,4 + PF × 0,6, arredondada à unidade (9,5 → 10). Sem nada alterado na linha, mostra a nota
+ * final do servidor (que já inclui os votos do conselho de notas, se os houver).
+ */
 function cf(l) {
+  if (l.ed.join('|') === l.original && l.notaFinal !== null && l.notaFinal !== undefined) return l.notaFinal;
   const [c, p] = [cap(l), pf(l)];
-  return c === null || p === null || Number.isNaN(p) ? null : c * 0.4 + p * 0.6;
+  if (c === null || p === null || Number.isNaN(p)) return null;
+  return arredondar(c * 0.4 + p * 0.6);
 }
 /** Nota gravada na coluna k, para a consulta. */
 const lida = (l, k) => valorDe(l, COLUNAS.value[k].campo);
@@ -364,7 +369,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                 <template v-if="fimDoAno">
                   <th scope="col" class="calc fim" title="Classificação anual: (MT1 + MT2 + MT3) / 3">CAP</th>
                   <th scope="col" title="Prova final (exame)">PF</th>
-                  <th scope="col" class="calc" title="Classificação final: CAP × 0,4 + PF × 0,6">CF</th>
+                  <th scope="col" class="calc" title="Classificação final: CAP × 0,4 + PF × 0,6, arredondada à unidade">CF</th>
                 </template>
               </tr>
             </thead>
@@ -392,7 +397,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                            @focus="$event.target.select()" @keydown="tecla($event, i, iPF)" @paste="colar($event, i, iPF)" />
                     <span v-else :class="{ negativa: negativa(l.exame), vazio: l.exame === null }">{{ nota1(l.exame) }}</span>
                   </td>
-                  <td class="calc" :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ nota1(cf(l)) }}</td>
+                  <td class="calc" :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ notaInteira(cf(l)) }}<sup v-if="l.votos && l.ed.join('|') === l.original" class="ms-1" title="Inclui votos do conselho de notas">v</sup></td>
                 </template>
               </tr>
             </tbody>
@@ -422,7 +427,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
       <p v-if="linhas.length && (soMac || fimDoAno || av?.tecnico)" class="small text-body-secondary mt-2 mb-0 regra">
         <template v-if="soMac">3.º trimestre da classe de exame: só avaliação contínua, MT = MAC. </template>
         <template v-else-if="av?.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3. </template>
-        <template v-if="fimDoAno">CAP = (MT1 + MT2 + MT3) / 3 · PF: prova final (exame) · CF = CAP × 0,4 + PF × 0,6.</template>
+        <template v-if="fimDoAno">CAP = (MT1 + MT2 + MT3) / 3 · PF: prova final (exame) · CF = CAP × 0,4 + PF × 0,6, arredondada à unidade.</template>
       </p>
     </EstadoPedido>
   </EstadoPedido>

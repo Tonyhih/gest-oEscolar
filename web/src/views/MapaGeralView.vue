@@ -220,7 +220,7 @@ function pdf() {
                     <tr class="grupos-cabecalho">
                       <th class="num" rowspan="2">N.º</th><th class="nome" rowspan="2">Aluno</th>
                       <th v-for="k in 3" :key="k" :colspan="partesDe(k).length" class="text-center grupo" :class="`g${k}`">{{ k }}.º trimestre</th>
-                      <th :colspan="m.classeDeExame ? 4 : 2" class="text-center grupo gf">Classificação final</th>
+                      <th :colspan="m.classeDeExame ? 3 : 1" class="text-center grupo gf">Classificação final</th>
                       <th class="situacao" rowspan="2">Situação</th>
                     </tr>
                     <tr>
@@ -228,9 +228,10 @@ function pdf() {
                         <th v-for="c in partesDe(k)" :key="c.chave" class="text-center" :class="[`g${k}`, { destaque: c.chave === 'mt', inicio: c.chave === 'mac' }]"
                             :title="`${c.titulo} (${k}.º trimestre)`">{{ c.nome }}</th>
                       </template>
-                      <th class="text-center gf inicio" title="(MT1 + MT2 + MT3) / 3">{{ m.nomeMedia }}</th>
-                      <template v-if="m.classeDeExame"><th class="text-center gf" title="Prova final (exame)">PF</th><th class="text-center gf" title="Classificação final">CF</th></template>
-                      <th class="text-center destaque gf">Final</th>
+                      <th class="text-center gf inicio" :class="{ destaque: !m.classeDeExame }"
+                          :title="m.classeDeExame ? '(MT1 + MT2 + MT3) / 3' : '(MT1 + MT2 + MT3) / 3, arredondada'">{{ m.nomeMedia }}</th>
+                      <template v-if="m.classeDeExame"><th class="text-center gf" title="Prova final (exame)">PF</th>
+                        <th class="text-center destaque gf" title="Classificação final: CAP × 0,4 + PF × 0,6, arredondada">CF</th></template>
                     </tr>
                   </thead>
                   <thead v-else>
@@ -252,12 +253,12 @@ function pdf() {
                               :class="[`g${k}`, { destaque: c.chave === 'mt', 'fw-semibold': c.chave === 'mt', inicio: c.chave === 'mac', negativa: negativa(parte(l, k - 1, c.chave)) }]">
                             {{ nota1(parte(l, k - 1, c.chave)) }}</td>
                         </template>
-                        <td class="text-center gf inicio" :class="{ negativa: negativa(l.mfd) }">{{ nota1(l.mfd) }}</td>
+                        <!-- A nota que conta fica arredondada: a CF nas classes de exame, a MFD (ou MF) nas restantes -->
                         <template v-if="m.classeDeExame">
+                          <td class="text-center gf inicio" :class="{ negativa: negativa(l.mfd) }">{{ nota1(l.mfd) }}</td>
                           <td class="text-center gf" :class="{ negativa: negativa(l.exame) }">{{ nota1(l.exame) }}</td>
-                          <td class="text-center gf" :class="{ negativa: negativa(l.cf) }">{{ nota1(l.cf) }}</td>
                         </template>
-                        <td class="text-center destaque fw-bold gf" :class="{ negativa: negativa(l.notaFinal) }">
+                        <td class="text-center destaque fw-bold gf" :class="{ negativa: negativa(l.notaFinal), inicio: !m.classeDeExame }" data-coluna="nota-final">
                           {{ notaInteira(l.notaFinal) }}<sup v-if="l.votos" class="ms-1" title="Inclui votos do conselho de notas">v</sup>
                         </td>
                       </template>
@@ -278,7 +279,7 @@ function pdf() {
                 <template v-if="m.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3 ·</template>
                 <template v-else>CPP: classificação da prova do professor · MT: média do trimestre<template v-if="m.classeDeExame"> (no 3.º, MT = MAC)</template> ·</template>
                 {{ m.nomeMedia }} = (MT1 + MT2 + MT3) / 3<template v-if="m.classeDeExame"> · PF: prova final (exame) · CF = {{ m.nomeMedia }} × 0,4 + PF × 0,6</template>.
-                A nota final é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.</template>
+                {{ m.classeDeExame ? 'A CF' : `A ${m.nomeMedia}` }} é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.</template>
               <template v-else-if="turma?.tecnico">MAC: média das avaliações contínuas · CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3.</template>
               <template v-else-if="!provasTrimestre.length">MAC: média das avaliações contínuas · no 3.º trimestre da classe de exame, MT = MAC.</template>
               <template v-else>MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre.</template>

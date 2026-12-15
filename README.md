@@ -57,7 +57,7 @@ npm test                 # 172 testes (não precisam de servidor PostgreSQL)
 - **MT** = (MAC + NPP + NPT) / 3; no 3.º trimestre das classes de exame do ensino geral, MT = MAC.
 - **Ensino técnico (II Ciclo):** MT = (MAC + CP1 + CP2) / 3 em todos os trimestres; nas classes normais, MF = média das 3 MT.
 - **MFD** = média das 3 MT.
-- **Classes de exame** (6.ª, 9.ª e 12.ª, e as do técnico): CAP = média das 3 MT; CF = CAP × 0,4 + PF (prova final) × 0,6.
+- **Classes de exame** (6.ª, 9.ª e 12.ª, e as do técnico): CAP = média das 3 MT; CF = CAP × 0,4 + PF (prova final) × 0,6, arredondada à unidade.
 - **Arredondamento:** só na nota final de cada disciplina (9,5 → 10).
 - **Transição (classes normais):** até 2 negativas, cada uma superior a 7 (escala 0–20) ou a 3,5 (escala 0–10), e nenhuma numa disciplina-chave.
 - **Transição (classes de exame):** todas as disciplinas com positiva.
