@@ -9,7 +9,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Estágio e TFC da 13.ª classe (RF40–RF43)
 const auth = useAutenticacao();
-const avalia = computed(() => auth.temPerfil('director', 'coordenador')); // notas e TFC
+const avalia = computed(() => auth.pedagogica || auth.perfil === 'coordenador'); // notas e TFC
 const accao = useAccao();
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/estagios'), { inicial: [] });
 

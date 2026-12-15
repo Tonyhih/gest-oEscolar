@@ -70,6 +70,7 @@ export const A = {
   director: 'director@lda101.test', secretaria: 'secretaria@lda101.test',
   lurdes: 'lurdes@lda101.test', // LP, HIS, EMC, GEO; dirige a Iniciação A e a 6.ª A
   adao: 'adao@lda101.test',     // MAT, CN, FIS; dirige a 7.ª A e a 9.ª A
+  subPedagogico: 'subpedagogico@lda101.test', subAdministrativo: 'subadministrativo@lda101.test',
 };
 export const B = {
   director: 'director@hbo201.test', secretaria: 'secretaria@hbo201.test', coordenador: 'coordenador@hbo201.test',

@@ -10,7 +10,8 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 // Ficha financeira de um aluno: propinas e emolumentos, registo de pagamentos e recibos
 const props = defineProps({ alunoId: { type: String, required: true } });
 const auth = useAutenticacao();
-const ehDirector = computed(() => auth.perfil === 'director');
+// Anular cobranças e recibos: director e subdirector administrativo
+const ehDirector = computed(() => auth.administrativa);
 const accao = useAccao();
 const ficha = usePedido(() => api.get(`/alunos/${props.alunoId}/financas`));
 const rubricas = usePedido(() => api.get('/financas/rubricas'), { inicial: [] });

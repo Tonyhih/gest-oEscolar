@@ -15,7 +15,7 @@ const accao = useAccao();
 const turma = usePedido(() => api.get(`/turmas/${props.id}`));
 const horario = usePedido(() => api.get(`/turmas/${props.id}/horario`));
 const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
-const podeEditar = computed(() => auth.temPerfil('director', 'coordenador'));
+const podeEditar = computed(() => auth.pedagogica || auth.perfil === 'coordenador');
 
 // Edição: { 'dia|tempo': disciplinaId }
 const editar = ref(false);

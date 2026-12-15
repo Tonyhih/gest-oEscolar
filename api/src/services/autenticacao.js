@@ -24,11 +24,11 @@ export function gerarPalavraPasseProvisoria() {
 const CREDENCIAIS_ERRADAS = () => new ErroAplicacao('Email ou palavra-passe incorrectos.', 401);
 
 /**
- * Opções do ecrã de entrada e os perfis de conta que cada uma aceita. A direcção inclui a
- * coordenação e a administração da plataforma.
+ * Opções do ecrã de entrada e os perfis de conta que cada uma aceita. A direcção inclui os
+ * subdirectores, a coordenação e a administração da plataforma.
  */
 export const ENTRADAS = {
-  director: { opcao: 'Director', de: 'da direcção', perfis: ['director', 'coordenador', 'admin_plataforma'] },
+  director: { opcao: 'Director', de: 'da direcção', perfis: ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'admin_plataforma'] },
   professor: { opcao: 'Professor', de: 'de um professor', perfis: ['professor'] },
   secretaria: { opcao: 'Secretária', de: 'da secretaria', perfis: ['secretaria'] },
   aluno: { opcao: 'Aluno', de: 'de um aluno', perfis: ['aluno'] },

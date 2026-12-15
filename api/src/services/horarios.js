@@ -1,4 +1,5 @@
 import { ErroAplicacao, proibido, regra } from '../middleware/erros.js';
+import { ehPedagogica } from '../middleware/autorizacao.js';
 import { registar } from './auditoria.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
@@ -89,14 +90,14 @@ export async function horarioDaTurma(bd, u, turmaId, { verificarAcesso = true } 
   return { turma: { id: turma.id, turno: turma.turno, sala: turma.sala }, ...tempos, aulas: rows.map(formatarAula) };
 }
 
-/** Quem edita o horário: o director, e o coordenador nas turmas dos cursos que coordena. */
+/** Quem edita o horário: a direcção pedagógica, e o coordenador nas turmas dos cursos que coordena. */
 async function exigirEdicao(bd, u, turma) {
-  if (u.perfil === 'director') return;
+  if (ehPedagogica(u)) return;
   if (u.perfil === 'coordenador') {
     const { rows } = await bd.query('SELECT 1 FROM cursos WHERE id = $1 AND coordenador_id = $2', [turma.curso_id, u.id]);
     if (rows[0]) return;
   }
-  throw proibido('Só o director (ou o coordenador do curso) edita o horário.');
+  throw proibido('Só a direcção pedagógica (ou o coordenador do curso) edita o horário.');
 }
 
 /**

@@ -3,11 +3,14 @@ import { reactive } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { data as fData } from '@/util/formatar.js';
+import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
 const accao = useAccao();
+// Só o director torna activo outro ano lectivo (o subdirector pedagógico cria anos e abre trimestres)
+const podeActivar = useAutenticacao().perfil === 'director';
 
 const ano = new Date().getFullYear();
 const novo = reactive({
@@ -43,7 +46,7 @@ async function alternarTrimestre(a, t) {
       <div class="card-header d-flex justify-content-between align-items-center">
         <strong>{{ a.designacao }}</strong>
         <span v-if="a.activo" class="badge text-bg-success">Activo</span>
-        <button v-else type="button" class="btn btn-sm btn-outline-success" @click="activar(a)">Tornar activo</button>
+        <button v-else-if="podeActivar" type="button" class="btn btn-sm btn-outline-success" @click="activar(a)">Tornar activo</button>
       </div>
       <ul class="list-group list-group-flush">
         <li v-for="t in a.trimestres" :key="t.numero" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">

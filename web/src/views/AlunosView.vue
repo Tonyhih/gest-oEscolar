@@ -35,7 +35,7 @@ async function criar() {
 <template>
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h4 mb-0">Alunos</h1>
-    <button v-if="auth.perfil === 'secretaria'" type="button" class="btn btn-primary" @click="mostrarForm = !mostrarForm">
+    <button v-if="auth.temPerfil('secretaria', 'subdirector_administrativo')" type="button" class="btn btn-primary" @click="mostrarForm = !mostrarForm">
       {{ mostrarForm ? 'Cancelar' : 'Registar aluno' }}
     </button>
   </div>

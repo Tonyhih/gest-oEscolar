@@ -22,10 +22,13 @@ export const estadoEscola = z.object({ estado });
 export const pessoaConta = z.object({ nome: texto(3), email });
 
 // ---------------------------------------------------------------- Utilizadores
-export const novoUtilizador = z.object({ nome: texto(3), email, perfil: z.enum(['secretaria', 'coordenador', 'professor']) });
+export const novoUtilizador = z.object({
+  nome: texto(3), email,
+  perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']),
+});
 export const actualizarUtilizador = z.object({ nome: texto(3).optional(), estado: estado.optional() });
 export const filtroUtilizadores = z.object({
-  perfil: z.enum(['director', 'secretaria', 'coordenador', 'professor']).optional(),
+  perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']).optional(),
 });
 
 // ---------------------------------------------------------------- Estrutura

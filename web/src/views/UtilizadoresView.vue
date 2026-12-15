@@ -54,6 +54,8 @@ async function alternar(u) {
         <label class="form-label" for="u-perfil">Perfil</label>
         <select id="u-perfil" v-model="novo.perfil" class="form-select">
           <option value="professor">Professor(a)</option><option value="secretaria">Secretaria</option><option value="coordenador">Coordenação</option>
+          <option value="subdirector_pedagogico">Subdirector(a) pedagógico(a)</option>
+          <option value="subdirector_administrativo">Subdirector(a) administrativo(a)</option>
         </select>
       </div>
       <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100" :disabled="accao.ocupado.value">Criar</button></div>

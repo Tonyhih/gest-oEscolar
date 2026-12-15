@@ -62,7 +62,7 @@ async function faltaVermelha(a) {
 }
 
 // ---------------------------------------------------------------- Resumo e justificação (director de turma e director)
-const verResumo = computed(() => ehDT.value || auth.perfil === 'director');
+const verResumo = computed(() => ehDT.value || auth.pedagogica);
 const trimestre = ref(1);
 const resumo = usePedido(() => (verResumo.value ? api.get(`/turmas/${props.id}/faltas/resumo`, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
 const porJustificar = usePedido(() => (ehDT.value ? api.get(`/turmas/${props.id}/faltas`, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
@@ -155,7 +155,7 @@ async function justificar(f) {
       <ul class="list-group shadow-sm mb-3">
         <li v-for="f in listaVermelhas" :key="f.id" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
           <span>{{ f.aluno.nome }} · {{ f.sigla }} · {{ fData(f.data) }}<br /><span class="small text-body-secondary">{{ f.ocorrencia }}</span></span>
-          <button v-if="auth.perfil === 'director'" type="button" class="btn btn-sm btn-outline-danger" @click="anularVermelha(f)">Anular</button>
+          <button v-if="auth.pedagogica" type="button" class="btn btn-sm btn-outline-danger" @click="anularVermelha(f)">Anular</button>
         </li>
       </ul>
     </template>

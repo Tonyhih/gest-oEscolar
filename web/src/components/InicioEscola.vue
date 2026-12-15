@@ -32,6 +32,20 @@ const ATALHOS = {
     { chave: 'turmas', titulo: 'Turmas', texto: 'Criar e matricular', to: { name: 'turmas' } },
     { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
   ],
+  subdirector_pedagogico: [
+    { chave: 'painel', titulo: 'Painel', texto: 'Transição por classe', to: { name: 'painel' } },
+    { chave: 'turmas', titulo: 'Turmas e pautas', texto: 'Atribuições e publicação', to: { name: 'turmas' } },
+    { chave: 'configuracao', titulo: 'Plano de estudos', texto: 'Trimestres, classes e planos', to: { name: 'configuracao' } },
+    { chave: 'alunos', titulo: 'Alunos', texto: 'Consultar processos', to: { name: 'alunos' } },
+    { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
+  ],
+  subdirector_administrativo: [
+    { chave: 'matriculas', titulo: 'Matrículas', texto: 'Aluno novo ou lista', to: { name: 'matriculas' } },
+    { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Preçário, propinas e recibos', to: { name: 'pagamentos' } },
+    { chave: 'alunos', titulo: 'Alunos', texto: 'Processos e documentos', to: { name: 'alunos' } },
+    { chave: 'turmas', titulo: 'Turmas', texto: 'Lotação e matrículas', to: { name: 'turmas' } },
+    { chave: 'configuracao', titulo: 'Dados da escola', texto: 'O que sai nos documentos', to: { name: 'configuracao' } },
+  ],
   coordenador: [
     { chave: 'configuracao', titulo: 'Cursos e planos', texto: 'Disciplinas-chave', to: { name: 'configuracao' } },
     { chave: 'turmas', titulo: 'Turmas', texto: 'Atribuir professores', to: { name: 'turmas' } },
@@ -50,21 +64,21 @@ const atencao = computed(() => {
   if (!x?.pendencias) return [];
   const p = x.pendencias;
   const itens = [];
-  if (perfil === 'director' && x.trimestre && p.porPublicar) {
+  if (auth.pedagogica && x.trimestre && p.porPublicar) {
     itens.push({ chave: 'publicar', icone: 'notas', cor: 'disc-cor-1', to: { name: 'turmas' },
                  titulo: `${x.trimestre.numero}.º trimestre por publicar`,
                  texto: `${plural(p.porPublicar, 'turma ainda não publicou', 'turmas ainda não publicaram')} as notas.` });
   }
-  if (['director', 'coordenador'].includes(perfil) && p.disciplinasPorAtribuir) {
+  if ((auth.pedagogica || perfil === 'coordenador') && p.disciplinasPorAtribuir) {
     itens.push({ chave: 'atribuir', icone: 'turmas', cor: 'disc-cor-4', to: { name: 'turmas' },
                  titulo: 'Disciplinas sem professor',
                  texto: `${plural(p.disciplinasPorAtribuir, 'disciplina do plano ainda não tem', 'disciplinas do plano ainda não têm')} professor atribuído.` });
   }
-  if (perfil === 'director' && p.turmasSemDirector) {
+  if (auth.pedagogica && p.turmasSemDirector) {
     itens.push({ chave: 'dt', icone: 'direccao-turma', cor: 'disc-cor-0', to: { name: 'turmas' },
                  titulo: 'Turmas sem director de turma', texto: `${plural(p.turmasSemDirector, 'turma', 'turmas')} sem director de turma.` });
   }
-  if (['director', 'secretaria'].includes(perfil) && p.turmasCheias) {
+  if ((auth.administrativa || perfil === 'secretaria') && p.turmasCheias) {
     itens.push({ chave: 'cheias', icone: 'matriculas', cor: 'disc-cor-5', to: { name: 'turmas' },
                  titulo: 'Turmas cheias', texto: `${plural(p.turmasCheias, 'turma chegou', 'turmas chegaram')} à lotação máxima.` });
   }
@@ -120,7 +134,7 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
 
       <div v-if="!e.anoLectivo" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2">
         <span>Ainda não há um ano lectivo activo. Sem ele não se criam turmas nem matrículas.</span>
-        <RouterLink v-if="perfil !== 'secretaria'" class="btn btn-sm btn-warning" :to="{ name: 'configuracao' }">Configurar o ano lectivo</RouterLink>
+        <RouterLink v-if="auth.pedagogica" class="btn btn-sm btn-warning" :to="{ name: 'configuracao' }">Configurar o ano lectivo</RouterLink>
       </div>
 
       <div class="row g-4 mb-4">

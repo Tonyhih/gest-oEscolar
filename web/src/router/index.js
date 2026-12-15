@@ -3,7 +3,9 @@ import { createRouter, createWebHashHistory } from 'vue-router';
 // Hash history (#/...): no GitHub Pages, recarregar a página não dá 404.
 // As vistas são carregadas só quando são precisas (import dinâmico), para a primeira página ser leve (RNF06).
 
-const TODOS = ['director', 'secretaria', 'coordenador', 'professor'];
+const SP = 'subdirector_pedagogico';
+const SA = 'subdirector_administrativo';
+const TODOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
 
 export const rotas = [
   { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, ecraCheio: true, titulo: 'Entrar' } },
@@ -19,15 +21,15 @@ export const rotas = [
   { path: '/utilizadores', name: 'utilizadores', component: () => import('@/views/UtilizadoresView.vue'),
     meta: { perfis: ['director'], titulo: 'Utilizadores' } },
   { path: '/configuracao', name: 'configuracao', component: () => import('@/views/configuracao/ConfiguracaoView.vue'),
-    meta: { perfis: ['director', 'coordenador'], titulo: 'Configuração' } },
+    meta: { perfis: ['director', SP, SA, 'coordenador'], titulo: 'Configuração' } },
 
   { path: '/alunos', name: 'alunos', component: () => import('@/views/AlunosView.vue'),
-    meta: { perfis: ['director', 'secretaria', 'coordenador'], titulo: 'Alunos' } },
+    meta: { perfis: ['director', SP, SA, 'secretaria', 'coordenador'], titulo: 'Alunos' } },
   { path: '/alunos/:id', name: 'aluno', component: () => import('@/views/AlunoView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Aluno' } },
 
   { path: '/matriculas', name: 'matriculas', component: () => import('@/views/MatriculasView.vue'),
-    meta: { perfis: ['director', 'secretaria'], titulo: 'Matrículas' } },
+    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Matrículas' } },
   { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { perfis: TODOS, titulo: 'Turmas' } },
   { path: '/turmas/:id', name: 'turma', component: () => import('@/views/TurmaView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Turma' } },
@@ -36,7 +38,7 @@ export const rotas = [
   { path: '/turmas/:id/descritiva', name: 'descritiva', component: () => import('@/views/DescritivaView.vue'), props: true,
     meta: { perfis: ['professor'], titulo: 'Avaliação descritiva' } },
   { path: '/turmas/:id/faltas', name: 'faltas', component: () => import('@/views/FaltasView.vue'), props: true,
-    meta: { perfis: ['director', 'professor'], titulo: 'Faltas' } },
+    meta: { perfis: ['director', SP, 'professor'], titulo: 'Faltas' } },
   { path: '/turmas/:id/horario', name: 'horario', component: () => import('@/views/HorarioView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Horário' } },
   { path: '/horario', name: 'meu-horario', component: () => import('@/views/MeuHorarioView.vue'),
@@ -46,7 +48,7 @@ export const rotas = [
   { path: '/mapa-geral', name: 'mapa-geral', component: () => import('@/views/MapaGeralView.vue'),
     meta: { perfis: ['professor'], titulo: 'Mapa geral' } },
   { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'),
-    meta: { perfis: ['admin_plataforma', 'director', 'secretaria', 'coordenador', 'professor'], titulo: 'O meu perfil' } },
+    meta: { perfis: ['admin_plataforma', ...TODOS], titulo: 'O meu perfil' } },
   { path: '/direccao-turma', name: 'direccao-turma', component: () => import('@/views/DireccaoTurmaView.vue'),
     meta: { perfis: ['professor'], titulo: 'Direcção de turma' } },
   { path: '/turmas/:id/ranking', name: 'ranking', component: () => import('@/views/RankingView.vue'), props: true,
@@ -55,11 +57,11 @@ export const rotas = [
     meta: { perfis: TODOS, titulo: 'Pautas' } },
 
   { path: '/pagamentos', name: 'pagamentos', component: () => import('@/views/FinancasView.vue'),
-    meta: { perfis: ['director', 'secretaria'], titulo: 'Pagamentos' } },
+    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pagamentos' } },
   { path: '/estagios', name: 'estagios', component: () => import('@/views/EstagiosView.vue'),
-    meta: { perfis: ['director', 'secretaria', 'coordenador'], titulo: 'Estágios e TFC' } },
+    meta: { perfis: ['director', SP, SA, 'secretaria', 'coordenador'], titulo: 'Estágios e TFC' } },
   { path: '/painel', name: 'painel', component: () => import('@/views/PainelView.vue'),
-    meta: { perfis: ['director'], titulo: 'Painel' } },
+    meta: { perfis: ['director', SP], titulo: 'Painel' } },
   { path: '/portal', name: 'portal', component: () => import('@/views/PortalView.vue'),
     meta: { perfis: ['encarregado', 'aluno'], titulo: 'Notas e faltas' } },
   { path: '/auditoria', name: 'auditoria', component: () => import('@/views/AuditoriaView.vue'),

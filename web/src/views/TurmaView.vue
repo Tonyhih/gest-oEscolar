@@ -23,10 +23,10 @@ const ehProfessor = computed(() => auth.perfil === 'professor');
 const minhas = computed(() => (ehProfessor.value
   ? atribuicoes.dados.value.filter((a) => a.professor === auth.utilizador.professorId)
   : atribuicoes.dados.value));
-const verPautas = computed(() => auth.temPerfil('director', 'secretaria', 'coordenador') || ehDT.value);
+const verPautas = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador') || ehDT.value);
 
 // ---------------------------------------------------------------- Atribuições (director e coordenador)
-const podeAtribuir = computed(() => auth.temPerfil('director', 'coordenador') && !qualitativa.value && !estagio.value);
+const podeAtribuir = computed(() => (auth.pedagogica || auth.perfil === 'coordenador') && !qualitativa.value && !estagio.value);
 const plano = ref([]);
 const professores = ref([]);
 const escolha = ref({});
@@ -48,7 +48,7 @@ async function gravarAtribuicoes() {
 }
 
 // ---------------------------------------------------------------- Director de turma (director e secretaria)
-const podeMudarDT = computed(() => auth.temPerfil('director', 'secretaria'));
+const podeMudarDT = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
 const editarDT = ref(false);
 const novoDT = ref('');
 const professoresDT = usePedido(() => api.get('/professores'), { inicial: [], imediato: false });
@@ -65,7 +65,7 @@ async function gravarDT() {
 }
 
 // ---------------------------------------------------------------- Matrículas (secretaria)
-const ehSecretaria = computed(() => auth.perfil === 'secretaria');
+const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
 const pesquisa = ref('');
 const resultados = ref([]);
 async function procurar() {
@@ -114,7 +114,7 @@ async function mudar() {
           <RouterLink v-if="verPautas" class="btn btn-primary" :to="{ name: 'pautas', params: { id } }">Pautas</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'conselho', params: { id } }">Conselho de notas</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'horario', params: { id } }">Horário</RouterLink>
-          <RouterLink v-if="ehDT || auth.perfil === 'director'" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
+          <RouterLink v-if="ehDT || auth.pedagogica" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
           <RouterLink v-if="qualitativa && auth.perfil === 'professor'" class="btn btn-outline-primary" :to="{ name: 'descritiva', params: { id } }">Avaliação descritiva</RouterLink>
         </div>
       </div>
