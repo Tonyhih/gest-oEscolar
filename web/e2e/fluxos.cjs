@@ -18,8 +18,15 @@ async function novaPagina(browser, opcoes = {}) {
   page.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
   return page;
 }
+// Opção do ecrã de entrada de cada conta de teste: a API recusa contas de outro perfil
+function perfilDe(email) {
+  if (/^(director|coordenador)@|^admin@/.test(email)) return 'director';
+  if (email.startsWith('secretaria@')) return 'secretaria';
+  if (email.endsWith('@familia.test')) return 'encarregado';
+  return 'professor';
+}
 async function entrar(page, email) {
-  await page.goto(`${URL}#/entrar?passo=formulario`);
+  await page.goto(`${URL}#/entrar?perfil=${perfilDe(email)}`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Palavra-passe').fill(PW);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -54,9 +61,22 @@ async function entrar(page, email) {
     await p.getByLabel('Palavra-passe').fill('errada');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByText('Email ou palavra-passe incorrectos.').waitFor();
-    ok('login errado mostra a mensagem genérica');
+    await p.getByText('Ainda não tem conta?').waitFor();
+    ok('login errado mostra a mensagem genérica e quem cria a conta');
     await p.screenshot({ path: `${OUT}/01-login.png` });
-    await entrar(p, 'secretaria@lda101.test');
+    // Credenciais certas mas na opção errada: não entra e indica a opção certa
+    await p.getByRole('button', { name: 'Mudar' }).click();
+    await p.getByRole('dialog', { name: 'Aceder à sua conta como:' }).getByRole('button', { name: /^Professor/ }).click();
+    await p.getByLabel('Palavra-passe').fill(PW);
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByText('Esta conta não é de um professor. Para entrar com ela, escolha a opção «Secretária».').waitFor();
+    if (!p.url().includes('/entrar')) throw new Error('Entrou com a opção errada');
+    await p.screenshot({ path: `${OUT}/01b-perfil-diferente.png` });
+    ok('a conta da secretaria não entra pela opção «Professor»');
+    await p.getByRole('button', { name: 'Escolher outro perfil' }).click();
+    await p.getByRole('dialog', { name: 'Aceder à sua conta como:' }).getByRole('button', { name: /^Secretária/ }).click();
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByRole('heading', { name: /Olá/ }).waitFor();
     ok('secretaria entra');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
     await p.getByPlaceholder('Pesquisar').fill('Graça');
@@ -284,6 +304,9 @@ async function entrar(page, email) {
     const provisoria = (await aviso.innerText()).match(/Palavra-passe provisória: (\S+)/)[1];
     ok('secretaria dá acesso ao portal à encarregada de educação');
     await p.getByRole('button', { name: 'Sair' }).click();
+    await p.getByText('Como secretária').waitFor(); // o formulário lembra o último perfil
+    await p.getByRole('button', { name: 'Mudar' }).click();
+    await p.getByRole('dialog', { name: 'Aceder à sua conta como:' }).getByRole('button', { name: /^Encarregado/ }).click();
     await p.getByLabel('Email').fill('joana@familia.test');
     await p.getByLabel('Palavra-passe').fill(provisoria);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -498,5 +521,5 @@ async function entrar(page, email) {
     console.log(`\n${passos.length} passos OK`);
     console.log(erros.length ? `ERROS:\n${erros.join('\n')}` : 'Sem erros na consola.');
   }
-// 401 (login errado) e 409 (conflito de horário) são provocados de propósito
-})().then(() => { if (erros.some((e) => !/status of 40[19]/.test(e))) process.exitCode = 1; });
+// 401 (login errado), 403 (conta de outro perfil) e 409 (conflito de horário) são provocados de propósito
+})().then(() => { if (erros.some((e) => !/status of 40[139]/.test(e))) process.exitCode = 1; });

@@ -48,8 +48,9 @@ export const useAutenticacao = defineStore('autenticacao', {
       }
     },
 
-    async entrar(email, palavraPasse) {
-      const { token, utilizador } = await api.post('/auth/login', { email, palavraPasse });
+    /** @param {string} [perfil] opção escolhida no ecrã de entrada: a API recusa contas de outro perfil */
+    async entrar(email, palavraPasse, perfil) {
+      const { token, utilizador } = await api.post('/auth/login', { email, palavraPasse, perfil: perfil || undefined });
       this.token = token;
       this.utilizador = utilizador;
       gravar(token);
