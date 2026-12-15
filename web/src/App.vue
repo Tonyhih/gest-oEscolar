@@ -18,7 +18,7 @@ const menu = computed(() => {
   if (p === 'admin_plataforma') return [{ nome: 'escolas', texto: 'Escolas' }];
   if (p === 'encarregado' || p === 'aluno') return [{ nome: 'portal', texto: 'Notas e faltas' }];
   const itens = [{ nome: 'turmas', texto: p === 'professor' ? 'As minhas turmas' : 'Turmas' }];
-  if (p === 'professor') itens.push({ nome: 'meu-horario', texto: 'O meu horário' });
+  if (p === 'professor') itens.push({ nome: 'mapa-geral', texto: 'Mapa geral' }, { nome: 'meu-horario', texto: 'O meu horário' }, { nome: 'perfil', texto: 'Perfil' });
   if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
   if (['director', 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' });
   if (['director', 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
@@ -77,13 +77,13 @@ function sair() {
         </nav>
 
         <div class="utilizador">
-          <div class="d-flex align-items-center gap-2 mb-2">
+          <RouterLink :to="{ name: 'perfil' }" class="utilizador-perfil d-flex align-items-center gap-2 mb-2" title="O meu perfil">
             <span class="avatar" aria-hidden="true">{{ iniciais }}</span>
             <span class="utilizador-texto">
               <strong>{{ auth.utilizador.nome }}</strong>
               <span>{{ NOMES_PERFIL[auth.perfil] }}</span>
             </span>
-          </div>
+          </RouterLink>
           <div class="d-flex gap-2">
             <RouterLink v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
                         :to="{ name: 'trocar-palavra-passe' }"><IconeMenu nome="chave" :tamanho="15" />Palavra-passe</RouterLink>
@@ -204,6 +204,8 @@ function sair() {
   width: 36px; height: 36px; flex: none; border-radius: 50%; background: #e4ebf5; color: #1c3d6e;
   font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
 }
+.utilizador-perfil { color: inherit; text-decoration: none; border-radius: 10px; margin: -0.25rem; padding: 0.25rem; transition: background-color 0.2s ease; }
+.utilizador-perfil:hover, .utilizador-perfil.router-link-active { background: rgba(255, 255, 255, 0.08); }
 .utilizador-texto { display: flex; flex-direction: column; min-width: 0; font-size: 0.8rem; line-height: 1.3; }
 .utilizador-texto strong { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

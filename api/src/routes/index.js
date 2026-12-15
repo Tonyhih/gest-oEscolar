@@ -74,6 +74,7 @@ export function criarRotas(config) {
   r.put('/alunos/:id/encarregados', auth, perfil(...SEC), v({ params: paramsId, body: E.encarregadosAluno }), P.definirEncarregados);
   r.get('/encarregados', auth, perfil(...SEC), v({ query: E.filtroPesquisa }), P.listarEncarregados);
   r.post('/encarregados', auth, perfil(...SEC), v({ body: E.encarregado }), P.criarEncarregado);
+  r.get('/professores/eu', auth, perfil('professor'), C.turmasCtrl.areaDoProfessor);
   r.get('/professores', auth, perfil(...GESTAO, 'coordenador'), P.listarProfessores);
   r.post('/professores', auth, perfil(...GESTAO), v({ body: E.professor }), P.criarProfessor);
   r.patch('/professores/:id', auth, perfil(...GESTAO), v({ params: paramsId, body: E.actualizarProfessor }), P.actualizarProfessor);

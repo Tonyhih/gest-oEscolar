@@ -152,6 +152,47 @@ body { background: var(--ge-moldura); }
 .indicador-destaque { background: var(--ge-lateral); border-color: var(--ge-lateral); color: #fff; }
 .indicador-destaque .indicador-rotulo { color: #c9d5e8; }
 
+/* Cores das disciplinas (util/disciplinas.js): tons suaves, com o texto escuro da mesma cor */
+.disc-cor-0 { --disc-fundo: #e4ebf5; --disc-texto: #1c3d6e; }
+.disc-cor-1 { --disc-fundo: #fdf0d5; --disc-texto: #8a5a00; }
+.disc-cor-2 { --disc-fundo: #dcf2e6; --disc-texto: #17643c; }
+.disc-cor-3 { --disc-fundo: #fbe3de; --disc-texto: #9b3221; }
+.disc-cor-4 { --disc-fundo: #ece4f7; --disc-texto: #5b3893; }
+.disc-cor-5 { --disc-fundo: #d9f0f4; --disc-texto: #0f5e6e; }
+:root[data-bs-theme='dark'] .disc-cor-0 { --disc-fundo: #1f3354; --disc-texto: #b9cdee; }
+:root[data-bs-theme='dark'] .disc-cor-1 { --disc-fundo: #45361a; --disc-texto: #f5d08a; }
+:root[data-bs-theme='dark'] .disc-cor-2 { --disc-fundo: #173d2a; --disc-texto: #9fdcbb; }
+:root[data-bs-theme='dark'] .disc-cor-3 { --disc-fundo: #48241e; --disc-texto: #f2b2a6; }
+:root[data-bs-theme='dark'] .disc-cor-4 { --disc-fundo: #33264a; --disc-texto: #cfbaf0; }
+:root[data-bs-theme='dark'] .disc-cor-5 { --disc-fundo: #133e47; --disc-texto: #9ed8e3; }
+.sigla-disciplina {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-width: 2.75rem; height: 2.75rem; padding: 0 0.4rem; border-radius: 0.75rem;
+  background: var(--disc-fundo); color: var(--disc-texto);
+  font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.02em;
+}
+
+/* Cartão de boas-vindas (início e perfil): azul académico com um toque de amarelo */
+.cartao-azul {
+  position: relative; overflow: hidden; color: #fff; border-radius: 1rem; padding: 1.5rem;
+  background: linear-gradient(135deg, var(--ge-azul) 0%, var(--ge-azul-profundo, #142c50) 100%);
+}
+.cartao-azul::after {
+  content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%;
+  border: 28px solid rgba(242, 179, 61, 0.18); pointer-events: none;
+}
+.cartao-azul h1, .cartao-azul h2 { color: #fff; }
+.cartao-azul .texto-suave { color: #c9d5e8; }
+.avatar-grande {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 4rem; height: 4rem; border-radius: 1rem; background: var(--ge-amarelo); color: var(--ge-azul-profundo, #142c50);
+  font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 1.35rem;
+}
+.etiqueta-clara {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.8125rem; font-weight: 500;
+}
+
 /* Foco visível para quem navega com o teclado (WCAG 2.2) */
 :focus-visible { outline: 3px solid var(--ge-amarelo); outline-offset: 2px; }
 
