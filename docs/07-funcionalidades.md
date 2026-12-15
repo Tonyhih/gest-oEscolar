@@ -50,7 +50,8 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 - **Ficha de matrícula num só passo,** com os dados do aluno, o encarregado e a turma. O n.º de processo é gerado automaticamente. Se a turma estiver cheia, nada fica gravado.
 - **Importação de listas:** colar do Excel e matricular até 100 alunos de uma vez. Mostra uma pré-visualização com os erros de cada linha e o controlo das vagas. É tudo ou nada.
 - **Confirmação de matrícula** no ano seguinte, **mudança de turma** e **anulação** com motivo. O histórico fica guardado.
-- **Ficha do aluno** com filiação, B.I., naturalidade, encarregados e todas as matrículas.
+- **Ficha do aluno** em separadores (Dados · Matrículas · Documentos · Pagamentos), com filiação, B.I., naturalidade, encarregados e todas as matrículas; no cabeçalho, o processo, a turma actual, a idade e o telefone do encarregado principal; o separador «Pagamentos» avisa quando há dívida.
+- **Pesquisa rápida:** em qualquer página, a caixa no topo do menu encontra o aluno pelo nome (sem acentos) ou pelo n.º de processo e abre a ficha (atalho «/»).
 - **Acesso ao portal:** a secretaria dá acesso ao encarregado e/ou ao aluno na ficha do aluno, com palavra-passe provisória.
 - **Histórico escolar:** notas finais de classes feitas antes de a escola usar o sistema, ou noutra escola, para os certificados saírem completos.
 

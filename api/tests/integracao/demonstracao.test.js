@@ -58,4 +58,18 @@ describe('Escola de demonstração', () => {
                   WHERE t.id = $1`, [t7]);
     expect((await ctx.como('prof.lp@dem301.test').get('/professores/eu')).body.pendentes).toEqual([]);
   });
+
+  it('a pesquisa de alunos ignora acentos e maiúsculas, procura no processo e trata % como texto', async () => {
+    const sec = ctx.como('secretaria@dem301.test');
+    const comAcento = (await sec.get(`/alunos?pesquisa=${encodeURIComponent('Conceição')}`)).body;
+    expect(comAcento.total).toBeGreaterThan(0);
+    const semAcento = (await sec.get('/alunos?pesquisa=CONCEICAO')).body;
+    expect(semAcento.total).toBe(comAcento.total);
+    expect(semAcento.dados.every((a) => a.nome.includes('Conceição'))).toBe(true);
+    const [primeiro] = (await sec.get('/alunos?limite=1')).body.dados;
+    const porProcesso = (await sec.get(`/alunos?pesquisa=${encodeURIComponent(primeiro.numeroProcesso.toLowerCase())}`)).body;
+    expect(porProcesso.dados.map((a) => a.id)).toContain(primeiro.id);
+    expect(porProcesso.dados[0]).toMatchObject({ turma: '7.ª A' });
+    expect((await sec.get('/alunos?pesquisa=%25')).body.total).toBe(0);
+  });
 });

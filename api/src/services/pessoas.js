@@ -24,13 +24,20 @@ function minimizar(u, aluno) {
   return resto;
 }
 
+// Pesquisa sem distinguir acentos nem maiúsculas: «joao» encontra «João»
+// (as maiúsculas acentuadas também, para não depender da configuração regional da base de dados)
+const COM = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
+const SEM = 'aaaaaeeeeiiiiooooouuuucaaaaaeeeeiiiiooooouuuuc';
+const SEM_ACENTOS = (expr) => `translate(lower(${expr}), '${COM}', '${SEM}')`;
+
 export function listarAlunos(bd, u, { pesquisa, turma, pagina, limite }) {
   filtroProfessor(u, turma);
   const p = [u.escolaId];
   const filtros = ['a.escola_id = $1'];
   if (pesquisa) {
-    p.push(`%${pesquisa.toLowerCase()}%`);
-    filtros.push(`(lower(a.nome) LIKE $${p.length} OR lower(a.numero_processo) LIKE $${p.length})`);
+    p.push(`%${pesquisa.replace(/[\\%_]/g, '\\$&')}%`);
+    const termo = SEM_ACENTOS(`$${p.length}`);
+    filtros.push(`(${SEM_ACENTOS('a.nome')} LIKE ${termo} OR lower(a.numero_processo) LIKE ${termo})`);
   }
   if (turma) { p.push(turma); filtros.push(`m.turma_id = $${p.length}`); }
   return paginar(bd, `

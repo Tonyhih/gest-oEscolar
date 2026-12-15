@@ -1,6 +1,6 @@
 <script setup>
-import { reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -9,7 +9,9 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 
 const auth = useAutenticacao();
 const router = useRouter();
-const pesquisa = ref('');
+const route = useRoute();
+// «Ver os N resultados» da pesquisa rápida chega aqui com ?pesquisa=
+const pesquisa = ref(String(route.query.pesquisa ?? ''));
 const pagina = ref(1);
 const { dados, carregando, erro, executar } = usePedido(
   () => api.get('/alunos', { pesquisa: pesquisa.value || undefined, pagina: pagina.value, limite: 20 }),
@@ -20,6 +22,10 @@ function pesquisar() {
   clearTimeout(espera);
   espera = setTimeout(() => { pagina.value = 1; executar(); }, 300);
 }
+watch(() => route.query.pesquisa, (q) => {
+  if (q === undefined || q === pesquisa.value) return;
+  pesquisa.value = String(q); pagina.value = 1; executar();
+});
 function irPara(p) { pagina.value = p; executar(); }
 
 const mostrarForm = ref(false);

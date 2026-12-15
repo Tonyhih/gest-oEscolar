@@ -79,14 +79,37 @@ async function entrar(page, email) {
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
     ok('secretaria entra');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
-    await p.getByPlaceholder('Pesquisar').fill('Graça');
+    await p.locator('#pesquisa').fill('Graça');
     await p.getByText('Graça Lukeny').waitFor();
     ok('pesquisa de alunos');
     await p.getByText('Graça Lukeny').click();
     await p.getByText('Encarregados de educação').waitFor();
-    await p.getByText('Joana Lukeny').waitFor();
+    await p.getByText('Joana Lukeny', { exact: true }).waitFor();
     ok('ficha do aluno com encarregado e matrícula');
     await p.screenshot({ path: `${OUT}/02-aluno.png`, fullPage: true });
+    // Separadores da ficha: o escolhido fica no endereço e as setas mudam de separador
+    await p.getByRole('tab', { name: /Matrículas/ }).click();
+    await p.getByRole('heading', { name: 'Confirmar matrícula noutro ano lectivo' }).waitFor();
+    if (!p.url().includes('separador=matriculas')) throw new Error('O separador não ficou no endereço');
+    await p.getByRole('tab', { name: /Matrículas/ }).press('ArrowRight');
+    await p.getByText('Termo de frequência e aproveitamento').waitFor();
+    await p.reload();
+    await p.getByText('Termo de frequência e aproveitamento').waitFor();
+    await p.getByRole('tab', { name: 'Pagamentos' }).click();
+    await p.getByText('Propinas e pagamentos', { exact: true }).waitFor();
+    ok('ficha do aluno em separadores (Dados, Matrículas, Documentos, Pagamentos)');
+    // Pesquisa rápida no menu: «/» foca a caixa; sem acentos; Enter abre a ficha
+    await p.evaluate(() => document.activeElement?.blur());
+    await p.keyboard.press('/');
+    await p.keyboard.type('graca luk');
+    const opcao = p.getByRole('option', { name: /Graça Lukeny/ });
+    await opcao.waitFor();
+    await p.keyboard.press('Enter');
+    await p.getByRole('tab', { name: 'Dados', selected: true }).waitFor();
+    await p.getByRole('heading', { level: 1, name: /Graça/ }).waitFor();
+    await p.locator('#pesquisa-rapida').fill('zzzz');
+    await p.getByText('Nenhum aluno encontrado.').waitFor();
+    ok('pesquisa rápida de alunos no menu (atalho /, sem acentos)');
     await p.close();
 
     // 2. Professora Lurdes lança notas de LP na 7.ª A (1.º trimestre aberto)
@@ -247,8 +270,9 @@ async function entrar(page, email) {
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@lda101.test');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
-    await p.getByPlaceholder('Pesquisar').fill('Manuel');
+    await p.locator('#pesquisa').fill('Manuel');
     await p.getByText('Manuel Chissola').click();
+    await p.getByRole('tab', { name: 'Documentos' }).click();
     await p.getByText('Termo de frequência e aproveitamento').waitFor();
     [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Descarregar PDF' }).click()]);
     if (!(await ehPdf(dl))) throw new Error('Termo não é um PDF');
@@ -274,8 +298,9 @@ async function entrar(page, email) {
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@lda101.test');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
-    await p.getByPlaceholder('Pesquisar').fill('Osvaldo');
+    await p.locator('#pesquisa').fill('Osvaldo');
     await p.getByText('Osvaldo Tchinguali').click();
+    await p.getByRole('tab', { name: /Matrículas/ }).click();
     for (const [classe, ano, nota] of [['7', '2024/2025', '13'], ['8', '2025/2026', '15']]) {
       await p.getByRole('button', { name: 'Acrescentar classe' }).click();
       await p.locator('#h-classe').selectOption(classe);
@@ -284,6 +309,7 @@ async function entrar(page, email) {
       await p.getByRole('button', { name: 'Gravar', exact: true }).click();
       await p.getByText(`Notas da ${classe}.ª classe gravadas.`).waitFor();
     }
+    await p.getByRole('tab', { name: 'Documentos' }).click();
     await p.getByRole('button', { name: 'Verificar dados' }).click();
     await p.getByText('2024/2025 (histórico)').waitFor();
     await p.locator('tr', { hasText: 'Matemática' }).getByText('13', { exact: true }).first().waitFor();
@@ -295,7 +321,7 @@ async function entrar(page, email) {
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@lda101.test');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
-    await p.getByPlaceholder('Pesquisar').fill('Graça');
+    await p.locator('#pesquisa').fill('Graça');
     await p.getByText('Graça Lukeny').click();
     p.once('dialog', (d) => d.accept('joana@familia.test'));
     await p.locator('li', { hasText: 'Joana Lukeny' }).getByRole('button', { name: 'Dar acesso ao portal' }).click();

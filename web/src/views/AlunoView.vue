@@ -1,9 +1,10 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { data as fData } from '@/util/formatar.js';
+import { data as fData, kz } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import DocumentosAluno from '@/components/DocumentosAluno.vue';
@@ -16,6 +17,49 @@ const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_ad
 const podeDarAcesso = computed(() => auth.temPerfil('secretaria', 'director', 'subdirector_administrativo'));
 const origem = `${window.location.origin}${window.location.pathname}`;
 const { dados: aluno, carregando, erro, executar } = usePedido(() => api.get(`/alunos/${props.id}`));
+// A pesquisa rápida pode abrir outro aluno sem sair desta página
+watch(() => props.id, () => { edicao.value = null; novoEE.value = false; credenciais.value = null; dividas.value = null; executar(); });
+
+// Separadores: o escolhido fica no endereço (?separador=), para voltar ao mesmo sítio
+const route = useRoute();
+const router = useRouter();
+const separadores = computed(() => [
+  { id: 'dados', texto: 'Dados' },
+  { id: 'matriculas', texto: 'Matrículas' },
+  ...(podeDarAcesso.value ? [{ id: 'documentos', texto: 'Documentos' }, { id: 'pagamentos', texto: 'Pagamentos' }] : []),
+]);
+const activo = computed(() => (separadores.value.some((s) => s.id === route.query.separador) ? route.query.separador : 'dados'));
+// Os documentos só carregam quando se abre o separador; depois ficam montados
+const visitados = reactive(new Set([activo.value]));
+watch(activo, (id) => visitados.add(id));
+function abrir(id, foco = false) {
+  if (id !== activo.value) router.replace({ query: { ...route.query, separador: id === 'dados' ? undefined : id } });
+  if (foco) setTimeout(() => document.getElementById(`sep-${id}`)?.focus());
+}
+// Setas, Home e End mudam de separador (padrão ARIA dos separadores)
+function teclaSeparador(e) {
+  const ids = separadores.value.map((s) => s.id);
+  const i = ids.indexOf(activo.value);
+  const novo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ids.length - 1 }[e.key];
+  if (novo === undefined) return;
+  e.preventDefault();
+  abrir(ids[(novo + ids.length) % ids.length], true);
+}
+
+// Resumo no cabeçalho da ficha
+const iniciais = computed(() => (aluno.value?.nome ?? '').split(/\s+/).filter(Boolean)
+  .filter((_, i, l) => i === 0 || i === l.length - 1).map((p) => p[0]).join('').toUpperCase());
+const turmaActual = computed(() => aluno.value?.matriculas?.find((m) => m.estado === 'activa'));
+const idade = computed(() => {
+  const n = aluno.value?.dataNascimento;
+  if (!n) return null;
+  const d = new Date(n);
+  const h = new Date();
+  return h.getFullYear() - d.getFullYear() - (h < new Date(h.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0);
+});
+const principal = computed(() => aluno.value?.encarregados?.find((e) => e.principal) ?? aluno.value?.encarregados?.[0]);
+// Dívida (vem do separador «Pagamentos», que carrega logo para se ver o aviso)
+const dividas = ref(null);
 
 // Acesso ao portal (encarregado e aluno): a palavra-passe provisória só é mostrada uma vez
 const credenciais = ref(null);
@@ -31,6 +75,7 @@ const accao = useAccao();
 // Edição dos dados pessoais
 const edicao = ref(null);
 function editar() {
+  abrir('dados');
   const a = aluno.value;
   edicao.value = { nome: a.nome, dataNascimento: a.dataNascimento?.slice(0, 10), sexo: a.sexo, naturalidade: a.naturalidade ?? '',
                    morada: a.morada ?? '', telefone: a.telefone ?? '', nomePai: a.nomePai ?? '', nomeMae: a.nomeMae ?? '',
@@ -48,6 +93,7 @@ async function gravar() {
 
 // Encarregados (RF16)
 const ee = reactive({ nome: '', telefone: '', parentesco: 'Mãe' });
+const novoEE = ref(false);
 async function acrescentarEncarregado() {
   const r = await accao.correr(async () => {
     const novo = await api.post('/encarregados', { nome: ee.nome, telefone: ee.telefone });
@@ -55,7 +101,7 @@ async function acrescentarEncarregado() {
     lista.push({ encarregado: novo.id, parentesco: ee.parentesco, principal: lista.length === 0 });
     return api.put(`/alunos/${props.id}/encarregados`, lista);
   }, 'Encarregado acrescentado.');
-  if (r) { aluno.value = r; Object.assign(ee, { nome: '', telefone: '', parentesco: 'Mãe' }); }
+  if (r) { aluno.value = r; novoEE.value = false; Object.assign(ee, { nome: '', telefone: '', parentesco: 'Mãe' }); }
 }
 
 // Confirmação de matrícula noutro ano lectivo (RF22)
@@ -79,14 +125,24 @@ async function confirmar() {
   <RouterLink v-if="auth.perfil !== 'professor'" :to="{ name: 'alunos' }" class="small">&larr; Alunos</RouterLink>
   <EstadoPedido :carregando="carregando" :erro="erro" @repetir="executar()">
     <template v-if="aluno">
-      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 my-2">
-        <div>
-          <h1 class="h4 mb-0">{{ aluno.nome }}</h1>
-          <span class="text-body-secondary">Processo {{ aluno.numeroProcesso }}</span>
-          <span v-if="aluno.estado !== 'activo'" class="badge text-bg-secondary ms-2">inactivo</span>
+      <header class="ficha-topo">
+        <span class="ficha-avatar" aria-hidden="true">{{ iniciais }}</span>
+        <div class="ficha-titulo">
+          <h1 class="h4 mb-1">{{ aluno.nome }}</h1>
+          <div class="ficha-resumo">
+            <span>Processo <strong>{{ aluno.numeroProcesso }}</strong></span>
+            <span v-if="turmaActual">
+              <RouterLink :to="{ name: 'turma', params: { id: turmaActual.turma } }">{{ turmaActual.turmaDesignacao }}</RouterLink>
+              · {{ turmaActual.anoLectivoDesignacao }}</span>
+            <span v-else class="text-body-secondary">Sem matrícula activa</span>
+            <span v-if="idade !== null">{{ idade }} anos</span>
+            <span v-if="principal">EE: {{ principal.encarregado.nome }}
+              <a :href="`tel:${principal.encarregado.telefone}`">{{ principal.encarregado.telefone }}</a></span>
+            <span v-if="aluno.estado !== 'activo'" class="badge text-bg-secondary">inactivo</span>
+          </div>
         </div>
-        <button v-if="ehSecretaria && !edicao" type="button" class="btn btn-outline-primary" @click="editar">Editar dados</button>
-      </div>
+        <button v-if="ehSecretaria && !edicao" type="button" class="btn btn-outline-primary ms-auto" @click="editar">Editar dados</button>
+      </header>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
       <div v-if="credenciais" class="alert alert-warning" role="alert">
         <strong>Acesso ao portal criado para {{ credenciais.nome }}.</strong> Entregue estes dados; a palavra-passe não volta a ser mostrada.
@@ -94,9 +150,22 @@ async function confirmar() {
         <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
       </div>
 
-      <div class="row g-3">
+      <ul class="nav nav-tabs ficha-separadores mb-3" role="tablist" aria-label="Ficha do aluno" @keydown="teclaSeparador">
+        <li v-for="sep in separadores" :key="sep.id" class="nav-item" role="presentation">
+          <button :id="`sep-${sep.id}`" type="button" class="nav-link" :class="{ active: activo === sep.id }" role="tab"
+                  :aria-selected="activo === sep.id" :aria-controls="`painel-${sep.id}`" :tabindex="activo === sep.id ? 0 : -1"
+                  @click="abrir(sep.id)">
+            {{ sep.texto }}
+            <span v-if="sep.id === 'matriculas' && aluno.matriculas?.length" class="contagem">{{ aluno.matriculas.length }}</span>
+            <span v-if="sep.id === 'pagamentos' && dividas?.emAtraso > 0" class="badge text-bg-danger" :title="`Em dívida: ${kz(dividas.emAtraso)}`">em dívida</span>
+          </button>
+        </li>
+      </ul>
+
+      <!-- Dados pessoais e encarregados -->
+      <div v-show="activo === 'dados'" id="painel-dados" class="row g-3" role="tabpanel" aria-labelledby="sep-dados">
         <section class="col-lg-6">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
               <span>Dados pessoais</span>
               <span v-if="aluno.acessoPortal" class="badge text-bg-light border">aluno com acesso ao portal</span>
@@ -140,8 +209,11 @@ async function confirmar() {
         </section>
 
         <section class="col-lg-6">
-          <div class="card shadow-sm mb-3">
-            <div class="card-header">Encarregados de educação</div>
+          <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span>Encarregados de educação</span>
+              <button v-if="ehSecretaria && !novoEE" type="button" class="btn btn-sm btn-link p-0" @click="novoEE = true">Acrescentar encarregado</button>
+            </div>
             <ul class="list-group list-group-flush">
               <li v-for="e in aluno.encarregados" :key="e.encarregado.id" class="list-group-item">
                 <strong>{{ e.encarregado.nome }}</strong> <span class="text-body-secondary">({{ e.parentesco }})</span>
@@ -153,16 +225,23 @@ async function confirmar() {
               </li>
               <li v-if="!aluno.encarregados.length" class="list-group-item text-body-secondary">Sem encarregados registados.</li>
             </ul>
-            <form v-if="ehSecretaria" class="card-body border-top" @submit.prevent="acrescentarEncarregado">
+            <form v-if="ehSecretaria && novoEE" class="card-body border-top" @submit.prevent="acrescentarEncarregado">
               <div class="row g-2">
                 <div class="col-md-5"><label class="form-label small" for="ee-nome">Nome</label><input id="ee-nome" v-model="ee.nome" class="form-control form-control-sm" required /></div>
                 <div class="col-md-4"><label class="form-label small" for="ee-tel">Telefone</label><input id="ee-tel" v-model="ee.telefone" class="form-control form-control-sm" required /></div>
                 <div class="col-md-3"><label class="form-label small" for="ee-par">Parentesco</label><input id="ee-par" v-model="ee.parentesco" class="form-control form-control-sm" required /></div>
               </div>
-              <button type="submit" class="btn btn-sm btn-outline-primary mt-2" :disabled="accao.ocupado.value">Acrescentar</button>
+              <div class="d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-sm btn-outline-primary" :disabled="accao.ocupado.value">Acrescentar</button>
+                <button type="button" class="btn btn-sm btn-link" @click="novoEE = false">Cancelar</button>
+              </div>
             </form>
           </div>
+        </section>
+      </div>
 
+      <!-- Matrículas e histórico escolar -->
+      <div v-show="activo === 'matriculas'" id="painel-matriculas" class="painel" role="tabpanel" aria-labelledby="sep-matriculas">
           <div v-if="aluno.matriculas" class="card shadow-sm">
             <div class="card-header">Matrículas</div>
             <ul class="list-group list-group-flush">
@@ -191,13 +270,47 @@ async function confirmar() {
               <button type="submit" class="btn btn-sm btn-outline-primary mt-2" :disabled="!turmaNova || accao.ocupado.value">Confirmar</button>
             </form>
           </div>
-        </section>
+          <HistoricoAluno v-if="podeDarAcesso && visitados.has('matriculas')" :key="aluno.id" :aluno="aluno" />
       </div>
+
       <template v-if="podeDarAcesso">
-        <HistoricoAluno :aluno="aluno" />
-        <DocumentosAluno :aluno="aluno" />
-        <FinancasAluno :aluno-id="aluno.id" />
+        <div v-show="activo === 'documentos'" id="painel-documentos" class="painel" role="tabpanel" aria-labelledby="sep-documentos">
+          <DocumentosAluno v-if="visitados.has('documentos')" :key="aluno.id" :aluno="aluno" />
+        </div>
+        <div v-show="activo === 'pagamentos'" id="painel-pagamentos" class="painel" role="tabpanel" aria-labelledby="sep-pagamentos">
+          <FinancasAluno :key="aluno.id" :aluno-id="aluno.id" @totais="dividas = $event" />
+        </div>
       </template>
     </template>
   </EstadoPedido>
 </template>
+
+<style scoped>
+.ficha-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0.5rem 0 1rem; }
+.ficha-avatar {
+  width: 52px; height: 52px; flex: none; border-radius: 50%;
+  background: var(--ge-azul); color: #fff; font-weight: 700; font-size: 1.05rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.ficha-titulo { min-width: 0; flex: 1 1 12rem; }
+.ficha-resumo { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; color: var(--bs-secondary-color); }
+.ficha-resumo strong { color: var(--bs-body-color); }
+/* No telemóvel os separadores deslizam na horizontal em vez de partir a linha */
+.ficha-separadores { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.ficha-separadores .nav-link { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; }
+.contagem {
+  min-width: 1.4rem; padding: 0 0.35rem; border-radius: 999px; font-size: 0.75rem; line-height: 1.4rem;
+  background: var(--bs-secondary-bg); color: var(--bs-secondary-color); text-align: center;
+}
+.nav-link.active .contagem { background: #e4ebf5; color: var(--ge-azul); }
+@media (max-width: 575.98px) {
+  .ficha-avatar { width: 44px; height: 44px; font-size: 0.95rem; }
+  .ficha-topo h1 { font-size: 1.2rem; }
+  /* Os quatro separadores cabem na largura do telemóvel */
+  .ficha-separadores .nav-item { flex: 1 1 auto; }
+  .ficha-separadores .nav-link { width: 100%; justify-content: center; padding-inline: 0.4rem; font-size: 0.85rem; }
+  .ficha-separadores .contagem { display: none; }
+}
+/* Os cartões dos separadores não precisam da margem de cima do primeiro */
+.painel > :deep(.card:first-child) { margin-top: 0 !important; }
+</style>
