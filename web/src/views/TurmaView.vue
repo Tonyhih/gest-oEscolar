@@ -5,6 +5,7 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import RankingTurma from '@/components/RankingTurma.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -135,7 +136,9 @@ async function mudar() {
 
       <div class="row g-3">
         <section class="col-lg-7">
-          <div class="card shadow-sm">
+          <!-- Ranking: os 2 alunos com a melhor média. O professor vê só o ranking, não a lista da turma. -->
+          <RankingTurma v-if="!qualitativa && !estagio" :turma="id" class="mb-3" />
+          <div v-if="!ehProfessor" class="card shadow-sm">
             <div class="card-header d-flex justify-content-between"><span>Alunos ({{ t.alunos.length }})</span></div>
             <ul class="list-group list-group-flush">
               <li v-for="(a, i) in t.alunos" :key="a.id" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">

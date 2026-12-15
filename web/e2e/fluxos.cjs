@@ -68,6 +68,17 @@ async function entrar(page, email) {
     p = await novaPagina(browser);
     await entrar(p, 'lurdes@lda101.test');
     await p.getByRole('link', { name: /7\.ª A/ }).first().click();
+    // O professor vê o ranking (os 2 melhores) e não a lista de alunos da turma
+    const ranking = p.locator('section.ranking');
+    await ranking.getByText('Ranking · melhores médias').waitFor();
+    await ranking.getByText('1.º', { exact: true }).waitFor();
+    if (await ranking.locator('li').count() !== 2) throw new Error('O ranking da turma devia mostrar 2 alunos');
+    if (await p.getByText(/^Alunos \(\d+\)$/).count()) throw new Error('O professor não devia ver a lista de alunos da turma');
+    await ranking.getByRole('link', { name: 'Ver ranking completo' }).click();
+    await p.getByRole('heading', { name: 'Ranking' }).waitFor();
+    await p.screenshot({ path: `${OUT}/02b-ranking.png`, fullPage: true });
+    ok('professor vê o ranking da turma (2 melhores) e o ranking completo');
+    await p.goBack();
     await p.getByText('As minhas disciplinas nesta turma').waitFor();
     await p.locator('li', { hasText: 'LP' }).getByRole('link', { name: 'Notas' }).click();
     await p.getByRole('heading', { name: 'Notas de LP' }).waitFor();

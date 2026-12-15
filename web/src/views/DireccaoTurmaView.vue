@@ -59,9 +59,24 @@ const resumo = (c) => {
               <RouterLink class="btn btn-sm btn-outline-primary" :to="{ name: 'faltas', params: { id: t.id } }">Faltas</RouterLink>
               <RouterLink v-if="t.numerica" class="btn btn-sm btn-primary" :to="{ name: 'conselho', params: { id: t.id } }">Conselho de notas</RouterLink>
             </div>
+            <!-- As fichas dos alunos ficam aqui: a página da turma mostra ao professor só o ranking -->
+            <details class="mt-3 fichas">
+              <summary class="small fw-semibold">Fichas dos alunos ({{ t.alunos.length }})</summary>
+              <ol class="small mb-0 mt-2 ps-3">
+                <li v-for="a in t.alunos" :key="a.id">
+                  <RouterLink :to="{ name: 'aluno', params: { id: a.id } }">{{ a.nome }}</RouterLink>
+                  <span class="text-body-secondary ms-1">{{ a.numeroProcesso }}</span>
+                </li>
+              </ol>
+            </details>
           </div>
         </div>
       </div>
     </div>
   </EstadoPedido>
 </template>
+
+<style scoped>
+.fichas summary { cursor: pointer; color: var(--ge-azul); }
+.fichas li { padding: 0.15rem 0; }
+</style>

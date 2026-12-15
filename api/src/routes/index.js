@@ -86,6 +86,7 @@ export function criarRotas(config) {
   r.get('/turmas/:id', ...escola, v({ params: paramsId }), T.obter);
   r.patch('/turmas/:id', auth, perfil(...GESTAO), v({ params: paramsId, body: E.actualizarTurma }), T.actualizar);
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
+  r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
 
   const M = C.matriculasCtrl;

@@ -23,7 +23,7 @@
 | Secretaria | Matrículas (ficha de aluno novo, importação de listas, lista do ano), alunos (ficha, encarregados, contas do portal, histórico escolar, termo, declarações, certificados), pagamentos (receber e emitir recibo, dívidas, resumo do mês), estágios, exames |
 | Coordenação | Cursos, disciplinas, planos curriculares, atribuição de professores, horários, pautas, estágios e TFC (notas) |
 | Professor(a) | Início próprio (cartão com nome, n.º de agente e totais; acesso rápido a Lançar notas, Presenças, Mapa geral, O meu horário, Conselho de notas e Perfil; um cartão por disciplina e turma com «Lançar notas» e «Faltas»; turmas que dirige), perfil (dados da conta, ficha de professor, alterar palavra-passe), mapa geral (por turma e trimestre: MAC, NPP, NPT e MT de cada disciplina, negativas a vermelho, média da turma, imprimir), as minhas turmas, o meu horário, lançamento de notas numa só grelha por trimestre, aberta pelo botão «Lançar notas» da turma (avaliação contínua AC1–AC5 com o MAC calculado, prova do professor NPP, prova trimestral NPT e a MT) e exames, faltas por aula e faltas vermelhas, avaliação descritiva na Iniciação, mini-pauta em PDF |
-| Director(a) de turma | Além do professor: menu «Direcção de turma» (as turmas que dirige e o estado do conselho), pautas, publicação do trimestre, conselho de notas (pauta geral com votos, mini-pautas, acta e relatório), resumo de faltas, justificação de faltas, fichas dos alunos da turma |
+| Director(a) de turma | Além do professor: menu «Direcção de turma» (as turmas que dirige, o estado do conselho e as fichas dos alunos), pautas, publicação do trimestre, conselho de notas (pauta geral com votos, mini-pautas, acta e relatório), resumo de faltas, justificação de faltas, fichas dos alunos da turma |
 | Encarregado(a) e aluno(a) | Portal: avisos, notas publicadas, situação no fim do ano, horário, propinas e recibos, faltas (incluindo as vermelhas) |
 
 ---
@@ -51,6 +51,7 @@ web/src/
 
 ## 3. Pormenores pensados para as escolas
 
+- **Ranking da turma:** na página da turma, o professor não vê a lista de alunos. Vê o cartão «Ranking · melhores médias» com os 2 alunos de melhor média (média das MT de todas as disciplinas no trimestre), com medalhas e a escolha do trimestre. «Ver ranking completo» abre a página com todos, por ordem; os empates ficam na mesma posição. A direcção e a secretaria vêem o ranking e também a lista, que usam para mudar de turma, registar desistências e anular matrículas.
 - **Entrada por perfil:** na primeira visita aparece a janela «Aceder à sua conta como:», com as opções Aluno, Professor, Encarregado e Escola. A escolha fica guardada no aparelho e pode mudar-se no botão «Mudar». Cada perfil tem uma apresentação própria com os botões «Entrar na minha conta» e «Como aceder». «Como aceder» explica quem cria a conta, a palavra-passe provisória e a quem pedir a reposição. O formulário (email e palavra-passe) é o mesmo para todos: o perfil real vem da conta. Abre-se directamente o formulário depois de «Sair», quando a sessão termina e nas ligações directas (`#/entrar?passo=formulario` ou `?perfil=professor`).
 - **Vírgula decimal:** o professor pode escrever "12,5". As células fora da escala da classe (0–10 ou 0–20) ficam a vermelho e o botão de gravar fica desactivado.
 - **Telemóvel (RNF07):** a grelha de notas cabe em 360 px sem deslizar a página (verificado no teste do browser).
@@ -85,6 +86,7 @@ web/src/
 | A sessão (`/auth/eu`, login) inclui `professorId` | O ecrã da turma identifica as disciplinas do professor |
 | A grelha de notas inclui a nota de exame já lançada | O ecrã de exames mostra os valores actuais |
 | `GET /professores/eu` (perfil professor) | Início, perfil e mapa geral do professor: ficha, turmas do ano activo com as disciplinas que lecciona, tipo de avaliação da turma e totais |
+| `GET /turmas/:id/ranking?trimestre=n` | Ranking da turma (média das MT de todas as disciplinas, empates na mesma posição) |
 | `npm run dev:memoria` na API | API com PostgreSQL em memória e o seed, sem instalar nada (demonstrações e desenvolvimento) |
 
 Os testes da API continuam a passar (218 com os da área do professor).

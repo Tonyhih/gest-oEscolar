@@ -93,6 +93,10 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 - propina em atraso;
 - recibo emitido ou anulado.
 
+### Ranking da turma
+
+Na página da turma aparecem os 2 alunos com a melhor média do trimestre (média das MT de todas as disciplinas). O ranking completo fica numa página própria. O professor vê o ranking em vez da lista de alunos.
+
 ### Pautas e painel
 - Pautas trimestrais e final, com a situação de cada aluno e o motivo quando não transita, e exportação CSV que abre no Excel.
 - **Painel do director** com alunos, turmas, professores, taxa de transição por classe e alunos por turno.
@@ -147,13 +151,13 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 
 | | |
 |---|---|
-| Rotas na API | 117 |
-| Ecrãs | 32 |
+| Rotas na API | 118 |
+| Ecrãs | 33 |
 | Requisitos funcionais documentados | 68 |
 | Migrações da base de dados | 11 |
-| Testes automáticos da API | 218 |
+| Testes automáticos da API | 222 |
 | Testes automáticos do front-end | 21 |
-| Fluxos testados num browser real | 44 |
+| Fluxos testados num browser real | 45 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 
