@@ -69,9 +69,9 @@ export const useAutenticacao = defineStore('autenticacao', {
       gravar(token);
     },
 
+    /** Trocar a palavra-passe termina as outras sessões; a API devolve um token novo para esta. */
     async alterarPalavraPasse(actual, nova) {
-      await api.post('/auth/palavra-passe', { actual, nova });
-      this.utilizador = await api.get('/auth/eu');
+      this.iniciarSessao(await api.post('/auth/palavra-passe', { actual, nova }));
     },
 
     /** Recarrega a sessão (por exemplo, depois de mudar o director de uma turma). */

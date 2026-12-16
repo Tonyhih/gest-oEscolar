@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { problemaPalavraPasse } from '@/util/palavraPasse.js';
 import { useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao } from '@/composables/usePedido.js';
@@ -14,6 +15,7 @@ const { ocupado, erro, sucesso, correr } = useAccao();
 
 const problema = computed(() => {
   if (nova.value && nova.value.length < 8) return 'A nova palavra-passe tem de ter pelo menos 8 caracteres.';
+  if (nova.value) { const fraca = problemaPalavraPasse(nova.value); if (fraca) return fraca; }
   if (confirmar.value && confirmar.value !== nova.value) return 'As duas palavras-passe não coincidem.';
   return '';
 });
@@ -42,7 +44,7 @@ async function gravar() {
             <label for="nova" class="form-label">Nova palavra-passe</label>
             <input id="nova" v-model="nova" type="password" class="form-control" autocomplete="new-password" minlength="8"
                    aria-describedby="ajuda-nova" required />
-            <div id="ajuda-nova" class="form-text">Pelo menos 8 caracteres.</div>
+            <div id="ajuda-nova" class="form-text">Pelo menos 8 caracteres. Evite sequências (12345678) e palavras óbvias. Ao gravar, as sessões abertas noutros aparelhos terminam.</div>
           </div>
           <div class="mb-3">
             <label for="confirmar" class="form-label">Repita a nova palavra-passe</label>

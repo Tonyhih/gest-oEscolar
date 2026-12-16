@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { ErroAplicacao, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { normalizarTelefone } from '../util/telefone.js';
+import { chaveEntrada, comBloqueio } from './tentativas.js';
 
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
@@ -71,6 +72,19 @@ export async function entrar(bd, config, { email, palavraPasse, perfil }) {
   const identificador = email.trim();
   // A mensagem depende só do que foi escrito (e da opção escolhida), nunca de a conta existir
   const como = identificador.includes('@') ? 'email' : perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
+  // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
+  const utilizador = await comBloqueio(bd, chaveEntrada(como, identificador), () => verificarCredenciais(bd, identificador, palavraPasse, como));
+  if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {
+    const certa = Object.values(ENTRADAS).find((x) => x.perfis.includes(utilizador.perfil));
+    throw new ErroAplicacao(
+      `Esta conta não é ${ENTRADAS[perfil].de}. Para entrar com ela, escolha a opção «${certa?.opcao ?? 'Director'}».`,
+      403, 'PERFIL_DIFERENTE');
+  }
+  return iniciarSessao(config, utilizador);
+}
+
+/** A conta com este identificador e esta palavra-passe, activa e de uma escola activa (senão, 401). */
+async function verificarCredenciais(bd, identificador, palavraPasse, como) {
   const contas = await contasDoIdentificador(bd, identificador);
   let u = null;
   for (const c of contas) {
@@ -81,19 +95,13 @@ export async function entrar(bd, config, { email, palavraPasse, perfil }) {
   if (!u || u.estado !== 'activo' || (u.escola_estado && u.escola_estado !== 'activo')) {
     throw CREDENCIAIS_ERRADAS(como);
   }
-  const utilizador = await carregarUtilizador(bd, u.id);
-  if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {
-    const certa = Object.values(ENTRADAS).find((x) => x.perfis.includes(utilizador.perfil));
-    throw new ErroAplicacao(
-      `Esta conta não é ${ENTRADAS[perfil].de}. Para entrar com ela, escolha a opção «${certa?.opcao ?? 'Director'}».`,
-      403, 'PERFIL_DIFERENTE');
-  }
-  return iniciarSessao(config, utilizador);
+  return carregarUtilizador(bd, u.id);
 }
 
 /** Token e dados da sessão de um utilizador já verificado. */
 export function iniciarSessao(config, utilizador) {
-  const token = jwt.sign({}, config.jwt.segredo, {
+  // sv: versão da sessão; muda com a palavra-passe e invalida os tokens emitidos antes
+  const token = jwt.sign({ sv: utilizador.sessaoVersao ?? 0 }, config.jwt.segredo, {
     algorithm: 'HS256', subject: utilizador.id, issuer: EMISSOR, audience: AUDIENCIA, expiresIn: config.jwt.expira,
   });
   return { token, utilizador: sessao(utilizador) };
@@ -102,11 +110,11 @@ export function iniciarSessao(config, utilizador) {
 /** Compara a palavra-passe com um hash fictício (tempo de resposta igual quando a conta não existe). */
 export const gastarTempo = async (palavraPasse) => bcrypt.compare(palavraPasse, await obterHashFicticio());
 
-/** Verifica o token: algoritmo fixo, emissor e audiência (RFC 8725). Devolve o id do utilizador. */
+/** Verifica o token: algoritmo fixo, emissor e audiência (RFC 8725). Devolve o id do utilizador e a versão da sessão. */
 export function verificarToken(config, token) {
   try {
     const dados = jwt.verify(token, config.jwt.segredo, { algorithms: ['HS256'], issuer: EMISSOR, audience: AUDIENCIA });
-    return dados.sub;
+    return { id: dados.sub, versao: Number.isInteger(dados.sv) ? dados.sv : 0 };
   } catch {
     throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
   }
@@ -118,7 +126,7 @@ export function verificarToken(config, token) {
  */
 export async function carregarUtilizador(bd, id) {
   const { rows } = await bd.query(
-    `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe,
+    `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe, u.sessao_versao,
             e.nome AS escola_nome, e.estado AS escola_estado, p.id AS professor_id,
             coalesce((SELECT array_agg(t.id::text) FROM turmas t WHERE t.director_turma_id = p.id), '{}'::text[])
               AS turmas_dirigidas
@@ -132,6 +140,7 @@ export async function carregarUtilizador(bd, id) {
     id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, perfil: r.perfil, estado: r.estado,
     escolaId: r.escola_id, escola: r.escola_id ? { id: r.escola_id, nome: r.escola_nome, estado: r.escola_estado } : null,
     professorId: r.professor_id, turmasDirigidas: r.turmas_dirigidas, trocarPalavraPasse: r.trocar_palavra_passe,
+    sessaoVersao: r.sessao_versao,
   };
 }
 
@@ -144,8 +153,11 @@ export function sessao(u) {
   };
 }
 
-/** RF06: alterar a própria palavra-passe. */
-export async function alterarPalavraPasse(bd, u, { actual, nova }) {
+/**
+ * RF06: alterar a própria palavra-passe. As sessões abertas noutros aparelhos terminam;
+ * devolve um token novo para este continuar.
+ */
+export async function alterarPalavraPasse(bd, config, u, { actual, nova }) {
   const { rows } = await bd.query('SELECT palavra_passe_hash FROM utilizadores WHERE id = $1', [u.id]);
   if (!(await bcrypt.compare(actual, rows[0].palavra_passe_hash))) throw regra('A palavra-passe actual está incorrecta.');
   if (actual === nova) throw regra('A nova palavra-passe tem de ser diferente da actual.');
@@ -154,4 +166,5 @@ export async function alterarPalavraPasse(bd, u, { actual, nova }) {
       [u.id, await gerarHash(nova)]);
     await registar(c, u, { entidade: 'utilizador', entidadeId: u.id, accao: 'alterar_palavra_passe' });
   });
+  return iniciarSessao(config, await carregarUtilizador(bd, u.id));
 }

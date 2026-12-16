@@ -10,12 +10,15 @@ import GrelhaHorario from '@/components/GrelhaHorario.vue';
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/horario/professor'));
 const turnos = computed(() => Object.keys(dados.value?.tempos ?? {}).sort((a, b) => Object.keys(TURNOS).indexOf(a) - Object.keys(TURNOS).indexOf(b)));
 const total = computed(() => dados.value?.aulas.length ?? 0);
+
+// Sem onclick no HTML: a política de segurança (CSP) bloqueia os eventos escritos em linha
+const imprimir = () => window.print();
 </script>
 
 <template>
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <h1 class="h4 mb-0">O meu horário</h1>
-    <button type="button" class="btn btn-outline-secondary nao-imprimir" onclick="window.print()">Imprimir</button>
+    <button type="button" class="btn btn-outline-secondary nao-imprimir" @click="imprimir">Imprimir</button>
   </div>
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="total === 0"
                 texto-vazio="Ainda não tem aulas marcadas nos horários das turmas." @repetir="executar()">

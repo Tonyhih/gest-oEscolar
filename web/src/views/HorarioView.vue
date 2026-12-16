@@ -38,6 +38,9 @@ async function gravar() {
   const r = await accao.correr(() => api.put(`/turmas/${props.id}/horario`, aulas), 'Horário gravado.');
   if (r) { horario.dados.value = r; editar.value = false; }
 }
+
+// Sem onclick no HTML: a política de segurança (CSP) bloqueia os eventos escritos em linha
+const imprimir = () => window.print();
 </script>
 
 <template>
@@ -46,7 +49,7 @@ async function gravar() {
     <h1 class="h4 mb-0">Horário<template v-if="turma.dados.value"> · {{ turma.dados.value.designacao }}</template></h1>
     <div class="d-flex gap-2 nao-imprimir">
       <button v-if="podeEditar && !editar && horario.dados.value" type="button" class="btn btn-primary" @click="comecar">Editar horário</button>
-      <button v-if="!editar" type="button" class="btn btn-outline-secondary" onclick="window.print()">Imprimir</button>
+      <button v-if="!editar" type="button" class="btn btn-outline-secondary" @click="imprimir">Imprimir</button>
     </div>
   </div>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />

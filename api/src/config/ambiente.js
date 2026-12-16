@@ -24,7 +24,10 @@ export function lerAmbiente(env = process.env) {
     jwt: { segredo: e.JWT_SECRET, expira: e.JWT_EXPIRA },
     // Só origens (esquema + domínio + porta), sem caminho
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
-    limiteLogin: 5,
+    // Tentativas falhadas por IP em 15 min, somando login, activação e recuperação. Muitas famílias e escolas
+    // saem para a Internet pelo mesmo IP (rede da escola, rede móvel): o bloqueio fino é por conta,
+    // ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo (services/tentativas.js).
+    limiteLogin: 20,
     // Pedidos de acesso ao portal (públicos): por IP e por hora
     limitePedidos: 10,
   };

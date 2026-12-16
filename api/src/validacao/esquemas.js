@@ -1,3 +1,4 @@
+import { problemaPalavraPasse } from './palavraPasse.js';
 import { z } from 'zod';
 import { data, email, estado, nota, notaOuNula, ramo, texto, trimestre, turno, uuid } from './comum.js';
 import { normalizarTelefone as normalizar } from '../util/telefone.js';
@@ -13,7 +14,8 @@ export const login = z.object({
   // Opção escolhida no ecrã de entrada (opcional, para os clientes que não a enviam)
   perfil: z.enum(['director', 'professor', 'secretaria', 'aluno', 'encarregado']).optional(),
 });
-const novaPalavraPasse = z.string().min(8, 'Mínimo de 8 caracteres.').max(200);
+const novaPalavraPasse = z.string().min(8, 'Mínimo de 8 caracteres.').max(200)
+  .superRefine((p, ctx) => { const m = p.length >= 8 && problemaPalavraPasse(p); if (m) ctx.addIssue({ code: 'custom', message: m }); });
 export const alterarPalavraPasse = z.object({ actual: z.string().min(1), nova: novaPalavraPasse });
 
 // ---------------------------------------------------------------- Acesso dos encarregados ao portal

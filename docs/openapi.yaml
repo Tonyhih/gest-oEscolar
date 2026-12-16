@@ -100,9 +100,17 @@ paths:
               required: [actual, nova]
               properties:
                 actual: { type: string }
-                nova: { type: string, minLength: 8 }
+                nova: { type: string, minLength: 8, description: 'Recusadas: sequências (12345678), menos de 4 caracteres diferentes e as mais usadas' }
       responses:
-        '204': { description: Alterada }
+        '200':
+          description: Alterada. As outras sessões terminam; o token novo é para este aparelho continuar.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  utilizador: { type: object }
         '400': { $ref: '#/components/responses/Invalido' }
         '401': { $ref: '#/components/responses/NaoAutenticado' }
         '422': { $ref: '#/components/responses/Regra' }

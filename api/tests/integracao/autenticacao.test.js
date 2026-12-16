@@ -97,8 +97,10 @@ describe('Primeiro acesso e palavra-passe provisória (RF02, RF06, RF07)', () =>
     const curta = await comToken(ctx.anonimo().post('/api/v1/auth/palavra-passe')).send({ actual: provisoria, nova: '123' });
     expect(curta.status).toBe(400);
     const ok = await comToken(ctx.anonimo().post('/api/v1/auth/palavra-passe')).send({ actual: provisoria, nova: 'UmaNovaSenha#1' });
-    expect(ok.status).toBe(204);
-    expect((await comToken(ctx.anonimo().get('/api/v1/alunos'))).status).toBe(200);
+    expect(ok.status).toBe(200);
+    // O token de antes da troca deixa de valer; o novo, devolvido pela API, entra
+    expect((await comToken(ctx.anonimo().get('/api/v1/alunos'))).status).toBe(401);
+    expect((await ctx.anonimo().get('/api/v1/alunos').set('Authorization', `Bearer ${ok.body.token}`)).status).toBe(200);
   });
 });
 

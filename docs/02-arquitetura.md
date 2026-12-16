@@ -106,10 +106,10 @@ sequenceDiagram
 | Aspeto | Decisão |
 |---|---|
 | Token | JWT `HS256`, validade de 8 h (um dia de aulas), `issuer` e `audience` fixos |
-| Conteúdo do token | Só `sub` (id do utilizador). O perfil e a escola são lidos da BD em cada pedido |
-| Guardar no browser | `sessionStorage` (fecha com o separador) e store Pinia |
-| Palavra-passe | bcrypt, custo 12, mínimo de 8 caracteres; troca obrigatória no primeiro acesso |
-| Login | 5 tentativas por 15 min por IP; mensagem genérica "Email ou palavra-passe incorrectos." |
+| Conteúdo do token | `sub` (id do utilizador) e `sv` (versão da sessão). O perfil e a escola são lidos da BD em cada pedido; se a versão não coincidir, a sessão termina |
+| Guardar no browser | `sessionStorage` (fecha com o separador) e store Pinia. O site publicado tem uma política de segurança de conteúdo (CSP): só corre os seus scripts e só fala com a API |
+| Palavra-passe | bcrypt, custo 12, mínimo de 8 caracteres, sem sequências nem as mais usadas; troca obrigatória no primeiro acesso. Mudar a palavra-passe (troca, reposição, activação, recuperação) muda a versão da sessão: as sessões abertas noutros aparelhos terminam |
+| Login | 20 tentativas falhadas por 15 min por IP, num só contador para login, activação e recuperação (escolas e redes móveis partilham IPs); 10 falhas com o mesmo email, telemóvel ou n.º de processo bloqueiam esse identificador 15 min, exista ou não a conta; mensagem genérica "Email ou palavra-passe incorrectos." |
 
 ### Matriz de permissões (resumo)
 

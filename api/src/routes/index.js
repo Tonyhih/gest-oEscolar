@@ -33,16 +33,19 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Sistema e autenticação
   r.get('/saude', C.sistema.saude);
-  r.post('/auth/login', limitarLogin(config.limiteLogin), v({ body: E.login }), A.entrar);
+  // Um só contador por IP para todas as entradas públicas (login, activar e recuperar): quem falha
+  // no login não ganha mais tentativas por mudar de ecrã. Por identificador, ver services/tentativas.js.
+  const limiteEntrada = limitarLogin(config.limiteLogin);
+  r.post('/auth/login', limiteEntrada, v({ body: E.login }), A.entrar);
   r.get('/auth/eu', auth2, A.eu);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
   // Encarregados: activar a conta com o código da escola, repor a palavra-passe e pedir o acesso (públicas)
   const AC = C.acessosCtrl(config);
-  r.post('/auth/activar', limitarLogin(config.limiteLogin), v({ body: E.activarConta }), AC.activar);
-  r.post('/auth/recuperar', limitarLogin(config.limiteLogin), v({ body: E.recuperarConta }), AC.recuperar);
+  r.post('/auth/activar', limiteEntrada, v({ body: E.activarConta }), AC.activar);
+  r.post('/auth/recuperar', limiteEntrada, v({ body: E.recuperarConta }), AC.recuperar);
   // Alunos: activar a conta com o n.º de processo e o código, e repor a palavra-passe (públicas)
-  r.post('/auth/activar-aluno', limitarLogin(config.limiteLogin), v({ body: E.activarContaAluno }), AC.activarAluno);
-  r.post('/auth/recuperar-aluno', limitarLogin(config.limiteLogin), v({ body: E.recuperarContaAluno }), AC.recuperarAluno);
+  r.post('/auth/activar-aluno', limiteEntrada, v({ body: E.activarContaAluno }), AC.activarAluno);
+  r.post('/auth/recuperar-aluno', limiteEntrada, v({ body: E.recuperarContaAluno }), AC.recuperarAluno);
   r.post('/auth/pedido-acesso', limitarPedidos(config.limitePedidos ?? 10), v({ body: E.pedidoAcesso }), AC.pedir);
 
   // ---------------------------------------------------------- Plataforma (só o administrador)

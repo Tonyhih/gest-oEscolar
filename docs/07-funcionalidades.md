@@ -214,7 +214,10 @@ Capturas: `docs/capturas/certificados/`.
 - **Contas e sessões:**
   - palavras-passe guardadas de forma irreversível (bcrypt);
   - palavra-passe provisória com troca obrigatória no primeiro acesso;
-  - bloqueio após 5 tentativas falhadas;
+  - bloqueio ao fim de 10 tentativas falhadas com o mesmo email, telemóvel ou n.º de processo (15 minutos), além de um limite por rede;
+  - palavras-passe óbvias recusadas (sequências como 12345678 e as mais usadas);
+  - mudar a palavra-passe termina as sessões abertas noutros aparelhos;
+  - o director de turma só envia o código do portal a quem ainda não activou a conta; repor o acesso de uma conta activa é com a secretaria;
   - entrada pelo perfil certo: uma conta só entra pela opção do seu perfil (a da administração não entra como professor); a mensagem de email ou palavra-passe errados é a mesma nos dois casos, para não revelar que emails estão registados;
   - sessões que expiram.
 - **Dados que nunca se apagam:** notas, matrículas, faltas e documentos. A **auditoria** regista quem alterou o quê e quando.

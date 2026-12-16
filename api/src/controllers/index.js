@@ -76,7 +76,7 @@ export const sistema = {
 export const auth = (config) => ({
   entrar: acao((req, d) => autenticacao.entrar(req.bd, config, d.body)),
   eu: acao((req, d, u) => autenticacao.sessao(u)),
-  alterarPalavraPasse: acao((req, d, u) => autenticacao.alterarPalavraPasse(req.bd, u, d.body), 204),
+  alterarPalavraPasse: acao((req, d, u) => autenticacao.alterarPalavraPasse(req.bd, config, u, d.body)),
 });
 
 export const escolas = {
