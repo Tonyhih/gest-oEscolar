@@ -88,6 +88,22 @@ Teste de intrusão à API local, com os dados de teste (sem tocar na produção)
 | Baixa | CSV sem protecção contra fórmulas | Apóstrofo antes de `=`, `+`, `-`, `@` |
 | Baixa | Site sem CSP; três botões «Imprimir» com `onclick` em linha | CSP na `<meta>` (`web/csp.js`) e os botões passam a `@click` |
 
+### Utilizadores gerados e acesso mestre (migração 020)
+
+A pedido da direcção, as palavras-passe das contas da equipa passaram a ser **geradas e fixas**, e o director tem a lista
+de todas em PDF. É uma troca consciente: o director pode entrar em qualquer conta da escola, e a lista impressa é um risco
+se se perder. As medidas que a acompanham:
+- A palavra-passe é guardada duas vezes: em **hash bcrypt** (o login só usa este) e **cifrada com AES-256-GCM**, com uma
+  chave derivada do segredo da API (HMAC `pjschool:senhas`). Uma cópia da base de dados sem o segredo não revela as
+  palavras-passe; mudar o segredo torna-as «Indisponível» e o director gera novas.
+- A lista em PDF é só do director (403 para todos os outros, incluindo os subdirectores), não inclui a conta do próprio
+  director, vai com `Cache-Control: no-store` e cada exportação fica na auditoria (`exportar_credenciais`).
+- O nome de utilizador (PJ + 6) não é segredo; o bloqueio por identificador (10 falhas) e o limite por IP aplicam-se a ele
+  como ao email, com a mesma mensagem genérica («Utilizador ou palavra-passe incorrectos»).
+- **Acesso mestre:** só o perfil director (os subdirectores não). Com o trimestre aberto, lança como o professor; fechado ou
+  publicado, exige justificação; tudo fica na auditoria (`lancar_director`, `lancar_exame_director`,
+  `lancar_descritivas_director`), com o autor, as notas e a justificação.
+
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
 ---
@@ -129,6 +145,7 @@ Teste de intrusão à API local, com os dados de teste (sem tocar na produção)
 ✓ tests/integracao/horarios.test.js             9   tempos, horário, conflitos
 ✓ tests/integracao/portal.test.js               8   contas e o que o encarregado e o aluno vêem
 ✓ tests/integracao/financas.test.js            12   preçário, propinas, pagamentos, recibos, anulações, dívidas
+✓ tests/integracao/director-mestre.test.js     16   utilizador PJ, palavra-passe gerada e cifrada, lista em PDF, acesso mestre
 ✓ tests/integracao/avisos.test.js              11   avisos do portal e faltas vermelhas
 ✓ tests/integracao/seguranca.test.js            5   helmet, CORS, erros, UUID, injecção
 Tests  172 passed (172)

@@ -57,6 +57,7 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Utilizadores da escola
   r.get('/utilizadores', auth, perfil(...DIR), v({ query: E.filtroUtilizadores.merge(paginacao) }), C.utilizadoresCtrl.listar);
+  r.get('/utilizadores/credenciais/pdf', auth, perfil(...DIR), C.utilizadoresCtrl.credenciaisPdf);
   r.post('/utilizadores', auth, perfil(...DIR), v({ body: E.novoUtilizador }), C.utilizadoresCtrl.criar);
   r.patch('/utilizadores/:id', auth, perfil(...DIR), v({ params: paramsId, body: E.actualizarUtilizador }), C.utilizadoresCtrl.actualizar);
   r.post('/utilizadores/:id/repor-palavra-passe', auth, perfil(...DIR), v({ params: paramsId }), C.utilizadoresCtrl.reporPalavraPasse);
@@ -131,12 +132,13 @@ export function criarRotas(config) {
   r.get('/turmas/:id/disciplinas/:disciplinaId/provas', ...escola, v({ params: td, query: E.queryTrimestre }), C.provasCtrl.obter);
   r.put('/turmas/:id/disciplinas/:disciplinaId/provas', auth, perfil('professor'),
     v({ params: td, query: E.queryTrimestre, body: E.datasProvas }), C.provasCtrl.definir);
-  r.put('/turmas/:id/disciplinas/:disciplinaId/notas', auth, perfil('professor'),
-    v({ params: td, query: E.queryTrimestre, body: E.notasLote }), N.lancar);
-  r.put('/turmas/:id/disciplinas/:disciplinaId/exame', auth, perfil('professor', 'secretaria'),
-    v({ params: td, body: E.examesLote }), N.exames);
-  r.put('/turmas/:id/avaliacoes-descritivas', auth, perfil('professor'),
-    v({ params: paramsId, query: E.queryTrimestre, body: E.descritivasLote }), N.descritivas);
+  // O director lança e altera tudo (acesso mestre); com o trimestre fechado ou publicado, indica a justificação
+  r.put('/turmas/:id/disciplinas/:disciplinaId/notas', auth, perfil('professor', 'director'),
+    v({ params: td, query: E.queryLancamento, body: E.notasLote }), N.lancar);
+  r.put('/turmas/:id/disciplinas/:disciplinaId/exame', auth, perfil('professor', 'secretaria', 'director'),
+    v({ params: td, query: E.queryJustificacao, body: E.examesLote }), N.exames);
+  r.put('/turmas/:id/avaliacoes-descritivas', auth, perfil('professor', 'director'),
+    v({ params: paramsId, query: E.queryLancamento, body: E.descritivasLote }), N.descritivas);
   r.post('/turmas/:id/trimestres/:n/publicar', auth, perfil(...PED, 'professor'), v({ params: E.paramsTurmaTrimestre }), N.publicar);
   r.post('/notas/:id/correccoes', auth, perfil(...PED), v({ params: paramsId, body: E.correccao }), N.corrigir);
   r.get('/turmas/:id/pautas/trimestres/:n', ...escola, v({ params: E.paramsTurmaTrimestre, query: E.formatoPautaTrimestral }), N.pautaTrimestral);

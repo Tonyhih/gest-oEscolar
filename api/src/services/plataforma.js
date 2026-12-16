@@ -52,4 +52,6 @@ export async function criarDirector(bd, u, escolaId, { nome, email }) {
 }
 
 /** Utilizador sem o hash da palavra-passe. */
-export const publico = ({ id, nome, email, perfil, estado }) => ({ id, nome, email, perfil, estado });
+export const publico = ({ id, nome, email, perfil, estado, nome_utilizador }) => ({
+  id, nome, email, perfil, estado, nomeUtilizador: nome_utilizador ?? null,
+});

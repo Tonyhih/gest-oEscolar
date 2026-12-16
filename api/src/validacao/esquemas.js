@@ -7,8 +7,8 @@ import { normalizarTelefone as normalizar } from '../util/telefone.js';
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
 
 // ---------------------------------------------------------------- Autenticação
-// «email» aceita o email, o número de telemóvel (encarregados) ou o n.º de processo (alunos)
-const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o email, o telemóvel ou o n.º de processo.').max(200);
+// «email» aceita o email, o nome de utilizador (PJ…), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o utilizador, o email, o telemóvel ou o n.º de processo.').max(200);
 export const login = z.object({
   email: emailOuTelefone, palavraPasse: z.string().min(1).max(200),
   // Opção escolhida no ecrã de entrada (opcional, para os clientes que não a enviam)
@@ -42,8 +42,9 @@ export const estadoEscola = z.object({ estado });
 export const pessoaConta = z.object({ nome: texto(3), email });
 
 // ---------------------------------------------------------------- Utilizadores
+// O sistema gera o nome de utilizador (PJ…) e a palavra-passe: o email é opcional
 export const novoUtilizador = z.object({
-  nome: texto(3), email,
+  nome: texto(3), email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()),
   perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']),
 });
 export const actualizarUtilizador = z.object({ nome: texto(3).optional(), estado: estado.optional() });
@@ -160,6 +161,10 @@ export const paramsTurmaDisciplina = z.object({ id: uuid, disciplinaId: uuid });
 export const paramsTurmaTrimestre = z.object({ id: uuid, n: trimestre });
 export const queryTrimestre = z.object({ trimestre });
 export const queryTrimestreOpcional = z.object({ trimestre: trimestre.optional() });
+// Acesso mestre do director: justificação obrigatória quando o trimestre está fechado ou publicado
+const justificacao = texto(10, 500).optional();
+export const queryJustificacao = z.object({ justificacao });
+export const queryLancamento = z.object({ trimestre, justificacao });
 // O MAC não é lançado: é a média ponderada das 5 avaliações contínuas (ac). Um "mac" enviado é ignorado.
 export const notasLote = z.array(z.object({
   matricula: uuid, ac: z.array(notaOuNula).length(5).optional(), npp: notaOuNula.optional(), npt: notaOuNula.optional(),

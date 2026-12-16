@@ -838,6 +838,54 @@ let processoKiala = '';
     ok('lançar notas: filtro, 40 alunos, Enter, colar uma coluna, sem rede fica no aparelho e envia ao voltar, o que falta no Início, trimestre fechado só consulta');
     await p.close();
 
+    // 6c. Director: contas geradas (utilizador PJ e palavra-passe), lista de acessos em PDF e acesso mestre às notas
+    p = await novaPagina(browser);
+    await entrar(p, 'director@lda101.test');
+    await p.getByRole('link', { name: 'Utilizadores', exact: true }).click();
+    await p.getByLabel('Nome').fill('Professora Gerada');
+    await p.getByRole('button', { name: 'Criar e gerar acesso' }).click();
+    const pj = (await p.locator('#novo-utilizador').innerText()).trim();
+    const senhaGerada = (await p.locator('#nova-palavra-passe').innerText()).trim();
+    if (!/^PJ[A-HJ-NP-Z2-9]{6}$/.test(pj)) throw new Error(`Utilizador gerado inválido: ${pj}`);
+    await p.screenshot({ path: `${OUT}/29-utilizador-gerado.png` });
+    const [listaAcessos] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Lista de acessos (PDF)' }).click()]);
+    if (listaAcessos.suggestedFilename() !== 'utilizadores-e-palavras-passe.pdf') throw new Error('Lista de acessos: nome do ficheiro');
+    await listaAcessos.saveAs(`${OUT}/lista-acessos.pdf`);
+    ok('director cria uma conta sem email: utilizador PJ e palavra-passe gerados, e a lista de acessos em PDF');
+    await p.getByRole('link', { name: 'Acesso mestre' }).first().click();
+    await p.locator('#mestre-activo').check();
+    await p.locator('#menu').getByText('Activo').waitFor();
+    const linhaTurma = p.locator('.list-group-item', { hasText: '7.ª A' }).first();
+    await linhaTurma.getByRole('button', { name: 'Notas' }).click();
+    await linhaTurma.getByRole('link', { name: 'FIS', exact: true }).waitFor();
+    await p.screenshot({ path: `${OUT}/30-acesso-mestre.png` });
+    await linhaTurma.getByRole('link', { name: 'FIS', exact: true }).click();
+    await p.getByText('Acesso mestre activo.').waitFor();
+    await p.getByLabel('AV1 de Graça Lukeny').fill('15');
+    const gravarMestre = p.getByRole('button', { name: 'Gravar notas' });
+    if (await gravarMestre.isEnabled()) throw new Error('O acesso mestre gravou sem justificação num trimestre publicado');
+    await p.getByLabel(/Justificação \(obrigatória/).fill('Correcção pedida pelo conselho pedagógico');
+    await gravarMestre.click();
+    await p.getByText('Notas gravadas pelo acesso mestre e registadas na auditoria.').waitFor();
+    await p.screenshot({ path: `${OUT}/31-acesso-mestre-notas.png`, fullPage: true });
+    ok('acesso mestre: o director altera as notas de um trimestre publicado, com justificação');
+    await p.getByRole('link', { name: 'Auditoria' }).first().click();
+    await p.getByText('Correcção pedida pelo conselho pedagógico').waitFor();
+    await p.getByText('Alteração pelo acesso mestre').first().waitFor();
+    ok('a alteração pelo acesso mestre fica na auditoria com a justificação');
+    await p.close();
+
+    // A professora criada entra com o utilizador PJ (em minúsculas também) e a palavra-passe gerada, sem a trocar
+    p = await novaPagina(browser);
+    await p.goto(`${URL}#/entrar?perfil=professor`);
+    await p.getByLabel('Utilizador ou email').fill(pj.toLowerCase());
+    await p.getByLabel('Palavra-passe').fill(senhaGerada);
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByRole('heading', { name: /Olá/ }).waitFor();
+    if (await p.locator('.lateral').getByRole('link', { name: 'Palavra-passe' }).count()) throw new Error('A palavra-passe gerida não se troca');
+    ok('a conta gerada entra com o utilizador PJ, sem trocar a palavra-passe (gerida pelo director)');
+    await p.close();
+
     // 7. Telemóvel (360 px): professora a lançar notas
     p = await novaPagina(browser, { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await entrar(p, 'marta@hbo201.test');

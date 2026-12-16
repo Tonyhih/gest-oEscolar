@@ -39,10 +39,10 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 ### M2. Autenticação e utilizadores
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
-| RF05 | Iniciar sessão com email e palavra-passe | Todos | M | Mensagem genérica em caso de erro; 20 tentativas falhadas por 15 min por IP (login, activação e recuperação somadas) e bloqueio de 15 min ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo |
-| RF06 | Alterar a própria palavra-passe | Todos | M | Exige a palavra-passe actual; mínimo de 8 caracteres, sem sequências nem as palavras-passe mais usadas; as sessões abertas noutros aparelhos terminam |
-| RF07 | Criar utilizadores da escola (SE, CO, PR) | DE | M | O perfil é escolhido pelo director; o utilizador fica na escola do director |
-| RF08 | Repor a palavra-passe de um utilizador | DE | M | Gera uma palavra-passe provisória; termina as sessões abertas; regista na auditoria |
+| RF05 | Iniciar sessão com o utilizador (PJ…) ou o email, e a palavra-passe | Todos | M | A equipa da escola entra com o utilizador gerado (RF95) ou com o email; mensagem genérica em caso de erro; 20 tentativas falhadas por 15 min por IP (login, activação e recuperação somadas) e bloqueio de 15 min ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo |
+| RF06 | Alterar a própria palavra-passe | Todos | M | Não se aplica às palavras-passe geridas pelo director (RF95), que são fixas; exige a palavra-passe actual; mínimo de 8 caracteres, sem sequências nem as palavras-passe mais usadas; as sessões abertas noutros aparelhos terminam |
+| RF07 | Criar utilizadores da escola (SDP, SDA, SE, CO, PR) | DE | M | O perfil é escolhido pelo director; o utilizador fica na escola do director; o email é opcional; o sistema gera o utilizador e a palavra-passe (RF95) |
+| RF08 | Gerar uma palavra-passe nova para um utilizador | DE | M | Gera uma palavra-passe fixa (passa a gerida, RF95) e mostra-a com o utilizador; termina as sessões abertas; regista na auditoria; o director não repõe a sua |
 | RF09 | Desactivar um utilizador | DE | M | Deixa de conseguir entrar; o histórico (notas lançadas) mantém-se |
 
 ### M3. Estrutura de ensino e ano lectivo
@@ -169,6 +169,9 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF92 | Certificado do II Ciclo técnico-profissional | SE, DE | M | «na especialidade de» = nome do curso; alínea f); disciplinas agrupadas por componente Sociocultural, Científica e Técnica, Tecnológica e Prática, só com a média final; Média Anual (MA) = média das disciplinas; PAP = nota do TFC; NEC = nota do estágio; Classificação Final do Curso = (4×MA + PAP + NEC) / 6, arredondada |
 | RF93 | Componente de formação no plano curricular | DE, CO | M | No II Ciclo, cada disciplina do plano pode ter um componente (geral: Formação Geral, Específica, Opção; técnico: Sociocultural, Científica, Técnica); agrupa as disciplinas no certificado |
 | RF94 | Nacionalidade do aluno | SE, DE | M | Na ficha do aluno (por omissão, Angolana); impressa no certificado do I Ciclo |
+| RF95 | Utilizador e palavra-passe gerados | DE | M | Cada conta da equipa da escola (direcção, secretaria, coordenação, professores) tem um utilizador «PJ» + 6 letras e números (sem I, O, 0 e 1; pelo menos uma letra e um número; único), gerado pela base de dados, também nas contas que já existiam; as contas novas recebem uma palavra-passe aleatória de 10 caracteres, fixa (o utilizador não a troca), guardada em hash para o login e cifrada (AES-256-GCM) para a lista do director |
+| RF96 | Lista de acessos em PDF | DE | M | Só o director: nome, função, utilizador, palavra-passe (decifrada) e email da equipa; «Própria» nas contas com palavra-passe escolhida pelo próprio; marcada como confidencial; sem cache; cada exportação fica na auditoria |
+| RF97 | Acesso mestre às notas | DE | M | Interruptor no painel do director (só nessa sessão do browser): abre e altera as notas, exames e avaliações descritivas de qualquer turma e disciplina, mesmo sem ser o professor; nos trimestres fechados ou publicados exige justificação (10–500 caracteres); fica na auditoria como «lançar_director» com a justificação; mini-pautas, pautas e mapa geral actualizam-se a partir das notas |
 
 ---
 

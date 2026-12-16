@@ -33,7 +33,7 @@ const credenciais = ref(null);
 async function criarDirector() {
   const r = await accao.correr(() => api.post(`/plataforma/escolas/${director.escolaId}/director`, { nome: director.nome, email: director.email }));
   if (r) {
-    credenciais.value = { email: r.utilizador.email, palavraPasse: r.palavraPasseProvisoria };
+    credenciais.value = { email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria };
     Object.assign(director, { escolaId: null, nome: '', email: '' });
   }
 }
@@ -48,7 +48,7 @@ async function criarDirector() {
 
   <div v-if="credenciais" class="alert alert-warning" role="alert">
     <strong>Conta do director criada.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
-    <div class="mt-2 font-monospace">Email: {{ credenciais.email }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
+    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador }}<br />Email: {{ credenciais.email }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
     <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
   </div>
 

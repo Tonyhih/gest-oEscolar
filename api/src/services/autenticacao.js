@@ -5,6 +5,7 @@ import { ErroAplicacao, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { normalizarTelefone } from '../util/telefone.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
+import { problemaPalavraPasse } from '../validacao/palavraPasse.js';
 
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
@@ -23,7 +24,25 @@ export function gerarPalavraPasseProvisoria() {
   return [...randomBytes(12)].map((b) => alfabeto[b % alfabeto.length]).join('');
 }
 
+/**
+ * Palavra-passe gerada pelo sistema para as contas da escola (fixa, gerida pelo director): 10 caracteres
+ * sem os que se confundem (0/O, 1/l/I), com maiúsculas, minúsculas e números, e que passa a regra das
+ * palavras-passe (sem sequências nem palavras comuns).
+ */
+export function gerarSenha() {
+  const alfabeto = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (;;) {
+    // 56 símbolos: rejeitamos os bytes ≥ 224 para não haver viés no módulo
+    const s = [...randomBytes(24)].filter((b) => b < 224).slice(0, 10).map((b) => alfabeto[b % 56]).join('');
+    if (s.length === 10 && /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s) && !problemaPalavraPasse(s)) return s;
+  }
+}
+
+/** Nome de utilizador gerado: «PJ» + 6 letras e números (sem I, O, 0 e 1). */
+export const NOME_UTILIZADOR = /^PJ[A-HJ-NP-Z2-9]{6}$/i;
+
 const CREDENCIAIS_ERRADAS = (como) => new ErroAplicacao({
+  utilizador: 'Utilizador ou palavra-passe incorrectos.',
   email: 'Email ou palavra-passe incorrectos.',
   telefone: 'Telemóvel ou palavra-passe incorrectos.',
   processo: 'N.º de processo ou palavra-passe incorrectos.',
@@ -33,13 +52,19 @@ const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS esco
   FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id`;
 
 /**
- * Contas que correspondem ao identificador escrito no ecrã de entrada: o email; o número de telemóvel
+ * Contas que correspondem ao identificador escrito no ecrã de entrada: o email; o nome de utilizador
+ * gerado (PJ…, equipa da escola); o número de telemóvel
  * (encarregados); ou o n.º de processo (alunos, cuja conta pode não ter email). O mesmo n.º de processo
  * pode existir em escolas diferentes: a palavra-passe decide qual é.
  */
 async function contasDoIdentificador(bd, identificador) {
   if (identificador.includes('@')) {
     return (await bd.query(`${SQL_CONTA} WHERE lower(u.email) = lower($1)`, [identificador])).rows;
+  }
+  // Nome de utilizador gerado (PJ…), sem distinguir maiúsculas
+  if (NOME_UTILIZADOR.test(identificador)) {
+    const porNome = (await bd.query(`${SQL_CONTA} WHERE u.nome_utilizador = $1`, [identificador.toUpperCase()])).rows;
+    if (porNome.length) return porNome;
   }
   const porTelefone = (await bd.query(`${SQL_CONTA} WHERE u.telefone = $1`, [normalizarTelefone(identificador)])).rows;
   if (porTelefone.length) return porTelefone;
@@ -68,10 +93,12 @@ export const ENTRADAS = {
  * certa, para não revelar o perfil de uma conta a quem não a conhece.
  */
 export async function entrar(bd, config, { email, palavraPasse, perfil }) {
-  // O campo aceita o email, o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+  // O campo aceita o email, o nome de utilizador (PJ…), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
   const identificador = email.trim();
   // A mensagem depende só do que foi escrito (e da opção escolhida), nunca de a conta existir
-  const como = identificador.includes('@') ? 'email' : perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
+  const como = identificador.includes('@') ? 'email'
+    : NOME_UTILIZADOR.test(identificador) && perfil !== 'aluno' ? 'utilizador'
+      : perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
   // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
   const utilizador = await comBloqueio(bd, chaveEntrada(como, identificador), () => verificarCredenciais(bd, identificador, palavraPasse, como));
   if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {
@@ -127,6 +154,7 @@ export function verificarToken(config, token) {
 export async function carregarUtilizador(bd, id) {
   const { rows } = await bd.query(
     `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe, u.sessao_versao,
+            u.nome_utilizador, u.senha_gerida,
             e.nome AS escola_nome, e.estado AS escola_estado, p.id AS professor_id,
             coalesce((SELECT array_agg(t.id::text) FROM turmas t WHERE t.director_turma_id = p.id), '{}'::text[])
               AS turmas_dirigidas
@@ -140,7 +168,7 @@ export async function carregarUtilizador(bd, id) {
     id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, perfil: r.perfil, estado: r.estado,
     escolaId: r.escola_id, escola: r.escola_id ? { id: r.escola_id, nome: r.escola_nome, estado: r.escola_estado } : null,
     professorId: r.professor_id, turmasDirigidas: r.turmas_dirigidas, trocarPalavraPasse: r.trocar_palavra_passe,
-    sessaoVersao: r.sessao_versao,
+    sessaoVersao: r.sessao_versao, nomeUtilizador: r.nome_utilizador, senhaGerida: r.senha_gerida,
   };
 }
 
@@ -148,6 +176,7 @@ export async function carregarUtilizador(bd, id) {
 export function sessao(u) {
   return {
     id: u.id, nome: u.nome, email: u.email, telefone: u.telefone ?? null, perfil: u.perfil,
+    nomeUtilizador: u.nomeUtilizador ?? null, senhaGerida: Boolean(u.senhaGerida),
     escola: u.escola ? { id: u.escola.id, nome: u.escola.nome } : null,
     trocarPalavraPasse: u.trocarPalavraPasse, turmasDirigidas: u.turmasDirigidas, professorId: u.professorId ?? null,
   };
@@ -158,6 +187,8 @@ export function sessao(u) {
  * devolve um token novo para este continuar.
  */
 export async function alterarPalavraPasse(bd, config, u, { actual, nova }) {
+  // A palavra-passe gerada pelo sistema é fixa: só o director a repõe (lista em PDF do director)
+  if (u.senhaGerida) throw regra('A sua palavra-passe é gerida pelo director da escola. Para a mudar, peça-lhe que a reponha.');
   const { rows } = await bd.query('SELECT palavra_passe_hash FROM utilizadores WHERE id = $1', [u.id]);
   if (!(await bcrypt.compare(actual, rows[0].palavra_passe_hash))) throw regra('A palavra-passe actual está incorrecta.');
   if (actual === nova) throw regra('A nova palavra-passe tem de ser diferente da actual.');

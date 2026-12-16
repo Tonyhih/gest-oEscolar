@@ -11,13 +11,14 @@ const SP = () => ctx.como(A.subPedagogico);
 const SA = () => ctx.como(A.subAdministrativo);
 
 describe('Contas de subdirector', () => {
-  it('o director cria um subdirector pedagógico e um administrativo, com palavra-passe provisória', async () => {
+  it('o director cria um subdirector pedagógico e um administrativo, com utilizador PJ e palavra-passe gerados', async () => {
     for (const perfil of ['subdirector_pedagogico', 'subdirector_administrativo']) {
       const r = await ctx.como(A.director).post('/utilizadores')
         .send({ nome: `Subdirector ${perfil}`, email: `${perfil}@lda101.test`, perfil });
       expect(r.status).toBe(201);
       expect(r.body.utilizador).toMatchObject({ perfil });
-      expect(r.body.palavraPasseProvisoria).toBeTypeOf('string');
+      expect(r.body.palavraPasse).toBeTypeOf('string');
+      expect(r.body.utilizador.nomeUtilizador).toMatch(/^PJ[A-Z0-9]{6}$/);
     }
     const lista = await ctx.como(A.director).get('/utilizadores?perfil=subdirector_pedagogico');
     expect(lista.body.dados.map((u) => u.email)).toContain('subdirector_pedagogico@lda101.test');

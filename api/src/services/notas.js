@@ -25,6 +25,20 @@ async function exigirTrimestreEditavel(bd, turma, trimestre) {
   if (!e.aberto) throw regra('O trimestre está fechado para lançamento.');
 }
 
+/**
+ * Acesso mestre do director: lança e altera as notas de qualquer turma e disciplina da escola. Com o
+ * trimestre aberto, como o professor; fechado ou já publicado, só com uma justificação (fica na auditoria).
+ */
+async function exigirTrimestreLancavel(bd, u, turma, trimestre, justificacao) {
+  if (u.perfil !== 'director') return exigirTrimestreEditavel(bd, turma, trimestre);
+  const e = await estadoTrimestre(bd, turma, trimestre);
+  if ((e.publicado || !e.aberto) && !justificacao) {
+    throw new ErroAplicacao(
+      `O trimestre está ${e.publicado ? 'publicado' : 'fechado'}: para alterar as notas, indique a justificação (mínimo de 10 caracteres).`,
+      422, 'JUSTIFICACAO');
+  }
+}
+
 /** RN12 e RN16: a Iniciação não tem notas numéricas e a 13.ª é só de estágio. */
 function exigirClasseNumerica(turma) {
   if (turma.avaliacao_qualitativa) throw regra('Na Iniciação a avaliação é descritiva, sem notas numéricas.');
@@ -97,12 +111,13 @@ export async function obterNotas(bd, u, turmaId, disciplinaId, trimestre) {
   return grelhaNotas(bd, turma, disciplinaId, trimestre);
 }
 
-export async function lancarNotas(bd, u, turmaId, disciplinaId, trimestre, itens) {
+export async function lancarNotas(bd, u, turmaId, disciplinaId, trimestre, itens, justificacao) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  exigirProfessorDaDisciplina(u, turma, disciplinaId);
+  const director = u.perfil === 'director';
+  if (!director) exigirProfessorDaDisciplina(u, turma, disciplinaId);
   exigirClasseNumerica(turma);
   await exigirDisciplinaDoPlano(bd, turma, disciplinaId);
-  await exigirTrimestreEditavel(bd, turma, trimestre);
+  await exigirTrimestreLancavel(bd, u, turma, trimestre, justificacao);
   // As 5 avaliações contínuas: um "ac" omitido conta como 5 vazias (como npp e npt omitidos)
   // No 3.º trimestre das classes de exame do ensino geral só há MAC: as provas não se guardam
   const semProvas = soMac(turma, trimestre);
@@ -128,8 +143,9 @@ export async function lancarNotas(bd, u, turmaId, disciplinaId, trimestre, itens
                       npp = EXCLUDED.npp, npt = EXCLUDED.npt, lancada_por = EXCLUDED.lancada_por`,
         [u.escolaId, it.matricula, disciplinaId, trimestre, ...it.ac, turma.pesos_ac, it.npp, it.npt, u.id]);
     }
-    await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: 'lancar',
-                           depois: { disciplina: disciplinaId, trimestre, pesosAc: turma.pesos_ac, itens } });
+    await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: director ? 'lancar_director' : 'lancar',
+                           depois: { disciplina: disciplinaId, trimestre, pesosAc: turma.pesos_ac, itens },
+                           justificacao: director ? justificacao ?? null : null });
   });
   return grelhaNotas(bd, turma, disciplinaId, trimestre);
 }
@@ -143,7 +159,7 @@ const SQL_RESULTADO = `
          CASE WHEN v.nota_final IS NULL THEN NULL ELSE v.nota_final >= v.nota_minima_aprovacao END AS aprovado
   FROM v_resultados_disciplina v`;
 
-export async function lancarExames(bd, u, turmaId, disciplinaId, itens) {
+export async function lancarExames(bd, u, turmaId, disciplinaId, itens, justificacao) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
   if (u.perfil === 'professor') exigirProfessorDaDisciplina(u, turma, disciplinaId);
   if (!turma.classe_de_exame) throw regra('Esta classe não é classe de exame (só a 6.ª, a 9.ª e a 12.ª).');
@@ -158,7 +174,9 @@ export async function lancarExames(bd, u, turmaId, disciplinaId, itens) {
         ON CONFLICT (matricula_id, disciplina_id) DO UPDATE SET nota = EXCLUDED.nota, lancada_por = EXCLUDED.lancada_por`,
         [u.escolaId, it.matricula, disciplinaId, it.exame, u.id]);
     }
-    await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: 'lancar_exame', depois: { disciplina: disciplinaId, itens } });
+    const director = u.perfil === 'director';
+    await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: director ? 'lancar_exame_director' : 'lancar_exame',
+                           depois: { disciplina: disciplinaId, itens }, justificacao: director ? justificacao ?? null : null });
   });
   const { rows } = await bd.query(
     `${SQL_RESULTADO} WHERE v.turma_id = $1 AND v.disciplina_id = $2 AND v.matricula_id = ANY($3::uuid[])`,
@@ -170,11 +188,12 @@ export async function lancarExames(bd, u, turmaId, disciplinaId, itens) {
 // Avaliação descritiva da Iniciação (RF33)
 // ======================================================================
 
-export async function lancarDescritivas(bd, u, turmaId, trimestre, itens) {
+export async function lancarDescritivas(bd, u, turmaId, trimestre, itens, justificacao) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  if (u.perfil !== 'professor') throw proibido('Só os professores da turma lançam a avaliação descritiva.');
+  const director = u.perfil === 'director';
+  if (u.perfil !== 'professor' && !director) throw proibido('Só os professores da turma lançam a avaliação descritiva.');
   if (!turma.avaliacao_qualitativa) throw regra('A avaliação descritiva só existe na Iniciação.');
-  await exigirTrimestreEditavel(bd, turma, trimestre);
+  await exigirTrimestreLancavel(bd, u, turma, trimestre, justificacao);
   await exigirMatriculasDaTurma(bd, turma, itens.map((i) => i.matricula));
   await bd.transaccao(async (c) => {
     for (const it of itens) {
@@ -183,7 +202,8 @@ export async function lancarDescritivas(bd, u, turmaId, trimestre, itens) {
         ON CONFLICT (matricula_id, trimestre) DO UPDATE SET texto = EXCLUDED.texto, autor_id = EXCLUDED.autor_id`,
         [u.escolaId, it.matricula, trimestre, it.texto, u.id]);
     }
-    await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: 'lancar_descritivas', depois: { trimestre, n: itens.length } });
+    await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: director ? 'lancar_descritivas_director' : 'lancar_descritivas',
+                           depois: { trimestre, n: itens.length }, justificacao: director ? justificacao ?? null : null });
   });
   return { gravadas: itens.length };
 }

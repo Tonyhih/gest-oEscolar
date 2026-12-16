@@ -1,5 +1,5 @@
 // Perfis do ecrã de entrada: textos da apresentação e os passos de «Como aceder».
-// A entrada é a mesma para todos (email, telemóvel ou n.º de processo, e a palavra-passe); o perfil escolhido só adapta o ecrã.
+// A entrada é a mesma para todos (utilizador PJ…, email, telemóvel ou n.º de processo, e a palavra-passe); o perfil escolhido só adapta o ecrã.
 export const PERFIS_ENTRADA = {
   aluno: {
     area: 'Área do aluno',
@@ -28,9 +28,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Avaliação contínua e MAC calculado', 'Faltas por aula', 'Mapa geral e conselho de notas'],
     passos: [
       'A conta é criada pela direcção da escola, que lhe atribui as turmas e as disciplinas.',
-      'Recebe o email de acesso e uma palavra-passe provisória.',
-      'No primeiro acesso, escolha uma palavra-passe só sua.',
-      'Esqueceu-se da palavra-passe? Peça à direcção para a repor.',
+      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
   encarregado: {
@@ -60,10 +60,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Painel com a transição por classe', 'Publicação e correcção de notas', 'Utilizadores e auditoria'],
     passos: [
       'A conta do director é criada pela administração da plataforma.',
-      'Recebe o email de acesso e uma palavra-passe provisória.',
-      'No primeiro acesso, escolha uma palavra-passe só sua.',
-      'O director cria as contas dos subdirectores, da secretaria, da coordenação e dos professores.',
-      'Subdirectores e coordenação entram também por esta opção, com a conta criada pelo director.',
+      'Recebe o email de acesso e uma palavra-passe provisória; no primeiro acesso, escolha uma só sua.',
+      'O director cria as contas dos subdirectores, da secretaria, da coordenação e dos professores: o sistema gera o utilizador PJ e a palavra-passe.',
+      'Subdirectores e coordenação entram também por esta opção, com o utilizador PJ que o director lhes entregou.',
     ],
   },
   secretaria: {
@@ -77,9 +76,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Matrículas e importação de listas', 'Propinas e recibos em PDF', 'Declarações e certificados'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe o email de acesso e uma palavra-passe provisória.',
-      'No primeiro acesso, escolha uma palavra-passe só sua.',
-      'Esqueceu-se da palavra-passe? Peça ao director para a repor.',
+      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
 };
