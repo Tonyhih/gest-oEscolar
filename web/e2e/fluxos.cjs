@@ -476,14 +476,14 @@ let processoKiala = '';
     await p.locator('#mapa-geral tbody tr').first().waitFor();
     await p.screenshot({ path: `${OUT}/16c-mapa-trimestral.png`, fullPage: true });
     ok('mapas trimestrais: trimestre com o estado e uma disciplina de cada vez');
-    // Visão única: todas as disciplinas do professor numa só tabela, com T1, T2, T3 e a nota final
+    // Visão única: o director de turma vê todas as disciplinas da turma, com T1, T2, T3 e a nota final
     await p.getByRole('button', { name: '← Voltar' }).click();
     await p.getByRole('button', { name: '← Voltar' }).click();
     await p.getByRole('button', { name: /Visão única/ }).click();
     await p.getByRole('heading', { name: /7\.ª A.*Visão única/ }).waitFor();
     await p.locator('#visao-unica tbody tr').first().waitFor();
-    for (const s of ['MAT', 'FIS']) await p.locator(`#visao-unica thead [data-disciplina="${s}"]`).waitFor();
-    if ((await p.locator('#visao-unica thead').getByText('T2', { exact: true }).count()) !== 2) throw new Error('faltam as colunas T2');
+    for (const s of ['LP', 'MAT', 'FIS', 'GEO', 'HIS']) await p.locator(`#visao-unica thead [data-disciplina="${s}"]`).waitFor();
+    if ((await p.locator('#visao-unica thead').getByText('T2', { exact: true }).count()) !== 5) throw new Error('faltam as colunas T2');
     await p.locator('#visao-unica tfoot').getByText('Média da turma').waitFor();
     await p.screenshot({ path: `${OUT}/16c-mapa-visao-unica.png`, fullPage: true });
     const [pdfUnica] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Imprimir PDF' }).click()]);
@@ -663,14 +663,32 @@ let processoKiala = '';
     let menu = await menuDe();
     for (const item of ['Painel', 'Turmas', 'Configuração']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector pedagógico`);
     for (const item of ['Pagamentos', 'Utilizadores', 'Auditoria']) if (menu.includes(item)) throw new Error(`«${item}» não é do subdirector pedagógico`);
+    if (!menu.includes('Acompanhamento')) throw new Error('Falta «Acompanhamento» no menu do subdirector pedagógico');
+    await p.locator('#titulo-pedagogico').waitFor();
     await p.screenshot({ path: `${OUT}/21-subdirector-pedagogico.png`, fullPage: true });
-    ok('subdirector pedagógico: painel, turmas e configuração; sem pagamentos, utilizadores nem auditoria');
+    ok('subdirector pedagógico: início com o acompanhamento; painel, turmas e configuração; sem pagamentos, utilizadores nem auditoria');
+    // Acompanhamento da escola: lançamento, aproveitamento (PDF) e alunos em risco
+    await p.getByRole('link', { name: 'Acompanhamento', exact: true }).click();
+    await p.getByRole('heading', { name: 'Acompanhamento pedagógico' }).waitFor();
+    await p.getByRole('tab', { name: /Aproveitamento/ }).click();
+    await p.locator('section[aria-label="Aproveitamento"]').getByText('7.ª classe').first().waitFor();
+    const [relAprov] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Relatório em PDF' }).click()]);
+    if (!/^aproveitamento-1-trimestre\.pdf$/.test(relAprov.suggestedFilename())) throw new Error(`Nome do PDF: ${relAprov.suggestedFilename()}`);
+    await p.getByRole('tab', { name: /Em risco/ }).click();
+    await p.locator('section[aria-label="Alunos em risco"]').getByText(/7\.ª A/).first().waitFor();
+    await p.screenshot({ path: `${OUT}/25-acompanhamento-risco.png`, fullPage: true });
+    // Mapa geral a partir da página da turma
+    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await p.getByRole('link', { name: /7\.ª A/ }).first().click();
+    await p.getByRole('link', { name: 'Mapa geral' }).click();
+    await p.locator('#visao-unica tbody tr').first().waitFor();
+    ok('acompanhamento: aproveitamento com PDF, alunos em risco e o mapa geral a partir da turma');
     await p.close();
     p = await novaPagina(browser);
     await entrar(p, 'subadministrativo@lda101.test');
-    await p.getByRole('heading', { name: 'Propinas' }).waitFor();
+    await p.locator('#titulo-administrativo').waitFor();
     menu = await menuDe();
-    for (const item of ['Matrículas', 'Pagamentos', 'Alunos']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector administrativo`);
+    for (const item of ['Matrículas', 'Pagamentos', 'Documentos', 'Alunos']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector administrativo`);
     for (const item of ['Painel', 'Utilizadores', 'Auditoria']) if (menu.includes(item)) throw new Error(`«${item}» não é do subdirector administrativo`);
     await p.getByRole('link', { name: 'Pagamentos', exact: true }).click();
     await p.getByRole('tab', { name: 'Preçário' }).click();
@@ -678,6 +696,33 @@ let processoKiala = '';
     await p.waitForTimeout(400);
     await p.screenshot({ path: `${OUT}/22-subdirector-administrativo.png`, fullPage: true });
     ok('subdirector administrativo: matrículas e pagamentos com o preçário; sem painel, utilizadores nem auditoria');
+    // Dívidas com o contacto do encarregado e lista em PDF; relatório do mês em PDF
+    await p.getByRole('tab', { name: 'Dívidas' }).click();
+    const [listaDev] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Lista em PDF' }).click()]);
+    if (listaDev.suggestedFilename() !== 'propinas-em-atraso.pdf') throw new Error(`Nome do PDF: ${listaDev.suggestedFilename()}`);
+    await p.getByRole('tab', { name: 'Relatório do mês' }).click();
+    const [relMes] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Relatório em PDF' }).click()]);
+    if (!/^relatorio-financeiro-\d{4}-\d{2}\.pdf$/.test(relMes.suggestedFilename())) throw new Error(`Nome do PDF: ${relMes.suggestedFilename()}`);
+    // Pedido de documento: registar, marcar como pronto e entregar
+    await p.getByRole('link', { name: 'Documentos', exact: true }).click();
+    await p.getByRole('heading', { name: 'Pedidos de documentos' }).waitFor();
+    await p.getByRole('button', { name: 'Novo pedido' }).click();
+    await p.locator('#pd-aluno').fill('Celeste');
+    await p.getByRole('button', { name: /Celeste Tchipa/ }).click();
+    await p.locator('#pd-tipo').selectOption({ label: 'Declaração de frequência' });
+    await p.locator('#pd-requerente').fill('A mãe');
+    await p.locator('#pd-telefone').fill('923 456 789');
+    await p.getByRole('button', { name: 'Registar pedido' }).click();
+    await p.getByText('Pedido registado.').waitFor();
+    const pedidoDoc = p.locator('li', { hasText: 'Celeste Tchipa' }).first();
+    await pedidoDoc.getByRole('button', { name: 'Marcar como pronto' }).click();
+    await p.getByText('Marcado como pronto.').waitFor();
+    await p.getByRole('button', { name: /^Prontos/ }).click();
+    await p.locator('li', { hasText: 'Celeste Tchipa' }).getByRole('link', { name: /WhatsApp/ }).waitFor();
+    await p.screenshot({ path: `${OUT}/26-pedidos-documentos.png`, fullPage: true });
+    await p.locator('li', { hasText: 'Celeste Tchipa' }).getByRole('button', { name: 'Entregue' }).click();
+    await p.getByText('Marcado como entregue.').waitFor();
+    ok('subdirector administrativo: lista de devedores e relatório do mês em PDF; pedido de documento registado, pronto (aviso por WhatsApp) e entregue');
     await p.close();
 
     // 6c. Lançar notas (escola de demonstração: 7.ª A com 40 alunos): filtro, Enter desce na coluna, Ctrl+S grava

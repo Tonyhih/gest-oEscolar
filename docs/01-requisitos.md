@@ -15,6 +15,8 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 |---|---|
 | Administrador(a) da plataforma (AP) | Toda a plataforma, mas sem acesso a dados de alunos |
 | Director(a) da escola (DE) | A sua escola |
+| Subdirector(a) pedagógico(a) (SP) | A sua escola: a parte pedagógica |
+| Subdirector(a) administrativo(a) (SA) | A sua escola: finanças, matrículas e secretaria |
 | Secretaria (SE) | A sua escola |
 | Coordenador(a) (CO) | Os cursos ou classes que coordena |
 | Director(a) de turma (DT) | As turmas que dirige (é sempre também professor) |
@@ -102,7 +104,14 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF72 | Registar a desistência de um aluno | SE | M | Matrícula activa → desistente, com motivo; as notas ficam; conta no relatório do conselho |
 | RF73 | Painel do director de turma | DT, DE (DI vê) | M | Uma turma de cada vez; no trimestre em foco (o primeiro por publicar, ou o escolhido): cada disciplina com o professor e quantos alunos têm MT, publicar só com tudo lançado; faltas por justificar (justificar no próprio painel), justificadas e vermelhas; alunos em risco com o motivo (regras RN13–RN17 aplicadas às MT do trimestre, faltas injustificadas no limite, faltas vermelhas); média e % de positivas por disciplina nos 3 trimestres; resumo no Início do professor |
 | RF74 | Contactos dos encarregados da turma e lista da reunião de pais | DT, SE, DE | M | Cada aluno com os encarregados, o telefone (ligar e WhatsApp) e o estado do acesso ao portal; o DT envia o código de acesso só aos encarregados da sua turma; lista de presenças em PDF (aluno, encarregado, telefone, assinatura) |
-| RF75 | Mapa geral em visão única | PR, DT, DE, DI, SP | M | Uma só tabela com todas as disciplinas do professor na turma (a direcção e o DT vêem todas): para cada disciplina, a MT de cada trimestre (T1, T2, T3) e a nota final (MFD, MF ou CF, arredondada, com os votos do conselho); média da turma por coluna; PDF em A4 deitado; no telemóvel, uma disciplina de cada vez |
+| RF75 | Mapa geral em visão única | PR, DT, DE, DI, SP | M | Uma só tabela com todas as disciplinas do professor na turma (a direcção e o DT vêem todas): para cada disciplina, a MT de cada trimestre (T1, T2, T3) e a nota final (MFD, MF ou CF, arredondada, com os votos do conselho); média da turma por coluna; PDF em A4 deitado; no telemóvel, uma disciplina de cada vez; botão «Mapa geral» na página da turma para a direcção |
+| RF76 | Acompanhar o lançamento das notas em toda a escola | DE, SP | M | No trimestre escolhido (por omissão, o corrente): % de notas lançadas, disciplinas em atraso, turmas que publicaram e o prazo; cada turma e disciplina com o professor e n/m alunos com MT; filtro por classe e «só o que está em atraso»; vista por professor com lembrete por WhatsApp (mensagem já escrita) quando há telefone |
+| RF77 | Aproveitamento da escola por classe e disciplina | DE, SP | M | No trimestre escolhido: % de positivas e média por classe e por disciplina (MT dos alunos com matrícula activa), as 5 disciplinas com menos positivas; relatório em PDF para a reunião pedagógica, registado na auditoria |
+| RF78 | Alunos em risco em toda a escola | DE, SP | M | As mesmas regras do RF73 aplicadas a todas as turmas; agrupados por turma, com o motivo; filtro por classe |
+| RF79 | Devedores com o contacto do encarregado | DE, SA, SE | M | Na lista de dívidas: o que está em atraso resumido («Propina 7.ª classe: Set, Out 2026»), o encarregado com o telefone (ligar e WhatsApp com a mensagem já escrita) e a lista em PDF (A4 deitado), toda a escola ou por turma |
+| RF80 | Relatório financeiro do mês | DE, SA, SE | M | Recebido no mês e comparação com o mês anterior; por forma de pagamento, por classe e por rubrica; multas, recibos anulados, em atraso e por cobrar; em PDF com as assinaturas |
+| RF81 | Pedidos de documentos | DE, SA, SE | M | Registar o pedido (aluno da escola, tipo, finalidade, quem pediu, telefone, prazo; «outro» exige a descrição); fila pendente → pronto → entregue (ou cancelado; pronto pode voltar a pendente), com as datas; aviso por WhatsApp quando está pronto; contagem no «Precisa de atenção»; tudo na auditoria; nunca se apaga |
+| RF82 | Início próprio dos subdirectores | SP, SA | M | SP: cartões com o lançamento das notas, as positivas por classe e os alunos em risco do trimestre corrente. SA: receita do mês face ao anterior, maiores devedores com WhatsApp e os pedidos de documentos por tratar |
 
 ### M7. Assiduidade
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |

@@ -632,3 +632,156 @@ export function mapaGeralUnico(d) {
   rodape(doc, emitidoEm(d));
   return paraBuffer(doc);
 }
+
+// ======================================================================
+// Aproveitamento da escola num trimestre (reunião pedagógica)
+// ======================================================================
+
+export function aproveitamentoEscola(d) {
+  const doc = novoDocumento({ titulo: `Aproveitamento ${d.trimestre}.º trimestre` });
+  const esq = doc.page.margins.left;
+  const util = doc.page.width - esq - doc.page.margins.right;
+  const p = (v) => (v === null || v === undefined ? '—' : `${v} %`);
+  const fraca = (v) => v !== null && v !== undefined && v < 50;
+  cabecalhoEscola(doc, d.escola);
+  doc.font('Times-Bold').fontSize(13).text('RELATÓRIO DE APROVEITAMENTO', { align: 'center' });
+  doc.font('Times-Roman').fontSize(10).text(`${d.trimestre}.º trimestre`, { align: 'center' });
+  doc.moveDown(0.4);
+  linhaInfo(doc, [['Ano lectivo', d.anoLectivo], ['Trimestre', `${d.trimestre}.º`], ['Data', dataCurta(d.hoje)]], doc.y);
+  const e = d.aproveitamento.escola;
+  const l = d.lancamento;
+  doc.font('Times-Roman').fontSize(10).text(
+    `Positivas na escola: ${e.positivas} de ${e.avaliados} médias trimestrais (${p(e.percentagem)}). `
+    + `Notas lançadas: ${p(l?.percentagem)}; ${l?.turmasPublicadas ?? 0} de ${l?.turmas ?? 0} turmas publicaram o trimestre. `
+    + `Alunos em risco: ${d.emRisco}.`, esq, doc.y, { width: util });
+  doc.moveDown(0.6);
+
+  doc.font('Times-Bold').fontSize(11).text('Resumo por classe', esq);
+  doc.moveDown(0.2);
+  const classes = d.aproveitamento.classes;
+  tabela(doc, {
+    x: esq, y: doc.y, tamanho: 9,
+    colunas: [
+      { titulo: 'Classe', largura: util - 5 * 70, alinhar: 'left' }, { titulo: 'Turmas', largura: 70 }, { titulo: 'Notas', largura: 70 },
+      { titulo: 'Positivas', largura: 70 }, { titulo: '% positivas', largura: 70 }, { titulo: 'Média', largura: 70 },
+    ],
+    linhas: classes.map((k) => [k.designacao, k.turmas, k.avaliados, k.positivas, p(k.percentagem), nota(k.media)]),
+    destacar: (li, ci) => ci === 4 && fraca(classes[li].percentagem),
+  });
+
+  for (const k of classes) {
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 120) doc.addPage();
+    doc.font('Times-Bold').fontSize(11).text(k.designacao, esq);
+    doc.moveDown(0.2);
+    if (!k.disciplinas.length) {
+      doc.font('Times-Italic').fontSize(9).text('Ainda sem médias trimestrais lançadas.', esq);
+      doc.moveDown(0.5);
+      continue;
+    }
+    tabela(doc, {
+      x: esq, y: doc.y, tamanho: 9,
+      colunas: [
+        { titulo: 'Disciplina', largura: util - 4 * 70, alinhar: 'left' }, { titulo: 'Notas', largura: 70 },
+        { titulo: 'Positivas', largura: 70 }, { titulo: '% positivas', largura: 70 }, { titulo: 'Média', largura: 70 },
+      ],
+      linhas: k.disciplinas.map((x) => [`${x.nome} (${x.sigla})`, x.avaliados, x.positivas, p(x.percentagem), nota(x.media)]),
+      destacar: (li, ci) => ci === 3 && fraca(k.disciplinas[li].percentagem),
+    });
+  }
+
+  if (d.aproveitamento.maisFracas.length) {
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 120) doc.addPage();
+    doc.font('Times-Bold').fontSize(11).text('Disciplinas com menos positivas', esq);
+    doc.font('Times-Roman').fontSize(10);
+    for (const x of d.aproveitamento.maisFracas) {
+      doc.text(`• ${x.classe} – ${x.nome}: ${x.positivas} de ${x.avaliados} positivas (${p(x.percentagem)}), média ${nota(x.media)}.`, esq + 8, doc.y, { width: util - 8 });
+    }
+  }
+  doc.font('Times-Roman').fontSize(8).text('Médias trimestrais (MT) dos alunos com a matrícula activa. A negrito, as percentagens de positivas abaixo de 50 %.', esq, doc.y + 6, { width: util });
+  if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
+  assinaturas(doc, [{ titulo: 'O(A) Subdirector(a) Pedagógico(a)' }, { titulo: 'O(A) Director(a)', nome: d.escola.director }]);
+  rodape(doc, emitidoEm(d));
+  return paraBuffer(doc);
+}
+
+// ======================================================================
+// Finanças: lista de devedores e relatório do mês
+// ======================================================================
+
+const METODOS_CURTOS = { numerario: 'Numerário', transferencia: 'Transferência', multicaixa: 'Multicaixa Express', deposito: 'Depósito', outro: 'Outro' };
+
+export function listaDevedores(d) {
+  const doc = novoDocumento({ titulo: 'Propinas em atraso', paisagem: true, margem: 30 });
+  const esq = doc.page.margins.left;
+  const util = doc.page.width - esq - doc.page.margins.right;
+  cabecalhoEscola(doc, d.escola);
+  doc.font('Times-Bold').fontSize(13).text('PROPINAS E PAGAMENTOS EM ATRASO', { align: 'center' });
+  doc.font('Times-Roman').fontSize(10).text(d.turma ? `Turma ${d.turma}` : 'Toda a escola', { align: 'center' });
+  doc.moveDown(0.4);
+  const total = d.linhas.reduce((s, l) => s + Math.round(l.total * 100), 0) / 100;
+  linhaInfo(doc, [['Data', dataCurta(d.hoje)], ['Alunos em dívida', String(d.linhas.length)], ['Total em atraso', kwanzas(total)]], doc.y);
+  const larguras = [24, 150, 45, 140, 85, 220, 30];
+  tabela(doc, {
+    x: esq, y: doc.y + 2, tamanho: 8.5, alturaLinha: 16,
+    colunas: [
+      { titulo: 'N.º', largura: larguras[0] }, { titulo: 'Aluno', largura: larguras[1], alinhar: 'left' },
+      { titulo: 'Turma', largura: larguras[2] }, { titulo: 'Encarregado(a)', largura: larguras[3], alinhar: 'left' },
+      { titulo: 'Telefone', largura: larguras[4] }, { titulo: 'Em atraso', largura: larguras[5], alinhar: 'left' },
+      { titulo: 'N.º', largura: larguras[6] },
+      { titulo: 'Valor', largura: util - larguras.reduce((s, v) => s + v, 0), alinhar: 'right' },
+    ],
+    linhas: [
+      ...d.linhas.map((l, i) => [i + 1, l.nome, l.turma ?? '—', l.encarregado?.nome ?? '—', l.encarregado?.telefone ?? '—',
+        l.descricoes, l.cobrancas, kwanzas(l.total)]),
+      ['', 'Total', '', '', '', '', d.linhas.reduce((s, l) => s + l.cobrancas, 0), kwanzas(total)],
+    ],
+    destacar: (li) => li === d.linhas.length,
+  });
+  doc.font('Times-Roman').fontSize(8).text('Cobranças vencidas e por pagar à data de emissão. N.º = número de cobranças em atraso.', esq);
+  rodape(doc, emitidoEm(d));
+  return paraBuffer(doc);
+}
+
+export function relatorioFinanceiro(d) {
+  const doc = novoDocumento({ titulo: `Relatório financeiro ${d.mes}` });
+  const esq = doc.page.margins.left;
+  const util = doc.page.width - esq - doc.page.margins.right;
+  cabecalhoEscola(doc, d.escola);
+  doc.font('Times-Bold').fontSize(13).text('RELATÓRIO FINANCEIRO MENSAL', { align: 'center' });
+  doc.font('Times-Roman').fontSize(10).text(d.nomeMes, { align: 'center' });
+  doc.moveDown(0.5);
+  const variacao = d.variacao === null ? 'sem recebimentos no mês anterior' : `${d.variacao > 0 ? '+' : ''}${d.variacao} % face a ${d.nomeMesAnterior}`;
+  tabela(doc, {
+    x: esq, y: doc.y, tamanho: 9.5, alturaLinha: 17,
+    colunas: [{ titulo: 'Resumo', largura: util - 200, alinhar: 'left' }, { titulo: 'Valor', largura: 200, alinhar: 'right' }],
+    linhas: [
+      ['Total recebido no mês', kwanzas(d.totalRecebido)],
+      ['Recibos emitidos', String(d.pagamentos)],
+      [`Recebido em ${d.nomeMesAnterior}`, `${kwanzas(d.anterior.totalRecebido)} (${variacao})`],
+      ['Multas por atraso cobradas', kwanzas(d.multas)],
+      ['Recibos anulados no mês', `${d.anulados.recibos} (${kwanzas(d.anulados.total)})`],
+      ['Em atraso hoje', `${kwanzas(d.emAtraso)} · ${d.alunosEmDivida} aluno${d.alunosEmDivida === 1 ? '' : 's'}`],
+      ['Por cobrar (vencido e por vencer)', kwanzas(d.pendente)],
+    ],
+  });
+  const secao = (titulo, linhas, rotulo) => {
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 120) doc.addPage();
+    doc.font('Times-Bold').fontSize(11).text(titulo, esq);
+    doc.moveDown(0.2);
+    if (!linhas.length) { doc.font('Times-Italic').fontSize(9).text('Sem recebimentos neste mês.', esq); doc.moveDown(0.6); return; }
+    const total = linhas.reduce((s, l) => s + Math.round(l.total * 100), 0) / 100;
+    tabela(doc, {
+      x: esq, y: doc.y, tamanho: 9.5, alturaLinha: 16,
+      colunas: [{ titulo: rotulo, largura: util - 280, alinhar: 'left' }, { titulo: '% do total', largura: 80 }, { titulo: 'Valor', largura: 200, alinhar: 'right' }],
+      linhas: [...linhas.map((l) => [l.nome, total ? `${Math.round((100 * l.total) / total)} %` : '—', kwanzas(l.total)]), ['Total', '100 %', kwanzas(total)]],
+      destacar: (li) => li === linhas.length,
+    });
+  };
+  secao('Por método de pagamento', d.porMetodo.map((x) => ({ nome: `${METODOS_CURTOS[x.metodo] ?? x.metodo} (${x.pagamentos})`, total: x.total })), 'Método (recibos)');
+  secao('Por classe', d.porClasse, 'Classe');
+  secao('Por rubrica', d.porRubrica, 'Rubrica');
+  if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
+  assinaturas(doc, [{ titulo: 'O(A) Subdirector(a) Administrativo(a)' }, { titulo: 'O(A) Director(a)', nome: d.escola.director }]);
+  rodape(doc, emitidoEm(d));
+  return paraBuffer(doc);
+}

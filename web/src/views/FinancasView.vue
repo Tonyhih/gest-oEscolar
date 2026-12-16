@@ -1,13 +1,15 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
+import IconeMenu from '@/components/IconeMenu.vue';
+import { ligacaoWhatsApp, mensagemDevedor, nomeDoMes, textoVariacao } from '@/util/direccao.js';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -15,9 +17,9 @@ const route = useRoute();
 const ehDirector = computed(() => auth.administrativa);
 const SEPARADORES = [
   { id: 'pagamentos', texto: 'Receber pagamento' }, { id: 'dividas', texto: 'Dívidas' },
-  { id: 'resumo', texto: 'Resumo do mês' }, { id: 'precario', texto: 'Preçário' },
+  { id: 'resumo', texto: 'Relatório do mês' }, { id: 'precario', texto: 'Preçário' },
 ];
-const activo = ref('pagamentos');
+const activo = ref(SEPARADORES.some((x) => x.id === route.query.separador) ? route.query.separador : 'pagamentos');
 const accao = useAccao();
 
 // ---------------------------------------------------------------- Receber pagamento
@@ -37,10 +39,18 @@ const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
 const turmaDividas = ref('');
 const dividas = usePedido(() => api.get('/financas/dividas', { turma: turmaDividas.value || undefined }), { inicial: [] });
 const totalDividas = computed(() => dividas.dados.value.reduce((s, d) => s + d.total, 0));
+const escola = computed(() => auth.utilizador?.escola?.nome ?? '');
+const avisoDevedor = (d) => ligacaoWhatsApp(d.encarregado?.telefoneNormalizado, mensagemDevedor(d, escola.value));
+const nomeTurmaDividas = computed(() => turmas.dados.value.find((t) => t.id === turmaDividas.value)?.designacao);
+const pdfDividas = () => accao.correr(() => descarregar('/financas/dividas/pdf',
+  `propinas-em-atraso${nomeTurmaDividas.value ? `-${nomeTurmaDividas.value.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : ''}.pdf`,
+  { turma: turmaDividas.value || undefined }));
 
 // ---------------------------------------------------------------- Resumo
 const mes = ref(hoje().slice(0, 7));
-const resumo = usePedido(() => api.get('/financas/resumo', { mes: mes.value }));
+const resumo = usePedido(() => api.get('/financas/relatorio', { mes: mes.value }), { imediato: activo.value === 'resumo' });
+const pdfRelatorio = () => accao.correr(() => descarregar('/financas/relatorio/pdf', `relatorio-financeiro-${mes.value}.pdf`, { mes: mes.value }));
+const percentagemDe = (v, total) => (total ? Math.round((100 * v) / total) : 0);
 
 // ---------------------------------------------------------------- Preçário
 const rubricas = usePedido(() => api.get('/financas/rubricas'), { inicial: [] });
@@ -116,18 +126,32 @@ function mudar(s) {
           <option value="">Todas</option>
           <option v-for="t in turmas.dados.value" :key="t.id" :value="t.id">{{ t.designacao }}</option>
         </select></div>
-      <span class="small">Total em atraso: <strong class="text-danger">{{ kz(totalDividas) }}</strong></span>
+      <span class="small">{{ dividas.dados.value.length }} aluno{{ dividas.dados.value.length === 1 ? '' : 's' }} · total em atraso: <strong class="text-danger">{{ kz(totalDividas) }}</strong></span>
+      <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2 ms-auto" :disabled="accao.ocupado.value || !dividas.dados.value.length" @click="pdfDividas">
+        <IconeMenu nome="imprimir" :tamanho="16" />Lista em PDF
+      </button>
     </div>
     <EstadoPedido :carregando="dividas.carregando.value" :erro="dividas.erro.value" :vazio="!dividas.dados.value.length" texto-vazio="Não há propinas em atraso.">
       <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle">
-          <thead><tr><th>Aluno</th><th>Turma</th><th class="text-center">Em atraso</th><th>Desde</th><th class="text-end">Valor</th><th></th></tr></thead>
+        <table class="table table-sm table-hover align-middle" id="devedores">
+          <thead><tr><th>Aluno</th><th>Turma</th><th>Encarregado(a)</th><th class="text-center">Em atraso</th><th>Desde</th><th class="text-end">Valor</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="d in dividas.dados.value" :key="d.id">
-              <td>{{ d.nome }} <span class="small text-body-secondary">· {{ d.numeroProcesso }}</span></td>
-              <td>{{ d.turma ?? '—' }}</td><td class="text-center">{{ d.cobrancas }}</td><td>{{ fData(d.maisAntiga) }}</td>
-              <td class="text-end fw-semibold">{{ kz(d.total) }}</td>
-              <td class="text-end"><button type="button" class="btn btn-sm btn-outline-success" @click="escolher(d)">Receber</button></td>
+            <tr v-for="d in dividas.dados.value" :key="d.id" :data-aluno="d.nome">
+              <td>{{ d.nome }} <span class="small text-body-secondary">· {{ d.numeroProcesso }}</span>
+                <div class="small text-body-secondary">{{ d.descricoes }}</div></td>
+              <td>{{ d.turma ?? '—' }}</td>
+              <td>
+                <template v-if="d.encarregado">{{ d.encarregado.nome }}
+                  <a class="d-block small" :href="`tel:${d.encarregado.telefone.replace(/\s/g, '')}`">{{ d.encarregado.telefone }}</a></template>
+                <span v-else class="text-body-secondary">—</span>
+              </td>
+              <td class="text-center">{{ d.cobrancas }}</td><td class="text-nowrap">{{ fData(d.maisAntiga) }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ kz(d.total) }}</td>
+              <td class="text-end text-nowrap">
+                <a v-if="avisoDevedor(d)" class="btn btn-sm btn-outline-success me-1" :href="avisoDevedor(d)" target="_blank" rel="noopener"
+                   :aria-label="`Mensagem ao encarregado de ${d.nome} por WhatsApp`">WhatsApp</a>
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="escolher(d)">Receber</button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -135,25 +159,50 @@ function mudar(s) {
     </EstadoPedido>
   </section>
 
-  <!-- Resumo do mês -->
+  <!-- Relatório do mês -->
   <section v-else-if="activo === 'resumo'">
-    <div class="mb-3" style="max-width: 12rem"><label class="form-label small mb-0" for="rs-mes">Mês</label>
-      <input id="rs-mes" v-model="mes" type="month" class="form-control form-control-sm" @change="resumo.executar()" /></div>
+    <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+      <div style="max-width: 12rem"><label class="form-label small mb-0" for="rs-mes">Mês</label>
+        <input id="rs-mes" v-model="mes" type="month" class="form-control form-control-sm" @change="resumo.executar()" /></div>
+      <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2 ms-auto" :disabled="accao.ocupado.value" @click="pdfRelatorio">
+        <IconeMenu nome="imprimir" :tamanho="16" />{{ accao.ocupado.value ? 'A preparar…' : 'Relatório em PDF' }}
+      </button>
+    </div>
     <EstadoPedido :carregando="resumo.carregando.value" :erro="resumo.erro.value">
       <template v-if="resumo.dados.value">
         <div class="row g-3 mb-3">
-          <div class="col-12 col-md-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">Recebido no mês</div><div class="fs-4 fw-semibold text-success">{{ kz(resumo.dados.value.totalRecebido) }}</div></div></div></div>
-          <div class="col-6 col-md-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">Em atraso (hoje)</div><div class="fs-4 fw-semibold text-danger">{{ kz(resumo.dados.value.emAtraso) }}</div></div></div></div>
-          <div class="col-6 col-md-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">Por pagar (inclui a vencer)</div><div class="fs-4 fw-semibold">{{ kz(resumo.dados.value.pendente) }}</div></div></div></div>
+          <div class="col-12 col-md-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Recebido em {{ nomeDoMes(resumo.dados.value.mes) }}</div>
+            <div class="fs-4 fw-semibold text-success" data-indicador="recebido">{{ kz(resumo.dados.value.totalRecebido) }}</div>
+            <div class="small" :class="resumo.dados.value.variacao < 0 ? 'text-danger' : 'text-body-secondary'">{{ textoVariacao(resumo.dados.value.variacao, nomeDoMes(resumo.dados.value.mesAnterior)) }}</div></div></div></div>
+          <div class="col-6 col-md-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Recibos emitidos</div><div class="fs-4 fw-semibold">{{ resumo.dados.value.pagamentos }}</div>
+            <div v-if="resumo.dados.value.anulados.recibos" class="small text-body-secondary">{{ resumo.dados.value.anulados.recibos }} anulado{{ resumo.dados.value.anulados.recibos === 1 ? '' : 's' }}</div></div></div></div>
+          <div class="col-6 col-md-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Em atraso (hoje)</div><div class="fs-4 fw-semibold text-danger">{{ kz(resumo.dados.value.emAtraso) }}</div>
+            <div class="small text-body-secondary">{{ resumo.dados.value.alunosEmDivida }} aluno{{ resumo.dados.value.alunosEmDivida === 1 ? '' : 's' }}</div></div></div></div>
+          <div class="col-12 col-md-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Por cobrar (inclui a vencer)</div><div class="fs-4 fw-semibold">{{ kz(resumo.dados.value.pendente) }}</div></div></div></div>
         </div>
-        <table v-if="resumo.dados.value.recebido.length" class="table table-sm" style="max-width: 32rem">
-          <thead><tr><th>Forma de pagamento</th><th class="text-center">Recibos</th><th class="text-end">Total</th></tr></thead>
-          <tbody><tr v-for="r in resumo.dados.value.recebido" :key="r.metodo"><td>{{ METODOS[r.metodo] }}</td><td class="text-center">{{ r.pagamentos }}</td><td class="text-end">{{ kz(r.total) }}</td></tr></tbody>
-        </table>
-        <p v-else class="text-body-secondary">Sem pagamentos neste mês.</p>
+        <p v-if="!resumo.dados.value.porMetodo.length" class="text-body-secondary">Sem pagamentos neste mês.</p>
+        <div v-else class="row g-3">
+          <div v-for="bloco in [
+            { titulo: 'Por forma de pagamento', linhas: resumo.dados.value.porMetodo.map((r) => ({ nome: `${METODOS[r.metodo]} (${r.pagamentos})`, total: r.total })) },
+            { titulo: 'Por classe', linhas: resumo.dados.value.porClasse },
+            { titulo: 'Por rubrica', linhas: resumo.dados.value.porRubrica }]" :key="bloco.titulo" class="col-12 col-lg-4">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-semibold">{{ bloco.titulo }}</div>
+              <ul class="list-group list-group-flush">
+                <li v-for="l in bloco.linhas" :key="l.nome" class="list-group-item">
+                  <div class="d-flex justify-content-between gap-2 small"><span>{{ l.nome }}</span><span class="fw-semibold text-nowrap">{{ kz(l.total) }}</span></div>
+                  <div class="progress mt-1" style="height: 0.3rem" role="progressbar" :aria-label="l.nome" :aria-valuenow="percentagemDe(l.total, resumo.dados.value.totalRecebido)" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" :style="{ width: `${percentagemDe(l.total, resumo.dados.value.totalRecebido)}%` }"></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </template>
     </EstadoPedido>
   </section>

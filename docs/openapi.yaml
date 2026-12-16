@@ -397,6 +397,78 @@ paths:
       parameters: [{ name: turma, in: query, schema: { $ref: '#/components/schemas/Uuid' } }]
       responses:
         '200': { description: Dívidas por aluno }
+  /financas/dividas/pdf:
+    get:
+      tags: [Pagamentos]
+      summary: Lista de devedores com o encarregado e o telefone, em PDF (RF79) – SE, DE, SA
+      parameters: [{ name: turma, in: query, schema: { $ref: '#/components/schemas/Uuid' } }]
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /financas/relatorio:
+    get:
+      tags: [Pagamentos]
+      summary: 'Relatório do mês: recebido, mês anterior, por forma de pagamento, classe e rubrica, multas, anulados, em atraso (RF80) – SE, DE, SA'
+      parameters: [{ name: mes, in: query, schema: { type: string, example: 2026-12 } }]
+      responses:
+        '200': { description: Relatório }
+  /financas/relatorio/pdf:
+    get:
+      tags: [Pagamentos]
+      summary: Relatório financeiro do mês em PDF (RF80) – SE, DE, SA
+      parameters: [{ name: mes, in: query, schema: { type: string, example: 2026-12 } }]
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+  /pedidos-documentos:
+    get:
+      tags: [Pagamentos]
+      summary: Pedidos de documentos e a contagem por estado (RF81) – SE, DE, SA
+      parameters:
+        - { name: estado, in: query, schema: { type: string, enum: [abertos, todos, pendente, pronto, entregue, cancelado], default: abertos } }
+        - { name: aluno, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { description: '{ pedidos, contagem }' }
+    post:
+      tags: [Pagamentos]
+      summary: Registar um pedido de documento (RF81) – SE, DE, SA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [aluno, tipo]
+              properties:
+                aluno: { $ref: '#/components/schemas/Uuid' }
+                tipo: { type: string, enum: [declaracao_frequencia, declaracao_notas, certificado, termo, historico, outro] }
+                descricao: { type: string, maxLength: 300, description: Obrigatória quando o tipo é «outro» }
+                requerente: { type: string, minLength: 2, maxLength: 120 }
+                telefone: { type: string, minLength: 9, maxLength: 30 }
+                prazo: { type: string, format: date }
+      responses:
+        '201': { description: Pedido registado }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /pedidos-documentos/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Pagamentos]
+      summary: 'Mudar o estado: pendente → pronto | cancelado; pronto → entregue | pendente (RF81) – SE, DE, SA'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [estado], properties: { estado: { type: string, enum: [pendente, pronto, entregue, cancelado] } } }
+      responses:
+        '200': { description: Pedido actualizado }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /financas/resumo:
     get:
       tags: [Pagamentos]
@@ -2004,6 +2076,26 @@ paths:
         '422': { $ref: '#/components/responses/Regra' }
 
   # ---------- Painel e auditoria ----------
+  /acompanhamento:
+    get:
+      tags: [Auditoria]
+      summary: 'Acompanhamento da escola num trimestre: lançamento das notas, aproveitamento por classe e disciplina, alunos em risco (RF76–RF78) – DE, SP'
+      parameters:
+        - { name: trimestre, in: query, schema: { type: integer, minimum: 1, maximum: 3 }, description: Por omissão, o trimestre corrente }
+      responses:
+        '200': { description: '{ anoLectivo, trimestres, trimestre, lancamento, aproveitamento, emRisco }' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /acompanhamento/aproveitamento/pdf:
+    get:
+      tags: [Auditoria]
+      summary: Relatório de aproveitamento em PDF, para a reunião pedagógica (RF77) – DE, SP
+      parameters:
+        - { name: trimestre, in: query, schema: { type: integer, minimum: 1, maximum: 3 } }
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
   /painel:
     get:
       tags: [Auditoria]

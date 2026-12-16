@@ -4,6 +4,8 @@ import { registar } from './auditoria.js';
 import { anoActivo } from './estrutura.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import * as avisos from './avisos.js';
+import { dadosEscola } from './documentos.js';
+import * as pdf from '../pdf/documentos.js';
 
 // Pagamentos e propinas (RF57–RF62). Valores em Kwanzas; cobranças e pagamentos nunca se apagam.
 
@@ -233,11 +235,40 @@ export async function anularCobranca(bd, u, id, { motivo }) {
 // Dívidas e resumo
 // ======================================================================
 
-/** Alunos com cobranças vencidas e por pagar, do maior valor para o menor. */
+/**
+ * Resume as descrições das cobranças em atraso, agrupando os meses da mesma rubrica:
+ * 'Propina 7.ª classe – Setembro 2026, Propina 7.ª classe – Outubro 2026, Declaração'
+ *   → 'Propina 7.ª classe: Set, Out 2026; Declaração'
+ */
+export function resumirDescricoes(descricoes) {
+  const grupos = new Map();
+  for (const d of descricoes) {
+    const m = /^(.*) – (\p{L}+) (\d{4})$/u.exec(d);
+    const chave = m ? m[1] : d;
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    if (m) grupos.get(chave).push({ mes: m[2].slice(0, 3), ano: m[3] });
+  }
+  return [...grupos].map(([nome, meses]) => {
+    if (!meses.length) return nome;
+    const anos = [...new Set(meses.map((x) => x.ano))];
+    const lista = anos.length === 1 ? `${meses.map((x) => x.mes).join(', ')} ${anos[0]}` : meses.map((x) => `${x.mes} ${x.ano}`).join(', ');
+    return `${nome}: ${lista}`;
+  }).join('; ');
+}
+
+/**
+ * Alunos com cobranças vencidas e por pagar, do maior valor para o menor, com o encarregado principal
+ * (nome e telefone) para a secretaria ligar ou mandar uma mensagem.
+ */
 export async function dividas(bd, u, { turma }) {
   const { rows } = await bd.query(`
     SELECT a.id, a.nome, a.numero_processo, ${SQL_DESIGNACAO_TURMA} AS turma, t.id AS turma_id,
-           count(*)::int AS cobrancas, sum(x.valor) AS total, min(x.vencimento) AS mais_antiga
+           count(*)::int AS cobrancas, sum(x.valor) AS total, min(x.vencimento) AS mais_antiga,
+           array_agg(x.descricao ORDER BY x.vencimento) AS descricoes,
+           (SELECT json_build_object('nome', e.nome, 'parentesco', ae.parentesco, 'telefone', e.telefone,
+                                     'telefoneNormalizado', e.telefone_normalizado)
+            FROM aluno_encarregados ae JOIN encarregados e ON e.id = ae.encarregado_id
+            WHERE ae.aluno_id = a.id ORDER BY ae.principal DESC, e.nome LIMIT 1) AS encarregado
     FROM cobrancas x
     JOIN alunos a ON a.id = x.aluno_id
     LEFT JOIN matriculas m ON m.aluno_id = a.id AND m.estado = 'activa'
@@ -246,7 +277,19 @@ export async function dividas(bd, u, { turma }) {
     WHERE x.escola_id = $1 AND x.estado = 'pendente' AND x.vencimento < $2 AND ($3::uuid IS NULL OR t.id = $3)
     GROUP BY a.id, a.nome, a.numero_processo, cc.codigo, t.nome, t.id
     ORDER BY sum(x.valor) DESC, a.nome`, [u.escolaId, hoje(), turma ?? null]);
-  return rows.map((r) => ({ ...camel(r), total: Number(r.total) }));
+  return rows.map((r) => ({ ...camel(r), encarregado: r.encarregado, descricoes: resumirDescricoes(r.descricoes), total: Number(r.total) }));
+}
+
+/** Lista de devedores em PDF (toda a escola ou uma turma), com o encarregado e o telefone. */
+export async function dividasPdf(bd, u, { turma }) {
+  const linhas = await dividas(bd, u, { turma });
+  const nomeTurma = turma
+    ? (await bd.query(`SELECT ${SQL_DESIGNACAO_TURMA} AS d FROM turmas t JOIN classes c ON c.id = t.classe_id
+                       JOIN classes_catalogo cc ON cc.codigo = c.codigo WHERE t.id = $1 AND t.escola_id = $2`, [turma, u.escolaId])).rows[0]?.d
+    : null;
+  if (turma && !nomeTurma) throw naoEncontrado('Turma');
+  await registar(bd, u, { entidade: 'financas', accao: 'exportar_devedores' });
+  return pdf.listaDevedores({ escola: await dadosEscola(bd, u.escolaId), hoje: hoje(), turma: nomeTurma, linhas });
 }
 
 /** Recebido num mês (por método) e totais em dívida. */
@@ -263,6 +306,81 @@ export async function resumo(bd, u, { mes }) {
     mes: m, recebido, totalRecebido: kz(recebido.reduce((s, r) => s + centimos(r.total), 0)),
     emAtraso: Number(divida.em_atraso), pendente: Number(divida.pendente),
   };
+}
+
+/** O mês anterior de 'aaaa-mm'. */
+export function mesAnterior(m) {
+  const [a, n] = m.split('-').map(Number);
+  return n === 1 ? `${a - 1}-12` : `${a}-${String(n - 1).padStart(2, '0')}`;
+}
+
+/**
+ * Relatório financeiro de um mês: recebido por método, por classe e por rubrica, comparado com o mês anterior,
+ * recibos anulados e o que está em dívida (à data de hoje).
+ */
+export async function relatorio(bd, u, { mes }) {
+  const m = mes ?? hoje().slice(0, 7);
+  const anterior = mesAnterior(m);
+  const base = await resumo(bd, u, { mes: m });
+  const totais = (await bd.query(`
+    SELECT to_char(data_pagamento, 'YYYY-MM') AS mes, count(*)::int AS pagamentos, coalesce(sum(valor_total), 0) AS total
+    FROM pagamentos WHERE escola_id = $1 AND estado = 'valido' AND to_char(data_pagamento, 'YYYY-MM') IN ($2, $3)
+    GROUP BY 1`, [u.escolaId, m, anterior])).rows;
+  const doMes = (k) => totais.find((r) => r.mes === k);
+  // Itens pagos no mês: a classe vem da matrícula da cobrança (ou da matrícula activa do aluno)
+  const itens = (await bd.query(`
+    SELECT coalesce(cc.designacao, cca.designacao, 'Sem turma') AS classe, coalesce(cc.ordem, cca.ordem, 99) AS ordem,
+           r.nome AS rubrica, r.tipo, (i.valor + i.multa) AS valor, i.multa
+    FROM pagamento_itens i
+    JOIN pagamentos p ON p.id = i.pagamento_id
+    JOIN cobrancas x ON x.id = i.cobranca_id
+    JOIN rubricas r ON r.id = x.rubrica_id
+    LEFT JOIN matriculas mx ON mx.id = x.matricula_id LEFT JOIN turmas tx ON tx.id = mx.turma_id
+    LEFT JOIN classes cx ON cx.id = tx.classe_id LEFT JOIN classes_catalogo cc ON cc.codigo = cx.codigo
+    LEFT JOIN matriculas ma ON ma.aluno_id = x.aluno_id AND ma.estado = 'activa' LEFT JOIN turmas ta ON ta.id = ma.turma_id
+    LEFT JOIN classes ca ON ca.id = ta.classe_id LEFT JOIN classes_catalogo cca ON cca.codigo = ca.codigo
+    WHERE p.escola_id = $1 AND p.estado = 'valido' AND to_char(p.data_pagamento, 'YYYY-MM') = $2`, [u.escolaId, m])).rows;
+  const agrupar = (chave, ordem) => {
+    const mapa = new Map();
+    for (const r of itens) {
+      const k = r[chave];
+      if (!mapa.has(k)) mapa.set(k, { nome: k, ordem: ordem ? r[ordem] : 0, total: 0 });
+      mapa.get(k).total += centimos(r.valor);
+    }
+    return [...mapa.values()].sort((a, b) => (ordem ? a.ordem - b.ordem : b.total - a.total) || a.nome.localeCompare(b.nome, 'pt'))
+      .map(({ ordem: _o, ...x }) => ({ ...x, total: kz(x.total) }));
+  };
+  const anulados = (await bd.query(`
+    SELECT count(*)::int AS n, coalesce(sum(valor_total), 0) AS total FROM pagamentos
+    WHERE escola_id = $1 AND estado = 'anulado' AND to_char(data_pagamento, 'YYYY-MM') = $2`, [u.escolaId, m])).rows[0];
+  const alunosEmDivida = (await bd.query(`
+    SELECT count(DISTINCT aluno_id)::int AS n FROM cobrancas WHERE escola_id = $1 AND estado = 'pendente' AND vencimento < $2`,
+  [u.escolaId, hoje()])).rows[0].n;
+  const totalMes = Number(doMes(m)?.total ?? 0);
+  const totalAnterior = Number(doMes(anterior)?.total ?? 0);
+  return {
+    mes: m, mesAnterior: anterior,
+    totalRecebido: totalMes, pagamentos: doMes(m)?.pagamentos ?? 0,
+    anterior: { totalRecebido: totalAnterior, pagamentos: doMes(anterior)?.pagamentos ?? 0 },
+    variacao: totalAnterior ? Math.round(((totalMes - totalAnterior) / totalAnterior) * 100) : null,
+    porMetodo: base.recebido, porClasse: agrupar('classe', 'ordem'), porRubrica: agrupar('rubrica'),
+    multas: kz(itens.reduce((s, r) => s + centimos(r.multa), 0)),
+    anulados: { recibos: anulados.n, total: Number(anulados.total) },
+    emAtraso: base.emAtraso, pendente: base.pendente, alunosEmDivida,
+  };
+}
+
+/** Relatório financeiro do mês em PDF, para a direcção. */
+export async function relatorioPdf(bd, u, { mes }) {
+  const r = await relatorio(bd, u, { mes });
+  await registar(bd, u, { entidade: 'financas', accao: 'exportar_relatorio_mensal', depois: { mes: r.mes } });
+  return pdf.relatorioFinanceiro({ escola: await dadosEscola(bd, u.escolaId), hoje: hoje(), nomeMes: nomeMes(r.mes), nomeMesAnterior: nomeMes(r.mesAnterior), ...r });
+}
+
+/** 'aaaa-mm' → 'Março de 2027'. */
+export function nomeMes(m) {
+  const [a, n] = m.split('-').map(Number);
+  return `${MESES[n - 1]} de ${a}`;
 }
 
 // ======================================================================

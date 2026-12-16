@@ -24,6 +24,8 @@ import * as avisos from '../services/avisos.js';
 import * as conselho from '../services/conselho.js';
 import * as acessos from '../services/acessos.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
+import * as acompanhamento from '../services/acompanhamento.js';
+import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
 import { recibo as reciboPdf } from '../pdf/documentos.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -271,6 +273,14 @@ export const financasCtrl = {
   gerar: acao((req, d, u) => financas.gerarPropinas(req.bd, u, d.params.id)),
   dividas: acao((req, d, u) => financas.dividas(req.bd, u, d.query)),
   resumo: acao((req, d, u) => financas.resumo(req.bd, u, d.query)),
+  relatorio: acao((req, d, u) => financas.relatorio(req.bd, u, d.query)),
+  async relatorioPdf(req, res) {
+    const r = await financas.relatorioPdf(req.bd, req.utilizador, req.dados.query);
+    enviarPdf(res, `relatorio-financeiro-${req.dados.query.mes ?? new Date().toISOString().slice(0, 7)}.pdf`, r);
+  },
+  async dividasPdf(req, res) {
+    enviarPdf(res, 'propinas-em-atraso.pdf', await financas.dividasPdf(req.bd, req.utilizador, req.dados.query));
+  },
   ficha: acao((req, d, u) => financas.fichaFinanceira(req.bd, u, d.params.id)),
   cobrar: acao((req, d, u) => financas.criarCobranca(req.bd, u, d.params.id, d.body), 201),
   pagar: acao((req, d, u) => financas.registarPagamento(req.bd, u, d.params.id, d.body), 201),
@@ -281,6 +291,20 @@ export const financasCtrl = {
     const permitidos = (await portal.alunosPermitidos(req.bd, req.utilizador)).map((a) => a.id);
     return enviarRecibo(req, res, permitidos);
   },
+};
+
+export const acompanhamentoCtrl = {
+  obter: acao((req, d, u) => acompanhamento.obter(req.bd, u, d.query)),
+  async aproveitamentoPdf(req, res) {
+    const b = await acompanhamento.aproveitamentoPdf(req.bd, req.utilizador, req.dados.query);
+    enviarPdf(res, `aproveitamento-${req.dados.query.trimestre ?? 'trimestre'}.pdf`, b);
+  },
+};
+
+export const pedidosDocumentosCtrl = {
+  listar: acao((req, d, u) => pedidosDocumentos.listar(req.bd, u, d.query)),
+  criar: acao((req, d, u) => pedidosDocumentos.criar(req.bd, u, d.body), 201),
+  mudarEstado: acao((req, d, u) => pedidosDocumentos.mudarEstado(req.bd, u, d.params.id, d.body)),
 };
 
 export const auditoriaCtrl = {

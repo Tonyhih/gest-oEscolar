@@ -75,6 +75,7 @@ erDiagram
 | Horários | `tempos` (por turno), `aulas` (índices únicos impedem conflitos de professor e de sala) |
 | M10 Pagamentos | `rubricas` (preçário), `cobrancas`, `pagamentos` (recibos numerados por escola e ano), `pagamento_itens` |
 | M11 Portal | `avisos`, `avisos_lidos`; contas ligadas por `encarregados.utilizador_id` e `alunos.utilizador_id` |
+| Secretaria | `pedidos_documentos` (fila pendente → pronto → entregue, com as datas; nunca se apaga) |
 
 ### Migrações
 
@@ -91,6 +92,11 @@ erDiagram
 | `009_avisos.sql` | Faltas vermelhas, avisos do portal, limite de faltas da escola |
 | `010_avaliacao_continua.sql` | AC1–AC5, pesos por classe e MAC ponderado |
 | `011_conselho_notas.sql` | Conselho de notas e votos; matrícula «desistente»; a nota final da vista inclui os votos |
+| `012_subdirectores.sql` | Perfis de subdirector pedagógico e administrativo |
+| `013_acesso_encarregados.sql` | Contas dos encarregados por telemóvel e código de activação; pedidos de acesso |
+| `014_contactos_escola.sql` | Contactos da escola para o portal |
+| `015_regimes_avaliacao.sql` | Regras de avaliação por classe (exame, técnico) |
+| `016_pedidos_documentos.sql` | Pedidos de documentos à secretaria |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

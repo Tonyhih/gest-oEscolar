@@ -167,6 +167,8 @@ export function criarRotas(config) {
   r.patch('/estagios/:id', auth, perfil(...ESTAGIO), v({ params: paramsId, body: E.actualizarEstagio }), G.actualizar);
   r.patch('/estagios/:id/tfc', auth, perfil(...PED, 'coordenador'), v({ params: paramsId, body: E.tfc }), G.tfc);
   r.get('/painel', auth, perfil(...PED), v({ query: E.filtroAno }), C.painelCtrl.obter);
+  r.get('/acompanhamento', auth, perfil(...PED), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.obter);
+  r.get('/acompanhamento/aproveitamento/pdf', auth, perfil(...PED), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.aproveitamentoPdf);
   r.get('/inicio/escola', auth, perfil('director', SP, SA, 'secretaria', 'coordenador'), C.inicioCtrl.daEscola);
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola
@@ -200,7 +202,16 @@ export function criarRotas(config) {
   r.patch('/financas/rubricas/:id', auth, perfil(...ADM), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
   r.post('/financas/rubricas/:id/gerar', auth, perfil(...ADM), v({ params: paramsId }), P2.gerar);
   r.get('/financas/dividas', auth, perfil(...FIN), v({ query: E.filtroDividas }), P2.dividas);
+  r.get('/financas/dividas/pdf', auth, perfil(...FIN), v({ query: E.filtroDividas }), P2.dividasPdf);
   r.get('/financas/resumo', auth, perfil(...FIN), v({ query: E.queryMes }), P2.resumo);
+  r.get('/financas/relatorio', auth, perfil(...FIN), v({ query: E.queryMes }), P2.relatorio);
+  r.get('/financas/relatorio/pdf', auth, perfil(...FIN), v({ query: E.queryMes }), P2.relatorioPdf);
+
+  // Pedidos de documentos à secretaria
+  const PD = C.pedidosDocumentosCtrl;
+  r.get('/pedidos-documentos', auth, perfil(...SECRETARIA_DIRECCAO), v({ query: E.filtroPedidosDocumentos }), PD.listar);
+  r.post('/pedidos-documentos', auth, perfil(...SECRETARIA_DIRECCAO), v({ body: E.pedidoDocumento }), PD.criar);
+  r.patch('/pedidos-documentos/:id', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.estadoPedidoDocumento }), PD.mudarEstado);
   r.get('/alunos/:id/financas', auth, perfil(...FIN), v({ params: paramsId }), P2.ficha);
   r.post('/alunos/:id/cobrancas', auth, perfil(...FIN), v({ params: paramsId, body: E.cobranca }), P2.cobrar);
   r.post('/alunos/:id/pagamentos', auth, perfil(...FIN), v({ params: paramsId, body: E.pagamento }), P2.pagar);

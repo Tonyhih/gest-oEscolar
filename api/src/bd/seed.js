@@ -61,11 +61,11 @@ async function ferramentas(cliente, palavraPasse) {
       escola_id: escola?.id ?? null, nome, email, perfil,
       palavra_passe_hash: hash, trocar_palavra_passe: false,
     });
-  return { inserir, utilizador };
+  return { inserir, utilizador, cliente };
 }
 
 /** Cria uma escola completa a partir da sua configuração e devolve o resumo (utilizadores e turmas). */
-async function semearEscola({ inserir, utilizador }, config) {
+async function semearEscola({ inserir, utilizador, cliente }, config) {
   const { escola } = config;
   const director   = await utilizador(escola, config.director.nome, config.director.email, 'director');
   const secretaria = await utilizador(escola, config.secretaria.nome, config.secretaria.email, 'secretaria');
@@ -99,6 +99,7 @@ async function semearEscola({ inserir, utilizador }, config) {
   for (const p of config.professores) {
     const u = await utilizador(escola, p.nome, p.email, 'professor');
     prof[p.chave] = await inserir('professores', { escola_id: escola.id, utilizador_id: u.id, numero_agente: p.agente });
+    if (p.telefone) await cliente.query('UPDATE utilizadores SET telefone = $1 WHERE id = $2', [p.telefone, u.id]);
     prof[p.chave].utilizador_id = u.id;
     for (const s of p.disciplinas) {
       await inserir('professor_disciplinas', { escola_id: escola.id, professor_id: prof[p.chave].id, disciplina_id: disc[s].id });
@@ -236,7 +237,7 @@ function configEscolaA(escola) {
     ],
     professores: [
       { chave: 'lurdes', nome: 'Lurdes Cambuta (fictícia)', email: 'lurdes@lda101.test', agente: 'AG-1001', disciplinas: ['LP', 'HIS', 'EMC', 'GEO'] },
-      { chave: 'adao',   nome: 'Adão Ngola (fictício)',     email: 'adao@lda101.test',   agente: 'AG-1002', disciplinas: ['MAT', 'CN', 'FIS'] },
+      { chave: 'adao',   nome: 'Adão Ngola (fictício)',     email: 'adao@lda101.test',   agente: 'AG-1002', disciplinas: ['MAT', 'CN', 'FIS'], telefone: '+244 923 100 102' },
     ],
     turmas: [
       {

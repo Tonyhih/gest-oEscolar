@@ -303,6 +303,10 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/pagamentos/:id/recibo` | SE, DE | RF60 | 200 (PDF) |
 | POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200, 409 |
 | GET | `/financas/dividas?turma=`, `/financas/resumo?mes=` | SE, DE | RF62 | 200 |
+| GET | `/financas/dividas/pdf?turma=` (lista de devedores com o encarregado e o telefone) | SE, DI, SA | RF79 | 200 (PDF), 404 |
+| GET | `/financas/relatorio?mes=`, `/financas/relatorio/pdf?mes=` (relatório do mês) | SE, DI, SA | RF80 | 200 / 200 (PDF) |
+| GET, POST | `/pedidos-documentos?estado=abertos\|todos\|pendente\|pronto\|entregue\|cancelado&aluno=` | SE, DI, SA | RF81 | 200 / 201, 404, 422 |
+| PATCH | `/pedidos-documentos/:id` (`{ estado }`) | SE, DI, SA | RF81 | 200, 404, 422 |
 
 ### Portal do encarregado e do aluno
 | Método | Caminho | Perfis | RF | Respostas |
@@ -328,6 +332,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET | `/painel?anoLectivo=` | DE | RF38 | 200 |
+| GET | `/acompanhamento?trimestre=` (lançamento, aproveitamento e alunos em risco da escola) | DI, SP | RF76–RF78, RF82 | 200, 422 |
+| GET | `/acompanhamento/aproveitamento/pdf?trimestre=` | DI, SP | RF77 | 200 (PDF) |
 | GET | `/auditoria?utilizador=&entidade=&de=&ate=&pagina=` | DE | RF39 | 200 |
 
 ---

@@ -22,11 +22,11 @@ const menu = computed(() => {
   if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
   const SP = 'subdirector_pedagogico';
   const SA = 'subdirector_administrativo';
-  if (['director', SA, 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' });
+  if (['director', SA, 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' });
   if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
   if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });
   if (['director', SP, SA, 'coordenador'].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
-  if (['director', SP].includes(p)) itens.unshift({ nome: 'painel', texto: 'Painel' });
+  if (['director', SP].includes(p)) itens.unshift({ nome: 'painel', texto: 'Painel' }, { nome: 'acompanhamento', texto: 'Acompanhamento' });
   // Só o director: contas e auditoria
   if (p === 'director') itens.push({ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
   return itens;

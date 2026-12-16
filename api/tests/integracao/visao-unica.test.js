@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, B, turmaDe } from './contexto.js';
 
-// Mapa geral, visão única: todas as disciplinas (do professor) com as MT dos 3 trimestres e a nota final.
+// Mapa geral, visão única: todas as disciplinas (do professor; o DT e a direcção vêem todas) com as MT dos 3 trimestres e a nota final.
 // 7.ª A (Escola A): o Adão lecciona MAT e FIS; a Lurdes LP, HIS e GEO. MT iguais nos 3 trimestres no seed.
 let ctx, t7, t9, tINI;
 const lerPdf = (pedido) => pedido.buffer(true)
@@ -15,10 +15,10 @@ beforeAll(async () => {
 });
 
 describe('Mapa geral: visão única', () => {
-  it('o professor vê só as suas disciplinas, com as 3 MT e a nota final de cada aluno', async () => {
+  it('o director de turma vê todas as disciplinas, com as 3 MT e a nota final de cada aluno', async () => {
     const r = await ctx.como(A.adao).get(`/turmas/${t7}/visao-unica`);
     expect(r.status).toBe(200);
-    expect(r.body.disciplinas.map((d) => d.sigla).sort()).toEqual(['FIS', 'MAT']);
+    expect(r.body.disciplinas.map((d) => d.sigla).sort()).toEqual(['FIS', 'GEO', 'HIS', 'LP', 'MAT']);
     expect(r.body).toMatchObject({ classeDeExame: false, nomeFinal: 'MFD', notaMinimaAprovacao: 10 });
     expect(r.body.linhas).toHaveLength(5);
     const mat = r.body.disciplinas.find((d) => d.sigla === 'MAT').id;
@@ -30,10 +30,13 @@ describe('Mapa geral: visão única', () => {
     expect(r.body.medias[mat]).toEqual({ mts: [11.8, 11.8, 11.8], final: 11.8 });
   });
 
-  it('a direcção vê todas as disciplinas do plano', async () => {
+  it('a direcção e o director de turma vêem todas as disciplinas do plano', async () => {
     const r = await ctx.como(A.director).get(`/turmas/${t7}/visao-unica`);
     expect(r.status).toBe(200);
     expect(r.body.disciplinas.map((d) => d.sigla).sort()).toEqual(['FIS', 'GEO', 'HIS', 'LP', 'MAT']);
+    // A Lurdes só lecciona na 7.ª A (não a dirige): vê só as suas
+    const l = await ctx.como(A.lurdes).get(`/turmas/${t7}/visao-unica`);
+    expect(l.body.disciplinas.map((d) => d.sigla).sort()).toEqual(['GEO', 'HIS', 'LP']);
   });
 
   it('classe de exame: a nota final é a CF', async () => {
