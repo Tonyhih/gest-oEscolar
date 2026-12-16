@@ -410,6 +410,64 @@ let processoKiala = '';
     ok('turma mostra quem já tem acesso e prepara as folhas com QR para a reunião de pais');
     await p.close();
 
+    // 5e''. Portal do aluno: a secretaria dá o código à Graça, que activa a conta com o n.º de processo;
+    // o professor marca a data de uma prova; o Hélder (conta do seed) entra com o n.º de processo
+    p = await novaPagina(browser);
+    await entrar(p, 'secretaria@lda101.test');
+    await p.getByRole('link', { name: 'Alunos', exact: true }).click();
+    await p.locator('#pesquisa').fill('Graça');
+    await p.getByText('Graça Lukeny').click();
+    await p.locator('[data-codigo-aluno]').click();
+    const codigoAluno = (await p.locator('[data-cartao-aluno] [data-codigo]').innerText()).trim();
+    if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigoAluno)) throw new Error(`Código do aluno inesperado: ${codigoAluno}`);
+    await p.screenshot({ path: `${OUT}/15f-codigo-aluno.png` });
+    ok('secretaria gera o código de acesso do aluno na ficha (folha com QR)');
+    await p.getByRole('button', { name: 'Sair' }).click();
+    await p.goto(`${URL}#/activar?quem=aluno&processo=LDA-101-0007&codigo=${codigoAluno}`);
+    if ((await p.getByLabel('N.º de processo').inputValue()) !== 'LDA-101-0007') throw new Error('O n.º de processo da ligação não foi preenchido');
+    await p.getByLabel('Escolhe uma palavra-passe').fill('Graca#2026');
+    await p.getByLabel('Repete a palavra-passe').fill('Graca#2026');
+    await p.getByRole('button', { name: 'Activar a conta' }).click();
+    await p.getByText('Conta activada.').waitFor();
+    await p.getByRole('button', { name: 'Entrar no portal' }).click();
+    await p.getByRole('heading', { name: 'O meu portal' }).waitFor();
+    await p.locator('[data-quanto-preciso]').getByText('Quanto preciso?').waitFor();
+    ok('aluna activa a conta com o n.º de processo e o código e entra no seu portal');
+    await p.close();
+
+    p = await novaPagina(browser);
+    await entrar(p, 'adao@lda101.test');
+    await p.goto(`${URL}#/lancar-notas`);
+    await p.locator('#f-classe').selectOption({ label: '7.ª classe' });
+    await p.locator('#f-disciplina').selectOption({ label: 'Física' });
+    await p.locator('[data-datas-provas]').waitFor();
+    const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    await p.locator('[data-prova="npp"]').fill(amanha);
+    await p.locator('[data-prova="npp"]').dispatchEvent('change');
+    await p.locator('[data-datas-provas]').getByText('Data gravada').waitFor();
+    await p.screenshot({ path: `${OUT}/15g-datas-provas.png` });
+    ok('professor marca a data da prova do professor em «Lançar notas»');
+    await p.close();
+
+    p = await novaPagina(browser);
+    await p.goto(`${URL}#/entrar?perfil=aluno`);
+    await p.getByLabel('N.º de processo ou email').fill('LDA-101-0008');
+    await p.getByLabel('Palavra-passe').fill(PW);
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByRole('heading', { name: 'O meu portal' }).waitFor();
+    await p.locator('[data-proximas-provas]').getByText('Física').waitFor();
+    await p.locator('[data-quanto-preciso] li', { hasText: 'Geografia' }).getByText('em perigo').waitFor();
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: `${OUT}/15h-portal-aluno.png`, fullPage: true });
+    ok('aluno entra com o n.º de processo e vê «Quanto preciso?» e as próximas provas');
+    await p.getByRole('tab', { name: 'Notas' }).click();
+    await p.getByRole('heading', { name: /As minhas notas/ }).waitFor();
+    await p.locator('[data-evolucao]').waitFor();
+    const [boletim] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Boletim em PDF' }).click()]);
+    if (!(await ehPdf(boletim))) throw new Error('O boletim não é um PDF');
+    ok(`aluno vê as notas na primeira pessoa, a evolução e descarrega o boletim (${boletim.suggestedFilename()})`);
+    await p.close();
+
     // 5f. Horários: o director marca aulas na 7.ª A; o conflito na 9.ª A é recusado; o professor vê o seu horário
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');

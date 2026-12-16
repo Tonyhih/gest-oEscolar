@@ -6,13 +6,14 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Dados da escola: o decreto de criação (certificados), o aviso de faltas e os contactos
-// que os encarregados vêem no portal (com as instruções de pagamento).
+// que os encarregados vêem no portal (com as instruções de pagamento) e se o aluno vê as propinas.
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/escola'));
 const accao = useAccao();
-const f = reactive({ decreto: '', limite: 3, telefone: '', emailContacto: '', morada: '', horarioAtendimento: '', instrucoesPagamento: '' });
+const f = reactive({ decreto: '', limite: 3, telefone: '', emailContacto: '', morada: '', horarioAtendimento: '', instrucoesPagamento: '', propinasAluno: true });
 watch(dados, (e) => Object.assign(f, {
   decreto: e?.decretoCriacao ?? '', limite: e?.limiteAvisoFaltas ?? 3, telefone: e?.telefone ?? '', emailContacto: e?.emailContacto ?? '',
   morada: e?.morada ?? '', horarioAtendimento: e?.horarioAtendimento ?? '', instrucoesPagamento: e?.instrucoesPagamento ?? '',
+  propinasAluno: e?.propinasNoPortalAluno ?? true,
 }));
 const NATUREZA = { publica: 'Pública', privada: 'Privada', comparticipada: 'Comparticipada' };
 
@@ -21,6 +22,7 @@ async function gravar() {
     decretoCriacao: f.decreto || undefined, limiteAvisoFaltas: Number(f.limite),
     telefone: f.telefone.trim(), emailContacto: f.emailContacto.trim(), morada: f.morada.trim(),
     horarioAtendimento: f.horarioAtendimento.trim(), instrucoesPagamento: f.instrucoesPagamento.trim(),
+    propinasNoPortalAluno: f.propinasAluno,
   }), 'Dados da escola gravados.');
   if (r) dados.value = r;
 }
@@ -50,7 +52,7 @@ async function gravar() {
         </div>
       </div>
 
-      <h2 class="h6">Contactos no portal dos encarregados</h2>
+      <h2 class="h6">Portal dos encarregados e dos alunos</h2>
       <p class="small text-body-secondary">Aparecem no separador «Escola» do portal. Deixe em branco o que não quiser mostrar.</p>
       <div class="row g-2">
         <div class="col-md-4"><label class="form-label" for="e-tel">Telefone</label>
@@ -64,6 +66,13 @@ async function gravar() {
         <div class="col-12"><label class="form-label" for="e-pagar">Como pagar as propinas</label>
           <textarea id="e-pagar" v-model="f.instrucoesPagamento" class="form-control" rows="3" maxlength="500"
                     placeholder="Ex.: Na secretaria (dinheiro ou TPA) ou por transferência para o IBAN …, com o n.º de processo no descritivo." /></div>
+        <div class="col-12">
+          <div class="form-check form-switch mt-2">
+            <input id="e-propinas-aluno" v-model="f.propinasAluno" class="form-check-input" type="checkbox" role="switch" aria-describedby="e-propinas-ajuda" />
+            <label class="form-check-label" for="e-propinas-aluno">Mostrar as propinas ao aluno</label>
+          </div>
+          <div id="e-propinas-ajuda" class="form-text">Desligado, as propinas e os recibos aparecem só ao encarregado. As notas, as faltas e o horário aparecem sempre.</div>
+        </div>
       </div>
       <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar</button></div>
     </form>

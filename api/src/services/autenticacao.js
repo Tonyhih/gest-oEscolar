@@ -22,8 +22,31 @@ export function gerarPalavraPasseProvisoria() {
   return [...randomBytes(12)].map((b) => alfabeto[b % alfabeto.length]).join('');
 }
 
-const CREDENCIAIS_ERRADAS = (porTelefone) =>
-  new ErroAplicacao(porTelefone ? 'Telemóvel ou palavra-passe incorrectos.' : 'Email ou palavra-passe incorrectos.', 401);
+const CREDENCIAIS_ERRADAS = (como) => new ErroAplicacao({
+  email: 'Email ou palavra-passe incorrectos.',
+  telefone: 'Telemóvel ou palavra-passe incorrectos.',
+  processo: 'N.º de processo ou palavra-passe incorrectos.',
+}[como], 401);
+
+const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS escola_estado
+  FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id`;
+
+/**
+ * Contas que correspondem ao identificador escrito no ecrã de entrada: o email; o número de telemóvel
+ * (encarregados); ou o n.º de processo (alunos, cuja conta pode não ter email). O mesmo n.º de processo
+ * pode existir em escolas diferentes: a palavra-passe decide qual é.
+ */
+async function contasDoIdentificador(bd, identificador) {
+  if (identificador.includes('@')) {
+    return (await bd.query(`${SQL_CONTA} WHERE lower(u.email) = lower($1)`, [identificador])).rows;
+  }
+  const porTelefone = (await bd.query(`${SQL_CONTA} WHERE u.telefone = $1`, [normalizarTelefone(identificador)])).rows;
+  if (porTelefone.length) return porTelefone;
+  const processo = identificador.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!processo) return [];
+  return (await bd.query(`${SQL_CONTA} JOIN alunos a ON a.utilizador_id = u.id
+    WHERE upper(regexp_replace(a.numero_processo, '[^A-Za-z0-9]', '', 'g')) = $1 AND u.perfil = 'aluno' LIMIT 5`, [processo])).rows;
+}
 
 /**
  * Opções do ecrã de entrada e os perfis de conta que cada uma aceita. A direcção inclui os
@@ -44,17 +67,19 @@ export const ENTRADAS = {
  * certa, para não revelar o perfil de uma conta a quem não a conhece.
  */
 export async function entrar(bd, config, { email, palavraPasse, perfil }) {
-  // O campo aceita o email ou o número de telemóvel (os encarregados entram com o telemóvel)
-  const porTelefone = !email.includes('@');
-  const { rows } = await bd.query(
-    `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS escola_estado
-     FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id
-     WHERE ${porTelefone ? 'u.telefone = $1' : 'lower(u.email) = lower($1)'}`, [porTelefone ? normalizarTelefone(email) : email]);
-  const u = rows[0];
-  const valida = await bcrypt.compare(palavraPasse, u?.palavra_passe_hash ?? (await obterHashFicticio()));
+  // O campo aceita o email, o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+  const identificador = email.trim();
+  // A mensagem depende só do que foi escrito (e da opção escolhida), nunca de a conta existir
+  const como = identificador.includes('@') ? 'email' : perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
+  const contas = await contasDoIdentificador(bd, identificador);
+  let u = null;
+  for (const c of contas) {
+    if (await bcrypt.compare(palavraPasse, c.palavra_passe_hash)) { u = c; break; }
+  }
+  if (!contas.length) await bcrypt.compare(palavraPasse, await obterHashFicticio());
   // A mesma mensagem para conta inexistente, palavra-passe errada, conta ou escola inactiva
-  if (!u || !valida || u.estado !== 'activo' || (u.escola_estado && u.escola_estado !== 'activo')) {
-    throw CREDENCIAIS_ERRADAS(porTelefone);
+  if (!u || u.estado !== 'activo' || (u.escola_estado && u.escola_estado !== 'activo')) {
+    throw CREDENCIAIS_ERRADAS(como);
   }
   const utilizador = await carregarUtilizador(bd, u.id);
   if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {

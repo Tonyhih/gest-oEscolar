@@ -109,7 +109,21 @@ O portal está organizado em separadores, como a ficha do aluno. Com vários edu
 - **Propinas:** primeiro as em atraso («Venceu a …», com a multa), depois só a próxima («Vence a …»); as seguintes ficam escondidas em «Ver as seguintes». Ao lado, **«Como pagar»**, com as instruções da escola e o horário de atendimento, e os recibos em PDF.
 - **Escola:** telefone (toque para ligar), email, morada, horário de atendimento e o director de turma.
 
-A direcção escreve os contactos e as instruções de pagamento em **Configuração → Dados da escola**.
+A direcção escreve os contactos e as instruções de pagamento em **Configuração → Dados da escola**, onde também escolhe se o aluno vê as propinas (**«Mostrar as propinas ao aluno»**; o encarregado vê sempre).
+
+### Portal do aluno
+
+O aluno tem o seu próprio portal, escrito para ele, na primeira pessoa: «O meu portal», «As minhas notas», «Fala com o teu director de turma».
+
+- **Entra com o n.º de processo** (o do cartão de estudante, por exemplo `LDA-101-0008`) e a palavra-passe que escolheu. Não precisa de email.
+- **Código de acesso:** a secretaria (na ficha do aluno, «Código de acesso do aluno») ou o director de turma (na turma, «Folhas de acesso dos alunos») dá-lhe uma folha com o QR. O aluno abre `#/activar?quem=aluno`, confirma o n.º de processo, escreve o código e escolhe a palavra-passe. Recebe um código de recuperação para recuperar a palavra-passe sozinho, como o encarregado.
+- **«Quanto preciso?»** no Resumo: para cada disciplina, a média mínima nos trimestres que faltam para a nota final ser positiva (nas classes de exame, a nota mínima na prova final). Por exemplo: «Precisas de pelo menos 10,5 no 3.º trimestre». As disciplinas *em perigo* aparecem primeiro, a amarelo; as outras dizem *com folga* ou *garantida*. Na tabela das notas, a coluna «Preciso» tem o mesmo número.
+- **A minha evolução:** um gráfico com a média geral de cada trimestre publicado e, para cada disciplina, ▲ subiu, ▼ desceu ou = igual, do penúltimo para o último trimestre publicado.
+- **Aviso de faltas:** «Estás a 1 falta do limite em Matemática (2 de 3 injustificadas neste trimestre)», com o limite da escola.
+- **Próximas provas:** o professor marca, em «Lançar notas», a data da prova do professor e da prova trimestral (CP1 e CP2 no técnico). O aluno e o encarregado vêem as próximas provas no Resumo («amanhã», «daqui a 5 dias»).
+- **Boletim em PDF:** no separador Notas, o boletim do trimestre escolhido (só dos trimestres publicados), com as MT, as faltas, a média, as negativas a negrito e as assinaturas do director de turma e do encarregado.
+
+O encarregado vê as mesmas novidades no portal dele, sobre o educando («Hélder precisa de pelo menos 10,5 no 3.º trimestre»).
 
 ### Ranking da turma
 
@@ -176,6 +190,7 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 | **Termo de frequência e aproveitamento** | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |
 | **Declaração de frequência** | Matrícula, classe, turma e turno no ano activo, com finalidade opcional |
 | **Declaração com notas** | Médias dos trimestres publicados e, no fim do ano, notas finais por extenso e situação |
+| **Boletim do trimestre** | Portal do aluno e do encarregado: MT de cada trimestre publicado, faltas, média, situação no 3.º trimestre e assinaturas |
 | **Recibo de pagamento** | Numerado por escola e ano, com o valor por extenso; marca ANULADO se for anulado |
 | **Certificados do Ensino Primário e do I Ciclo** | Modelos do MED, com o artigo 109.º da LBSEE 17/16 e as médias por extenso |
 
@@ -208,13 +223,13 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 
 | | |
 |---|---|
-| Rotas na API | 118 |
-| Ecrãs | 33 |
-| Requisitos funcionais documentados | 68 |
-| Migrações da base de dados | 14 |
-| Testes automáticos da API | 265 |
-| Testes automáticos do front-end | 41 |
-| Fluxos testados num browser real | 63 |
+| Rotas na API | 149 |
+| Ecrãs | 35 |
+| Requisitos funcionais documentados | 90 |
+| Migrações da base de dados | 17 |
+| Testes automáticos da API | 325 |
+| Testes automáticos do front-end | 64 |
+| Fluxos testados num browser real | 77 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 

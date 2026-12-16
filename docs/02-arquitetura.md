@@ -168,7 +168,7 @@ L = ler · C = criar · R = ler · U = actualizar · D = desactivar
 
 ## 6. Contrato da API (resumo)
 
-O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Todas as rotas, excepto `/saude`, `/auth/login`, `/auth/activar`, `/auth/recuperar` e `/auth/pedido-acesso`, exigem um token.
+O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Todas as rotas, excepto `/saude`, `/auth/login`, `/auth/activar`, `/auth/recuperar`, `/auth/activar-aluno`, `/auth/recuperar-aluno` e `/auth/pedido-acesso`, exigem um token.
 
 ### Sistema e autenticação
 | Método | Caminho | Perfis | RF | Respostas |
@@ -178,6 +178,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/auth/activar` (telemóvel, código de activação, palavra-passe) | público | RF50 | 200, 400, 409, 429 |
 | POST | `/auth/recuperar` (telemóvel, código de recuperação, palavra-passe) | público | RF50 | 200, 400, 429 |
 | POST | `/auth/pedido-acesso` (nome, n.º de processo, telemóvel) | público | RF50 | 202, 400, 429 |
+| POST | `/auth/activar-aluno` (n.º de processo, código de activação, palavra-passe) | público | RF84 | 200, 400, 429 |
+| POST | `/auth/recuperar-aluno` (n.º de processo, código de recuperação, palavra-passe) | público | RF84 | 200, 400, 429 |
 | GET | `/auth/eu` | todos | RF05 | 200, 401 |
 | POST | `/auth/palavra-passe` | todos | RF06 | 204, 400, 401, 422 |
 
@@ -258,6 +260,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/turmas/:id/disciplinas/:disciplinaId/notas?trimestre=` | PR³, DT², DE | RF24, RF25 | 200, 403, 404 |
 | PUT | `/turmas/:id/disciplinas/:disciplinaId/notas?trimestre=` | PR³ | RF24, RF25 | 200, 403, 422 |
 | PUT | `/turmas/:id/disciplinas/:disciplinaId/exame` | PR³, SE | RF27, RF28 | 200, 403, 422 |
+| GET | `/turmas/:id/disciplinas/:disciplinaId/provas?trimestre=` (datas da NPP e da NPT) | PR³, DT², DE | RF88 | 200, 403, 404 |
+| PUT | `/turmas/:id/disciplinas/:disciplinaId/provas?trimestre=` (`{ npp, npt }`; `null` apaga) | PR³ | RF88 | 200, 400, 403, 422 |
 | PUT | `/turmas/:id/avaliacoes-descritivas?trimestre=` | PR³ | RF33 | 200, 403, 422 |
 | POST | `/turmas/:id/trimestres/:n/publicar` | DT², DE | RF30 | 200, 403, 422 |
 | POST | `/notas/:id/correccoes` | DE | RF31 | 200, 404, 422 |
@@ -315,10 +319,13 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/encarregados/:id/codigo-acesso` (código de activação) | SE, DI, SA, DT⁵ | RF50, RF74 | 201, 404 |
 | GET | `/encarregados/por-telefone?telefone=` | SE | RF16 | 200 |
 | GET, POST | `/turmas/:id/acessos-encarregados` (estado; folhas com códigos novos) | SE, DI, SA, DT | RF50 | 200/201, 403, 404 |
+| POST | `/alunos/:id/codigo-acesso` (código de activação do aluno) | SE, DI, SA, DT⁵ | RF84 | 201, 404 |
+| POST | `/turmas/:id/acessos-alunos` (folhas com códigos para os alunos sem conta) | SE, DI, SA, DT | RF84 | 201, 403, 404 |
 | GET | `/pedidos-acesso` | SE, DI, SA | RF50 | 200 |
 | POST | `/pedidos-acesso/:id` (`{ aprovar }`) | SE, DI, SA | RF50 | 200, 404, 422 |
-| GET | `/portal/educandos`, `/portal/alunos/:id` | EE, AL | RF51, RF54, RF63 | 200, 404 |
-| GET | `/portal/pagamentos/:id/recibo` | EE, AL | RF63 | 200 (PDF), 404 |
+| GET | `/portal/educandos`, `/portal/alunos/:id` (com `alvo` por disciplina, `alertasFaltas`, `proximasProvas`; `financas: null` para o aluno se a escola as esconder) | EE, AL | RF51, RF54, RF63, RF85–RF89 | 200, 404 |
+| GET | `/portal/alunos/:id/boletim?trimestre=` | EE, AL | RF90 | 200 (PDF), 404, 422 |
+| GET | `/portal/pagamentos/:id/recibo` | EE, AL | RF63, RF89 | 200 (PDF), 404 |
 | GET | `/portal/avisos` · POST `/portal/avisos/lidos` | EE, AL | RF66, RF67 | 200 |
 
 ### Estágio e TFC (13.ª classe, desejável)
