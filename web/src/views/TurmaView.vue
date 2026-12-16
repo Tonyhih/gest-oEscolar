@@ -24,10 +24,10 @@ const ehProfessor = computed(() => auth.perfil === 'professor');
 const minhas = computed(() => (ehProfessor.value
   ? atribuicoes.dados.value.filter((a) => a.professor === auth.utilizador.professorId)
   : atribuicoes.dados.value));
-const verPautas = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador') || ehDT.value);
+const verPautas = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria') || ehDT.value);
 
-// ---------------------------------------------------------------- Atribuições (director e coordenador)
-const podeAtribuir = computed(() => (auth.pedagogica || auth.perfil === 'coordenador') && !qualitativa.value && !estagio.value);
+// ---------------------------------------------------------------- Atribuições (direcção pedagógica)
+const podeAtribuir = computed(() => auth.pedagogica && !qualitativa.value && !estagio.value);
 const plano = ref([]);
 const professores = ref([]);
 const escolha = ref({});

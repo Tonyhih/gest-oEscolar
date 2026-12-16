@@ -90,14 +90,10 @@ export async function horarioDaTurma(bd, u, turmaId, { verificarAcesso = true } 
   return { turma: { id: turma.id, turno: turma.turno, sala: turma.sala }, ...tempos, aulas: rows.map(formatarAula) };
 }
 
-/** Quem edita o horário: a direcção pedagógica, e o coordenador nas turmas dos cursos que coordena. */
+/** Quem edita o horário: a direcção pedagógica. */
 async function exigirEdicao(bd, u, turma) {
   if (ehPedagogica(u)) return;
-  if (u.perfil === 'coordenador') {
-    const { rows } = await bd.query('SELECT 1 FROM cursos WHERE id = $1 AND coordenador_id = $2', [turma.curso_id, u.id]);
-    if (rows[0]) return;
-  }
-  throw proibido('Só a direcção pedagógica (ou o coordenador do curso) edita o horário.');
+  throw proibido('Só a direcção pedagógica edita o horário.');
 }
 
 /**

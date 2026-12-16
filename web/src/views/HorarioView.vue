@@ -8,14 +8,14 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import GrelhaHorario from '@/components/GrelhaHorario.vue';
 
-// Horário semanal da turma: o director (ou o coordenador do curso) edita; os outros vêem
+// Horário semanal da turma: a direcção pedagógica edita; os outros vêem
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
 const accao = useAccao();
 const turma = usePedido(() => api.get(`/turmas/${props.id}`));
 const horario = usePedido(() => api.get(`/turmas/${props.id}/horario`));
 const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
-const podeEditar = computed(() => auth.pedagogica || auth.perfil === 'coordenador');
+const podeEditar = computed(() => auth.pedagogica);
 
 // Edição: { 'dia|tempo': disciplinaId }
 const editar = ref(false);

@@ -27,9 +27,8 @@ export function criarRotas(config) {
   const ADM = ADMINISTRATIVA;                    // director e subdirector administrativo
   const SP = SUBDIRECTOR_PEDAGOGICO;
   const SA = SUBDIRECTOR_ADMINISTRATIVO;
-  const EST = [...PED, 'coordenador'];           // estrutura: direcção pedagógica e coordenador
   const SEC = ['secretaria', SA];                // trabalho da secretaria (o subdirector administrativo também)
-  const LEITURA_ALUNOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
+  const LEITURA_ALUNOS = ['director', SP, SA, 'secretaria', 'professor'];
 
   // ---------------------------------------------------------- Sistema e autenticação
   r.get('/saude', C.sistema.saude);
@@ -67,14 +66,14 @@ export function criarRotas(config) {
   r.post('/classes', auth, perfil(...PED), v({ body: E.classe }), S.criarClasse);
   r.patch('/classes/:id', auth, perfil(...PED), v({ params: paramsId, body: E.configClasse }), S.actualizarClasse);
   r.get('/cursos', ...escola, S.listarCursos);
-  r.post('/cursos', auth, perfil(...EST), v({ body: E.curso }), S.criarCurso);
-  r.patch('/cursos/:id', auth, perfil(...EST), v({ params: paramsId, body: E.actualizarCurso }), S.actualizarCurso);
+  r.post('/cursos', auth, perfil(...PED), v({ body: E.curso }), S.criarCurso);
+  r.patch('/cursos/:id', auth, perfil(...PED), v({ params: paramsId, body: E.actualizarCurso }), S.actualizarCurso);
   r.get('/disciplinas', ...escola, S.listarDisciplinas);
-  r.post('/disciplinas', auth, perfil(...EST), v({ body: E.disciplina }), S.criarDisciplina);
-  r.patch('/disciplinas/:id', auth, perfil(...EST), v({ params: paramsId, body: E.actualizarDisciplina }), S.actualizarDisciplina);
+  r.post('/disciplinas', auth, perfil(...PED), v({ body: E.disciplina }), S.criarDisciplina);
+  r.patch('/disciplinas/:id', auth, perfil(...PED), v({ params: paramsId, body: E.actualizarDisciplina }), S.actualizarDisciplina);
   r.get('/planos-curriculares', ...escola, v({ query: E.filtroPlanos }), S.listarPlanos);
-  r.post('/planos-curriculares', auth, perfil(...EST), v({ body: E.plano }), S.criarPlano);
-  r.put('/planos-curriculares/:id', auth, perfil(...EST), v({ params: paramsId, body: E.substituirPlano }), S.substituirPlano);
+  r.post('/planos-curriculares', auth, perfil(...PED), v({ body: E.plano }), S.criarPlano);
+  r.put('/planos-curriculares/:id', auth, perfil(...PED), v({ params: paramsId, body: E.substituirPlano }), S.substituirPlano);
 
   // ---------------------------------------------------------- Pessoas
   const P = C.pessoasCtrl;
@@ -87,7 +86,7 @@ export function criarRotas(config) {
   r.get('/encarregados/por-telefone', auth, perfil(...SEC), v({ query: E.filtroTelefone }), C.acessosCtrl(config).porTelefone);
   r.post('/encarregados', auth, perfil(...SEC), v({ body: E.encarregado }), P.criarEncarregado);
   r.get('/professores/eu', auth, perfil('professor'), C.turmasCtrl.areaDoProfessor);
-  r.get('/professores', auth, perfil(...GESTAO, SP, SA, 'coordenador'), P.listarProfessores);
+  r.get('/professores', auth, perfil(...GESTAO, SP, SA), P.listarProfessores);
   r.post('/professores', auth, perfil(...GESTAO, SA), v({ body: E.professor }), P.criarProfessor);
   r.patch('/professores/:id', auth, perfil(...GESTAO, SA), v({ params: paramsId, body: E.actualizarProfessor }), P.actualizarProfessor);
 
@@ -99,7 +98,7 @@ export function criarRotas(config) {
   r.patch('/turmas/:id', auth, perfil(...GESTAO, SP, SA), v({ params: paramsId, body: E.actualizarTurma }), T.actualizar);
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
-  r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
+  r.put('/turmas/:id/atribuicoes', auth, perfil(...PED), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
   r.get('/turmas/:id/direccao', auth, perfil(...PED, 'professor'), v({ params: paramsId, query: E.queryTrimestreOpcional }), T.direccao);
   const CONTACTOS = ['director', SP, SA, 'secretaria', 'professor'];
@@ -161,15 +160,15 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Estágio e TFC (13.ª classe) e painel
   const G = C.estagiosCtrl;
-  const ESTAGIO = ['director', SP, SA, 'secretaria', 'coordenador'];
+  const ESTAGIO = ['director', SP, SA, 'secretaria'];
   r.get('/estagios', auth, perfil(...ESTAGIO), v({ query: E.filtroAno }), G.listar);
   r.post('/estagios', auth, perfil(...ESTAGIO), v({ body: E.estagio }), G.criar);
   r.patch('/estagios/:id', auth, perfil(...ESTAGIO), v({ params: paramsId, body: E.actualizarEstagio }), G.actualizar);
-  r.patch('/estagios/:id/tfc', auth, perfil(...PED, 'coordenador'), v({ params: paramsId, body: E.tfc }), G.tfc);
+  r.patch('/estagios/:id/tfc', auth, perfil(...PED), v({ params: paramsId, body: E.tfc }), G.tfc);
   r.get('/painel', auth, perfil(...PED), v({ query: E.filtroAno }), C.painelCtrl.obter);
   r.get('/acompanhamento', auth, perfil(...PED), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.obter);
   r.get('/acompanhamento/aproveitamento/pdf', auth, perfil(...PED), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.aproveitamentoPdf);
-  r.get('/inicio/escola', auth, perfil('director', SP, SA, 'secretaria', 'coordenador'), C.inicioCtrl.daEscola);
+  r.get('/inicio/escola', auth, perfil('director', SP, SA, 'secretaria'), C.inicioCtrl.daEscola);
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola
   const D = C.documentosCtrl;
@@ -191,7 +190,7 @@ export function criarRotas(config) {
   r.get('/tempos', ...escola, v({ query: E.queryTurno }), H.tempos);
   r.put('/tempos/:turno', auth, perfil(...PED), v({ params: E.paramsTurno, body: E.tempos }), H.definirTempos);
   r.get('/turmas/:id/horario', ...escola, v({ params: paramsId }), H.turma);
-  r.put('/turmas/:id/horario', auth, perfil(...EST), v({ params: paramsId, body: E.horario }), H.definirTurma);
+  r.put('/turmas/:id/horario', auth, perfil(...PED), v({ params: paramsId, body: E.horario }), H.definirTurma);
   r.get('/horario/professor', auth, perfil('professor'), H.professor);
 
   // Pagamentos e propinas

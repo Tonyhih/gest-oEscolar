@@ -69,9 +69,6 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
   const { escola } = config;
   const director   = await utilizador(escola, config.director.nome, config.director.email, 'director');
   const secretaria = await utilizador(escola, config.secretaria.nome, config.secretaria.email, 'secretaria');
-  const coordenador = config.coordenador
-    ? await utilizador(escola, config.coordenador.nome, config.coordenador.email, 'coordenador')
-    : null;
   // Subdirectores (só na escola A)
   const subdirectores = [];
   for (const [chave, perfil] of [['pedagogico', 'subdirector_pedagogico'], ['administrativo', 'subdirector_administrativo']]) {
@@ -108,13 +105,13 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
 
   // Curso (II Ciclo)
   const curso = config.curso
-    ? await inserir('cursos', { escola_id: escola.id, ...config.curso, coordenador_id: coordenador?.id })
+    ? await inserir('cursos', { escola_id: escola.id, ...config.curso })
     : null;
 
   let numeroAluno = 0;
   const resumoEscola = {
     escola: escola.nome,
-    utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email, coordenador?.email,
+    utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email,
                   ...config.professores.map((p) => p.email)].filter(Boolean),
     turmas: [],
   };
@@ -297,7 +294,6 @@ function configEscolaB(escola) {
     escola,
     director:    { nome: 'Domingas Lutucuta (fictícia)', email: 'director@hbo201.test' },
     secretaria:  { nome: 'Evaristo Chilala (fictício)',  email: 'secretaria@hbo201.test' },
-    coordenador: { nome: 'Paulo Cachimbombo (fictício)', email: 'coordenador@hbo201.test' },
     curso: { nome: 'Técnico de Informática', sigla: 'TI', ramo: 'tecnico_profissional' },
     disciplinas: [
       ['LP', 'Língua Portuguesa'], ['MAT', 'Matemática'], ['PROG', 'Técnicas e Linguagens de Programação'],

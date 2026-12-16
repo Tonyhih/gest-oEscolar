@@ -97,6 +97,7 @@ erDiagram
 | `014_contactos_escola.sql` | Contactos da escola para o portal |
 | `015_regimes_avaliacao.sql` | Regras de avaliação por classe (exame, técnico) |
 | `016_pedidos_documentos.sql` | Pedidos de documentos à secretaria |
+| `017_retirar_coordenador.sql` | Retira o perfil de coordenador: as contas ficam inactivas e os cursos deixam de ter coordenador |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 
@@ -171,7 +172,7 @@ São dados **fictícios**, com a mesma palavra-passe para todos os utilizadores 
 | Escola | Classes e turmas | Utilizadores |
 |---|---|---|
 | Complexo Escolar Fictício n.º 101 (Luanda, Viana) | Iniciação A, 6.ª A (exame, 0–10), 7.ª A (0–20), 9.ª A (exame) | director@lda101.test, secretaria@lda101.test, lurdes@…, adao@… |
-| Instituto Médio Técnico Fictício do Huambo | 10.ª A, 12.ª A (exame) e 13.ª A (estágio), curso Técnico de Informática | director@hbo201.test, secretaria@…, coordenador@…, rui@…, marta@… |
+| Instituto Médio Técnico Fictício do Huambo | 10.ª A, 12.ª A (exame) e 13.ª A (estágio), curso Técnico de Informática | director@hbo201.test, secretaria@…, rui@…, marta@… |
 | — | — | admin@plataforma.test (administrador da plataforma) |
 
 Cada aluno representa um caso de teste:

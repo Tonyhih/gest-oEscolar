@@ -4,9 +4,9 @@ import InicioProfessor from '@/components/InicioProfessor.vue';
 import InicioEscola from '@/components/InicioEscola.vue';
 
 // Cada perfil tem o seu início: o professor (InicioProfessor), a escola — direcção, subdirectores,
-// secretaria e coordenação — (InicioEscola) e a administração da plataforma (atalho para as escolas).
+// secretaria — (InicioEscola) e a administração da plataforma (atalho para as escolas).
 const auth = useAutenticacao();
-const ehEscola = ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador'].includes(auth.perfil);
+const ehEscola = ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'].includes(auth.perfil);
 </script>
 
 <template>

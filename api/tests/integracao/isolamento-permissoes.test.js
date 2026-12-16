@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, ADMIN, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, ADMIN, PALAVRA_PASSE, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
 
 let ctx;
 let alunoB, turmaB10, turmaA7, alunoA;
@@ -88,12 +88,34 @@ describe('Permissões por perfil', () => {
     expect((await ctx.como(A.lurdes).get(`/alunos/${alunoA.id}`)).status).toBe(403); // 7.ª A não é dela
   });
 
-  it('o coordenador só altera os cursos que coordena', async () => {
+  it('a direcção gere os cursos; a secretaria e o professor não', async () => {
     const curso = await ctx.um(`SELECT id FROM cursos WHERE sigla = 'TI'`);
-    expect((await ctx.como(B.coordenador).patch(`/cursos/${curso.id}`).send({ nome: 'Técnico de Informática e Redes' })).status).toBe(200);
+    expect((await ctx.como(B.director).patch(`/cursos/${curso.id}`).send({ nome: 'Técnico de Informática e Redes' })).status).toBe(200);
     const outro = await ctx.como(B.director).post('/cursos').send({ nome: 'Técnico de Contabilidade', sigla: 'TC', ramo: 'tecnico_profissional' });
     expect(outro.status).toBe(201);
-    expect((await ctx.como(B.coordenador).patch(`/cursos/${outro.body.id}`).send({ nome: 'Outro' })).status).toBe(403);
+    expect(outro.body).not.toHaveProperty('coordenadorId');
+    expect((await ctx.como(B.secretaria).patch(`/cursos/${outro.body.id}`).send({ nome: 'Outro' })).status).toBe(403);
+    expect((await ctx.como(B.rui).patch(`/cursos/${outro.body.id}`).send({ nome: 'Outro' })).status).toBe(403);
+  });
+
+  it('o perfil de coordenação foi retirado: não se cria, não se reactiva e uma conta antiga não entra na API', async () => {
+    const r = await ctx.como(B.director).post('/utilizadores').send({ nome: 'Novo Coordenador', email: 'novo.coord@hbo201.test', perfil: 'coordenador' });
+    expect(r.status).toBe(400); // o perfil já não é aceite na validação
+    const copia = (email, estado) => ctx.um(`
+      INSERT INTO utilizadores (escola_id, nome, email, perfil, palavra_passe_hash, estado)
+      SELECT escola_id, 'Coordenador Antigo', $1, 'coordenador', palavra_passe_hash, $2 FROM utilizadores WHERE email = $3
+      RETURNING id`, [email, estado, B.director]);
+    const inactivo = await copia('antigo.coord@hbo201.test', 'inactivo');
+    const reactivar = await ctx.como(B.director).patch(`/utilizadores/${inactivo.id}`).send({ estado: 'activo' });
+    expect(reactivar.status).toBe(422);
+    expect(reactivar.body.mensagem).toMatch(/coordenação foi retirado/);
+    // Mesmo uma conta antiga que tenha ficado activa não passa da autorização
+    await copia('activo.coord@hbo201.test', 'activo');
+    expect((await ctx.anonimo().post('/api/v1/auth/login')
+      .send({ email: 'activo.coord@hbo201.test', palavraPasse: PALAVRA_PASSE, perfil: 'director' })).status).toBe(403);
+    for (const caminho of ['/inicio/escola', '/turmas', '/estagios', '/cursos']) {
+      expect((await ctx.como('activo.coord@hbo201.test').get(caminho)).status).toBe(403);
+    }
   });
 
   it('rota inexistente → 404 em JSON', async () => {

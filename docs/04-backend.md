@@ -38,7 +38,7 @@
 
 **Pagamentos:** os valores são `numeric(12,2)` na base de dados e as contas fazem-se em cêntimos inteiros no JavaScript. O número do recibo é atribuído com a linha da escola bloqueada (`FOR UPDATE`), para dois pagamentos ao mesmo tempo não terem o mesmo número.
 
-**Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
+**Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da direcção pedagógica (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 
 **Painel:** só números agregados, sem nomes de alunos. Usa as mesmas regras de transição da pauta final.
 
@@ -101,7 +101,7 @@ helmet → cors → express.json (100 kb) → req.bd
 ✓ tests/bd/resultados.test.js                   5   vista de resultados
 ✓ tests/bd/admin.test.js                        1   primeiro administrador
 ✓ tests/integracao/autenticacao.test.js        13   login, JWT, limite, primeiro acesso, atribuição em massa
-✓ tests/integracao/isolamento-permissoes.test.js 14 escolas, perfis, director de turma, coordenador
+✓ tests/integracao/isolamento-permissoes.test.js 15 escolas, perfis, director de turma, perfil de coordenação retirado
 ✓ tests/integracao/avaliacao.test.js           14   notas, escala, trimestre, publicação, correcção, exame, pautas, CSV
 ✓ tests/integracao/matriculas-faltas.test.js    9   duplicadas, capacidade, anular, mudar de turma, faltas
 ✓ tests/integracao/matriculas-novas.test.js     7   ficha de matrícula e importação de listas

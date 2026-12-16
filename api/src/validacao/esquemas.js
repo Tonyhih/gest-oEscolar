@@ -38,11 +38,11 @@ export const pessoaConta = z.object({ nome: texto(3), email });
 // ---------------------------------------------------------------- Utilizadores
 export const novoUtilizador = z.object({
   nome: texto(3), email,
-  perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']),
+  perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'professor']),
 });
 export const actualizarUtilizador = z.object({ nome: texto(3).optional(), estado: estado.optional() });
 export const filtroUtilizadores = z.object({
-  perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']).optional(),
+  perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'professor']).optional(),
 });
 
 // ---------------------------------------------------------------- Estrutura
@@ -70,7 +70,7 @@ export const classe = z.object({
 });
 export const configClasse = z.object({ ...configAvaliacao, estado: estado.optional() });
 
-export const curso = z.object({ nome: texto(3), sigla: texto(1, 10), ramo, coordenador: uuid.optional() });
+export const curso = z.object({ nome: texto(3), sigla: texto(1, 10), ramo });
 export const actualizarCurso = curso.partial().extend({ estado: estado.optional() });
 export const disciplina = z.object({ nome: texto(2), sigla: texto(1, 10) });
 export const actualizarDisciplina = disciplina.partial().extend({ estado: estado.optional() });

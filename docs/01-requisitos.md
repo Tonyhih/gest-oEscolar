@@ -18,11 +18,12 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | Subdirector(a) pedagógico(a) (SP) | A sua escola: a parte pedagógica |
 | Subdirector(a) administrativo(a) (SA) | A sua escola: finanças, matrículas e secretaria |
 | Secretaria (SE) | A sua escola |
-| Coordenador(a) (CO) | Os cursos ou classes que coordena |
 | Director(a) de turma (DT) | As turmas que dirige (é sempre também professor) |
 | Professor(a) (PR) | As turmas e disciplinas que lhe foram atribuídas |
 | Encarregado(a) de educação (EE) | Os seus educandos (fase seguinte) |
 | Aluno(a) (AL) | Os seus próprios dados (fase seguinte) |
+
+O perfil de **coordenador(a)** foi retirado: os cursos, os planos curriculares, as atribuições, os horários, os estágios e o TFC são da direcção pedagógica (DE e SP). As contas antigas de coordenador ficaram inactivas (migração `017_retirar_coordenador.sql`).
 
 ---
 
@@ -41,7 +42,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 |---|---|---|---|---|
 | RF05 | Iniciar sessão com email e palavra-passe | Todos | M | Mensagem genérica em caso de erro; máximo de 5 tentativas por 15 min por IP |
 | RF06 | Alterar a própria palavra-passe | Todos | M | Exige a palavra-passe actual; mínimo de 8 caracteres |
-| RF07 | Criar utilizadores da escola (SE, CO, PR) | DE | M | O perfil é escolhido pelo director; o utilizador fica na escola do director |
+| RF07 | Criar utilizadores da escola (SP, SA, SE, PR) | DE | M | O perfil é escolhido pelo director; o utilizador fica na escola do director |
 | RF08 | Repor a palavra-passe de um utilizador | DE | M | Gera uma palavra-passe provisória; regista na auditoria |
 | RF09 | Desactivar um utilizador | DE | M | Deixa de conseguir entrar; o histórico (notas lançadas) mantém-se |
 
@@ -50,8 +51,8 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 |---|---|---|---|---|
 | RF10 | Criar um ano lectivo com as datas dos 3 trimestres | DE | M | Trimestres sem sobreposição; só um ano lectivo activo por escola |
 | RF11 | Escolher as classes que a escola oferece | DE | M | A partir do catálogo nacional (Iniciação a 13.ª); a 13.ª só no ramo técnico-profissional |
-| RF12 | Gerir cursos e áreas do II Ciclo | DE, CO | M | Cada curso pertence a um ramo (geral ou técnico-profissional) |
-| RF13 | Gerir disciplinas e o plano curricular por classe e curso | DE, CO | M | Uma disciplina não se repete na mesma classe e curso; cada disciplina pode ser marcada como **disciplina-chave** (nuclear) |
+| RF12 | Gerir cursos e áreas do II Ciclo | DE, SP | M | Cada curso pertence a um ramo (geral ou técnico-profissional) |
+| RF13 | Gerir disciplinas e o plano curricular por classe e curso | DE, SP | M | Uma disciplina não se repete na mesma classe e curso; cada disciplina pode ser marcada como **disciplina-chave** (nuclear) |
 | RF14 | Configurar a avaliação de cada classe | DE | M | Escala (0–10 ou 0–20), nota mínima de aprovação, se é classe de exame, se a avaliação é qualitativa (Iniciação), se é só de estágio (13.ª), número máximo de negativas, nota mínima das negativas e pesos das 5 avaliações contínuas (somam 100%) |
 
 ### M4. Alunos, encarregados e professores
@@ -66,19 +67,19 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
 | RF19 | Criar turmas | SE, DE | M | Classe, curso (II Ciclo), turno (manhã, tarde, noite), sala, capacidade, director de turma; nome único no ano lectivo |
-| RF20 | Atribuir professores às disciplinas de cada turma | DE, CO | M | Um só professor por disciplina e turma |
+| RF20 | Atribuir professores às disciplinas de cada turma | DE, SP | M | Um só professor por disciplina e turma |
 | RF21 | Matricular um aluno numa turma | SE | M | Um aluno não pode ter duas matrículas activas no mesmo ano lectivo; a turma não pode exceder a capacidade |
 | RF22 | Confirmar a matrícula no novo ano lectivo | SE | M | Sugere a classe seguinte se o aluno transitou, ou a mesma classe se reprovou |
 | RF23 | Anular ou mudar de turma uma matrícula | SE | M | Exige motivo; o registo não é apagado |
 | RF44 | Ficha de matrícula de um aluno novo (aluno, encarregado e turma) | SE | M | Uma só operação: se a turma estiver cheia, nada fica gravado |
 | RF45 | Importar uma lista de alunos para uma turma | SE | D | Até 100 por vez; colar do Excel ou CSV; tudo ou nada; avisa as vagas e as linhas com erros |
-| RF46 | Mini-pauta e pautas (trimestral e final) em PDF | PR, DT, DE, SE, CO | M | Cabeçalho oficial (República, Governo da Província, escola); assinaturas; negativas a negrito |
+| RF46 | Mini-pauta e pautas (trimestral e final) em PDF | PR, DT, DE, SE, SP | M | Cabeçalho oficial (República, Governo da Província, escola); assinaturas; negativas a negrito |
 | RF47 | Termo de frequência e aproveitamento em PDF | SE, DE | M | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |
 | RF49 | Histórico escolar: notas finais de classes anteriores ao sistema ou feitas noutra escola | SE, DE | M | Por classe, com ano lectivo e escola de origem; escala da classe; não substitui classes que estão no sistema; usado nos certificados; fica na auditoria |
 | RF50 | Dar acesso ao portal ao encarregado de educação e ao aluno | SE, DE | M | Email e palavra-passe provisória (troca obrigatória); uma conta por encarregado e por aluno; fica na auditoria |
 | RF51 | Portal: o encarregado vê os seus educandos, e o aluno vê-se a si próprio | EE, AL | M | Turma e director de turma; só as notas dos trimestres publicados; notas finais e situação com o 3.º trimestre publicado; faltas; nenhum acesso ao resto do sistema |
 | RF52 | Tempos lectivos por turno | DE | D | Horas de início e fim de cada tempo; valores típicos propostos; sem sobreposições; não se retiram tempos com aulas |
-| RF53 | Horário semanal da turma | DE, CO | D | Grelha dias × tempos; o professor vem da atribuição; recusa conflitos de professor e de sala com outras turmas (também na base de dados); as aulas seguem as mudanças de atribuição |
+| RF53 | Horário semanal da turma | DE, SP | D | Grelha dias × tempos; o professor vem da atribuição; recusa conflitos de professor e de sala com outras turmas (também na base de dados); as aulas seguem as mudanças de atribuição |
 | RF54 | Horário do professor e da turma no portal | PR, EE, AL | D | "O meu horário" com todas as turmas do professor; o horário da turma no portal do encarregado e do aluno |
 | RF55 | Declaração de frequência em PDF | SE, DE | M | Só com matrícula activa no ano activo; finalidade opcional; numeração seguida por tipo e ano; nunca se apaga; fica na auditoria |
 | RF56 | Declaração com notas em PDF | SE, DE | D | Só com trimestres publicados; MT por trimestre e, com o 3.º publicado, notas finais por extenso e situação; não na Iniciação nem na 13.ª |
@@ -131,10 +132,10 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 ### M9. Estágio (13.ª classe, técnico-profissional)
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
-| RF40 | Registar o estágio de um aluno da 13.ª classe | SE, CO | D | Entidade de acolhimento, orientador, datas de início e fim, estado (a decorrer, concluído) |
-| RF41 | Lançar o resultado do estágio | CO | D | Nota 0–20, aprovação com ≥ 10 |
-| RF42 | Registar o Trabalho de Fim de Curso (TFC) | CO | D | Tema, orientador, data da defesa e júri |
-| RF43 | Lançar a nota da defesa do TFC | CO | D | Nota 0–20, aprovação com ≥ 10; o curso fica concluído com o estágio e o TFC aprovados ⚠️ |
+| RF40 | Registar o estágio de um aluno da 13.ª classe | SE, DE, SP | D | Entidade de acolhimento, orientador, datas de início e fim, estado (a decorrer, concluído) |
+| RF41 | Lançar o resultado do estágio | DE, SP | D | Nota 0–20, aprovação com ≥ 10 |
+| RF42 | Registar o Trabalho de Fim de Curso (TFC) | DE, SP | D | Tema, orientador, data da defesa e júri |
+| RF43 | Lançar a nota da defesa do TFC | DE, SP | D | Nota 0–20, aprovação com ≥ 10; o curso fica concluído com o estágio e o TFC aprovados ⚠️ |
 
 ### M10. Pagamentos e propinas
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |

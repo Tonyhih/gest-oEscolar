@@ -23,10 +23,10 @@ describe('Alterar o director de turma (RF19)', () => {
     expect(r.body.directorTurmaNome).toMatch(/Adão/);
   });
 
-  it('o professor e o coordenador não podem alterar (403)', async () => {
+  it('o professor não pode alterar (403)', async () => {
     expect((await ctx.como(A.lurdes).patch(`/turmas/${turmaA7}`).send({ directorTurma: lurdes })).status).toBe(403);
     const t10 = await turmaDe(ctx, 'HBO-201', '10');
-    expect((await ctx.como(B.coordenador).patch(`/turmas/${t10}`).send({ directorTurma: rui })).status).toBe(403);
+    expect((await ctx.como(B.rui).patch(`/turmas/${t10}`).send({ directorTurma: rui })).status).toBe(403);
   });
 
   it('recusa um professor de outra escola (404)', async () => {

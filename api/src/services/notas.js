@@ -55,7 +55,7 @@ async function exigirMatriculasDaTurma(bd, turma, matriculas) {
   if (rows.length !== new Set(matriculas).size) throw regra('Há matrículas que não pertencem a esta turma ou não estão activas.');
 }
 
-/** Quem pode ver as notas de uma disciplina: direcção, secretaria, coordenação, DT e o professor da disciplina. */
+/** Quem pode ver as notas de uma disciplina: direcção, secretaria, DT e o professor da disciplina. */
 export function exigirLeituraDisciplina(u, turma, disciplinaId) {
   if (u.perfil !== 'professor') return;
   if (!turma.ehDirectorTurma && !turma.disciplinasDoProfessor.includes(disciplinaId)) {

@@ -1,5 +1,5 @@
 import { actualizar, camel, colunas, inserir } from '../util/sql.js';
-import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { naoEncontrado, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 
 // ======================================================================
@@ -156,30 +156,15 @@ export async function listarCursos(bd, u) {
   return camel((await bd.query('SELECT * FROM cursos WHERE escola_id = $1 ORDER BY nome', [u.escolaId])).rows);
 }
 
-async function validarCoordenador(bd, u, coordenadorId) {
-  if (!coordenadorId) return;
-  const { rows } = await bd.query(
-    `SELECT 1 FROM utilizadores WHERE id = $1 AND escola_id = $2 AND perfil = 'coordenador'`, [coordenadorId, u.escolaId]);
-  if (!rows[0]) throw regra('O coordenador indicado não é um coordenador desta escola.');
-}
-
 export async function criarCurso(bd, u, dados) {
-  // Um coordenador que cria um curso fica como seu coordenador
-  const coordenador = u.perfil === 'coordenador' ? u.id : dados.coordenador;
-  await validarCoordenador(bd, u, coordenador);
-  const curso = await inserir(bd, 'cursos', colunas({
-    escolaId: u.escolaId, nome: dados.nome, sigla: dados.sigla, ramo: dados.ramo, coordenadorId: coordenador }));
+  const curso = await inserir(bd, 'cursos', colunas({ escolaId: u.escolaId, nome: dados.nome, sigla: dados.sigla, ramo: dados.ramo }));
   return camel(curso);
 }
 
 export async function actualizarCurso(bd, u, id, dados) {
   const curso = (await bd.query('SELECT * FROM cursos WHERE id = $1 AND escola_id = $2', [id, u.escolaId])).rows[0];
   if (!curso) throw naoEncontrado('Curso');
-  if (u.perfil === 'coordenador' && curso.coordenador_id !== u.id) throw proibido('Só pode alterar os cursos que coordena.');
-  if (u.perfil === 'coordenador' && dados.coordenador && dados.coordenador !== u.id) throw proibido('Só o director muda o coordenador.');
-  await validarCoordenador(bd, u, dados.coordenador);
-  const { coordenador, ...resto } = dados;
-  return camel(await actualizar(bd, 'cursos', { id, escolaId: u.escolaId }, colunas({ ...resto, coordenadorId: coordenador })));
+  return camel(await actualizar(bd, 'cursos', { id, escolaId: u.escolaId }, colunas(dados)));
 }
 
 export async function listarDisciplinas(bd, u) {
@@ -216,12 +201,6 @@ export async function listarPlanos(bd, u, { classe, curso }) {
   return camel((await bd.query(`${SQL_PLANO} WHERE ${filtro}`, p)).rows);
 }
 
-async function verificarCoordenacao(bd, u, cursoId) {
-  if (u.perfil !== 'coordenador') return;
-  const { rows } = await bd.query('SELECT 1 FROM cursos WHERE id = $1 AND coordenador_id = $2', [cursoId ?? null, u.id]);
-  if (!rows[0]) throw proibido('Só pode gerir os planos dos cursos que coordena.');
-}
-
 async function gravarDisciplinas(c, u, planoId, disciplinas) {
   const siglas = new Set(disciplinas.map((d) => d.disciplina));
   if (siglas.size !== disciplinas.length) throw regra('Uma disciplina não se pode repetir no mesmo plano.');
@@ -233,7 +212,6 @@ async function gravarDisciplinas(c, u, planoId, disciplinas) {
 }
 
 export async function criarPlano(bd, u, { classe, curso, disciplinas }) {
-  await verificarCoordenacao(bd, u, curso);
   const id = await bd.transaccao(async (c) => {
     const plano = await inserir(c, 'planos_curriculares', colunas({ escolaId: u.escolaId, classeId: classe, cursoId: curso ?? null }));
     await gravarDisciplinas(c, u, plano.id, disciplinas);
@@ -246,7 +224,6 @@ export async function criarPlano(bd, u, { classe, curso, disciplinas }) {
 export async function substituirPlano(bd, u, id, { disciplinas }) {
   const plano = (await bd.query(`${SQL_PLANO} WHERE p.id = $1 AND p.escola_id = $2`, [id, u.escolaId])).rows[0];
   if (!plano) throw naoEncontrado('Plano curricular');
-  await verificarCoordenacao(bd, u, plano.curso);
   await bd.transaccao(async (c) => {
     await gravarDisciplinas(c, u, id, disciplinas);
     await registar(c, u, { entidade: 'plano_curricular', entidadeId: id, accao: 'substituir',

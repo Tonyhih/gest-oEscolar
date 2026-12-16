@@ -7,7 +7,7 @@ beforeAll(async () => {
   t7 = await turmaDe(ctx, 'LDA-101', '7');
 });
 
-describe('GET /inicio/escola (início da direcção, secretaria e coordenação)', () => {
+describe('GET /inicio/escola (início da direcção e da secretaria)', () => {
   it('devolve o ano lectivo, os números e as turmas da escola, contados à parte na base de dados', async () => {
     const r = await ctx.como(A.director).get('/inicio/escola');
     expect(r.status).toBe(200);
@@ -56,16 +56,16 @@ describe('GET /inicio/escola (início da direcção, secretaria e coordenação)
   });
 
   it('a 13.ª classe (só estágio e TFC) não conta para a publicação', async () => {
-    const r = await ctx.como(B.coordenador).get('/inicio/escola');
+    const r = await ctx.como(B.director).get('/inicio/escola');
     expect(r.body.turmas.find((x) => /^13\.ª/.test(x.designacao))).toMatchObject({ avaliacao: 'estagio' });
   });
 
-  it('a secretaria vê o resumo das propinas; a coordenação não', async () => {
+  it('a secretaria vê o resumo das propinas; o subdirector pedagógico não', async () => {
     const s = await ctx.como(A.secretaria).get('/inicio/escola');
     expect(s.status).toBe(200);
     expect(s.body.financas).toMatchObject({ mes: expect.stringMatching(/^\d{4}-\d{2}$/), recebidoMes: expect.any(Number),
                                            emAtraso: expect.any(Number), alunosEmDivida: expect.any(Number) });
-    const c = await ctx.como(B.coordenador).get('/inicio/escola');
+    const c = await ctx.como(A.subPedagogico).get('/inicio/escola');
     expect(c.status).toBe(200);
     expect(c.body.financas).toBeNull();
   });

@@ -287,7 +287,7 @@ paths:
         '200': { description: Tempos e aulas }
     put:
       tags: [Turmas e matrículas]
-      summary: Substituir o horário da turma (RF53) – DE, CO
+      summary: Substituir o horário da turma (RF53) – DE, SP
       requestBody:
         required: true
         content:
@@ -695,7 +695,7 @@ paths:
                 email: { type: string, format: email }
                 perfil:
                   type: string
-                  enum: [secretaria, coordenador, professor]
+                  enum: [subdirector_pedagogico, subdirector_administrativo, secretaria, professor]
       responses:
         '201':
           description: Criado
@@ -866,7 +866,7 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/Curso' } }
     post:
       tags: [Estrutura de ensino]
-      summary: Criar curso (RF12) – DE, CO
+      summary: Criar curso (RF12) – DE, SP
       requestBody:
         required: true
         content:
@@ -883,7 +883,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     patch:
       tags: [Estrutura de ensino]
-      summary: Actualizar ou desactivar curso (RF12) – DE, CO
+      summary: Actualizar ou desactivar curso (RF12) – DE, SP
       requestBody:
         content:
           application/json:
@@ -907,7 +907,7 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/Disciplina' } }
     post:
       tags: [Estrutura de ensino]
-      summary: Criar disciplina (RF13) – DE, CO
+      summary: Criar disciplina (RF13) – DE, SP
       requestBody:
         required: true
         content:
@@ -924,7 +924,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     patch:
       tags: [Estrutura de ensino]
-      summary: Actualizar ou desactivar disciplina (RF13) – DE, CO
+      summary: Actualizar ou desactivar disciplina (RF13) – DE, SP
       requestBody:
         content:
           application/json:
@@ -951,7 +951,7 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/PlanoCurricular' } }
     post:
       tags: [Estrutura de ensino]
-      summary: Criar plano curricular (RF13) – DE, CO
+      summary: Criar plano curricular (RF13) – DE, SP
       requestBody:
         required: true
         content:
@@ -968,7 +968,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     put:
       tags: [Estrutura de ensino]
-      summary: Substituir as disciplinas do plano, incluindo as disciplinas-chave (RF13) – DE, CO
+      summary: Substituir as disciplinas do plano, incluindo as disciplinas-chave (RF13) – DE, SP
       requestBody:
         required: true
         content:
@@ -1312,7 +1312,7 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/Atribuicao' } }
     put:
       tags: [Turmas e matrículas]
-      summary: Definir as atribuições da turma (RF20) – DE, CO
+      summary: Definir as atribuições da turma (RF20) – DE, SP
       requestBody:
         required: true
         content:
@@ -2021,7 +2021,7 @@ paths:
               schema: { type: array, items: { $ref: '#/components/schemas/Estagio' } }
     post:
       tags: [Estágio]
-      summary: Registar estágio (RF40) – SE, CO
+      summary: Registar estágio (RF40) – SE, DE, SP, SA
       requestBody:
         required: true
         content:
@@ -2060,7 +2060,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     patch:
       tags: [Estágio]
-      summary: Registar o TFC e a nota da defesa (RF42, RF43) – CO
+      summary: Registar o TFC e a nota da defesa (RF42, RF43) – DE, SP
       requestBody:
         required: true
         content:
@@ -2242,7 +2242,8 @@ components:
       enum: [activo, inactivo]
     Perfil:
       type: string
-      enum: [admin_plataforma, director, secretaria, coordenador, professor, encarregado, aluno]
+      enum: [admin_plataforma, director, subdirector_pedagogico, subdirector_administrativo, secretaria, coordenador, professor, encarregado, aluno]
+      description: '«coordenador» só aparece nas contas antigas, inactivas (perfil retirado)'
     Turno:
       type: string
       enum: [manha, tarde, noite]
@@ -2389,7 +2390,6 @@ components:
         nome: { type: string, example: Técnico de Informática }
         sigla: { type: string, example: TI }
         ramo: { $ref: '#/components/schemas/Ramo' }
-        coordenador: { $ref: '#/components/schemas/Uuid' }
         estado: { $ref: '#/components/schemas/Estado' }
     Curso:
       allOf:

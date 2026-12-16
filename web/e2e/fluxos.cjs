@@ -20,7 +20,7 @@ async function novaPagina(browser, opcoes = {}) {
 }
 // Opção do ecrã de entrada de cada conta de teste: a API recusa contas de outro perfil
 function perfilDe(email) {
-  if (/^(director|coordenador|subpedagogico|subadministrativo)@|^admin@/.test(email)) return 'director';
+  if (/^(director|subpedagogico|subadministrativo)@|^admin@/.test(email)) return 'director';
   if (email.startsWith('secretaria@')) return 'secretaria';
   if (email.endsWith('@familia.test')) return 'encarregado';
   return 'professor';
@@ -639,7 +639,7 @@ let processoKiala = '';
     await p.close();
 
     p = await novaPagina(browser);
-    await entrar(p, 'coordenador@hbo201.test');
+    await entrar(p, 'director@hbo201.test');
     await p.getByRole('link', { name: 'Estágios', exact: true }).click();
     const cartao = p.locator('.card', { hasText: 'Albertina Sakaita' });
     await cartao.getByText('Por concluir').waitFor();
@@ -651,7 +651,7 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Gravar' }).click();
     await p.getByText('Estágio de Albertina Sakaita gravado.').waitFor();
     await cartao.getByText('Curso concluído').waitFor();
-    ok('coordenação lança estágio e TFC; curso concluído');
+    ok('direcção lança estágio e TFC; curso concluído');
     await p.screenshot({ path: `${OUT}/11-estagios.png`, fullPage: true });
     await p.close();
 

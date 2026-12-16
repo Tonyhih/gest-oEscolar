@@ -7,7 +7,7 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const VER_FINANCAS = ['director', 'subdirector_administrativo', 'secretaria'];
 
 /**
- * Início da escola (director, secretaria e coordenador): o ano lectivo, o trimestre em curso,
+ * Início da escola (direcção e secretaria): o ano lectivo, o trimestre em curso,
  * os números da escola, as turmas com o que lhes falta e, para quem trata dos pagamentos, as propinas.
  * Só números e designações de turmas: nenhum nome de aluno.
  */

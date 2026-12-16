@@ -113,31 +113,31 @@ sequenceDiagram
 
 ### Matriz de permissões (resumo)
 
-| Recurso | AP | DE | SE | CO | DT | PR |
-|---|---|---|---|---|---|---|
-| Escolas | CRUD | — | — | — | — | — |
-| Utilizadores da escola | — | CRUD | — | — | — | — |
-| Ano lectivo, classes, avaliação | — | CRUD | L | L | L | L |
-| Cursos, disciplinas, planos | — | CRUD | L | CRUD¹ | L | L |
-| Alunos e encarregados | — | L | CRUD | L | L² | — |
-| Turmas e atribuições | — | CRUD | CRU | CRU¹ | L² | L³ |
-| Matrículas | — | L | CRUD | — | L² | — |
-| Notas (lançar) | — | — | — | — | — | CU³ |
-| Notas (publicar) | — | ✓ | — | — | ✓² | — |
-| Notas (corrigir publicada) | — | ✓ | — | — | — | — |
-| Pautas | — | L | L | L¹ | L² | L³ |
-| Faltas | — | L | L | — | L + justificar² | CU³ |
-| Faltas vermelhas | — | L + anular | — | — | L² | C³ |
-| Horários e tempos lectivos | — | CRUD | L | CRU¹ | L² | L³ |
-| Histórico escolar, termos, declarações, certificados | — | CRU | CRU | — | — | — |
-| Preçário e geração de propinas | — | CRUD | L | — | — | — |
-| Pagamentos e recibos | — | CR + anular | CR | — | — | — |
-| Contas do portal | — | C | C | — | — | — |
-| Estágio e TFC | — | L | CRU | CRUD¹ | — | — |
-| Auditoria | — | L | — | — | — | — |
+| Recurso | AP | DE | SE | DT | PR |
+|---|---|---|---|---|---|
+| Escolas | CRUD | — | — | — | — |
+| Utilizadores da escola | — | CRUD | — | — | — |
+| Ano lectivo, classes, avaliação | — | CRUD | L | L | L |
+| Cursos, disciplinas, planos | — | CRUD | L | L | L |
+| Alunos e encarregados | — | L | CRUD | L² | — |
+| Turmas e atribuições | — | CRUD | CRU | L² | L³ |
+| Matrículas | — | L | CRUD | L² | — |
+| Notas (lançar) | — | — | — | — | CU³ |
+| Notas (publicar) | — | ✓ | — | ✓² | — |
+| Notas (corrigir publicada) | — | ✓ | — | — | — |
+| Pautas | — | L | L | L² | L³ |
+| Faltas | — | L | L | L + justificar² | CU³ |
+| Faltas vermelhas | — | L + anular | — | L² | C³ |
+| Horários e tempos lectivos | — | CRUD | L | L² | L³ |
+| Histórico escolar, termos, declarações, certificados | — | CRU | CRU | — | — |
+| Preçário e geração de propinas | — | CRUD | L | — | — |
+| Pagamentos e recibos | — | CR + anular | CR | — | — |
+| Contas do portal | — | C | C | — | — |
+| Estágio e TFC | — | CRU | CRU (sem notas) | — | — |
+| Auditoria | — | L | — | — | — |
 
 L = ler · C = criar · R = ler · U = actualizar · D = desactivar
-¹ só nos seus cursos ou classes · ² só nas turmas que dirige · ³ só nas turmas e disciplinas atribuídas
+² só nas turmas que dirige · ³ só nas turmas e disciplinas atribuídas
 
 ---
 
@@ -208,20 +208,20 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/classes` | todos | RF11 | 200 |
 | POST | `/classes` | DE | RF11, RF14 | 201, 409, 422 |
 | PATCH | `/classes/:id` | DE | RF14 | 200, 404, 422 |
-| GET, POST | `/cursos` | todos / DE, CO | RF12 | 200 / 201, 409 |
-| PATCH | `/cursos/:id` | DE, CO | RF12 | 200, 404 |
-| GET, POST | `/disciplinas` | todos / DE, CO | RF13 | 200 / 201, 409 |
-| PATCH | `/disciplinas/:id` | DE, CO | RF13 | 200, 404 |
+| GET, POST | `/cursos` | todos / DE, SP | RF12 | 200 / 201, 409 |
+| PATCH | `/cursos/:id` | DE, SP | RF12 | 200, 404 |
+| GET, POST | `/disciplinas` | todos / DE, SP | RF13 | 200 / 201, 409 |
+| PATCH | `/disciplinas/:id` | DE, SP | RF13 | 200, 404 |
 | GET | `/planos-curriculares?classe=&curso=` | todos | RF13 | 200 |
-| PUT | `/planos-curriculares/:id` | DE, CO | RF13 | 200, 404, 422 |
-| POST | `/planos-curriculares` | DE, CO | RF13 | 201, 409 |
+| PUT | `/planos-curriculares/:id` | DE, SP | RF13 | 200, 404, 422 |
+| POST | `/planos-curriculares` | DE, SP | RF13 | 201, 409 |
 
 ### Pessoas
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
-| GET | `/alunos?pesquisa=&turma=&pagina=` | DE, SE, CO, DT | RF17 | 200 |
+| GET | `/alunos?pesquisa=&turma=&pagina=` | DE, SP, SA, SE, DT | RF17 | 200 |
 | POST | `/alunos` | SE | RF15 | 201, 400, 409 |
-| GET | `/alunos/:id` | DE, SE, CO, DT | RF15 | 200, 404 |
+| GET | `/alunos/:id` | DE, SP, SA, SE, DT | RF15 | 200, 404 |
 | PATCH | `/alunos/:id` | SE | RF15 | 200, 404, 409 |
 | GET, POST | `/encarregados` | SE | RF16 | 200 / 201 |
 | PUT | `/alunos/:id/encarregados` | SE | RF16 | 200, 404 |
@@ -236,7 +236,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/turmas/:id` | todos⁴ | RF19 | 200, 404 |
 | PATCH | `/turmas/:id` | DE, SE | RF19 | 200, 404, 409 |
 | GET | `/turmas/:id/atribuicoes` | todos⁴ | RF20 | 200 |
-| PUT | `/turmas/:id/atribuicoes` | DE, CO | RF20 | 200, 404, 422 |
+| PUT | `/turmas/:id/atribuicoes` | DE, SP | RF20 | 200, 404, 422 |
 | GET | `/turmas/:id/direccao?trimestre=` (painel do director de turma) | DT, DI, SP | RF73 | 200, 403, 404 |
 | GET | `/turmas/:id/encarregados` (contactos e estado no portal) | DT, SE, DI, SA, SP | RF74 | 200, 403, 404 |
 | GET | `/turmas/:id/encarregados/pdf` (lista da reunião de pais) | DT, SE, DI, SA, SP | RF74 | 200 (PDF), 403, 404 |
@@ -261,8 +261,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | PUT | `/turmas/:id/avaliacoes-descritivas?trimestre=` | PR³ | RF33 | 200, 403, 422 |
 | POST | `/turmas/:id/trimestres/:n/publicar` | DT², DE | RF30 | 200, 403, 422 |
 | POST | `/notas/:id/correccoes` | DE | RF31 | 200, 404, 422 |
-| GET | `/turmas/:id/pautas/trimestres/:n` | DE, SE, DT², CO¹ | RF32 | 200, 404 |
-| GET | `/turmas/:id/pautas/final` | DE, SE, DT², CO¹ | RF26, RF28, RF29, RF32 | 200, 404 |
+| GET | `/turmas/:id/pautas/trimestres/:n` | DE, SP, SA, SE, DT² | RF32 | 200, 404 |
+| GET | `/turmas/:id/pautas/final` | DE, SP, SA, SE, DT² | RF26, RF28, RF29, RF32 | 200, 404 |
 | GET | `/turmas/:id/pautas/final?formato=csv` | DE, DT² | RF34 | 200 (text/csv) |
 
 ### Assiduidade
@@ -279,7 +279,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET · PUT | `/tempos?turno=` · `/tempos/:turno` | todos · DE | RF52 | 200, 422 |
-| GET, PUT | `/turmas/:id/horario` | todos² ³ / DE, CO¹ | RF53 | 200, 409 (conflito), 422 |
+| GET, PUT | `/turmas/:id/horario` | todos² ³ / DE, SP | RF53 | 200, 409 (conflito), 422 |
 | GET | `/horario/professor` | PR | RF54 | 200 |
 
 ### Documentos e histórico escolar
@@ -324,9 +324,9 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 ### Estágio e TFC (13.ª classe, desejável)
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
-| GET, POST | `/estagios` | SE, CO¹ | RF40 | 200 / 201, 422 |
-| PATCH | `/estagios/:id` | SE, CO¹ | RF40, RF41 | 200, 404, 422 |
-| PATCH | `/estagios/:id/tfc` | CO¹ | RF42, RF43 | 200, 404, 422 |
+| GET, POST | `/estagios` | SE, DE, SP, SA | RF40 | 200 / 201, 422 |
+| PATCH | `/estagios/:id` | SE, DE, SP, SA | RF40, RF41 | 200, 404, 422 |
+| PATCH | `/estagios/:id/tfc` | DE, SP | RF42, RF43 | 200, 404, 422 |
 
 ### Painel e auditoria
 | Método | Caminho | Perfis | RF | Respostas |
@@ -373,17 +373,17 @@ export function decidirTransicao(classe, resultados) {
 | `/` | Início (atalhos conforme o perfil) | pessoal da escola |
 | `/plataforma/escolas` | Escolas | AP |
 | `/painel` | Painel do director | DE |
-| `/configuracao` | Ano lectivo, classes, cursos, disciplinas, planos, tempos lectivos, dados da escola | DE, CO |
+| `/configuracao` | Ano lectivo, classes, cursos, disciplinas, planos, tempos lectivos, dados da escola | DE, SP |
 | `/utilizadores`, `/auditoria` | Utilizadores e registo de auditoria | DE |
-| `/alunos`, `/alunos/:id` | Alunos; ficha com encarregados, histórico, documentos e pagamentos | SE, DE, CO (ficha também DT) |
+| `/alunos`, `/alunos/:id` | Alunos; ficha com encarregados, histórico, documentos e pagamentos | SE, DE, SP, SA (ficha também DT) |
 | `/matriculas` | Ficha de matrícula, importação de listas, matrículas do ano | SE, DE |
 | `/pagamentos` | Receber pagamento, dívidas, resumo do mês, preçário | SE, DE |
 | `/turmas`, `/turmas/:id` | Turmas, alunos, atribuições | todos (o professor só as suas) |
 | `/turmas/:id/notas/:disciplina`, `/turmas/:id/descritiva` | Lançamento de notas e avaliação descritiva | PR |
 | `/turmas/:id/faltas` | Faltas da aula, faltas vermelhas, resumo e justificação | PR, DT, DE |
 | `/turmas/:id/horario`, `/horario` | Horário da turma e do professor | todos / PR |
-| `/turmas/:id/pautas` | Pautas trimestrais e final, PDF e CSV | DT, DE, SE, CO, PR |
-| `/estagios` | Estágios e TFC | SE, CO, DE |
+| `/turmas/:id/pautas` | Pautas trimestrais e final, PDF e CSV | DT, DE, SP, SA, SE, PR |
+| `/estagios` | Estágios e TFC | SE, DE, SP, SA |
 | `/portal` | Notas, faltas, horário, propinas e avisos dos educandos | EE, AL |
 
 Cada rota tem `meta: { perfis: [...] }`, e a guarda `beforeEach` redirecciona para `/` quem não tiver o perfil. A API volta a verificar sempre.

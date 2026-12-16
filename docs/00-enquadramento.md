@@ -79,7 +79,8 @@ Exemplo (escala 0–20): MT = 12, 13 e 11 → MFD = 12; exame = 9 → CF = 12 ×
 | Administrador(a) da plataforma | Registar escolas e o respectivo director; não vê notas nem dados de alunos |
 | Director(a) da escola | Configurar o ano lectivo, as classes, os cursos e os utilizadores **da sua escola**; ver relatórios |
 | Secretaria | Matrículas e confirmações, processo do aluno, emissão de declarações, pagamentos |
-| Coordenador(a) de curso / classe | Planos curriculares, distribuição de professores |
+| Subdirector(a) pedagógico(a) | Planos curriculares, distribuição de professores, horários, estágios e TFC, acompanhamento das notas |
+| Subdirector(a) administrativo(a) | Matrículas, pagamentos, pedidos de documentos e relatórios financeiros |
 | Director(a) de turma | Ver a pauta da sua turma, justificar faltas, contactar encarregados |
 | Professor(a) | Lançar notas e faltas apenas nas suas turmas e disciplinas |
 | Encarregado(a) de educação | Consultar notas, faltas e pagamentos dos seus educandos |

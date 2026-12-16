@@ -15,7 +15,7 @@ export function listar(bd, u, { perfil, pagina, limite }) {
 
 /**
  * RF07: cria um utilizador na escola do director. O perfil "director" não pode ser escolhido aqui
- * (o esquema Zod só aceita secretaria, coordenador e professor). Um professor recebe logo a ficha
+ * (o esquema Zod só aceita os subdirectores, a secretaria e o professor). Um professor recebe logo a ficha
  * em professores.
  */
 export async function criar(bd, u, { nome, email, perfil }) {
@@ -37,6 +37,9 @@ export async function actualizar(bd, u, id, { nome, estado }) {
   return bd.transaccao(async (c) => {
     const antes = (await c.query(`SELECT * FROM utilizadores WHERE id = $1 AND escola_id = $2`, [id, u.escolaId])).rows[0];
     if (!antes) throw naoEncontrado('Utilizador');
+    if (antes.perfil === 'coordenador' && estado === 'activo') {
+      throw regra('O perfil de coordenação foi retirado: crie uma conta com outro perfil.');
+    }
     const { rows } = await c.query(
       `UPDATE utilizadores SET nome = coalesce($3, nome), estado = coalesce($4, estado)
        WHERE id = $1 AND escola_id = $2 RETURNING *`, [id, u.escolaId, nome ?? null, estado ?? null]);

@@ -27,23 +27,11 @@ const SQL_ESTAGIO = `
 /** As datas da vista json_build_object vêm como texto; as colunas date vêm já como 'aaaa-mm-dd'. */
 const obter = async (bd, id) => camel((await bd.query(`${SQL_ESTAGIO} WHERE e.id = $1`, [id])).rows[0]);
 
-/** O coordenador só gere os estágios dos cursos que coordena. */
-async function exigirCoordenacao(bd, u, turmaId) {
-  if (u.perfil !== 'coordenador') return;
-  const { rows } = await bd.query(
-    'SELECT 1 FROM turmas t JOIN cursos cu ON cu.id = t.curso_id WHERE t.id = $1 AND cu.coordenador_id = $2', [turmaId, u.id]);
-  if (!rows[0]) throw proibido('Só pode gerir os estágios dos cursos que coordena.');
-}
-
 export async function listar(bd, u, { anoLectivo }) {
   const p = [u.escolaId];
   let filtro = 'e.escola_id = $1';
   if (anoLectivo) { p.push(anoLectivo); filtro += ' AND m.ano_lectivo_id = $2'; }
   else filtro += ' AND m.ano_lectivo_id = (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo)';
-  if (u.perfil === 'coordenador') {
-    p.push(u.id);
-    filtro += ` AND t.curso_id IN (SELECT id FROM cursos WHERE coordenador_id = $${p.length})`;
-  }
   return camel((await bd.query(`${SQL_ESTAGIO} WHERE ${filtro} ORDER BY a.nome`, p)).rows);
 }
 
@@ -56,7 +44,6 @@ export async function criar(bd, u, d) {
   if (!m) throw naoEncontrado('Matrícula');
   if (!m.apenas_estagio) throw regra('O estágio só existe na 13.ª classe do ensino técnico-profissional.');
   if (m.estado !== 'activa') throw regra('A matrícula não está activa.');
-  await exigirCoordenacao(bd, u, m.turma_id);
   if (d.fim && d.fim < d.inicio) throw regra('O estágio não pode terminar antes de começar.');
   const id = await bd.transaccao(async (c) => {
     const { rows } = await c.query(`
@@ -74,14 +61,13 @@ async function carregar(bd, u, id) {
     'SELECT e.*, m.turma_id FROM estagios e JOIN matriculas m ON m.id = e.matricula_id WHERE e.id = $1 AND e.escola_id = $2',
     [id, u.escolaId])).rows[0];
   if (!e) throw naoEncontrado('Estágio');
-  await exigirCoordenacao(bd, u, e.turma_id);
   return e;
 }
 
-/** RF40, RF41: dados do estágio e a nota (0–20, aprovação ≥ 10). A nota só a coordenação ou a direcção lançam. */
+/** RF40, RF41: dados do estágio e a nota (0–20, aprovação ≥ 10). A nota só a direcção pedagógica lança. */
 export async function actualizar(bd, u, id, d) {
   const e = await carregar(bd, u, id);
-  if (d.nota !== undefined && ADMINISTRATIVOS.includes(u.perfil)) throw proibido('A nota do estágio é lançada pela coordenação.');
+  if (d.nota !== undefined && ADMINISTRATIVOS.includes(u.perfil)) throw proibido('A nota do estágio é lançada pela direcção pedagógica.');
   const inicio = d.inicio ?? e.inicio;
   const fim = d.fim === undefined ? e.fim : d.fim;
   if (fim && fim < inicio) throw regra('O estágio não pode terminar antes de começar.');
@@ -101,7 +87,7 @@ export async function actualizar(bd, u, id, d) {
 
 /** RF42, RF43: TFC. A nota da defesa exige a data da defesa. */
 export async function definirTfc(bd, u, id, d) {
-  if (ADMINISTRATIVOS.includes(u.perfil)) throw proibido('O TFC é gerido pela coordenação.');
+  if (ADMINISTRATIVOS.includes(u.perfil)) throw proibido('O TFC é gerido pela direcção pedagógica.');
   const e = await carregar(bd, u, id);
   const dataDefesa = d.dataDefesa ?? e.tfc_data_defesa;
   if (d.nota !== undefined && d.nota !== null && !dataDefesa) throw regra('Indique a data da defesa antes de lançar a nota do TFC.');

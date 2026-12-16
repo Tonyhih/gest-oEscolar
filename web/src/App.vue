@@ -23,9 +23,9 @@ const menu = computed(() => {
   const SP = 'subdirector_pedagogico';
   const SA = 'subdirector_administrativo';
   if (['director', SA, 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' });
-  if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
-  if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });
-  if (['director', SP, SA, 'coordenador'].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
+  if (['director', SP, SA, 'secretaria'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
+  if (['director', SP, SA, 'secretaria'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });
+  if (['director', SP, SA].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
   if (['director', SP].includes(p)) itens.unshift({ nome: 'painel', texto: 'Painel' }, { nome: 'acompanhamento', texto: 'Acompanhamento' });
   // Só o director: contas e auditoria
   if (p === 'director') itens.push({ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
@@ -34,7 +34,7 @@ const menu = computed(() => {
 
 // Pesquisa rápida de alunos: para quem trabalha com as fichas (o professor não pesquisa a escola toda)
 const pesquisaAlunos = computed(() => !auth.trocaPendente
-  && ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador'].includes(auth.perfil));
+  && ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'].includes(auth.perfil));
 const pesquisa = ref(null);
 // No telemóvel, a lupa da barra de cima abre o menu já com a caixa de pesquisa pronta a escrever
 async function abrirPesquisa() {

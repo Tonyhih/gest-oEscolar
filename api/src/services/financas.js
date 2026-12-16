@@ -395,7 +395,7 @@ export async function dadosRecibo(bd, u, pagamentoId, alunosPermitidos) {
     WHERE p.id = $1 AND p.escola_id = $2`, [pagamentoId, u.escolaId])).rows[0];
   if (!p) throw naoEncontrado('Pagamento');
   if (alunosPermitidos && !alunosPermitidos.includes(p.aluno_id)) throw naoEncontrado('Pagamento');
-  if (u.perfil === 'professor' || u.perfil === 'coordenador') throw proibido();
+  if (u.perfil === 'professor') throw proibido();
   const itens = (await bd.query(`
     SELECT c.descricao, i.valor, i.multa FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id
     WHERE i.pagamento_id = $1 ORDER BY c.vencimento`, [pagamentoId])).rows.map((i) => ({ ...i, valor: Number(i.valor), multa: Number(i.multa) }));

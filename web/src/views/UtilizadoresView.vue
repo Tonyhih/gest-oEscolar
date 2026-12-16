@@ -53,7 +53,7 @@ async function alternar(u) {
       <div class="col-md-2">
         <label class="form-label" for="u-perfil">Perfil</label>
         <select id="u-perfil" v-model="novo.perfil" class="form-select">
-          <option value="professor">Professor(a)</option><option value="secretaria">Secretaria</option><option value="coordenador">Coordenação</option>
+          <option value="professor">Professor(a)</option><option value="secretaria">Secretaria</option>
           <option value="subdirector_pedagogico">Subdirector(a) pedagógico(a)</option>
           <option value="subdirector_administrativo">Subdirector(a) administrativo(a)</option>
         </select>
@@ -66,7 +66,7 @@ async function alternar(u) {
     <label for="f-perfil" class="small">Perfil</label>
     <select id="f-perfil" v-model="filtro" class="form-select form-select-sm w-auto" @change="executar()">
       <option value="">Todos</option>
-      <option v-for="(t, k) in NOMES_PERFIL" v-show="k !== 'admin_plataforma'" :key="k" :value="k">{{ t }}</option>
+      <option v-for="(t, k) in NOMES_PERFIL" v-show="k !== 'admin_plataforma' && k !== 'coordenador'" :key="k" :value="k">{{ t }}</option>
     </select>
   </div>
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0" @repetir="executar()">
@@ -78,7 +78,8 @@ async function alternar(u) {
             <td>{{ u.nome }}</td><td class="small">{{ u.email }}</td><td>{{ NOMES_PERFIL[u.perfil] }}</td>
             <td><span class="badge" :class="u.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ u.estado }}</span></td>
             <td class="text-end text-nowrap">
-              <template v-if="u.id !== auth.utilizador.id">
+              <span v-if="u.perfil === 'coordenador'" class="small text-body-secondary">Perfil retirado</span>
+              <template v-else-if="u.id !== auth.utilizador.id">
                 <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="repor(u)">Repor palavra-passe</button>
                 <button type="button" class="btn btn-sm" :class="u.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                         @click="alternar(u)">{{ u.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>

@@ -9,9 +9,9 @@ import DadosEscola from './DadosEscola.vue';
 import TemposLectivos from './TemposLectivos.vue';
 
 const auth = useAutenticacao();
-// Direcção pedagógica: ano, avaliação, plano de estudos e tempos; coordenação: cursos e planos;
+// Direcção pedagógica: ano, avaliação, cursos, plano de estudos e tempos;
 // direcção administrativa: dados da escola (os que saem nos documentos).
-const estrutura = computed(() => auth.pedagogica || auth.perfil === 'coordenador');
+const estrutura = computed(() => auth.pedagogica);
 const separadores = computed(() => [
   ...(auth.pedagogica ? [{ id: 'anos', texto: 'Ano lectivo', comp: AnosLectivos }, { id: 'classes', texto: 'Classes e avaliação', comp: ClassesEscola }] : []),
   ...(estrutura.value ? [{ id: 'cursos', texto: 'Cursos e disciplinas', comp: CursosDisciplinas },

@@ -13,8 +13,8 @@ beforeAll(async () => {
 });
 
 describe('Estágio e TFC (RF40–RF43)', () => {
-  it('a coordenação lista os estágios do seu curso', async () => {
-    const r = await ctx.como(B.coordenador).get('/estagios');
+  it('a direcção lista os estágios da escola', async () => {
+    const r = await ctx.como(B.director).get('/estagios');
     expect(r.status).toBe(200);
     expect(r.body.map((e) => [e.aluno.nome, e.cursoConcluido])).toEqual([['Albertina Sakaita', false], ['Zacarias Mbumba', true]]);
     expect(r.body[1].tfc).toMatchObject({ tema: 'Sistema de inventário para uma escola', nota: 14 });
@@ -39,21 +39,21 @@ describe('Estágio e TFC (RF40–RF43)', () => {
     expect(r.body).toMatchObject({ estado: 'a_decorrer', nota: null, cursoConcluido: false, inicio: '2026-10-01' });
   });
 
-  it('a nota do estágio é da coordenação; a secretaria não a lança', async () => {
+  it('a nota do estágio é da direcção pedagógica; a secretaria não a lança', async () => {
     expect((await ctx.como(B.secretaria).patch(`/estagios/${albertina.id}`).send({ nota: 12 })).status).toBe(403);
-    const r = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}`).send({ nota: 9, estado: 'concluido', fim: '2027-03-30' });
+    const r = await ctx.como(B.director).patch(`/estagios/${albertina.id}`).send({ nota: 9, estado: 'concluido', fim: '2027-03-30' });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ nota: 9, estado: 'concluido', fim: '2027-03-30' });
   });
 
   it('RF43: a nota do TFC exige a data da defesa; o curso só fica concluído com os dois ≥ 10', async () => {
-    const semData = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}/tfc`).send({ tema: 'Rede escolar', nota: 15 });
+    const semData = await ctx.como(B.director).patch(`/estagios/${albertina.id}/tfc`).send({ tema: 'Rede escolar', nota: 15 });
     expect(semData.status).toBe(422);
     // O pedido recusado não grava nada (nem o tema)
-    expect((await ctx.como(B.coordenador).get('/estagios')).body.find((e) => e.id === albertina.id).tfc.tema).toBeNull();
-    const r = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}/tfc`).send({ tema: 'Rede escolar', dataDefesa: '2027-06-21', nota: 15 });
+    expect((await ctx.como(B.director).get('/estagios')).body.find((e) => e.id === albertina.id).tfc.tema).toBeNull();
+    const r = await ctx.como(B.director).patch(`/estagios/${albertina.id}/tfc`).send({ tema: 'Rede escolar', dataDefesa: '2027-06-21', nota: 15 });
     expect(r.body).toMatchObject({ nota: 9, cursoConcluido: false, tfc: { nota: 15, dataDefesa: '2027-06-21', tema: 'Rede escolar' } });
-    const ok = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}`).send({ nota: 11 });
+    const ok = await ctx.como(B.director).patch(`/estagios/${albertina.id}`).send({ nota: 11 });
     expect(ok.body.cursoConcluido).toBe(true);
     expect((await ctx.como(B.secretaria).patch(`/estagios/${albertina.id}/tfc`).send({ nota: 12 })).status).toBe(403);
   });

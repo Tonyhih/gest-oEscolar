@@ -34,7 +34,7 @@ function formatar(t) {
 
 /**
  * Carrega a turma e verifica o acesso:
- *   director, secretaria e coordenador: todas as turmas da escola;
+ *   direcção e secretaria: todas as turmas da escola;
  *   professor: só as turmas onde lecciona ou que dirige.
  * Devolve a linha da turma com { ehDirectorTurma, disciplinasDoProfessor }.
  */
@@ -162,10 +162,6 @@ export async function listarAtribuicoes(bd, u, turmaId) {
 
 export async function definirAtribuicoes(bd, u, turmaId, lista) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  if (u.perfil === 'coordenador') {
-    const { rows } = await bd.query('SELECT 1 FROM cursos WHERE id = $1 AND coordenador_id = $2', [turma.curso_id, u.id]);
-    if (!rows[0]) throw proibido('Só pode atribuir professores nas turmas dos cursos que coordena.');
-  }
   const doPlano = new Set((await disciplinasDaTurma(bd, turma)).map((d) => d.id));
   for (const a of lista) if (!doPlano.has(a.disciplina)) throw regra('Há disciplinas que não fazem parte do plano curricular da turma.');
   if (new Set(lista.map((a) => a.disciplina)).size !== lista.length) throw regra('Só pode haver um professor por disciplina.');

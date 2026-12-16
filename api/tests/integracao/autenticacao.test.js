@@ -129,8 +129,8 @@ describe('Login com a opção escolhida no ecrã de entrada', () => {
     expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'professor')).status).toBe(200);
     expect((await entrarComo(A.secretaria, PALAVRA_PASSE, 'secretaria')).status).toBe(200);
     expect((await entrarComo(A.director, PALAVRA_PASSE, 'director')).status).toBe(200);
-    // A opção «Director» é a da direcção: também serve à coordenação e à administração da plataforma
-    expect((await entrarComo(B.coordenador, PALAVRA_PASSE, 'director')).status).toBe(200);
+    // A opção «Director» é a da direcção: também serve aos subdirectores e à administração da plataforma
+    expect((await entrarComo(A.subPedagogico, PALAVRA_PASSE, 'director')).status).toBe(200);
     expect((await entrarComo(ADMIN, PALAVRA_PASSE, 'director')).status).toBe(200);
   });
 

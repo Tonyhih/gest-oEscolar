@@ -75,7 +75,7 @@ export const A = {
   subPedagogico: 'subpedagogico@lda101.test', subAdministrativo: 'subadministrativo@lda101.test',
 };
 export const B = {
-  director: 'director@hbo201.test', secretaria: 'secretaria@hbo201.test', coordenador: 'coordenador@hbo201.test',
+  director: 'director@hbo201.test', secretaria: 'secretaria@hbo201.test',
   rui: 'rui@hbo201.test', marta: 'marta@hbo201.test',
 };
 export const ADMIN = 'admin@plataforma.test';

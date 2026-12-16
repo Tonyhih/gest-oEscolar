@@ -5,7 +5,7 @@ import { createRouter, createWebHashHistory } from 'vue-router';
 
 const SP = 'subdirector_pedagogico';
 const SA = 'subdirector_administrativo';
-const TODOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
+const TODOS = ['director', SP, SA, 'secretaria', 'professor'];
 
 export const rotas = [
   { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, ecraCheio: true, titulo: 'Entrar' } },
@@ -27,10 +27,10 @@ export const rotas = [
   { path: '/utilizadores', name: 'utilizadores', component: () => import('@/views/UtilizadoresView.vue'),
     meta: { perfis: ['director'], titulo: 'Utilizadores' } },
   { path: '/configuracao', name: 'configuracao', component: () => import('@/views/configuracao/ConfiguracaoView.vue'),
-    meta: { perfis: ['director', SP, SA, 'coordenador'], titulo: 'Configuração' } },
+    meta: { perfis: ['director', SP, SA], titulo: 'Configuração' } },
 
   { path: '/alunos', name: 'alunos', component: () => import('@/views/AlunosView.vue'),
-    meta: { perfis: ['director', SP, SA, 'secretaria', 'coordenador'], titulo: 'Alunos' } },
+    meta: { perfis: ['director', SP, SA, 'secretaria'], titulo: 'Alunos' } },
   { path: '/alunos/:id', name: 'aluno', component: () => import('@/views/AlunoView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Aluno' } },
 
@@ -69,7 +69,7 @@ export const rotas = [
   { path: '/pagamentos', name: 'pagamentos', component: () => import('@/views/FinancasView.vue'),
     meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pagamentos' } },
   { path: '/estagios', name: 'estagios', component: () => import('@/views/EstagiosView.vue'),
-    meta: { perfis: ['director', SP, SA, 'secretaria', 'coordenador'], titulo: 'Estágios e TFC' } },
+    meta: { perfis: ['director', SP, SA, 'secretaria'], titulo: 'Estágios e TFC' } },
   { path: '/acompanhamento', name: 'acompanhamento', component: () => import('@/views/AcompanhamentoView.vue'),
     meta: { perfis: ['director', SP], titulo: 'Acompanhamento pedagógico' } },
   { path: '/pedidos-documentos', name: 'pedidos-documentos', component: () => import('@/views/PedidosDocumentosView.vue'),

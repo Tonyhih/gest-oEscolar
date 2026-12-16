@@ -11,7 +11,7 @@ import InicioPedagogico from '@/components/InicioPedagogico.vue';
 import InicioAdministrativo from '@/components/InicioAdministrativo.vue';
 import { vOnda } from '@/directivas/onda.js';
 
-// Início da direcção, secretaria e coordenação: a escola num relance, o que precisa de atenção,
+// Início da direcção e da secretaria: a escola num relance, o que precisa de atenção,
 // atalhos do perfil e as turmas do ano lectivo com lotação, director de turma e publicação.
 const auth = useAutenticacao();
 const perfil = auth.perfil;
@@ -52,12 +52,6 @@ const ATALHOS = {
     { chave: 'turmas', titulo: 'Turmas', texto: 'Lotação e matrículas', to: { name: 'turmas' } },
     { chave: 'configuracao', titulo: 'Dados da escola', texto: 'O que sai nos documentos', to: { name: 'configuracao' } },
   ],
-  coordenador: [
-    { chave: 'configuracao', titulo: 'Cursos e planos', texto: 'Disciplinas-chave', to: { name: 'configuracao' } },
-    { chave: 'turmas', titulo: 'Turmas', texto: 'Atribuir professores', to: { name: 'turmas' } },
-    { chave: 'alunos', titulo: 'Alunos', texto: 'Consultar processos', to: { name: 'alunos' } },
-    { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
-  ],
 };
 const CORES = ['disc-cor-0', 'disc-cor-1', 'disc-cor-2', 'disc-cor-5', 'disc-cor-4', 'disc-cor-3'];
 const atalhos = (ATALHOS[perfil] ?? []).map((a, i) => ({ ...a, cor: CORES[i % CORES.length] }));
@@ -75,7 +69,7 @@ const atencao = computed(() => {
                  titulo: `${x.trimestre.numero}.º trimestre por publicar`,
                  texto: `${plural(p.porPublicar, 'turma ainda não publicou', 'turmas ainda não publicaram')} as notas.` });
   }
-  if ((auth.pedagogica || perfil === 'coordenador') && p.disciplinasPorAtribuir) {
+  if (auth.pedagogica && p.disciplinasPorAtribuir) {
     itens.push({ chave: 'atribuir', icone: 'turmas', cor: 'disc-cor-4', to: { name: 'turmas' },
                  titulo: 'Disciplinas sem professor',
                  texto: `${plural(p.disciplinasPorAtribuir, 'disciplina do plano ainda não tem', 'disciplinas do plano ainda não têm')} professor atribuído.` });

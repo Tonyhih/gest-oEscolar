@@ -13,7 +13,7 @@ export const NOMES_PERFIL = {
   subdirector_pedagogico: 'Subdirector(a) pedagógico(a)',
   subdirector_administrativo: 'Subdirector(a) administrativo(a)',
   secretaria: 'Secretaria',
-  coordenador: 'Coordenação',
+  coordenador: 'Coordenação (perfil retirado)', // só para as contas antigas, inactivas
   professor: 'Professor(a)',
   encarregado: 'Encarregado(a) de educação',
   aluno: 'Aluno(a)',
