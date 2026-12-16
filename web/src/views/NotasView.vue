@@ -161,7 +161,7 @@ async function corrigir() {
                 </tr>
                 <tr>
                   <th v-for="k in AC" :key="k" scope="col" :title="`Avaliação contínua ${k + 1}, peso ${pesos[k]}%`">
-                    AC{{ k + 1 }} <span class="fw-normal">{{ pesos[k] }}%</span></th>
+                    AV{{ k + 1 }} <span class="fw-normal">{{ pesos[k] }}%</span></th>
                   <th scope="col" class="mac" title="Média ponderada das avaliações contínuas">MAC</th>
                   <template v-if="!semProvas"><th v-for="p in PROVAS" :key="p.campo" scope="col" :title="p.titulo">{{ p.nome }}</th></template>
                 </tr>
@@ -171,13 +171,13 @@ async function corrigir() {
                   <td class="nome">{{ l.aluno.nome }}</td>
                   <td v-for="k in AC" :key="k">
                     <input v-if="podeEditar" v-model="l.ed.ac[k]" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed.ac[k]) }"
-                           inputmode="decimal" :aria-label="`AC${k + 1} de ${l.aluno.nome}`" :title="erroCelula(l.ed.ac[k])" />
+                           inputmode="decimal" :aria-label="`AV${k + 1} de ${l.aluno.nome}`" :title="erroCelula(l.ed.ac[k])" />
                     <span v-else>{{ nota1(l.ac[k]) }}</span>
                   </td>
                   <td class="mac">
                     <strong :class="{ negativa: negativa(macPrevisto(l)) }">{{ nota1(macPrevisto(l)) }}</strong>
                     <span v-if="macAntigo(l) && macPrevisto(l) === l.mac" class="text-body-secondary small ms-1"
-                          title="MAC lançado antes das avaliações contínuas. Ao lançar AC neste trimestre, passa a ser calculado.">(antigo)</span>
+                          title="MAC lançado antes das avaliações contínuas. Ao lançar AV neste trimestre, passa a ser calculado.">(antigo)</span>
                   </td>
                   <template v-if="!semProvas">
                     <td v-for="p in PROVAS" :key="p.campo">
@@ -198,7 +198,7 @@ async function corrigir() {
           <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
             <button v-if="podeEditar" type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || temErros">Gravar notas</button>
             <span class="small text-body-secondary">
-              MAC = média ponderada das AC lançadas (pesos da classe; se faltar alguma, os pesos das lançadas são reajustados).
+              MAC = média ponderada das AV lançadas (pesos da classe; se faltar alguma, os pesos das lançadas são reajustados).
               <template v-if="semProvas">3.º trimestre da classe de exame: só avaliação contínua, MT = MAC.</template>
               <template v-else>MT = (MAC + {{ PROVAS[0].nome }} + {{ PROVAS[1].nome }}) / 3.</template><template v-if="podeEditar"> Pode usar vírgula decimal (12,5).</template>
             </span>
@@ -210,7 +210,7 @@ async function corrigir() {
           <div class="row g-2">
             <div class="col-4 col-md-2"><label class="form-label small" for="co-campo">Campo</label>
               <select id="co-campo" v-model="correcao.campo" class="form-select form-select-sm">
-                <option v-for="k in AC" :key="k" :value="`ac${k + 1}`">AC{{ k + 1 }}</option>
+                <option v-for="k in AC" :key="k" :value="`ac${k + 1}`">AV{{ k + 1 }}</option>
                 <option v-if="macAntigo(correcao.linha)" value="mac">MAC</option>
                 <template v-if="!semProvas"><option v-for="p in PROVAS" :key="p.campo" :value="p.campo">{{ p.nome }}</option></template>
                 <option v-if="t.avaliacao.classeDeExame" value="exame">PF (exame)</option>

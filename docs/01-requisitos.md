@@ -87,7 +87,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 ### M6. Avaliação e pautas
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
-| RF24 | Lançar as 5 avaliações contínuas (AC1–AC5), a NPP e a NPT por trimestre | PR | M | Só nas suas turmas e disciplinas; notas dentro da escala da classe; só durante o trimestre aberto; o MAC é calculado (RN19) |
+| RF24 | Lançar as 5 avaliações contínuas (AV1–AV5), a NPP e a NPT por trimestre | PR | M | Só nas suas turmas e disciplinas; notas dentro da escala da classe; só durante o trimestre aberto; o MAC é calculado (RN19) |
 | RF25 | Calcular a MT automaticamente | Sistema | M | MT = (MAC + NPP + NPT) / 3, sem arredondar (mostrada com 1 casa decimal) |
 | RF26 | Calcular a MFD no fim do ano | Sistema | M | MFD = média aritmética das 3 MT, arredondada à unidade |
 | RF27 | Lançar a nota da prova de exame | PR, SE | M | Só nas classes de exame (6.ª, 9.ª, 12.ª, incluindo a 12.ª do técnico-profissional) |

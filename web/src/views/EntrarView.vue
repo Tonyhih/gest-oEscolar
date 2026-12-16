@@ -116,12 +116,12 @@ const SECCOES = [
   { id: 'funcionalidades', texto: 'Funcionalidades' },
   { id: 'como-funciona', texto: 'Como funciona' },
 ];
-const FAIXA_1 = ['Avaliação contínua AC1–AC5', 'MAC calculado', 'Prova do professor', 'Prova trimestral', 'Mini-pautas em PDF',
+const FAIXA_1 = ['Avaliação contínua AV1–AV5', 'MAC calculado', 'Prova do professor', 'Prova trimestral', 'Mini-pautas em PDF',
   'Conselho de notas', 'Ranking da turma', 'Mapa geral'];
 const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas vermelhas', 'Horários sem conflitos',
   'Declarações e certificados', 'Portal do encarregado', 'Auditoria'];
 const FUNCIONALIDADES = [
-  { icone: 'notas', titulo: 'Avaliação contínua', texto: 'Cinco AC por trimestre, MAC ponderado, provas e MT calculadas pelo sistema.' },
+  { icone: 'notas', titulo: 'Avaliação contínua', texto: 'Cinco AV por trimestre, MAC ponderado, provas e MT calculadas pelo sistema.' },
   { icone: 'mapa-geral', titulo: 'Pautas e mapa geral', texto: 'Mini-pautas, pautas trimestrais e finais em PDF, prontas a afixar.' },
   { icone: 'conselho', titulo: 'Conselho de notas', texto: 'Votos, acta e relatório do fim do ano, conduzidos pelo director de turma.' },
   { icone: 'presencas', titulo: 'Faltas e avisos', texto: 'Faltas por aula e faltas vermelhas, com aviso ao encarregado no portal.' },

@@ -56,7 +56,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 - **Histórico escolar:** notas finais de classes feitas antes de a escola usar o sistema, ou noutra escola, para os certificados saírem completos.
 
 ### Notas e avaliação (os cálculos são feitos pelo sistema)
-- **MAC** = média ponderada das até 5 avaliações contínuas (AC1–AC5) lançadas; os pesos são definidos pela direcção para cada classe (por omissão 20% cada) e reajustados se faltar alguma AC.
+- **MAC** = média ponderada das até 5 avaliações contínuas (AV1–AV5) lançadas; os pesos são definidos pela direcção para cada classe (por omissão 20% cada) e reajustados se faltar alguma AC.
 - **Média trimestral (MT)** = (MAC + NPP + NPT) / 3. No 3.º trimestre das classes de exame do ensino geral só há avaliação contínua: MT = MAC.
 - **Ensino técnico (II Ciclo):** duas provas do professor, CP1 e CP2, em todos os trimestres: MT = (MAC + CP1 + CP2) / 3. Nas classes normais, MF = média das 3 MT.
 - **Média final da disciplina (MFD)** = média das 3 MT, arredondada só no fim (9,5 passa a 10).

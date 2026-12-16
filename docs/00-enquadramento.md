@@ -43,7 +43,7 @@ Cada **classe** define as disciplinas do plano curricular, a escala de notas, se
 | Classes de exame | 6.ª ✅ | 9.ª e 12.ª ✅, também a 12.ª do técnico-profissional (a 13.ª não tem exame, é só estágio) |
 
 ### Cálculo da nota por trimestre ⚠️
-- **MAC**: média das avaliações contínuas (trabalhos, participação, testes curtos). O professor lança até **5 avaliações contínuas (AC1–AC5)** por trimestre e o sistema calcula o MAC pela **média ponderada**, com os pesos que a direcção define para cada classe (por omissão 20% cada). Se faltar alguma AC, os pesos das lançadas são reajustados.
+- **MAC**: média das avaliações contínuas (trabalhos, participação, testes curtos). O professor lança até **5 avaliações contínuas (AV1–AV5)** por trimestre e o sistema calcula o MAC pela **média ponderada**, com os pesos que a direcção define para cada classe (por omissão 20% cada). Se faltar alguma AC, os pesos das lançadas são reajustados.
 - **NPP**: nota da prova do professor.
 - **NPT**: nota da prova trimestral.
 - **MT** (média trimestral) = (MAC + NPP + NPT) / 3.

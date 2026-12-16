@@ -64,7 +64,7 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
     <div class="table-responsive card shadow-sm">
       <table class="table table-sm table-hover mb-0 align-middle">
         <thead><tr><th>Classe</th><th>Avaliação</th><th>Escala</th><th>Aprovação</th><th>Transição</th>
-          <th title="Pesos das avaliações contínuas no MAC">Pesos AC1–AC5</th><th></th></tr></thead>
+          <th title="Pesos das avaliações contínuas no MAC">Pesos AV1–AV5</th><th></th></tr></thead>
         <tbody>
           <tr v-for="c in classes.dados.value" :key="c.id">
             <td>{{ c.designacao }}</td>
@@ -102,7 +102,7 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
       <legend class="h6 mb-1">Pesos das avaliações contínuas no MAC</legend>
       <div class="row g-2">
         <div v-for="k in [0, 1, 2, 3, 4]" :key="k" class="col-4 col-md-2">
-          <label class="form-label small" :for="`r-ac${k}`">AC{{ k + 1 }} (%)</label>
+          <label class="form-label small" :for="`r-ac${k}`">AV{{ k + 1 }} (%)</label>
           <input :id="`r-ac${k}`" v-model.number="emEdicao.pesosAc[k]" type="number" min="0" max="100" step="1" class="form-control"
                  :class="{ 'is-invalid': !pesosValidos }" />
         </div>
@@ -110,8 +110,8 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
           <span class="small" :class="pesosValidos ? 'text-body-secondary' : 'text-danger'">Soma: {{ somaPesos }}%</span>
         </div>
       </div>
-      <p class="form-text mb-0">MAC = média ponderada das AC lançadas; se faltar alguma, os pesos das lançadas são reajustados.
-        Um peso 0 deixa essa AC de fora. Ao mudar os pesos, o MAC é recalculado nos trimestres ainda não publicados.</p>
+      <p class="form-text mb-0">MAC = média ponderada das AV lançadas; se faltar alguma, os pesos das lançadas são reajustados.
+        Um peso 0 deixa essa AV de fora. Ao mudar os pesos, o MAC é recalculado nos trimestres ainda não publicados.</p>
     </fieldset>
     <div class="mt-3 d-flex gap-2">
       <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || (emEdicao.numerica && !pesosValidos)">Gravar</button>
