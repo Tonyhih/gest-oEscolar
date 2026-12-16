@@ -5,7 +5,7 @@ import { api, descarregar } from '@/api/cliente.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1, notaInteira } from '@/util/formatar.js';
 import { corDisciplina } from '@/util/disciplinas.js';
-import { ESTADOS_TRIMESTRE, SITUACAO, passo as passoDe, resumo, situacao, tituloMapa } from '@/util/mapaGeral.js';
+import { ESTADOS_TRIMESTRE, SITUACAO, nomeClassificacao, passo as passoDe, resumo, situacao, tituloMapa } from '@/util/mapaGeral.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -68,7 +68,7 @@ const mapa = usePedido(async () => {
   const [t, d] = [turma.value, disciplina.value];
   if (vista.value === 'final') {
     const r = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/resultados`);
-    return { chave: k, final: true, classeDeExame: r.classeDeExame, tecnico: r.tecnico, nomeMedia: r.nomeMedia ?? 'MFD', linhas: r.linhas };
+    return { chave: k, final: true, classeDeExame: r.classeDeExame, tecnico: r.tecnico, nomeMedia: nomeClassificacao(r.nomeMedia), linhas: r.linhas };
   }
   const linhas = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/notas`, { trimestre: trimestre.value });
   return { chave: k, final: false, linhas: [...linhas].sort((a, b) => a.aluno.nome.localeCompare(b.aluno.nome, 'pt')) };
@@ -216,8 +216,8 @@ function pdf() {
           <template v-if="m && r">
             <p class="fw-semibold mb-2">{{ disciplina?.nome }}</p>
             <div class="resumo mb-3">
-              <div class="indicador" data-indicador="positivas"><span class="valor text-success">{{ r.positiva }}</span><span>Positivas</span></div>
-              <div class="indicador" data-indicador="negativas"><span class="valor text-danger">{{ r.negativa }}</span><span>Negativas</span></div>
+              <div class="indicador" data-indicador="positivas"><span class="valor text-success">{{ r.positiva }}</span><span>Aptos</span></div>
+              <div class="indicador" data-indicador="negativas"><span class="valor text-danger">{{ r.negativa }}</span><span>N/Aptos</span></div>
               <div class="indicador" data-indicador="incompletas"><span class="valor">{{ r.incompleta }}</span><span>Incompletas</span></div>
               <div class="indicador" data-indicador="media"><span class="valor">{{ nota1(r.media) }}</span><span>Média da turma</span></div>
             </div>
@@ -267,7 +267,7 @@ function pdf() {
                               :class="[`g${k}`, { destaque: c.chave === 'mt', 'fw-semibold': c.chave === 'mt', inicio: c.chave === 'mac', negativa: negativa(parte(l, k - 1, c.chave)) }]">
                             {{ nota1(parte(l, k - 1, c.chave)) }}</td>
                         </template>
-                        <!-- A nota que conta fica arredondada: a CF nas classes de exame, a MFD (ou MF) nas restantes -->
+                        <!-- A nota que conta fica arredondada: a CF (ou MF no técnico) -->
                         <template v-if="m.classeDeExame">
                           <td class="text-center gf inicio" :class="{ negativa: negativa(l.mfd) }">{{ nota1(l.mfd) }}</td>
                           <td class="text-center gf" :class="{ negativa: negativa(l.exame) }">{{ nota1(l.exame) }}</td>
@@ -293,7 +293,8 @@ function pdf() {
                 <template v-if="m.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3 ·</template>
                 <template v-else>CPP: classificação da prova do professor · MT: média do trimestre<template v-if="m.classeDeExame"> (no 3.º, MT = MAC)</template> ·</template>
                 {{ m.nomeMedia }} = (MT1 + MT2 + MT3) / 3<template v-if="m.classeDeExame"> · PF: prova final (exame) · CF = {{ m.nomeMedia }} × 0,4 + PF × 0,6</template>.
-                {{ m.classeDeExame ? 'A CF' : `A ${m.nomeMedia}` }} é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.</template>
+                {{ m.classeDeExame ? 'A CF' : `A ${m.nomeMedia}` }} é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.
+                Apto: {{ m.classeDeExame ? 'CF' : m.nomeMedia }} igual ou acima de {{ minima }} · N/Apto: abaixo.</template>
               <template v-else-if="turma?.tecnico">MAC: média das avaliações contínuas · CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3.</template>
               <template v-else-if="!provasTrimestre.length">MAC: média das avaliações contínuas · no 3.º trimestre da classe de exame, MT = MAC.</template>
               <template v-else>MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre.</template>

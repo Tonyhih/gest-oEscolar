@@ -231,7 +231,8 @@ export async function miniPautaModeloPdf(bd, u, turmaId, disciplinaId, ate) {
 
   // Perfil de Aproveitamento: MF = todos (masculino e feminino), F = só o feminino
   const linhaPerfil = (rotulo, valor) => perfilLinha(rotulo, linhas, valor, minimo, estados.rows);
-  const media = anual.nomeMedia;
+  // Na mini-pauta, a classificação das classes normais do ensino geral chama-se CF (como no mapa geral)
+  const media = anual.nomeMedia === 'MFD' ? 'CF' : anual.nomeMedia;
   const perfil = [1, 2, 3].slice(0, ate ?? 3).map((k) => ({
     trimestre: k,
     linhas: [

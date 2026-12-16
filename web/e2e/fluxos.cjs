@@ -527,7 +527,7 @@ let processoKiala = '';
     await p.getByRole('heading', { name: /7\.ª A.*Mini-pauta final/ }).waitFor();
     await p.getByRole('tab', { name: 'MAT' }).waitFor();
     await p.locator('#mapa-geral tbody tr').first().waitFor();
-    await p.locator('#mapa-geral thead').getByText('MFD', { exact: true }).waitFor();
+    await p.locator('#mapa-geral thead').getByText('CF', { exact: true }).waitFor();
     // MAC, CPP e MT de cada um dos três trimestres
     await p.locator('#mapa-geral thead').getByText('2.º trimestre').waitFor();
     if ((await p.locator('#mapa-geral thead').getByText('CPP', { exact: true }).count()) !== 3) throw new Error('faltam as colunas CPP');
