@@ -21,6 +21,8 @@ describe('mapa geral', () => {
     expect(passo({ turma: 't', vista: 'trimestral', trimestre: '2' })).toBe('mapa');
     expect(passo({ turma: 't', vista: 'trimestral', trimestre: '7' })).toBe('trimestre');
     expect(passo({ turma: 't', vista: 'final' })).toBe('mapa');
+    expect(passo({ turma: 't', vista: 'unica' })).toBe('unica');
+    expect(passo({ vista: 'unica' })).toBe('turma');
   });
 
   it('dá o título do mapa aberto', () => {

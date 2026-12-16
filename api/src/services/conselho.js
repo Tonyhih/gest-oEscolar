@@ -209,6 +209,73 @@ export async function miniPautaFinalPdf(bd, u, turmaId, disciplinaId) {
   });
 }
 
+/**
+ * Visão única do mapa geral: todas as disciplinas da turma (o professor, só as que lecciona) numa tabela,
+ * com as MT dos três trimestres e a nota final de cada aluno (CF nas classes de exame; MFD ou MF nas outras),
+ * arredondada e com os votos do conselho.
+ */
+export async function visaoUnica(bd, u, turmaId) {
+  const turma = await obterTurmaAcessivel(bd, u, turmaId);
+  if (turma.avaliacao_qualitativa || turma.apenas_estagio) throw regra('Esta turma não tem notas numéricas por trimestre.');
+  const todas = await disciplinasDaTurma(bd, turma);
+  // O professor vê as disciplinas que lecciona (um director de turma sem aulas na turma vê todas)
+  const disciplinas = u.perfil === 'professor' && turma.disciplinasDoProfessor.length
+    ? todas.filter((d) => turma.disciplinasDoProfessor.includes(d.id))
+    : todas;
+  const ids = disciplinas.map((d) => d.id);
+  const { rows: alunos } = await bd.query(`
+    SELECT m.id AS matricula, json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno
+    FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
+    WHERE m.turma_id = $1 AND m.estado = ANY($2::text[]) ORDER BY a.nome`, [turmaId, ESTADOS_AVALIADOS]);
+  const { rows: notas } = await bd.query(`
+    SELECT n.matricula_id, n.disciplina_id, n.trimestre, n.mt FROM notas n JOIN matriculas m ON m.id = n.matricula_id
+    WHERE m.turma_id = $1 AND n.disciplina_id = ANY($2::uuid[])`, [turmaId, ids]);
+  const { rows: finais } = await bd.query(`
+    SELECT r.matricula_id, r.disciplina_id, r.nota_final, coalesce(r.votos, 0) AS votos
+    FROM v_resultados_disciplina r JOIN matriculas m ON m.id = r.matricula_id
+    WHERE m.turma_id = $1 AND r.disciplina_id = ANY($2::uuid[])`, [turmaId, ids]);
+  const chave = (mat, d) => `${mat}|${d}`;
+  const mts = new Map();
+  for (const n of notas) {
+    const k = chave(n.matricula_id, n.disciplina_id);
+    if (!mts.has(k)) mts.set(k, [null, null, null]);
+    mts.get(k)[n.trimestre - 1] = n.mt === null ? null : Number(n.mt);
+  }
+  const fim = new Map(finais.map((f) => [chave(f.matricula_id, f.disciplina_id), f]));
+  const linhas = alunos.map((a) => ({
+    matricula: a.matricula, aluno: a.aluno,
+    notas: Object.fromEntries(ids.map((d) => {
+      const f = fim.get(chave(a.matricula, d));
+      return [d, { mts: mts.get(chave(a.matricula, d)) ?? [null, null, null], final: f?.nota_final ?? null, votos: f?.votos ?? 0 }];
+    })),
+  }));
+  // Média da turma em cada coluna (as notas que faltam não entram)
+  const media = (vs) => {
+    const v = vs.filter((x) => x !== null && x !== undefined);
+    return v.length ? Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 10) / 10 : null;
+  };
+  const medias = Object.fromEntries(ids.map((d) => [d, {
+    mts: [0, 1, 2].map((k) => media(linhas.map((l) => l.notas[d].mts[k]))),
+    final: media(linhas.map((l) => l.notas[d].final)),
+  }]));
+  return {
+    turma: { id: turma.id, designacao: turma.designacao_curta + (turma.curso_sigla ? ` – ${turma.curso_sigla}` : '') },
+    classeDeExame: turma.classe_de_exame, tecnico: ehTecnico(turma), notaMinimaAprovacao: Number(turma.nota_minima_aprovacao),
+    escalaMaxima: turma.escala_maxima, nomeFinal: turma.classe_de_exame ? 'CF' : nomeMedia(turma),
+    disciplinas: disciplinas.map((d) => ({ id: d.id, sigla: d.sigla, nome: d.nome, chave: d.chave })),
+    linhas, medias,
+  };
+}
+
+export async function visaoUnicaPdf(bd, u, turmaId) {
+  const v = await visaoUnica(bd, u, turmaId); // verifica o acesso
+  const turma = await obterTurmaAcessivel(bd, u, turmaId);
+  await registar(bd, u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_mapa_geral' });
+  // O contexto vem depois: a turma do PDF é a designação, não o objecto da visão única
+  return pdf.mapaGeralUnico({ ...v, ...(await contexto(bd, u, turma)), escala: turma.escala_maxima,
+    professor: u.perfil === 'professor' ? u.nome : null });
+}
+
 // ----------------------------------------------------------------------
 // Acta: abrir, actualizar, fechar e reabrir
 // ----------------------------------------------------------------------

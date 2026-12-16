@@ -102,6 +102,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF72 | Registar a desistência de um aluno | SE | M | Matrícula activa → desistente, com motivo; as notas ficam; conta no relatório do conselho |
 | RF73 | Painel do director de turma | DT, DE (DI vê) | M | Uma turma de cada vez; no trimestre em foco (o primeiro por publicar, ou o escolhido): cada disciplina com o professor e quantos alunos têm MT, publicar só com tudo lançado; faltas por justificar (justificar no próprio painel), justificadas e vermelhas; alunos em risco com o motivo (regras RN13–RN17 aplicadas às MT do trimestre, faltas injustificadas no limite, faltas vermelhas); média e % de positivas por disciplina nos 3 trimestres; resumo no Início do professor |
 | RF74 | Contactos dos encarregados da turma e lista da reunião de pais | DT, SE, DE | M | Cada aluno com os encarregados, o telefone (ligar e WhatsApp) e o estado do acesso ao portal; o DT envia o código de acesso só aos encarregados da sua turma; lista de presenças em PDF (aluno, encarregado, telefone, assinatura) |
+| RF75 | Mapa geral em visão única | PR, DT, DE, DI, SP | M | Uma só tabela com todas as disciplinas do professor na turma (a direcção e o DT vêem todas): para cada disciplina, a MT de cada trimestre (T1, T2, T3) e a nota final (MFD, MF ou CF, arredondada, com os votos do conselho); média da turma por coluna; PDF em A4 deitado; no telemóvel, uma disciplina de cada vez |
 
 ### M7. Assiduidade
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |

@@ -1205,6 +1205,28 @@ paths:
         '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
         '403': { $ref: '#/components/responses/Proibido' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /turmas/{id}/visao-unica:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Mapa geral em visão única (RF75) – a MT dos três trimestres e a nota final de cada disciplina
+      description: >
+        O professor vê só as suas disciplinas na turma; o director de turma e a direcção vêem todas. A nota final é a MFD
+        (ou MF no ensino técnico) ou, nas classes de exame, a CF, arredondada e com os votos do conselho de notas.
+        Turmas sem notas numéricas (Iniciação, só estágio) recebem 422.
+      responses:
+        '200': { description: '{ turma: { id, designacao }, classeDeExame, tecnico, notaMinimaAprovacao, escalaMaxima, nomeFinal, disciplinas: [{ id, sigla, nome, chave }], linhas: [{ matricula, aluno: { id, numeroProcesso, nome }, notas: { [disciplinaId]: { mts: [t1, t2, t3], final, votos } } }], medias: { [disciplinaId]: { mts, final } } }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /turmas/{id}/visao-unica/pdf:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Mapa geral em visão única, em PDF A4 deitado (RF75)
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

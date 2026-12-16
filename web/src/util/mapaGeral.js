@@ -39,9 +39,10 @@ export function tituloMapa(turma, vista, trimestre) {
   return vista === 'final' ? `${nome} · Mini-pauta final` : `${nome} · ${trimestre}.º trimestre`;
 }
 
-/** O passo em que o ecrã está, a partir do endereço: turma → escolha → trimestre → mapa. */
+/** O passo em que o ecrã está, a partir do endereço: turma → escolha → (trimestre →) mapa, ou a visão única. */
 export function passo({ turma, vista, trimestre }) {
   if (!turma) return 'turma';
+  if (vista === 'unica') return 'unica';
   if (vista === 'final') return 'mapa';
   if (vista === 'trimestral') return [1, 2, 3].includes(Number(trimestre)) ? 'mapa' : 'trimestre';
   return 'escolha';
