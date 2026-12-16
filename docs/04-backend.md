@@ -68,8 +68,25 @@ helmet → cors → express.json (100 kb) → req.bd
 | A03 Injecção | SQL sempre parametrizado (`$1, $2…`); nomes de colunas só a partir de esquemas Zod e de uma expressão regular | "injecção SQL na pesquisa é tratada como texto" |
 | A04 Desenho inseguro | Atribuição em massa impossível (Zod descarta campos); o director não cria outro director; `escolaId` do cliente é ignorado | "Atribuição em massa" (2) |
 | A05 Configuração | helmet, `X-Powered-By` desligado, CORS com lista branca, limite de 100 kb, variáveis validadas no arranque | `seguranca.test.js` (5) |
-| A07 Autenticação | Mensagem genérica; hash fictício quando o email não existe; 5 tentativas falhadas por 15 min; algoritmo fixo, `issuer` e `audience`; `alg: none` recusado | `autenticacao.test.js` (13) |
+| A07 Autenticação | Mensagem genérica; hash fictício quando o email não existe; 20 falhas por IP e 10 por identificador em 15 min; palavras-passe fracas recusadas; versão da sessão no token (mudar a palavra-passe termina as outras sessões); algoritmo fixo, `issuer` e `audience`; `alg: none` recusado | `autenticacao.test.js` (13), `seguranca-contas.test.js` |
+| A03 Injecção (CSV) | Na pauta em CSV, um texto que comece por `=`, `+`, `-` ou `@` leva um apóstrofo: o Excel não o executa como fórmula | "um nome que começa por = não vira fórmula" |
 | A09 Registo | Auditoria só de inserção, com antes, depois e justificação; exportações de pautas registadas | "correcção fica na auditoria", "regista a exportação" |
+
+### Teste de segurança (Dezembro de 2026)
+
+Teste de intrusão à API local, com os dados de teste (sem tocar na produção):
+- **Isolamento:** todos os pedidos dos testes repetidos como um utilizador de outra escola e como outro professor da mesma escola (547 tentativas), e mais 1 092 pedidos a todas as rotas com identificadores de outra escola. Nenhum dado saiu da escola a que pertence.
+- **Também resistiram:** injecção SQL, atribuição em massa, poluição de protótipo, tokens forjados (`none`, segredo errado, caducados), pedidos grandes, enumeração de contas.
+- **Corrigido (migração 019):**
+
+| Gravidade | Falha | Correcção |
+|---|---|---|
+| Alta | O director de turma gerava um código para um encarregado (ou aluno) com conta já activa e, com ele, mudava a palavra-passe e entrava na conta | O director de turma só dá códigos para a primeira activação; um código criado por um professor nunca repõe a palavra-passe de uma conta que já existe (verificado também na activação) |
+| Média | Mudar a palavra-passe não terminava as sessões abertas (até 8 h) | `sessao_versao` no utilizador e `sv` no token; um gatilho muda a versão sempre que a palavra-passe muda |
+| Média | Só havia limite por IP, com um contador por rota (5 rotas × 5 tentativas) e sem bloqueio por conta | Um contador por IP para as 5 entradas públicas e bloqueio por identificador (`tentativas_entrada`) |
+| Baixa | Palavras-passe como «12345678» aceites | `validacao/palavraPasse.js` (a mesma regra no front-end) |
+| Baixa | CSV sem protecção contra fórmulas | Apóstrofo antes de `=`, `+`, `-`, `@` |
+| Baixa | Site sem CSP; três botões «Imprimir» com `onclick` em linha | CSP na `<meta>` (`web/csp.js`) e os botões passam a `@click` |
 
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 

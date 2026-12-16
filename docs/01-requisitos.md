@@ -39,10 +39,10 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 ### M2. Autenticação e utilizadores
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
-| RF05 | Iniciar sessão com email e palavra-passe | Todos | M | Mensagem genérica em caso de erro; máximo de 5 tentativas por 15 min por IP |
-| RF06 | Alterar a própria palavra-passe | Todos | M | Exige a palavra-passe actual; mínimo de 8 caracteres |
+| RF05 | Iniciar sessão com email e palavra-passe | Todos | M | Mensagem genérica em caso de erro; 20 tentativas falhadas por 15 min por IP (login, activação e recuperação somadas) e bloqueio de 15 min ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo |
+| RF06 | Alterar a própria palavra-passe | Todos | M | Exige a palavra-passe actual; mínimo de 8 caracteres, sem sequências nem as palavras-passe mais usadas; as sessões abertas noutros aparelhos terminam |
 | RF07 | Criar utilizadores da escola (SE, CO, PR) | DE | M | O perfil é escolhido pelo director; o utilizador fica na escola do director |
-| RF08 | Repor a palavra-passe de um utilizador | DE | M | Gera uma palavra-passe provisória; regista na auditoria |
+| RF08 | Repor a palavra-passe de um utilizador | DE | M | Gera uma palavra-passe provisória; termina as sessões abertas; regista na auditoria |
 | RF09 | Desactivar um utilizador | DE | M | Deixa de conseguir entrar; o histórico (notas lançadas) mantém-se |
 
 ### M3. Estrutura de ensino e ano lectivo

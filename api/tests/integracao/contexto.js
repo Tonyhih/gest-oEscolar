@@ -48,6 +48,8 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false }
       }
       return tokens.get(email);
     },
+    /** Guarda o token devolvido pela API (por exemplo, depois de trocar a palavra-passe). */
+    guardarToken(email, token) { tokens.set(email, token); },
     /** Pedido autenticado: ctx.como('secretaria@lda101.test').get('/alunos') */
     como(email) {
       const pedido = (metodo) => (caminho) => {

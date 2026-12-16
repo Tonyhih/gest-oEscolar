@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { problemaPalavraPasse } from '@/util/palavraPasse.js';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -30,6 +31,7 @@ const { ocupado, erro, correr } = useAccao();
 
 const problema = computed(() => {
   if (palavraPasse.value && palavraPasse.value.length < 8) return 'A palavra-passe tem de ter pelo menos 8 caracteres.';
+  if (palavraPasse.value) { const fraca = problemaPalavraPasse(palavraPasse.value); if (fraca) return fraca; }
   if (confirmar.value && confirmar.value !== palavraPasse.value) return 'As duas palavras-passe não coincidem.';
   return '';
 });

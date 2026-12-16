@@ -46,6 +46,9 @@ async function exportar() {
   await accao.correr(() => descarregar(`/turmas/${props.id}/pautas/final`, `pauta-final-${p.value.turma.designacao.replace(/\W+/g, '-')}.csv`, { formato: 'csv' }));
 }
 const valor = (v) => (vista.value === 'final' ? notaInteira(v) : nota1(v));
+
+// Sem onclick no HTML: a política de segurança (CSP) bloqueia os eventos escritos em linha
+const imprimir = () => window.print();
 </script>
 
 <template>
@@ -75,7 +78,7 @@ const valor = (v) => (vista.value === 'final' ? notaInteira(v) : nota1(v));
         <button v-if="podePublicar" type="button" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value" @click="publicar">Publicar trimestre</button>
         <button v-if="!qualitativa" type="button" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value" @click="pdf">PDF</button>
         <button v-if="vista === 'final' && podeExportar" type="button" class="btn btn-sm btn-outline-primary" @click="exportar">Exportar CSV</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">Imprimir</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @click="imprimir">Imprimir</button>
       </div>
 
       <div v-if="qualitativa" class="list-group shadow-sm">

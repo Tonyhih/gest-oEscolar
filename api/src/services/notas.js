@@ -362,7 +362,14 @@ export async function pautaFinal(bd, u, turmaId) {
 export async function pautaFinalCsv(bd, u, turmaId) {
   const pauta = await pautaFinal(bd, u, turmaId);
   const siglas = Object.keys(pauta.linhas[0]?.notas ?? Object.fromEntries(pauta.disciplinas.map((d) => [d.sigla, 0])));
-  const esc = (v) => (v === null || v === undefined ? '' : /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  const esc = (v) => {
+    if (v === null || v === undefined) return '';
+    let t = String(v);
+    // Injecção de fórmulas (OWASP CSV Injection): um texto que comece por = + - @ ou tabulação seria uma
+    // fórmula no Excel. Os números (notas) ficam como estão.
+    if (/^[=+\-@\t\r]/.test(t) && !/^-?\d+([.,]\d+)?$/.test(t)) t = `'${t}`;
+    return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
   const situacoes = { transita: 'Transita', nao_transita: 'Não transita', pendente: 'Pendente', concluido: 'Concluído' };
   const linhas = [
     ['N.º processo', 'Nome', ...siglas, 'Negativas', 'Situação'].join(';'),

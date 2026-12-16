@@ -8,7 +8,9 @@ async function primeiroAcesso(email, provisoria) {
   const token = await ctx.token(email, provisoria);
   const r = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${token}`)
     .send({ actual: provisoria, nova: 'PortalNovo#1' });
-  expect(r.status).toBe(204);
+  expect(r.status).toBe(200);
+  // As sessões abertas antes da troca terminam: continua com o token novo
+  ctx.guardarToken(email, r.body.token);
 }
 
 beforeAll(async () => {

@@ -1,0 +1,170 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { criarContexto, A, B, PALAVRA_PASSE, alunoPorNome, turmaDe } from './contexto.js';
+import { problemaPalavraPasse } from '../../src/validacao/palavraPasse.js';
+
+// Correcções do teste de segurança: cada teste repete um ataque que antes resultava.
+let ctx;
+const post = (url, corpo) => ctx.anonimo().post(`/api/v1${url}`).send(corpo);
+const eu = (token) => ctx.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${token}`);
+const entrar = (email, palavraPasse = PALAVRA_PASSE) => post('/auth/login', { email, palavraPasse });
+
+beforeAll(async () => { ctx = await criarContexto(); });
+
+describe('Sessões: mudar a palavra-passe termina as sessões abertas', { timeout: 60000 }, () => {
+  it('ao trocar a palavra-passe, o token roubado deixa de valer; o aparelho que trocou continua', async () => {
+    const roubado = (await entrar(A.subPedagogico)).body.token;
+    const meu = (await entrar(A.subPedagogico)).body.token;
+    const r = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${meu}`)
+      .send({ actual: PALAVRA_PASSE, nova: 'Mukanda#2027' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ token: expect.any(String), utilizador: { email: A.subPedagogico } });
+    expect((await eu(roubado)).status).toBe(401);
+    expect((await eu(meu)).status).toBe(401);
+    expect((await eu(r.body.token)).status).toBe(200);
+  });
+
+  it('a reposição pelo director termina a sessão aberta do utilizador', async () => {
+    const antigo = (await entrar(A.lurdes)).body.token;
+    const { id } = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [A.lurdes]);
+    expect((await ctx.como(A.director).post(`/utilizadores/${id}/repor-palavra-passe`)).status).toBe(200);
+    expect((await eu(antigo)).status).toBe(401);
+  });
+
+  it('a recuperação pelo encarregado termina as sessões abertas noutros aparelhos', async () => {
+    const joana = await ctx.um(`SELECT id, telefone_normalizado FROM encarregados WHERE nome = 'Joana Lukeny'`);
+    const tel = joana.telefone_normalizado.slice(3);
+    const codigo = (await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).body.codigo;
+    const act = await post('/auth/activar', { telefone: tel, codigo, palavraPasse: 'Kilamba#2026' });
+    expect(act.status).toBe(200);
+    const outroAparelho = (await entrar(tel, 'Kilamba#2026')).body.token;
+    expect((await eu(outroAparelho)).status).toBe(200);
+    const rec = await post('/auth/recuperar', { telefone: tel, codigo: act.body.codigoRecuperacao, palavraPasse: 'Kilamba#2027' });
+    expect(rec.status).toBe(200);
+    expect((await eu(outroAparelho)).status).toBe(401);
+    expect((await eu(rec.body.token)).status).toBe(200);
+  });
+
+  it('um token sem versão de sessão (emitido antes desta correcção) continua a valer até mudar a palavra-passe', async () => {
+    const jwt = (await import('jsonwebtoken')).default;
+    const { id } = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [B.marta]);
+    const antigo = jwt.sign({}, ctx.config.jwt.segredo, { algorithm: 'HS256', subject: id, issuer: 'gestao-escolar-api', audience: 'gestao-escolar-web', expiresIn: '1h' });
+    expect((await eu(antigo)).status).toBe(200);
+  });
+});
+
+describe('Director de turma: só a primeira activação', { timeout: 60000 }, () => {
+  let joana, graca;
+  beforeAll(async () => {
+    graca = await alunoPorNome(ctx, 'Graça Lukeny');
+    joana = await ctx.um(`SELECT id FROM encarregados WHERE nome = 'Joana Lukeny'`);
+  });
+
+  it('com a conta do encarregado activa, o director de turma não gera códigos; a secretaria sim', async () => {
+    // A conta da Joana foi activada no teste anterior; o Adão dirige a 7.ª A da Graça
+    const r = await ctx.como(A.adao).post(`/encarregados/${joana.id}/codigo-acesso`);
+    expect(r.status).toBe(422);
+    expect(r.body.mensagem).toMatch(/já tem a conta do portal activa/);
+    expect((await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).status).toBe(201);
+  });
+
+  it('um código dado por um professor nunca repõe a palavra-passe de uma conta que já existe', async () => {
+    // Defesa em profundidade: mesmo que sobrasse um código do professor por usar
+    const turma = await turmaDe(ctx, 'LDA-101', '7');
+    const ee = await ctx.um(`SELECT e.id, e.telefone_normalizado FROM encarregados e
+      JOIN aluno_encarregados ae ON ae.encarregado_id = e.id JOIN matriculas m ON m.aluno_id = ae.aluno_id AND m.estado = 'activa'
+      WHERE m.turma_id = $1 AND e.utilizador_id IS NULL AND e.id <> $2 ORDER BY e.nome LIMIT 1`, [turma, joana.id]);
+    const t = ee.telefone_normalizado.slice(3);
+    const doProfessor = await ctx.como(A.adao).post(`/encarregados/${ee.id}/codigo-acesso`);
+    expect(doProfessor.status).toBe(201);
+    const daSecretaria = (await ctx.como(A.secretaria).post(`/encarregados/${ee.id}/codigo-acesso`)).body.codigo;
+    expect((await post('/auth/activar', { telefone: t, codigo: daSecretaria, palavraPasse: 'Familia#2026' })).status).toBe(200);
+    const adao = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [A.adao]);
+    await ctx.um('UPDATE codigos_acesso SET usado_em = NULL WHERE criado_por = $1 AND encarregado_id = $2', [adao.id, ee.id]);
+    const roubo = await post('/auth/activar', { telefone: t, codigo: doProfessor.body.codigo, palavraPasse: 'Professor#666' });
+    expect(roubo.status).toBe(400);
+    expect((await entrar(t, 'Familia#2026')).status).toBe(200);
+  });
+
+  it('o mesmo para a conta do aluno', async () => {
+    const codigo = (await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).body.codigo;
+    expect((await post('/auth/activar-aluno', { numeroProcesso: 'LDA-101-0007', codigo, palavraPasse: 'Graca#2026' })).status).toBe(200);
+    const r = await ctx.como(A.adao).post(`/alunos/${graca.id}/codigo-acesso`);
+    expect(r.status).toBe(422);
+    expect(r.body.mensagem).toMatch(/^O aluno já tem a conta do portal activa/);
+    expect((await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).status).toBe(201);
+  });
+});
+
+describe('Força bruta', { timeout: 60000 }, () => {
+  it('as entradas públicas partilham um só contador por IP', async () => {
+    const c = await criarContexto({ limiteLogin: 5 });
+    const p = (url, corpo) => c.anonimo().post(`/api/v1${url}`).send(corpo);
+    for (let i = 0; i < 3; i++) expect((await p('/auth/login', { email: B.rui, palavraPasse: 'errada-123' })).status).toBe(401);
+    for (let i = 0; i < 2; i++) {
+      expect((await p('/auth/recuperar', { telefone: '923000000', codigo: 'AAAA-BBBB-CCCC', palavraPasse: 'Qualquer#123' })).status).toBe(400);
+    }
+    const sexta = await p('/auth/activar-aluno', { numeroProcesso: 'X-1', codigo: 'AAAA-BBBB', palavraPasse: 'Qualquer#123' });
+    expect(sexta.status).toBe(429);
+    expect(sexta.body.codigo).toBe('LIMITE');
+  });
+
+  it('10 falhas com o mesmo email bloqueiam essa conta 15 minutos, mesmo com a palavra-passe certa', async () => {
+    for (let i = 0; i < 10; i++) expect((await entrar(B.rui, `errada-${i}xyz`)).status).toBe(401);
+    const certa = await entrar(B.rui);
+    expect(certa.status).toBe(429);
+    expect(certa.body.codigo).toBe('BLOQUEADO');
+    // As outras contas não são afectadas
+    expect((await entrar(B.secretaria)).status).toBe(200);
+    // Passado o tempo, entra e o contador volta a zero
+    await ctx.um(`UPDATE tentativas_entrada SET bloqueado_ate = now() - interval '1 second' WHERE bloqueado_ate IS NOT NULL`);
+    expect((await entrar(B.rui)).status).toBe(200);
+    expect((await entrar(B.rui, 'errada-de-novo')).status).toBe(401);
+    expect((await entrar(B.rui)).status).toBe(200);
+  });
+
+  it('um email sem conta bloqueia da mesma maneira (não revela se a conta existe)', async () => {
+    for (let i = 0; i < 10; i++) expect((await entrar('ninguem@lda101.test', `errada-${i}xyz`)).status).toBe(401);
+    const r = await entrar('ninguem@lda101.test', 'outra-xyz-1');
+    expect(r.status).toBe(429);
+    expect(r.body.codigo).toBe('BLOQUEADO');
+  });
+
+  it('login com o telemóvel e recuperação somam no mesmo contador', async () => {
+    const tel = '923 555 101';
+    for (let i = 0; i < 5; i++) expect((await entrar(tel, `errada-${i}xyz`)).status).toBe(401);
+    for (let i = 0; i < 5; i++) {
+      expect((await post('/auth/recuperar', { telefone: '+244923555101', codigo: 'AAAA-BBBB-CCCC', palavraPasse: 'Qualquer#123' })).status).toBe(400);
+    }
+    expect((await post('/auth/activar', { telefone: '923555101', codigo: 'AAAA-BBBB', palavraPasse: 'Qualquer#123' })).body.codigo).toBe('BLOQUEADO');
+  });
+});
+
+describe('Palavras-passe fracas', { timeout: 60000 }, () => {
+  it.each(['12345678', '87654321', 'abcdefgh', 'aaaaaaaa', 'abababab', '12341234', 'password', 'Angola2026', 'Senha@123', 'pjschool1'])(
+    '«%s» é recusada', (p) => { expect(problemaPalavraPasse(p)).toBeTruthy(); });
+
+  it.each(['Teste#2026', 'Mukanda#2027', 'kianda-do-mar', 'Kilamba 2026'])('«%s» serve', (p) => {
+    expect(problemaPalavraPasse(p)).toBeNull();
+  });
+
+  it('a API recusa-as com o motivo', async () => {
+    const r = await ctx.como(B.marta).post('/auth/palavra-passe').send({ actual: PALAVRA_PASSE, nova: '12345678' });
+    expect(r.status).toBe(400);
+    expect(r.body.detalhes[0].mensagem).toMatch(/sequências/);
+  });
+});
+
+describe('Exportação CSV', { timeout: 60000 }, () => {
+  it('um nome que começa por = não vira fórmula no Excel', async () => {
+    const turma = await turmaDe(ctx, 'LDA-101', '9');
+    const a = await ctx.um(`SELECT a.id FROM alunos a JOIN matriculas m ON m.aluno_id = a.id AND m.estado = 'activa'
+      WHERE m.turma_id = $1 ORDER BY a.nome LIMIT 1`, [turma]);
+    await ctx.um(`UPDATE alunos SET nome = '=HYPERLINK("http://mal.example";"Ver")' WHERE id = $1`, [a.id]);
+    const r = await ctx.como(A.director).get(`/turmas/${turma}/pautas/final?formato=csv`).buffer(true).parse((res, cb) => {
+      let d = ''; res.on('data', (x) => { d += x; }); res.on('end', () => cb(null, d));
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toContain(`"'=HYPERLINK(""http://mal.example"";""Ver"")"`);
+    expect(r.body).not.toMatch(/;=HYPERLINK/);
+  });
+});

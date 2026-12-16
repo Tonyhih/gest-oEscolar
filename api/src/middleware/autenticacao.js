@@ -9,9 +9,10 @@ export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {
   const [tipo, token] = (req.get('authorization') ?? '').split(' ');
   if (tipo !== 'Bearer' || !token) throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
 
-  const id = verificarToken(config, token);
+  const { id, versao } = verificarToken(config, token);
   const u = await carregarUtilizador(req.bd, id);
-  if (!u || u.estado !== 'activo' || (u.escola && u.escola.estado !== 'activo')) {
+  // A versão da sessão muda com a palavra-passe: os tokens emitidos antes deixam de valer
+  if (!u || u.estado !== 'activo' || (u.escola && u.escola.estado !== 'activo') || versao !== u.sessaoVersao) {
     throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
   }
   if (u.trocarPalavraPasse && !permitirTrocaPendente) {
