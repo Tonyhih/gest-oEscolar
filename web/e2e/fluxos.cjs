@@ -133,8 +133,8 @@ let processoKiala = '';
     await p.locator('li', { hasText: 'LP' }).getByRole('link', { name: 'Notas' }).click();
     await p.getByRole('heading', { name: 'Notas de LP' }).waitFor();
     // Uma só grelha: avaliações contínuas (2 de 5, pesos iguais → MAC 12,5), provas e MT
-    await p.getByLabel('AC1 de Graça Lukeny').fill('12');
-    await p.getByLabel('AC2 de Graça Lukeny').fill('13');
+    await p.getByLabel('AV1 de Graça Lukeny').fill('12');
+    await p.getByLabel('AV2 de Graça Lukeny').fill('13');
     const macAc = await p.locator('#grelha-notas tr', { hasText: 'Graça Lukeny' }).locator('td').nth(6).innerText();
     if (macAc.trim() !== '12,5') throw new Error(`MAC previsto 12,5, obtido ${macAc}`);
     ok('MAC calculado da média ponderada das AC');

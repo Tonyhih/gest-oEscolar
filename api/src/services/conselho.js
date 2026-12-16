@@ -209,12 +209,16 @@ export async function miniPautaModeloPdf(bd, u, turmaId, disciplinaId, ate) {
   ]);
   const tecnico = ehTecnico(turma);
   const exame = Boolean(turma.classe_de_exame);
-  // Colunas de cada trimestre: MAC, as duas provas (NPP e NPT; CP1 e CP2 no técnico) e MT;
-  // no 3.º trimestre das classes de exame do ensino geral só MAC e MT
+  // As designações de sempre, no modelo da escola. Colunas de cada trimestre:
+  //   mini-pauta do trimestre: MAC, NPP, NPT e MT (como em «Lançar notas»);
+  //   mini-pauta final: MAC, CPP e MT (como no mapa geral);
+  //   técnico: MAC, CP1, CP2 e MT; no 3.º trimestre das classes de exame do ensino geral só MAC e MT.
   const [p1, p2] = nomesProvas(turma);
-  const colunasTrimestre = [1, 2, 3].map((k) => (soMac(turma, k)
-    ? [['mac', 'MAC'], ['mt', `MT${k}`]]
-    : [['mac', 'MAC'], ['cpp', p1], ['cp2', p2], ['mt', `MT${k}`]]));
+  const colunasTrimestre = [1, 2, 3].map((k) => {
+    if (soMac(turma, k)) return [['mac', 'MAC'], ['mt', 'MT']];
+    if (final && !tecnico) return [['mac', 'MAC'], ['cpp', 'CPP'], ['mt', 'MT']];
+    return [['mac', 'MAC'], ['cpp', p1], ['cp2', p2], ['mt', 'MT']];
+  });
   const minimo = Number(anual.notaMinimaAprovacao);
   const linhas = anual.linhas.map((l) => ({
     nome: l.aluno.nome, sexo: l.aluno.sexo,

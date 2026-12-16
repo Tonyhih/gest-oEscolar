@@ -66,7 +66,7 @@ function colunasDe(a, trimestre) {
     : tecnico ? [{ nome: 'CP1', campo: 'npp', titulo: '1.ª prova do professor' }, { nome: 'CP2', campo: 'npt', titulo: '2.ª prova do professor' }]
       : [{ nome: 'NPP', campo: 'npp', titulo: 'Prova do professor' }, { nome: 'NPT', campo: 'npt', titulo: 'Prova trimestral' }];
   return [
-    ...[1, 2, 3, 4, 5].map((k) => ({ nome: `AC${k}`, campo: `ac${k}`, titulo: `Avaliação contínua ${k}` })),
+    ...[1, 2, 3, 4, 5].map((k) => ({ nome: `AV${k}`, campo: `ac${k}`, titulo: `Avaliação contínua ${k}` })),
     ...provas,
     ...(fimDoAno.value ? [{ nome: 'PF', campo: 'exame', titulo: 'Prova final (exame)' }] : []),
   ];

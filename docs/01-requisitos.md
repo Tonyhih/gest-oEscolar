@@ -72,7 +72,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF23 | Anular ou mudar de turma uma matrícula | SE | M | Exige motivo; o registo não é apagado |
 | RF44 | Ficha de matrícula de um aluno novo (aluno, encarregado e turma) | SE | M | Uma só operação: se a turma estiver cheia, nada fica gravado |
 | RF45 | Importar uma lista de alunos para uma turma | SE | D | Até 100 por vez; colar do Excel ou CSV; tudo ou nada; avisa as vagas e as linhas com erros |
-| RF46 | Mini-pauta e pautas (trimestral e final) em PDF | PR, DT, DE, SE, CO | M | Pautas: cabeçalho oficial (República, Governo da Província, escola), assinaturas, negativas a negrito. Mini-pautas: modelo da escola (N.º, nome e sexo; MAC, provas e MT de cada trimestre; MFD, ou CAP, PF e CF; «Ass.» por trimestre; negativas a vermelho) e Perfil de Aproveitamento de cada trimestre (matriculados, sem avaliação, reprovados por faltas, anulações, transferidos, avaliados, positivas, negativas e percentagens, MF e F), com as assinaturas do professor e do DT; a do trimestre vem preenchida até esse trimestre |
+| RF46 | Mini-pauta e pautas (trimestral e final) em PDF | PR, DT, DE, SE, CO | M | Pautas: cabeçalho oficial (República, Governo da Província, escola), assinaturas, negativas a negrito. Mini-pautas: modelo da escola com as designações de sempre (N.º, nome e sexo; em cada trimestre MAC, NPP, NPT e MT na do trimestre, MAC, CPP e MT na final, CP1 e CP2 no técnico; MFD, ou CAP, PF e CF; «Ass.» por trimestre; negativas a vermelho) e Perfil de Aproveitamento de cada trimestre (matriculados, sem avaliação, reprovados por faltas, anulações, transferidos, avaliados, positivas, negativas e percentagens, MF e F), com as assinaturas do professor e do DT; a do trimestre vem preenchida até esse trimestre |
 | RF47 | Termo de frequência e aproveitamento em PDF | SE, DE | M | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |
 | RF49 | Histórico escolar: notas finais de classes anteriores ao sistema ou feitas noutra escola | SE, DE | M | Por classe, com ano lectivo e escola de origem; escala da classe; não substitui classes que estão no sistema; usado nos certificados; fica na auditoria |
 | RF50 | Dar acesso ao portal ao encarregado de educação e ao aluno | SE, DE | M | Email e palavra-passe provisória (troca obrigatória); uma conta por encarregado e por aluno; fica na auditoria |
@@ -87,7 +87,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 ### M6. Avaliação e pautas
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
-| RF24 | Lançar as 5 avaliações contínuas (AC1–AC5), a NPP e a NPT por trimestre | PR | M | Só nas suas turmas e disciplinas; notas dentro da escala da classe; só durante o trimestre aberto; o MAC é calculado (RN19) |
+| RF24 | Lançar as 5 avaliações contínuas (AV1–AV5), a NPP e a NPT por trimestre | PR | M | Só nas suas turmas e disciplinas; notas dentro da escala da classe; só durante o trimestre aberto; o MAC é calculado (RN19) |
 | RF25 | Calcular a MT automaticamente | Sistema | M | MT = (MAC + NPP + NPT) / 3, sem arredondar (mostrada com 1 casa decimal) |
 | RF26 | Calcular a MFD no fim do ano | Sistema | M | MFD = média aritmética das 3 MT, arredondada à unidade |
 | RF27 | Lançar a nota da prova de exame | PR, SE | M | Só nas classes de exame (6.ª, 9.ª, 12.ª, incluindo a 12.ª do técnico-profissional) |

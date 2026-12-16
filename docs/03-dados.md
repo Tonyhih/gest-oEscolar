@@ -90,7 +90,7 @@ erDiagram
 | `007_declaracoes.sql` | Declarações de frequência e com notas |
 | `008_pagamentos.sql` | Preçário, cobranças, pagamentos e recibos |
 | `009_avisos.sql` | Faltas vermelhas, avisos do portal, limite de faltas da escola |
-| `010_avaliacao_continua.sql` | AC1–AC5, pesos por classe e MAC ponderado |
+| `010_avaliacao_continua.sql` | AV1–AV5, pesos por classe e MAC ponderado |
 | `011_conselho_notas.sql` | Conselho de notas e votos; matrícula «desistente»; a nota final da vista inclui os votos |
 | `012_subdirectores.sql` | Perfis de subdirector pedagógico e administrativo |
 | `013_acesso_encarregados.sql` | Contas dos encarregados por telemóvel e código de activação; pedidos de acesso |

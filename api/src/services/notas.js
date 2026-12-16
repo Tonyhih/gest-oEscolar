@@ -255,7 +255,7 @@ export async function corrigir(bd, u, notaId, { campo, valor, justificacao }) {
       depois = { [campo]: valor, mac: m.rows[0].mac };
     } else {
       if (campo === 'mac' && [n.ac1, n.ac2, n.ac3, n.ac4, n.ac5].some((x) => x !== null)) {
-        throw regra('O MAC desta nota é calculado das avaliações contínuas: corrija a avaliação contínua (AC1 a AC5).');
+        throw regra('O MAC desta nota é calculado das avaliações contínuas: corrija a avaliação contínua (AV1 a AV5).');
       }
       if ((campo === 'npp' || campo === 'npt') && n.so_mac) {
         throw regra('No 3.º trimestre das classes de exame só há MAC: a MT é o próprio MAC.');

@@ -259,7 +259,7 @@ const LINHAS_MOVIMENTO = [
             </table>
           </div>
         </EstadoPedido>
-        <p class="small text-body-secondary mt-2">MFD = média das 3 MT; a nota é arredondada à unidade só no fim. Os PDF são as mini-pautas de cada trimestre (AC, MAC, NPP, NPT, MT).</p>
+        <p class="small text-body-secondary mt-2">MFD = média das 3 MT; a nota é arredondada à unidade só no fim. Os PDF são as mini-pautas de cada trimestre (AV, MAC, NPP, NPT, MT).</p>
       </section>
 
       <!-- ============================================================ Acta e relatório -->

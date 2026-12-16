@@ -109,16 +109,17 @@ export function miniPautaModelo(d) {
   });
   const [p1, p2] = d.provas;
   const media = d.nomeMedia;
+  const cpp = d.final && !d.tecnico; // a final do ensino geral mostra só a prova do professor (CPP)
   const regras = [
-    `MT = (MAC + ${p1} + ${p2}) / 3`,
-    d.exame && !d.tecnico ? 'no III Trimestre MT3 = MAC' : '',
-    `${media} = (MT1 + MT2 + MT3) / 3`,
+    cpp ? 'MT = média do trimestre' : `MT = (MAC + ${p1} + ${p2}) / 3`,
+    d.exame && !d.tecnico ? 'no III Trimestre MT = MAC' : '',
+    `${media} = (MT do I + MT do II + MT do III Trimestre) / 3`,
     d.exame ? `CF = 0,4 × ${media} + 0,6 × PF` : '',
   ].filter(Boolean);
   doc.font('Helvetica-Bold').fontSize(8).text(regras.join('      '), margem, yAss + 8, { width: larg });
   doc.font('Helvetica').fontSize(7).text(
     `MAC – média das avaliações contínuas · ${d.tecnico ? `${p1} e ${p2} – provas do professor`
-      : `${p1} – prova do professor · ${p2} – prova trimestral`}${d.exame ? ' · PF – prova final (exame)' : ''} · `
+      : cpp ? 'CPP – classificação da prova do professor' : `${p1} – prova do professor · ${p2} – prova trimestral`}${d.exame ? ' · PF – prova final (exame)' : ''} · `
     + `escala 0–${d.escala} · as negativas estão a vermelho${d.linhas.some((l) => l.votos) ? ' · (v) nota com valores votados no conselho de notas' : ''}.`,
     margem, doc.y + 2, { width: larg });
 

@@ -1673,7 +1673,7 @@ paths:
                   matricula: { $ref: '#/components/schemas/Uuid' }
                   ac:
                     type: array
-                    description: As 5 avaliações contínuas (AC1–AC5); null = por lançar
+                    description: As 5 avaliações contínuas (AV1–AV5); null = por lançar
                     minItems: 5
                     maxItems: 5
                     items: { type: [number, 'null'], minimum: 0, maximum: 20 }
@@ -2677,7 +2677,7 @@ components:
         trimestre: { type: integer }
         ac:
           type: array
-          description: AC1–AC5 (null = por lançar)
+          description: AV1–AV5 (null = por lançar)
           items: { type: [number, 'null'] }
           example: [12, 14, null, null, null]
         mac: { type: [number, 'null'], description: 'Média ponderada das AC lançadas, sem arredondar (ou o MAC de uma nota antiga)' }
