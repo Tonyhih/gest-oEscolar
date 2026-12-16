@@ -184,7 +184,7 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 
 | Documento | Modelo |
 |---|---|
-| **Mini-pauta** | Uma disciplina, uma turma, um trimestre: AC1–AC5, MAC, NPP, NPT, MT e faltas |
+| **Mini-pauta** (do trimestre e final) | Modelo da escola: N.º, nome e sexo; MAC, provas e MT dos três trimestres; MFD (ou CAP, PF e CF); e o Perfil de Aproveitamento de cada trimestre, com as assinaturas do professor e do director de turma. Capturas: `docs/capturas/mini-pauta/` |
 | **Pautas** trimestral e final | A4 paisagem, com assinaturas do director de turma e do director |
 | **Lista da reunião de pais** | Turma, director de turma e data; cada aluno com o encarregado, o telefone e o espaço para a assinatura |
 | **Termo de frequência e aproveitamento** | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |
@@ -233,7 +233,7 @@ Capturas: `docs/capturas/certificados/`.
 | Ecrãs | 35 |
 | Requisitos funcionais documentados | 94 |
 | Migrações da base de dados | 18 |
-| Testes automáticos da API | 333 |
+| Testes automáticos da API | 336 |
 | Testes automáticos do front-end | 68 |
 | Fluxos testados num browser real | 78 |
 

@@ -49,7 +49,7 @@ export const documentosCtrl = {
   },
   async miniPautaFinal(req, res) {
     const { params } = req.dados;
-    enviarPdf(res, 'mini-pauta-final.pdf', await conselho.miniPautaFinalPdf(req.bd, req.utilizador, params.id, params.disciplinaId));
+    enviarPdf(res, 'mini-pauta-final.pdf', await conselho.miniPautaModeloPdf(req.bd, req.utilizador, params.id, params.disciplinaId));
   },
   async termo(req, res) {
     enviarPdf(res, 'termo-frequencia-aproveitamento.pdf', await documentos.termo(req.bd, req.utilizador, req.dados.params.id, req.dados.query));

@@ -154,7 +154,7 @@ Gerados na API com o **pdfkit** (JavaScript puro, sem dependências nativas, A4,
 
 | Documento | Modelo | Regras |
 |---|---|---|
-| Mini-pauta | Uma disciplina, uma turma, um trimestre, em A4 paisagem: AC1–AC5, MAC, NPP, NPT, MT e faltas, com os pesos das AC na legenda | Mesmas permissões que a grelha de notas |
+| Mini-pauta (do trimestre e final) | Modelo da escola, em A4 paisagem (`pdf.miniPautaModelo`, dados de `conselho.miniPautaModeloPdf`): folha dos alunos — N.º, nome, sexo, MAC, NPP e NPT (CP1 e CP2 no técnico; só MAC no 3.º trimestre das classes de exame do geral) e MT de cada trimestre, MFD (CAP, PF e CF nas classes de exame), «Ass.» por trimestre, fórmulas, negativas a vermelho — e folha do **Perfil de Aproveitamento** de cada trimestre (`util/perfilAproveitamento.js`: MF = todos, F = feminino; «Reprovados por faltas» fica para preencher à mão). A do trimestre vem preenchida até esse trimestre; a final traz a classificação, arredondada e com os votos do conselho | Mesmas permissões que a grelha de notas |
 | Pauta trimestral e final | A4 paisagem, disciplinas-chave com `*`, situação de cada aluno | Mesmas permissões que a pauta no ecrã |
 | Termo de frequência e aproveitamento | Modelo da escola: dados do aluno, fotografia, dois anos lado a lado (Ct 1–3, F, CAP, CPE, CF, OBS) | Secretaria e direcção; fica na auditoria |
 | Certificados (Ensino Primário, I Ciclo, II Ciclo geral e técnico-profissional) | Os quatro modelos do MED: texto com o artigo 109.º da LBSEE 17/16 (alíneas b, c, e, f), notas da 2.ª/4.ª/6.ª, 7.ª/8.ª/9.ª ou 10.ª/11.ª/12.ª, médias por extenso; no II Ciclo, disciplinas agrupadas por componente de formação; no técnico, MA, PAP, NEC e Classificação Final do Curso | Ver abaixo |
