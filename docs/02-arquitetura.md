@@ -237,6 +237,9 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | PATCH | `/turmas/:id` | DE, SE | RF19 | 200, 404, 409 |
 | GET | `/turmas/:id/atribuicoes` | todos⁴ | RF20 | 200 |
 | PUT | `/turmas/:id/atribuicoes` | DE, CO | RF20 | 200, 404, 422 |
+| GET | `/turmas/:id/direccao?trimestre=` (painel do director de turma) | DT, DI, SP | RF73 | 200, 403, 404 |
+| GET | `/turmas/:id/encarregados` (contactos e estado no portal) | DT, SE, DI, SA, SP | RF74 | 200, 403, 404 |
+| GET | `/turmas/:id/encarregados/pdf` (lista da reunião de pais) | DT, SE, DI, SA, SP | RF74 | 200 (PDF), 403, 404 |
 | GET | `/matriculas?anoLectivo=&turma=` | DE, SE, DT | RF21 | 200 |
 | POST | `/matriculas` | SE | RF21 | 201, 409, 422 |
 | POST | `/matriculas/confirmacoes` | SE | RF22 | 201, 409, 422 |
@@ -244,6 +247,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/matriculas/:id/anular` | SE | RF23 | 200, 404, 422 |
 
 ⁴ O professor só vê as suas turmas e o director de turma as que dirige.
+
+⁵ O director de turma só para os encarregados de alunos com matrícula activa numa turma que dirige (os outros respondem 404).
 
 ### Avaliação
 | Método | Caminho | Perfis | RF | Respostas |
@@ -301,7 +306,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | POST | `/encarregados/:id/acesso-portal`, `/alunos/:id/acesso-portal` (email e palavra-passe provisória) | SE, DE | RF50 | 201, 409 |
-| POST | `/encarregados/:id/codigo-acesso` (código de activação) | SE, DI, SA | RF50 | 201, 404 |
+| POST | `/encarregados/:id/codigo-acesso` (código de activação) | SE, DI, SA, DT⁵ | RF50, RF74 | 201, 404 |
 | GET | `/encarregados/por-telefone?telefone=` | SE | RF16 | 200 |
 | GET, POST | `/turmas/:id/acessos-encarregados` (estado; folhas com códigos novos) | SE, DI, SA, DT | RF50 | 200/201, 403, 404 |
 | GET | `/pedidos-acesso` | SE, DI, SA | RF50 | 200 |

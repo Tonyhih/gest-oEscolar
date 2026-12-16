@@ -42,8 +42,9 @@ describe('Código de activação e conta do encarregado', () => {
     expect(ficha.body.encarregados[0].encarregado.estadoAcesso).toBe('codigo');
   });
 
-  it('o professor não gera códigos; outra escola não vê o encarregado', async () => {
-    expect((await ctx.como(A.adao).post(`/encarregados/${joana.id}/codigo-acesso`)).status).toBe(403);
+  it('um professor que não dirige a turma do educando não gera códigos; outra escola não vê o encarregado', async () => {
+    // A Graça é da 7.ª A, dirigida pelo Adão: a Lurdes não a dirige (o Adão pode: ver direccao-turma.test.js)
+    expect((await ctx.como(A.lurdes).post(`/encarregados/${joana.id}/codigo-acesso`)).status).toBe(404);
     expect((await ctx.como(B.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).status).toBe(404);
   });
 

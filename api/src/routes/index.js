@@ -100,6 +100,11 @@ export function criarRotas(config) {
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
+  // Painel do director de turma (o serviço verifica que o professor dirige a turma)
+  r.get('/turmas/:id/direccao', auth, perfil(...PED, 'professor'), v({ params: paramsId, query: E.queryTrimestreOpcional }), T.direccao);
+  const CONTACTOS = ['director', SP, SA, 'secretaria', 'professor'];
+  r.get('/turmas/:id/encarregados', auth, perfil(...CONTACTOS), v({ params: paramsId }), T.encarregados);
+  r.get('/turmas/:id/encarregados/pdf', auth, perfil(...CONTACTOS), v({ params: paramsId }), T.listaReuniao);
 
   const M = C.matriculasCtrl;
   // As rotas fixas vêm antes das que têm parâmetros
@@ -204,7 +209,7 @@ export function criarRotas(config) {
   const PORTAL = ['encarregado', 'aluno'];
   r.post('/alunos/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoAluno);
   r.post('/encarregados/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoEncarregado);
-  r.post('/encarregados/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId }), AC.codigoEncarregado);
+  r.post('/encarregados/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigoEncarregado);
   r.get('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.estadoTurma);
   r.post('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigosTurma);
   r.get('/pedidos-acesso', auth, perfil(...SECRETARIA_DIRECCAO), AC.pedidos);

@@ -7,6 +7,7 @@ import { rascunhosDe } from '@/util/rascunhoNotas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import CartaoDireccaoTurma from '@/components/CartaoDireccaoTurma.vue';
 import { vOnda } from '@/directivas/onda.js';
 
 // Início do professor: quem é, os números do ano, atalhos e as disciplinas que lecciona.
@@ -32,7 +33,7 @@ const atalhos = computed(() => [
   { chave: 'mapa-geral', titulo: 'Mapa geral', texto: 'Todas as suas notas numa turma', cor: 'disc-cor-1', to: { name: 'mapa-geral' } },
   { chave: 'meu-horario', titulo: 'O meu horário', texto: 'Aulas da semana', cor: 'disc-cor-5', to: { name: 'meu-horario' } },
   ...(dirigidas.value.length
-    ? [{ chave: 'conselho', titulo: 'Conselho de notas', texto: 'Turmas que dirige', cor: 'disc-cor-4', to: { name: 'direccao-turma' } }]
+    ? [{ chave: 'conselho', titulo: 'Direcção de turma', texto: 'Notas, faltas, alunos e conselho', cor: 'disc-cor-4', to: { name: 'direccao-turma' } }]
     : []),
   { chave: 'perfil', titulo: 'Perfil', texto: 'Os seus dados e palavra-passe', cor: 'disc-cor-3', to: { name: 'perfil' } },
 ]);
@@ -128,6 +129,16 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
       </section>
 
       <!-- Acesso rápido -->
+      <!-- Turmas que dirige: o essencial do painel da direcção de turma -->
+      <section v-if="dirigidas.length" class="mb-4" aria-labelledby="titulo-dt">
+        <h2 id="titulo-dt" class="h5 mb-3">Direcção de turma</h2>
+        <div class="row g-3">
+          <div v-for="t in dirigidas" :key="t.id" class="col-12 col-md-6">
+            <CartaoDireccaoTurma :turma="t" />
+          </div>
+        </div>
+      </section>
+
       <h2 class="h5 mb-3">Acesso rápido</h2>
       <div class="atalhos mb-4">
         <component :is="t.to ? 'RouterLink' : 'button'" v-for="t in atalhos" :key="t.chave" v-onda
@@ -170,23 +181,6 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
         </div>
       </section>
 
-      <!-- Turmas que dirige -->
-      <section v-if="dirigidas.length" class="mb-2">
-        <h2 class="h5 mb-3">Turmas que dirijo</h2>
-        <div class="list-group shadow-sm">
-          <div v-for="t in dirigidas" :key="t.id" class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span>
-              <RouterLink :to="{ name: 'turma', params: { id: t.id } }" class="fw-semibold">{{ t.designacao }}</RouterLink>
-              <span class="small text-body-secondary ms-2">{{ t.totalAlunos }} alunos</span>
-            </span>
-            <span class="d-flex gap-2">
-              <RouterLink class="btn btn-sm btn-outline-primary" :to="{ name: 'faltas', params: { id: t.id } }">Faltas da turma</RouterLink>
-              <RouterLink v-if="t.avaliacao === 'numerica'" class="btn btn-sm btn-outline-primary"
-                          :to="{ name: 'conselho', params: { id: t.id } }">Conselho de notas</RouterLink>
-            </span>
-          </div>
-        </div>
-      </section>
     </template>
   </EstadoPedido>
 </template>

@@ -105,12 +105,16 @@ const linhas = ref([]);
 const chave = ref('');
 const recuperadas = ref({ repostas: 0, ignoradas: 0 });
 const txt = (v) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
+// Ao mudar os filtros depressa, uma resposta atrasada (de um filtro anterior) não substitui a grelha actual
+let ultimoPedido = 0;
 const grelha = usePedido(async () => {
   const { turma: t, disciplina: d, trimestre } = sel.value;
+  const este = ++ultimoPedido;
   if (!t || !d) return [];
   // A configuração da classe decide as colunas: carrega-a antes da grelha
   if (detalhe.dados.value?.id !== t) await detalhe.executar();
   const r = await api.get(`/turmas/${t}/disciplinas/${d}/notas`, { trimestre });
+  if (este !== ultimoPedido) return grelha.dados.value;
   COLUNAS.value = colunasDe(av.value, trimestre);
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
   const novas = r.map((l) => {

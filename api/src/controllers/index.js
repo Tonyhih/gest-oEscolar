@@ -23,6 +23,7 @@ import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
 import * as conselho from '../services/conselho.js';
 import * as acessos from '../services/acessos.js';
+import * as direccaoTurma from '../services/direccaoTurma.js';
 import { recibo as reciboPdf } from '../pdf/documentos.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -123,6 +124,11 @@ export const pessoasCtrl = {
 };
 
 export const turmasCtrl = {
+  direccao: acao((req, d, u) => direccaoTurma.painel(req.bd, u, d.params.id, d.query)),
+  encarregados: acao((req, d, u) => direccaoTurma.contactos(req.bd, u, d.params.id)),
+  async listaReuniao(req, res) {
+    enviarPdf(res, 'lista-reuniao-encarregados.pdf', await direccaoTurma.listaReuniaoPdf(req.bd, req.utilizador, req.dados.params.id));
+  },
   listar: acao((req, d, u) => turmas.listar(req.bd, u, d.query)),
   areaDoProfessor: acao((req, d, u) => turmas.areaDoProfessor(req.bd, u)),
   ranking: acao((req, d, u) => turmas.ranking(req.bd, u, d.params.id, d.query)),
