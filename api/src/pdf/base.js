@@ -49,7 +49,7 @@ export function cabecalho(doc, linhas, { insignia = true, tamanhoInsignia = 46 }
  * Tabela simples com grelha.
  * @param {object} o
  * @param {Array<{ titulo: string, largura: number, alinhar?: 'left'|'center'|'right' }>} o.colunas
- * @param {Array<Array<string|number|null>>} o.linhas
+ * @param {Array<Array<string|number|null>|{ grupo: string }>} o.linhas  ({ grupo } = linha de grupo a toda a largura)
  * @param {Array<Array<{ texto: string, colunas: number }>>} [o.cabecalhoExtra] linha de cabeçalho agrupada, por cima
  */
 export function tabela(doc, { x, y, colunas, linhas, alturaLinha = 15, tamanho = 9, cabecalhoExtra, destacar }) {
@@ -79,6 +79,12 @@ export function tabela(doc, { x, y, colunas, linhas, alturaLinha = 15, tamanho =
   linhas.forEach((linha, li) => {
     if (cy + alturaLinha > doc.page.height - doc.page.margins.bottom - 60) { doc.addPage(); cy = doc.page.margins.top; }
     cx = x;
+    // Linha de grupo: uma só célula a toda a largura (ex.: «Formação Geral» nos certificados)
+    if (linha && !Array.isArray(linha) && linha.grupo !== undefined) {
+      celula(linha.grupo, x, total, { negrito: true, alinhar: 'left', fundo: '#f4f4f4' });
+      cy += alturaLinha;
+      return;
+    }
     colunas.forEach((c, ci) => {
       celula(linha[ci] === null || linha[ci] === undefined ? '' : String(linha[ci]), cx, c.largura,
         { alinhar: c.alinhar ?? 'center', negrito: destacar?.(li, ci) });

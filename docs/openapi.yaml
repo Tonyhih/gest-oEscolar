@@ -203,12 +203,12 @@ paths:
   /alunos/{id}/certificados/previa:
     parameters:
       - $ref: '#/components/parameters/Id'
-      - { name: ciclo, in: query, required: true, schema: { type: string, enum: [primario, i_ciclo] } }
+      - { name: ciclo, in: query, required: true, schema: { type: string, enum: [primario, i_ciclo, ii_ciclo_geral, ii_ciclo_tecnico] } }
     get:
       tags: [Pessoas]
-      summary: Prévia do certificado, com o que falta para o emitir (RF48) – SE, DE
+      summary: Prévia do certificado, com o que falta para o emitir (RF48, RF91, RF92) – SE, DE
       responses:
-        '200': { description: 'Notas por classe, médias, completo, emFalta e dadosEmFalta' }
+        '200': { description: 'classes, disciplinas (notas, existe por classe, media, componente, naoFrequentada), mediaGeral, curso e componentes (II Ciclo), tecnico { ma, pap, nec, cfc } (técnico-profissional), anoConclusao, completo, emFalta e dadosEmFalta' }
   /alunos/{id}/certificados:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:
@@ -222,8 +222,9 @@ paths:
               type: object
               required: [ciclo]
               properties:
-                ciclo: { type: string, enum: [primario, i_ciclo] }
-                livroRegisto: { type: string }
+                ciclo: { type: string, enum: [primario, i_ciclo, ii_ciclo_geral, ii_ciclo_tecnico] }
+                livroRegisto: { type: string, description: 'Livro de registo (de termos, no técnico-profissional)' }
+                folhaRegisto: { type: string, maxLength: 20 }
                 conferidoPor: { type: string }
                 rascunho: { type: boolean, default: false }
       responses:
@@ -2525,6 +2526,11 @@ components:
               disciplina: { $ref: '#/components/schemas/Uuid' }
               cargaHorariaSemanal: { type: integer, minimum: 1 }
               chave: { type: boolean, default: false, description: Disciplina-chave (nuclear) }
+              componente:
+                type: string
+                nullable: true
+                enum: [geral, especifica, opcao, sociocultural, cientifica, tecnica]
+                description: Componente de formação no II Ciclo (RF93); agrupa as disciplinas no certificado
     PlanoCurricular:
       allOf:
         - $ref: '#/components/schemas/PlanoCurricularEntrada'
@@ -2547,6 +2553,7 @@ components:
             tipo: { type: string, enum: [bi, cedula, passaporte] }
             numero: { type: string }
         naturalidade: { type: string }
+        nacionalidade: { type: string, default: Angolana, description: Impressa no certificado do I Ciclo (RF94) }
         morada: { type: string }
         telefone: { type: string, example: '+244 923 000 000' }
     AlunoResumo:

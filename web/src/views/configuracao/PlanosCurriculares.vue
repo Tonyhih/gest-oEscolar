@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import { COMPONENTES, COMPONENTES_RAMO } from '@/util/certificados.js';
 
 const classes = usePedido(() => api.get('/classes'), { inicial: [] });
 const cursos = usePedido(() => api.get('/cursos'), { inicial: [] });
@@ -15,6 +16,8 @@ const cursoId = ref('');
 const classe = computed(() => classes.dados.value.find((c) => c.id === classeId.value));
 const precisaCurso = computed(() => classe.value?.ciclo === 'ii_ciclo');
 const cursosDoRamo = computed(() => cursos.dados.value.filter((c) => c.ramo === classe.value?.ramo));
+// II Ciclo: componente de formação de cada disciplina (agrupa as disciplinas no certificado)
+const componentes = computed(() => (precisaCurso.value ? COMPONENTES_RAMO[classe.value?.ramo] ?? [] : []));
 
 // Linhas editáveis: uma por disciplina da escola
 const plano = ref(null);
@@ -36,6 +39,7 @@ async function carregar() {
     linhas.value = disciplinas.dados.value.map((d) => ({
       id: d.id, nome: d.nome, sigla: d.sigla, incluida: noPlano.has(d.id),
       chave: noPlano.get(d.id)?.chave ?? false, carga: noPlano.get(d.id)?.cargaHorariaSemanal ?? 4,
+      componente: noPlano.get(d.id)?.componente ?? '',
     }));
   } catch (e) {
     erro.value = e;
@@ -47,7 +51,8 @@ watch([classeId, cursoId], () => { if (!precisaCurso.value) cursoId.value = ''; 
 
 async function gravar() {
   const escolhidas = linhas.value.filter((l) => l.incluida)
-    .map((l) => ({ disciplina: l.id, chave: l.chave, cargaHorariaSemanal: Number(l.carga) || undefined }));
+    .map((l) => ({ disciplina: l.id, chave: l.chave, cargaHorariaSemanal: Number(l.carga) || undefined,
+                   componente: componentes.value.length ? l.componente || null : undefined }));
   const r = await accao.correr(() => (plano.value
     ? api.put(`/planos-curriculares/${plano.value.id}`, { disciplinas: escolhidas })
     : api.post('/planos-curriculares', { classe: classeId.value, curso: cursoId.value || undefined, disciplinas: escolhidas })),
@@ -77,17 +82,24 @@ async function gravar() {
 
   <EstadoPedido v-if="classeId && (!precisaCurso || cursoId)" :carregando="carregando" :erro="erro" @repetir="carregar">
     <form class="card shadow-sm" @submit.prevent="gravar">
-      <div class="card-header small">{{ plano ? 'Plano existente' : 'Ainda não há plano: escolha as disciplinas e grave.' }}
-        As <strong>disciplinas-chave</strong> impedem a transição se tiverem negativa.</div>
+      <div class="card-header small">{{ plano ? 'Plano existente.' : 'Ainda não há plano: escolha as disciplinas e grave.' }}
+        As <strong>disciplinas-chave</strong> impedem a transição se tiverem negativa.
+        <template v-if="componentes.length"> O <strong>componente de formação</strong> agrupa as disciplinas no certificado.</template></div>
       <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-          <thead><tr><th>Incluir</th><th>Disciplina</th><th>Chave</th><th>Horas/semana</th></tr></thead>
+          <thead><tr><th>Incluir</th><th>Disciplina</th><th>Chave</th><th>Horas/semana</th><th v-if="componentes.length">Componente de formação</th></tr></thead>
           <tbody>
             <tr v-for="l in linhas" :key="l.id">
               <td><input :id="`inc-${l.id}`" v-model="l.incluida" class="form-check-input" type="checkbox" :aria-label="`Incluir ${l.nome}`" /></td>
               <td><label :for="`inc-${l.id}`">{{ l.nome }}</label> <span class="text-body-secondary small">({{ l.sigla }})</span></td>
               <td><input v-model="l.chave" class="form-check-input" type="checkbox" :disabled="!l.incluida" :aria-label="`${l.nome} é disciplina-chave`" /></td>
               <td><input v-model="l.carga" type="number" min="1" max="20" class="form-control form-control-sm" style="width: 5rem" :disabled="!l.incluida" :aria-label="`Horas de ${l.nome}`" /></td>
+              <td v-if="componentes.length">
+                <select v-model="l.componente" class="form-select form-select-sm" :disabled="!l.incluida" :aria-label="`Componente de formação de ${l.nome}`">
+                  <option value="">—</option>
+                  <option v-for="c in componentes" :key="c" :value="c">{{ COMPONENTES[c] }}</option>
+                </select>
+              </td>
             </tr>
           </tbody>
         </table>

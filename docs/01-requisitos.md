@@ -82,7 +82,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF54 | Horário do professor e da turma no portal | PR, EE, AL | D | "O meu horário" com todas as turmas do professor; o horário da turma no portal do encarregado e do aluno |
 | RF55 | Declaração de frequência em PDF | SE, DE | M | Só com matrícula activa no ano activo; finalidade opcional; numeração seguida por tipo e ano; nunca se apaga; fica na auditoria |
 | RF56 | Declaração com notas em PDF | SE, DE | D | Só com trimestres publicados; MT por trimestre e, com o 3.º publicado, notas finais por extenso e situação; não na Iniciação nem na 13.ª |
-| RF48 | Certificado do Ensino Primário e do I Ciclo em PDF | SE, DE | M | Modelos do MED; numeração seguida por ano (N.º x/aaaa); só com notas e dados completos (ou rascunho sem número); reimpressão igual; nunca se apaga |
+| RF48 | Certificados dos quatro ciclos em PDF: Ensino Primário, I Ciclo, II Ciclo geral e II Ciclo técnico-profissional | SE, DE | M | Modelos do MED; numeração seguida por ano (N.º x/aaaa); só com notas e dados completos (ou rascunho sem número); a média de cada disciplina conta só as classes em que a disciplina existe («—» nas outras); livro de registo (de termos, no técnico) e folha; reimpressão igual; nunca se apaga |
 
 ### M6. Avaliação e pautas
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
@@ -165,6 +165,10 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF88 | Datas das provas | PR, AL, EE | M | O professor da disciplina marca a data da prova do professor e da prova trimestral (CP1 e CP2 no técnico) em «Lançar notas»; a data tem de estar dentro do trimestre; o portal mostra as próximas provas da turma |
 | RF89 | Propinas visíveis ao aluno | DE | D | Opção nos dados da escola (por omissão, sim); desligada, o aluno não vê as propinas nem os recibos (404); o encarregado vê sempre |
 | RF90 | Boletim do trimestre em PDF | AL, EE | M | Só com trimestres publicados (422 antes); MT de cada disciplina até ao trimestre escolhido, faltas justificadas e injustificadas, média, negativas a negrito; com a nota final e a situação no 3.º trimestre; assinaturas do DT e do encarregado |
+| RF91 | Certificado do II Ciclo geral | SE, DE | M | 10.ª, 11.ª e 12.ª; «na área de» = nome do curso; alínea e) do artigo 109.º; disciplinas agrupadas por Formação Geral, Específica e Opção; a opção que o aluno não escolheu mostra «—» e não conta para a média; só para cursos do ramo geral |
+| RF92 | Certificado do II Ciclo técnico-profissional | SE, DE | M | «na especialidade de» = nome do curso; alínea f); disciplinas agrupadas por componente Sociocultural, Científica e Técnica, Tecnológica e Prática, só com a média final; Média Anual (MA) = média das disciplinas; PAP = nota do TFC; NEC = nota do estágio; Classificação Final do Curso = (4×MA + PAP + NEC) / 6, arredondada |
+| RF93 | Componente de formação no plano curricular | DE, CO | M | No II Ciclo, cada disciplina do plano pode ter um componente (geral: Formação Geral, Específica, Opção; técnico: Sociocultural, Científica, Técnica); agrupa as disciplinas no certificado |
+| RF94 | Nacionalidade do aluno | SE, DE | M | Na ficha do aluno (por omissão, Angolana); impressa no certificado do I Ciclo |
 
 ---
 
@@ -219,7 +223,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 - Pagamentos online (Multicaixa Express, referências bancárias) e pagamentos parciais.
 - Gestão detalhada do estágio (relatórios, avaliação pela entidade de acolhimento).
 - Transferência de alunos entre escolas.
-- Certificado do II Ciclo e da Educação de Adultos (falta o modelo oficial).
+- Certificado da Educação de Adultos (falta o modelo oficial).
 - Integração com o SIGE ou outros sistemas do MED.
 - Envio de avisos por email ou SMS (os avisos ficam no portal).
 

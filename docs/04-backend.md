@@ -148,7 +148,7 @@ curl -s localhost:3000/api/v1/turmas -H "Authorization: Bearer $TOKEN"
 
 ---
 
-## 8. Documentos em PDF (RF46–RF48)
+## 8. Documentos em PDF (RF46–RF48, RF91, RF92)
 
 Gerados na API com o **pdfkit** (JavaScript puro, sem dependências nativas, A4, fontes Times). A insígnia da República foi extraída do modelo oficial enviado pelo autor (`api/assets/insignia.png`).
 
@@ -157,13 +157,15 @@ Gerados na API com o **pdfkit** (JavaScript puro, sem dependências nativas, A4,
 | Mini-pauta | Uma disciplina, uma turma, um trimestre, em A4 paisagem: AC1–AC5, MAC, NPP, NPT, MT e faltas, com os pesos das AC na legenda | Mesmas permissões que a grelha de notas |
 | Pauta trimestral e final | A4 paisagem, disciplinas-chave com `*`, situação de cada aluno | Mesmas permissões que a pauta no ecrã |
 | Termo de frequência e aproveitamento | Modelo da escola: dados do aluno, fotografia, dois anos lado a lado (Ct 1–3, F, CAP, CPE, CF, OBS) | Secretaria e direcção; fica na auditoria |
-| Certificado (Ensino Primário e I Ciclo) | Modelos do MED: texto com o artigo 109.º da LBSEE 17/16, notas da 2.ª/4.ª/6.ª ou da 7.ª/8.ª/9.ª, média por extenso | Ver abaixo |
+| Certificados (Ensino Primário, I Ciclo, II Ciclo geral e técnico-profissional) | Os quatro modelos do MED: texto com o artigo 109.º da LBSEE 17/16 (alíneas b, c, e, f), notas da 2.ª/4.ª/6.ª, 7.ª/8.ª/9.ª ou 10.ª/11.ª/12.ª, médias por extenso; no II Ciclo, disciplinas agrupadas por componente de formação; no técnico, MA, PAP, NEC e Classificação Final do Curso | Ver abaixo |
 
 **Certificado:**
 - `GET /alunos/:id/certificados/previa?ciclo=` mostra as notas, as médias e o que falta: matrículas, notas finais e dados pessoais (filiação, B.I., naturalidade).
 - `POST /alunos/:id/certificados` só emite com tudo completo. Atribui o número seguinte por escola e por ano (`N.º 1/2026`) e guarda todos os dados impressos. A reimpressão sai sempre igual, mesmo que os dados do aluno mudem depois.
 - Com `rascunho: true`, gera o documento sem número e com a marca de água "RASCUNHO", para conferir.
 - Os documentos emitidos **nunca se apagam** (trigger) e a emissão fica na auditoria.
-- A média de cada disciplina é a média das três classes, arredondada à unidade, e a média geral é a média das médias, também arredondada ⚠️ (confirmar a regra com a escola).
+- A média de cada disciplina é a média das notas finais das classes **em que a disciplina existe** (no plano curricular dessa classe ou no histórico), arredondada à unidade; nas outras classes o certificado mostra «—» (ex.: Estudo do Meio só na 2.ª e na 4.ª). A média geral é a média das médias, também arredondada.
+- **II Ciclo:** a área (geral) ou especialidade (técnico) é o nome do curso da matrícula mais recente da 10.ª à 13.ª; o certificado recusa um curso do outro ramo. As disciplinas agrupam-se pelo componente de formação do plano curricular (`plano_disciplinas.componente`); as que não têm componente vão para «Outras disciplinas». Uma disciplina de **opção** sem nenhuma nota é a opção que o aluno não escolheu: mostra «—» e não conta.
+- **Técnico-profissional:** Média Anual (MA) = média das médias das disciplinas; PAP = nota do TFC e NEC = nota do estágio (tabela `estagios`); Classificação Final do Curso = (4×MA + PAP + NEC) / 6, arredondada, calculada sobre a MA arredondada (a conta impressa confere). O ano de conclusão é o do estágio.
 
 **Migração 003:** campos novos no aluno (pai, mãe, município e província de naturalidade, local e data de emissão do B.I.), decreto de criação da escola e tabela `documentos`.

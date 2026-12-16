@@ -81,6 +81,8 @@ export const actualizarDisciplina = disciplina.partial().extend({ estado: estado
 
 const disciplinasPlano = z.array(z.object({
   disciplina: uuid, cargaHorariaSemanal: z.number().int().min(1).max(20).optional(), chave: z.boolean().default(false),
+  // Componente de formação (II Ciclo), para agrupar as disciplinas no certificado
+  componente: z.enum(['geral', 'especifica', 'opcao', 'sociocultural', 'cientifica', 'tecnica']).nullable().optional(),
 })).min(1);
 export const plano = z.object({ classe: uuid, curso: uuid.optional(), disciplinas: disciplinasPlano });
 export const substituirPlano = z.object({ disciplinas: disciplinasPlano });
@@ -103,6 +105,7 @@ export const aluno = z.object({
   provinciaNaturalidade: texto(2, 100).optional(),
   documentoEmissaoLocal: texto(2, 100).optional(),
   documentoEmissaoData: data.optional(),
+  nacionalidade: texto(2, 60).optional(),
 });
 export const actualizarAluno = aluno.partial().extend({ estado: estado.optional() });
 export const filtroAlunos = z.object({
@@ -189,9 +192,10 @@ export const dadosEscola = z.object({
   propinasNoPortalAluno: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
-export const queryCiclo = z.object({ ciclo: z.enum(['primario', 'i_ciclo']) });
+const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico']);
+export const queryCiclo = z.object({ ciclo: cicloCertificado });
 export const certificado = z.object({
-  ciclo: z.enum(['primario', 'i_ciclo']), livroRegisto: texto(1, 30).optional(), conferidoPor: texto(3).optional(),
+  ciclo: cicloCertificado, livroRegisto: texto(1, 30).optional(), folhaRegisto: texto(1, 20).optional(), conferidoPor: texto(3).optional(),
   rascunho: z.boolean().default(false),
 });
 

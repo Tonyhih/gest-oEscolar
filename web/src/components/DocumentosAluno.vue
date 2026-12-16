@@ -4,6 +4,7 @@ import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import { CICLOS, CICLOS_CURTOS, celulaPrevia, cicloSugerido, textoDadoEmFalta, textoFalta } from '@/util/certificados.js';
 
 // Termo de frequência e aproveitamento e certificados (modelos do MED) de um aluno
 const props = defineProps({ aluno: { type: Object, required: true } });
@@ -34,17 +35,33 @@ async function emitirDeclaracao() {
 const NOMES_DOC = { certificado: 'Certificado', declaracao_frequencia: 'Declaração de frequência', declaracao_notas: 'Declaração com notas' };
 
 // ---------------------------------------------------------------- Certificado
-const CICLOS = { primario: 'Ensino Primário (2.ª, 4.ª e 6.ª classes)', i_ciclo: 'I Ciclo do Ensino Secundário (7.ª, 8.ª e 9.ª classes)' };
-const ciclo = ref('i_ciclo');
+const ciclo = ref(cicloSugerido(props.aluno.matriculas));
 const previa = ref(null);
 const livroRegisto = ref('');
+const folhaRegisto = ref('');
+// Linhas da prévia, com as linhas de grupo dos componentes de formação (II Ciclo)
+const linhasPrevia = computed(() => {
+  const p = previa.value;
+  if (!p) return [];
+  const linhas = [];
+  let grupo;
+  for (const d of p.disciplinas) {
+    if (p.componentes && p.disciplinas.some((x) => x.componente) && d.componente !== grupo) {
+      grupo = d.componente;
+      linhas.push({ grupo: p.componentes.find((c) => c.chave === grupo)?.nome ?? 'Outras disciplinas' });
+    }
+    linhas.push(d);
+  }
+  return linhas;
+});
 const conferidoPor = ref('');
 async function verificar() {
   previa.value = await accao.correr(() => api.get(`/alunos/${props.aluno.id}/certificados/previa`, { ciclo: ciclo.value }));
 }
 async function emitir(rascunho) {
   if (!rascunho && !confirm('Emitir o certificado com o número seguinte? Um certificado emitido não se pode apagar.')) return;
-  const corpo = { ciclo: ciclo.value, rascunho, livroRegisto: livroRegisto.value || undefined, conferidoPor: conferidoPor.value || undefined };
+  const corpo = { ciclo: ciclo.value, rascunho, livroRegisto: livroRegisto.value || undefined, folhaRegisto: folhaRegisto.value || undefined,
+                  conferidoPor: conferidoPor.value || undefined };
   const doc = await accao.correr(() => api.post(`/alunos/${props.aluno.id}/certificados`, corpo),
     rascunho ? 'Rascunho gerado.' : 'Certificado emitido.');
   if (doc) {
@@ -100,28 +117,39 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
         <div v-if="!previa.completo" class="alert alert-warning small mt-2 mb-2" role="status">
           <strong>Ainda não se pode emitir:</strong>
           <ul class="mb-0">
-            <li v-for="f in previa.emFalta" :key="f">faltam as {{ f }}</li>
-            <li v-for="f in previa.dadosEmFalta" :key="f">falta o {{ f }} (edite os dados do aluno acima)</li>
+            <li v-for="f in previa.emFalta" :key="f">{{ textoFalta(f) }}</li>
+            <li v-for="f in previa.dadosEmFalta" :key="f">{{ textoDadoEmFalta(f) }} (edite os dados do aluno acima).</li>
           </ul>
           Pode gerar um <strong>rascunho</strong> para conferir, sem número e sem valor legal.
         </div>
         <div v-else class="alert alert-success small mt-2 mb-2" role="status">
-          Tudo pronto. Média final: <strong>{{ previa.mediaGeral }}</strong> valores · concluiu em {{ previa.anoConclusao }}.
+          Tudo pronto. Média final: <strong>{{ previa.mediaGeral }}</strong> valores · concluiu em {{ previa.anoConclusao }}<template v-if="previa.curso"> · {{ previa.curso.nome }}</template>.
         </div>
-        <div v-if="previa.disciplinas.length" class="table-responsive">
+        <div v-if="previa.disciplinas.length || previa.tecnico" class="table-responsive">
           <table class="table table-sm table-bordered text-center small mb-2">
             <thead><tr><th class="text-start">Disciplina</th><th v-for="c in previa.classes" :key="c.codigo">{{ c.codigo }}.ª<br /><span class="fw-normal">{{ c.ano ?? '—' }}<template v-if="c.origem === 'historico'"> (histórico)</template></span></th><th>Média</th></tr></thead>
             <tbody>
-              <tr v-for="d in previa.disciplinas" :key="d.id">
-                <td class="text-start">{{ d.nome }}</td><td v-for="(n, i) in d.notas" :key="i">{{ n ?? '—' }}</td><td class="fw-semibold">{{ d.media ?? '—' }}</td>
-              </tr>
+              <template v-for="(d, li) in linhasPrevia" :key="d.id ?? `g${li}`">
+                <tr v-if="d.grupo" class="table-light"><th :colspan="previa.classes.length + 2" class="text-start">{{ d.grupo }}</th></tr>
+                <tr v-else>
+                  <td class="text-start">{{ d.nome }}</td><td v-for="(n, i) in d.notas" :key="i">{{ celulaPrevia(d, i) }}</td>
+                  <td class="fw-semibold">{{ d.naoFrequentada ? '—' : d.media ?? '…' }}</td>
+                </tr>
+              </template>
             </tbody>
+            <tfoot v-if="previa.tecnico" class="fw-semibold">
+              <tr><td class="text-start" :colspan="previa.classes.length + 1">Média Anual (MA)</td><td>{{ previa.tecnico.ma ?? '…' }}</td></tr>
+              <tr><td class="text-start" :colspan="previa.classes.length + 1">Prova de Aptidão Profissional (PAP: nota do TFC)</td><td>{{ previa.tecnico.pap ?? '…' }}</td></tr>
+              <tr><td class="text-start" :colspan="previa.classes.length + 1">Nota do Estágio Curricular (NEC)</td><td>{{ previa.tecnico.nec ?? '…' }}</td></tr>
+              <tr><td class="text-start" :colspan="previa.classes.length + 1">Classificação Final do Curso = (4×MA + PAP + NEC) / 6</td><td>{{ previa.tecnico.cfc ?? '…' }}</td></tr>
+            </tfoot>
           </table>
         </div>
         <div class="row g-2 align-items-end">
-          <div class="col-6 col-md-3"><label class="form-label small mb-0" for="c-livro">Livro de registo n.º</label><input id="c-livro" v-model="livroRegisto" class="form-control form-control-sm" /></div>
-          <div class="col-6 col-md-4"><label class="form-label small mb-0" for="c-conf">Conferido por</label><input id="c-conf" v-model="conferidoPor" class="form-control form-control-sm" /></div>
-          <div class="col-12 col-md-5 d-flex gap-2">
+          <div class="col-6 col-md-3"><label class="form-label small mb-0" for="c-livro">{{ ciclo === 'ii_ciclo_tecnico' ? 'Livro de termos n.º' : 'Livro de registo n.º' }}</label><input id="c-livro" v-model="livroRegisto" class="form-control form-control-sm" /></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0" for="c-folha">Folha</label><input id="c-folha" v-model="folhaRegisto" class="form-control form-control-sm" /></div>
+          <div class="col-12 col-md-3"><label class="form-label small mb-0" for="c-conf">Conferido por</label><input id="c-conf" v-model="conferidoPor" class="form-control form-control-sm" /></div>
+          <div class="col-12 col-md-4 d-flex gap-2 flex-wrap">
             <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="accao.ocupado.value" @click="emitir(true)">Rascunho (PDF)</button>
             <button type="button" class="btn btn-sm btn-primary" :disabled="!previa.completo || accao.ocupado.value" @click="emitir(false)">Emitir certificado</button>
           </div>
@@ -134,7 +162,7 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
           <li v-for="d in documentos.dados.value" :key="d.id" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>
               <strong>{{ NOMES_DOC[d.tipo] }} {{ d.rascunho ? '(rascunho)' : `n.º ${d.numeroTexto}` }}</strong>
-              <span class="small text-body-secondary"><template v-if="d.ciclo"> · {{ d.ciclo === 'primario' ? 'Ensino Primário' : 'I Ciclo' }}</template> · {{ dataHora(d.emitidoEm) }} · {{ d.emitidoPor }}</span>
+              <span class="small text-body-secondary"><template v-if="d.ciclo"> · {{ CICLOS_CURTOS[d.ciclo] }}</template> · {{ dataHora(d.emitidoEm) }} · {{ d.emitidoPor }}</span>
             </span>
             <button type="button" class="btn btn-sm btn-outline-primary" @click="reimprimir(d)">PDF</button>
           </li>

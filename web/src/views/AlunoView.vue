@@ -89,7 +89,7 @@ function editar() {
   edicao.value = { nome: a.nome, dataNascimento: a.dataNascimento?.slice(0, 10), sexo: a.sexo, naturalidade: a.naturalidade ?? '',
                    morada: a.morada ?? '', telefone: a.telefone ?? '', nomePai: a.nomePai ?? '', nomeMae: a.nomeMae ?? '',
                    municipioNaturalidade: a.municipioNaturalidade ?? '', provinciaNaturalidade: a.provinciaNaturalidade ?? '',
-                   documentoTipo: a.documentoTipo ?? 'bi', documentoNumero: a.documentoNumero ?? '',
+                   nacionalidade: a.nacionalidade ?? 'Angolana', documentoTipo: a.documentoTipo ?? 'bi', documentoNumero: a.documentoNumero ?? '',
                    documentoEmissaoLocal: a.documentoEmissaoLocal ?? '', documentoEmissaoData: a.documentoEmissaoData ?? '' };
 }
 async function gravar() {
@@ -203,6 +203,7 @@ async function confirmar() {
                 <div class="col-6"><label class="form-label" for="ed-mae">Nome da mãe</label><input id="ed-mae" v-model="edicao.nomeMae" class="form-control" /></div>
                 <div class="col-6"><label class="form-label" for="ed-mun">Município de naturalidade</label><input id="ed-mun" v-model="edicao.municipioNaturalidade" class="form-control" /></div>
                 <div class="col-6"><label class="form-label" for="ed-prov">Província de naturalidade</label><input id="ed-prov" v-model="edicao.provinciaNaturalidade" class="form-control" /></div>
+                <div class="col-6"><label class="form-label" for="ed-nac">Nacionalidade</label><input id="ed-nac" v-model="edicao.nacionalidade" class="form-control" /></div>
                 <div class="col-4"><label class="form-label" for="ed-dtipo">Documento</label>
                   <select id="ed-dtipo" v-model="edicao.documentoTipo" class="form-select"><option value="bi">B.I.</option><option value="cedula">Cédula</option><option value="passaporte">Passaporte</option></select></div>
                 <div class="col-8"><label class="form-label" for="ed-dnum">N.º do documento</label><input id="ed-dnum" v-model="edicao.documentoNumero" class="form-control" /></div>
@@ -221,6 +222,7 @@ async function confirmar() {
                 <dt class="col-5">Morada</dt><dd class="col-7">{{ aluno.morada ?? '—' }}</dd>
                 <dt class="col-5">Filiação</dt><dd class="col-7">{{ [aluno.nomePai, aluno.nomeMae].filter(Boolean).join(' e ') || '—' }}</dd>
                 <dt class="col-5">Município / Província</dt><dd class="col-7">{{ [aluno.municipioNaturalidade, aluno.provinciaNaturalidade].filter(Boolean).join(', ') || '—' }}</dd>
+                <dt class="col-5">Nacionalidade</dt><dd class="col-7">{{ aluno.nacionalidade ?? '—' }}</dd>
                 <dt class="col-5">Documento</dt><dd class="col-7">{{ aluno.documentoNumero ? `${{ bi: 'B.I.', cedula: 'Cédula', passaporte: 'Passaporte' }[aluno.documentoTipo]} ${aluno.documentoNumero}` : '—' }}<template v-if="aluno.documentoEmissaoLocal"><br /><span class="small text-body-secondary">{{ aluno.documentoEmissaoLocal }}, {{ fData(aluno.documentoEmissaoData) }}</span></template></dd>
               </template>
             </dl>

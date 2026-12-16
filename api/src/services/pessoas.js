@@ -40,7 +40,7 @@ function filtroProfessor(u, turma) {
 function minimizar(u, aluno) {
   if (u.perfil !== 'professor') return aluno;
   const { documentoTipo, documentoNumero, morada, telefone, naturalidade, nomePai, nomeMae, municipioNaturalidade,
-    provinciaNaturalidade, documentoEmissaoLocal, documentoEmissaoData, ...resto } = aluno;
+    provinciaNaturalidade, documentoEmissaoLocal, documentoEmissaoData, nacionalidade, ...resto } = aluno;
   return resto;
 }
 
@@ -85,7 +85,8 @@ export async function obterAluno(bd, u, id) {
            coalesce((SELECT array_agg(m.turma_id::text) FROM matriculas m WHERE m.aluno_id = a.id), '{}') AS turmas,
            coalesce((SELECT json_agg(json_build_object(
                        'id', m.id, 'turma', m.turma_id, 'turmaDesignacao', ${SQL_DESIGNACAO_TURMA},
-                       'anoLectivo', al.id, 'anoLectivoDesignacao', al.designacao, 'tipo', m.tipo, 'estado', m.estado)
+                       'anoLectivo', al.id, 'anoLectivoDesignacao', al.designacao, 'tipo', m.tipo, 'estado', m.estado,
+                       'classe', c.codigo, 'ramo', c.ramo)
                        ORDER BY al.designacao DESC, m.criado_em DESC)
                      FROM matriculas m
                      JOIN turmas t ON t.id = m.turma_id
