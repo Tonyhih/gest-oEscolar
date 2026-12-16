@@ -133,6 +133,7 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
         const sigla = item.replace('*', '');
         await inserir('plano_disciplinas', {
           escola_id: escola.id, plano_id: plano.id, disciplina_id: disc[sigla].id, carga_horaria_semanal: 4, chave,
+          componente: config.componentes?.[sigla] ?? null,
         });
       }
     }
@@ -309,6 +310,8 @@ function configEscolaB(escola) {
     secretaria:  { nome: 'Evaristo Chilala (fictício)',  email: 'secretaria@hbo201.test' },
     coordenador: { nome: 'Paulo Cachimbombo (fictício)', email: 'coordenador@hbo201.test' },
     curso: { nome: 'Técnico de Informática', sigla: 'TI', ramo: 'tecnico_profissional' },
+    // Componentes de formação (agrupam as disciplinas no certificado do técnico-profissional)
+    componentes: { LP: 'sociocultural', ING: 'sociocultural', EF: 'sociocultural', MAT: 'cientifica', PROG: 'tecnica', TIC: 'tecnica' },
     disciplinas: [
       ['LP', 'Língua Portuguesa'], ['MAT', 'Matemática'], ['PROG', 'Técnicas e Linguagens de Programação'],
       ['TIC', 'Tecnologias de Informação e Comunicação'], ['ING', 'Inglês'], ['EF', 'Educação Física'],

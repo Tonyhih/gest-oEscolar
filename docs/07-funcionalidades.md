@@ -192,13 +192,19 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 | **Declaração com notas** | Médias dos trimestres publicados e, no fim do ano, notas finais por extenso e situação |
 | **Boletim do trimestre** | Portal do aluno e do encarregado: MT de cada trimestre publicado, faltas, média, situação no 3.º trimestre e assinaturas |
 | **Recibo de pagamento** | Numerado por escola e ano, com o valor por extenso; marca ANULADO se for anulado |
-| **Certificados do Ensino Primário e do I Ciclo** | Modelos do MED, com o artigo 109.º da LBSEE 17/16 e as médias por extenso |
+| **Certificados dos quatro ciclos** | Os modelos do MED do Ensino Primário, do I Ciclo, do II Ciclo geral e do II Ciclo técnico-profissional, com o artigo 109.º da LBSEE 17/16 e as médias por extenso |
 
 **Certificados:**
 - são numerados (N.º 1/2026);
 - "Verificar dados" mostra o que falta antes de emitir;
 - há um **rascunho** sem número para conferir;
+- a média de cada disciplina conta só as classes em que a disciplina existe («—» nas outras);
+- no **II Ciclo**, as disciplinas aparecem agrupadas por componente de formação (escolhido no plano curricular) e a área ou especialidade é o curso;
+- no **técnico-profissional**: Média Anual, PAP (nota do TFC), estágio (NEC) e Classificação Final do Curso = (4×MA + PAP + NEC) / 6;
+- o ciclo vem sugerido pela classe do aluno;
 - a reimpressão é igual ao original, e os certificados **nunca se apagam**.
+
+Capturas: `docs/capturas/certificados/`.
 
 ---
 
@@ -225,11 +231,11 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 |---|---|
 | Rotas na API | 149 |
 | Ecrãs | 35 |
-| Requisitos funcionais documentados | 90 |
-| Migrações da base de dados | 17 |
-| Testes automáticos da API | 325 |
-| Testes automáticos do front-end | 64 |
-| Fluxos testados num browser real | 77 |
+| Requisitos funcionais documentados | 94 |
+| Migrações da base de dados | 18 |
+| Testes automáticos da API | 333 |
+| Testes automáticos do front-end | 68 |
+| Fluxos testados num browser real | 78 |
 
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 
@@ -243,5 +249,4 @@ Os testes correm sozinhos no GitHub Actions a cada alteração.
 ## 7. O que ainda não faz
 
 - **Pagamentos online** (Multicaixa Express, referências) e pagamentos parciais: os pagamentos registam-se na secretaria.
-- **Certificado do II Ciclo**, que precisa do modelo oficial.
 - **Envio de avisos por email ou SMS:** por agora, os avisos ficam no portal.

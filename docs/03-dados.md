@@ -98,6 +98,7 @@ erDiagram
 | `015_regimes_avaliacao.sql` | Regras de avaliação por classe (exame, técnico) |
 | `016_pedidos_documentos.sql` | Pedidos de documentos à secretaria |
 | `017_portal_aluno.sql` | Códigos de acesso também para alunos (`codigos_acesso.aluno_id`; um código é de um encarregado ou de um aluno); contas de aluno sem email; `escolas.propinas_no_portal_aluno`; tabela `datas_provas` (uma data por turma, disciplina, trimestre e prova) |
+| `018_certificados.sql` | Certificados do II Ciclo: `plano_disciplinas.componente` (geral, especifica, opcao, sociocultural, cientifica, tecnica), `alunos.nacionalidade` (por omissão «Angolana») e `documentos.ciclo` alargado a `ii_ciclo_geral` e `ii_ciclo_tecnico` |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

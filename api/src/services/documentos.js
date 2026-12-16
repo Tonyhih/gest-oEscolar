@@ -138,20 +138,65 @@ export async function termo(bd, u, alunoId, { anoLectivo }) {
 }
 
 // ======================================================================
-// Certificados (Ensino Primário: 2.ª, 4.ª e 6.ª; I Ciclo: 7.ª, 8.ª e 9.ª)
+// Certificados (modelos do MED): Ensino Primário (2.ª, 4.ª e 6.ª), I Ciclo (7.ª, 8.ª e 9.ª),
+// II Ciclo geral (10.ª, 11.ª e 12.ª) e II Ciclo técnico-profissional (10.ª a 12.ª, com o estágio)
 // ======================================================================
 
-const CLASSES_CICLO = { primario: ['2', '4', '6'], i_ciclo: ['7', '8', '9'] };
+const CLASSES_CICLO = {
+  primario: ['2', '4', '6'], i_ciclo: ['7', '8', '9'], ii_ciclo_geral: ['10', '11', '12'], ii_ciclo_tecnico: ['10', '11', '12'],
+};
+const II_CICLO = ['ii_ciclo_geral', 'ii_ciclo_tecnico'];
+const RAMO_CICLO = { ii_ciclo_geral: 'geral', ii_ciclo_tecnico: 'tecnico_profissional' };
+/** Componentes de formação, pela ordem em que aparecem no certificado. */
+export const COMPONENTES = {
+  ii_ciclo_geral: [['geral', 'Formação Geral'], ['especifica', 'Formação Específica'], ['opcao', 'Opção']],
+  ii_ciclo_tecnico: [['sociocultural', 'Componente Sociocultural'], ['cientifica', 'Componente Científica'],
+    ['tecnica', 'Componentes Técnica, Tecnológica e Prática']],
+};
 const CAMPOS_ALUNO = {
   nomePai: 'nome do pai', nomeMae: 'nome da mãe', naturalidade: 'naturalidade',
   municipioNaturalidade: 'município de naturalidade', provinciaNaturalidade: 'província de naturalidade',
   documentoNumero: 'número do B.I./passaporte', documentoEmissaoLocal: 'local de emissão do B.I.', documentoEmissaoData: 'data de emissão do B.I.',
 };
+const media = (valores) => arredondar(valores.reduce((s, v) => s + Number(v), 0) / valores.length);
+
+/** Curso do aluno no II Ciclo: o da matrícula mais recente da 10.ª à 13.ª classe. */
+async function cursoDoAluno(bd, alunoId) {
+  const { rows } = await bd.query(`
+    SELECT cu.id, cu.nome, cu.ramo FROM matriculas m
+    JOIN turmas t ON t.id = m.turma_id JOIN classes c ON c.id = t.classe_id JOIN cursos cu ON cu.id = t.curso_id
+    JOIN anos_lectivos al ON al.id = m.ano_lectivo_id
+    WHERE m.aluno_id = $1 AND m.estado <> 'anulada' AND c.codigo IN ('10', '11', '12', '13')
+    ORDER BY al.designacao DESC, c.codigo DESC LIMIT 1`, [alunoId]);
+  return rows[0] ?? null;
+}
+
+/** Componente de formação de cada disciplina, pelos planos curriculares das classes do ciclo (a classe mais alta primeiro). */
+async function componentesDisciplinas(bd, escolaId, codigos, cursoId) {
+  const { rows } = await bd.query(`
+    SELECT DISTINCT ON (pd.disciplina_id) pd.disciplina_id, pd.componente
+    FROM planos_curriculares p JOIN classes c ON c.id = p.classe_id JOIN plano_disciplinas pd ON pd.plano_id = p.id
+    WHERE p.escola_id = $1 AND c.codigo = ANY($2::text[]) AND pd.componente IS NOT NULL
+      AND ($3::uuid IS NULL OR p.curso_id = $3 OR p.curso_id IS NULL)
+    ORDER BY pd.disciplina_id, (p.curso_id = $3) DESC NULLS LAST, c.codigo::int DESC`, [escolaId, codigos, cursoId]);
+  return new Map(rows.map((r) => [r.disciplina_id, r.componente]));
+}
+
+/** Estágio curricular e prova de aptidão profissional (no sistema, a nota do TFC) da matrícula mais recente com estágio. */
+async function estagioDoAluno(bd, alunoId) {
+  const { rows } = await bd.query(`
+    SELECT e.nota, e.tfc_nota, al.designacao AS ano FROM estagios e
+    JOIN matriculas m ON m.id = e.matricula_id JOIN anos_lectivos al ON al.id = m.ano_lectivo_id
+    WHERE m.aluno_id = $1 AND m.estado <> 'anulada' ORDER BY al.designacao DESC LIMIT 1`, [alunoId]);
+  return rows[0] ?? null;
+}
 
 /**
  * Prepara o certificado e diz o que falta: as notas finais de cada classe do ciclo e os dados pessoais.
- * A média de cada disciplina é a média das notas finais das três classes, arredondada à unidade;
- * a média geral é a média das médias das disciplinas, também arredondada à unidade.
+ * A média de cada disciplina é a média das notas finais das classes em que a disciplina existe (no plano
+ * curricular ou no histórico), arredondada à unidade; nas outras classes o certificado mostra «—».
+ * A média geral é a média das médias das disciplinas, também arredondada à unidade.
+ * No técnico-profissional, essa é a Média Anual (MA) e a Classificação Final do Curso é (4×MA + PAP + NEC) / 6.
  */
 export async function previaCertificado(bd, u, alunoId, ciclo) {
   const aluno = await obterAluno(bd, u, alunoId);
@@ -168,6 +213,7 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
   // Disciplinas: as dos planos das classes do ciclo, pela ordem da última classe
   const ordem = new Map();
   const notas = new Map();
+  const existe = new Set();
   for (const codigo of [...codigos].reverse()) {
     const r = porClasse.get(codigo);
     if (!r) continue;
@@ -175,8 +221,16 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
       SELECT d.id, d.nome, v.nota_final FROM v_resultados_disciplina v JOIN disciplinas d ON d.id = v.disciplina_id
       WHERE v.matricula_id = $1`, [r.matricula]);
     const turma = (await bd.query('SELECT classe_id, curso_id FROM turmas WHERE id = $1', [r.turma_id])).rows[0];
-    for (const d of await disciplinasDaTurma(bd, turma)) if (!ordem.has(d.id)) ordem.set(d.id, d.nome);
-    for (const n of res.rows) notas.set(`${n.id}|${codigo}`, n.nota_final);
+    for (const d of await disciplinasDaTurma(bd, turma)) {
+      if (!ordem.has(d.id)) ordem.set(d.id, d.nome);
+      existe.add(`${d.id}|${codigo}`);
+    }
+    for (const n of res.rows) {
+      if (n.nota_final === null) continue;
+      if (!ordem.has(n.id)) ordem.set(n.id, n.nome);
+      existe.add(`${n.id}|${codigo}`);
+      notas.set(`${n.id}|${codigo}`, n.nota_final);
+    }
   }
   // Classes que não estão no sistema: notas do histórico escolar (anos anteriores ou outra escola)
   const doHistorico = new Map();
@@ -187,22 +241,72 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
     doHistorico.set(codigo, h.ano);
     for (const n of h.notas) {
       if (!ordem.has(n.disciplina_id)) ordem.set(n.disciplina_id, n.nome);
+      existe.add(`${n.disciplina_id}|${codigo}`);
       notas.set(`${n.disciplina_id}|${codigo}`, n.nota_final);
     }
   }
-  const disciplinas = [...ordem].map(([id, nome]) => {
-    const valores = codigos.map((c) => notas.get(`${id}|${c}`) ?? null);
+
+  // II Ciclo: curso (área ou especialidade) e componentes de formação
+  const curso = II_CICLO.includes(ciclo) ? await cursoDoAluno(bd, alunoId) : null;
+  const componentes = COMPONENTES[ciclo] ? await componentesDisciplinas(bd, u.escolaId, codigos, curso?.id ?? null) : new Map();
+
+  let disciplinas = [...ordem].map(([id, nome]) => {
+    const valores = codigos.map((c) => (existe.has(`${id}|${c}`) ? notas.get(`${id}|${c}`) ?? null : null));
+    const devidas = codigos.filter((c) => existe.has(`${id}|${c}`)).length;
     const presentes = valores.filter((v) => v !== null);
-    return { id, nome, notas: valores, media: presentes.length === codigos.length ? arredondar(presentes.reduce((s, v) => s + v, 0) / presentes.length) : null };
+    const componente = componentes.get(id) ?? null;
+    return {
+      id, nome, componente, notas: valores,
+      // «—» no certificado: a disciplina não existe nessa classe
+      existe: codigos.map((c) => existe.has(`${id}|${c}`)),
+      media: presentes.length && presentes.length === devidas ? media(presentes) : null,
+      // Disciplina de opção sem nenhuma nota: o aluno escolheu outra
+      naoFrequentada: componente === 'opcao' && presentes.length === 0,
+    };
   });
-  const completas = disciplinas.length > 0 && disciplinas.every((d) => d.media !== null);
-  const mediaGeral = completas ? arredondar(disciplinas.reduce((s, d) => s + d.media, 0) / disciplinas.length) : null;
+  // Ordem do certificado: por componente de formação (os que não têm componente no fim)
+  if (COMPONENTES[ciclo]) {
+    const pos = new Map(COMPONENTES[ciclo].map(([k], i) => [k, i]));
+    disciplinas = disciplinas.map((d, i) => [d, i])
+      .sort(([a, i], [b, j]) => (pos.get(a.componente) ?? 99) - (pos.get(b.componente) ?? 99) || i - j).map(([d]) => d);
+  }
+  const contam = disciplinas.filter((d) => !d.naoFrequentada);
+  const completas = contam.length > 0 && contam.every((d) => d.media !== null);
+  let mediaGeral = completas ? media(contam.map((d) => d.media)) : null;
 
   const emFalta = [];
   for (const c of codigos) {
     if (!porClasse.has(c) && !doHistorico.has(c)) emFalta.push(`notas da ${c}.ª classe (matrícula no sistema ou histórico escolar)`);
   }
-  if (!completas && emFalta.length === 0) emFalta.push('notas finais de todas as disciplinas, em todas as classes do ciclo');
+  if (!completas && emFalta.length === 0) {
+    const sem = contam.filter((d) => d.media === null).map((d) => d.nome);
+    emFalta.push(sem.length ? `notas finais de ${sem.join(', ')}` : 'notas finais de todas as disciplinas, em todas as classes do ciclo');
+  }
+  if (II_CICLO.includes(ciclo)) {
+    if (!curso) emFalta.push('curso do aluno (matrícula no sistema numa classe do II Ciclo)');
+    else if (curso.ramo !== RAMO_CICLO[ciclo]) {
+      emFalta.push(curso.ramo === 'geral'
+        ? `o curso ${curso.nome} é do ensino geral: escolha o certificado do II Ciclo geral`
+        : `o curso ${curso.nome} é técnico-profissional: escolha o certificado do II Ciclo técnico-profissional`);
+    }
+  }
+
+  // Técnico-profissional: Média Anual (MA), Prova de Aptidão Profissional (PAP), Estágio Curricular (NEC)
+  let tecnico = null;
+  let anoEstagio = null;
+  if (ciclo === 'ii_ciclo_tecnico') {
+    const est = await estagioDoAluno(bd, alunoId);
+    const nec = est?.nota === null || est?.nota === undefined ? null : arredondar(Number(est.nota));
+    const pap = est?.tfc_nota === null || est?.tfc_nota === undefined ? null : arredondar(Number(est.tfc_nota));
+    if (nec === null) emFalta.push('nota do estágio curricular (NEC)');
+    if (pap === null) emFalta.push('nota da prova de aptidão profissional (PAP: nota do TFC)');
+    const ma = mediaGeral;
+    const cfc = ma !== null && pap !== null && nec !== null ? arredondar((4 * ma + pap + nec) / 6) : null;
+    tecnico = { ma, pap, nec, cfc };
+    mediaGeral = cfc;
+    anoEstagio = est?.ano ?? null;
+  }
+
   const dadosEmFalta = Object.entries(CAMPOS_ALUNO).filter(([k]) => !aluno[k]).map(([, v]) => v);
   const ultima = porClasse.get(codigos.at(-1));
 
@@ -212,13 +316,16 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
       codigo, ano: porClasse.get(codigo)?.ano ?? doHistorico.get(codigo) ?? null,
       origem: porClasse.has(codigo) ? 'sistema' : doHistorico.has(codigo) ? 'historico' : null,
     })),
-    disciplinas, mediaGeral, anoConclusao: ultima?.ano ?? null,
+    curso: curso ? { nome: curso.nome, ramo: curso.ramo } : null,
+    componentes: COMPONENTES[ciclo]?.map(([chave, nome]) => ({ chave, nome })) ?? null,
+    disciplinas, mediaGeral, tecnico,
+    anoConclusao: anoEstagio ?? ultima?.ano ?? doHistorico.get(codigos.at(-1)) ?? null,
     emFalta, dadosEmFalta, completo: emFalta.length === 0 && dadosEmFalta.length === 0,
   };
 }
 
 /** Emite o certificado. Sem rascunho, exige tudo completo e atribui o número seguinte (N.º x/ano). */
-export async function emitirCertificado(bd, u, alunoId, { ciclo, livroRegisto, conferidoPor, rascunho }) {
+export async function emitirCertificado(bd, u, alunoId, { ciclo, livroRegisto, folhaRegisto, conferidoPor, rascunho }) {
   const p = await previaCertificado(bd, u, alunoId, ciclo);
   if (!rascunho && !p.completo) {
     throw new ErroAplicacao('O certificado não pode ser emitido: faltam dados.', 422, 'CERTIFICADO_INCOMPLETO',
@@ -236,8 +343,9 @@ export async function emitirCertificado(bd, u, alunoId, { ciclo, livroRegisto, c
                                WHERE escola_id = $1 AND tipo = 'certificado' AND ano = $2`, [u.escolaId, ano])).rows[0].n;
     }
     const dados = {
-      ciclo, escola, aluno: p.aluno, classes: p.classes, disciplinas: p.disciplinas, mediaGeral: p.mediaGeral,
-      anoConclusao: p.anoConclusao, livroRegisto: livroRegisto ?? null, conferidoPor: conferidoPor ?? null,
+      ciclo, escola, aluno: p.aluno, classes: p.classes, curso: p.curso, componentes: p.componentes,
+      disciplinas: p.disciplinas, mediaGeral: p.mediaGeral, tecnico: p.tecnico, anoConclusao: p.anoConclusao,
+      livroRegisto: livroRegisto ?? null, folhaRegisto: folhaRegisto ?? null, conferidoPor: conferidoPor ?? null,
       dataEmissao, rascunho: Boolean(rascunho), numeroTexto: numero ? `${numero}/${ano}` : 'RASCUNHO',
     };
     const { rows } = await c.query(`

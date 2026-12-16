@@ -203,7 +203,8 @@ export async function actualizarDisciplina(bd, u, id, dados) {
 const SQL_PLANO = `
   SELECT p.id, p.classe_id AS classe, p.curso_id AS curso,
          coalesce((SELECT json_agg(json_build_object('disciplina', d.id, 'sigla', d.sigla, 'nome', d.nome,
-                                                     'cargaHorariaSemanal', pd.carga_horaria_semanal, 'chave', pd.chave)
+                                                     'cargaHorariaSemanal', pd.carga_horaria_semanal, 'chave', pd.chave,
+                                                     'componente', pd.componente)
                                    ORDER BY d.nome)
                    FROM plano_disciplinas pd JOIN disciplinas d ON d.id = pd.disciplina_id
                    WHERE pd.plano_id = p.id), '[]') AS disciplinas
@@ -228,7 +229,8 @@ async function gravarDisciplinas(c, u, planoId, disciplinas) {
   await c.query('DELETE FROM plano_disciplinas WHERE plano_id = $1', [planoId]);
   for (const d of disciplinas) {
     await inserir(c, 'plano_disciplinas', colunas({
-      escolaId: u.escolaId, planoId, disciplinaId: d.disciplina, cargaHorariaSemanal: d.cargaHorariaSemanal, chave: d.chave }));
+      escolaId: u.escolaId, planoId, disciplinaId: d.disciplina, cargaHorariaSemanal: d.cargaHorariaSemanal, chave: d.chave,
+      componente: d.componente ?? null }));
   }
 }
 
