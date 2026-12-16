@@ -40,7 +40,7 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 | **Professor(a)** | Vê no Início o que falta lançar, com o prazo do trimestre. Lança as notas numa página simples: escolhe a classe, a turma, a disciplina e o trimestre num filtro e preenche a grelha (Enter passa ao aluno seguinte; pode colar uma coluna de notas). Sem rede, as notas ficam guardadas no aparelho e são enviadas quando a rede voltar. Tem um início próprio (ficha com o n.º de agente, totais de turmas, disciplinas e alunos, acesso rápido e um cartão por disciplina leccionada), o seu perfil e o **mapa geral** (escolhe a turma e carrega num de dois botões: «Mapa geral», a mini-pauta final de cada disciplina, com o MAC, a CPP e a MT de cada trimestre e o estado de cada aluno, ou «Mapas trimestrais», as notas de um trimestre; o mapa abre num ecrã próprio, uma disciplina de cada vez, e imprime-se em PDF). Vê as suas turmas, lança as 5 avaliações contínuas, a prova do professor e a prova trimestral, exames e faltas, faz a avaliação descritiva na Iniciação e descarrega a mini-pauta. |
 | **Encarregado(a) de educação** | Entra com o **número de telemóvel** (conta activada com o código da escola). No **portal**, vê os seus educandos: turma, director de turma, notas dos trimestres já publicados, notas finais e situação no fim do ano, e faltas. Não acede a mais nada. |
 | **Aluno(a)** | No **portal**, vê as suas próprias notas publicadas, faltas e situação. |
-| **Director(a) de turma** | O mesmo que o professor, e ainda o painel «Direcção de turma», pautas da turma, publicação do trimestre, conselho de notas (votos, acta e relatório), resumo e justificação de faltas, fichas dos alunos da turma. |
+| **Director(a) de turma** | O mesmo que o professor, e ainda o painel «Direcção de turma» (ver abaixo), pautas da turma, publicação do trimestre, conselho de notas (votos, acta e relatório), resumo e justificação de faltas, fichas dos alunos da turma. |
 
 ---
 
@@ -119,6 +119,16 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - Pautas trimestrais e final, com a situação de cada aluno e o motivo quando não transita, e exportação CSV que abre no Excel.
 - **Painel do director** com alunos, turmas, professores, taxa de transição por classe e alunos por turno.
 
+### Painel do director de turma
+Uma turma de cada vez (se dirige só uma, abre logo), com separadores. O trimestre em foco é o primeiro por publicar; pode escolher-se outro.
+- **Resumo:** quantas notas faltam lançar, faltas por justificar e alunos em risco. O lançamento do trimestre por disciplina, com o professor e quantos alunos já têm MT («MAT · Adão · 4/5»). **Publicar** só fica activo com tudo lançado; senão diz o que falta e a quem.
+- **Alunos em risco**, com o motivo: as regras da transição aplicadas às MT do trimestre (negativas a mais, nota igual ou abaixo do mínimo, negativa numa disciplina-chave; na classe de exame, qualquer negativa), faltas injustificadas no limite da escola numa disciplina, e faltas vermelhas. É um alerta, não uma decisão.
+- **Notas:** média e percentagem de positivas de cada disciplina nos 3 trimestres, com ▲▼ face ao trimestre anterior.
+- **Faltas:** as que estão por justificar, justificadas ali mesmo com o motivo; as vermelhas e as já justificadas.
+- **Alunos:** cada aluno com o encarregado, o telefone (tocar para ligar ou abrir o WhatsApp) e o estado no portal; **«Enviar código do portal»** cria o código e prepara a mensagem de WhatsApp; folhas de acesso da turma; **lista para a reunião de pais em PDF** (aluno, encarregado, telefone e assinatura).
+- **Conselho:** o estado do conselho de notas e o acesso a ele.
+- No **Início** do professor, um cartão por turma que dirige: «1.º trimestre: tudo lançado, pronto a publicar · 2 faltas por justificar · 1 aluno em risco».
+
 ### Conselho de notas (fim do ano)
 - Depois de publicado o 3.º trimestre, o **director de turma** abre o conselho, com a data e os professores presentes.
 - Vê a **pauta geral** e as **mini-pautas** de todas as disciplinas (MT dos 3 trimestres, MFD, exame/CF, nota e votos), e as mini-pautas trimestrais em PDF.
@@ -142,7 +152,7 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 - **Recuperar a palavra-passe sozinho** (`#/recuperar`): telemóvel, código de recuperação e a nova palavra-passe. Sai um código de recuperação novo e o antigo deixa de valer. Se também perdeu o código de recuperação, a secretaria dá-lhe um código de activação novo, que repõe a palavra-passe.
 - **O mesmo telemóvel na mesma escola é a mesma pessoa.** Ao escrever o número na matrícula ou em «Acrescentar encarregado», aparece «Este número já é de …» e o aluno fica ligado ao encarregado que já existe. Uma conta mostra todos os educandos; os registos repetidos de antes também ficam ligados à conta quando o encarregado a activa.
 - **Na ficha do aluno**, cada encarregado mostra o estado: *sem acesso*, *código entregue* ou *acesso activo*, com «Dar acesso ao portal», «Enviar outro código» ou «Novo código».
-- **Na turma**, o cartão «Encarregados no portal» mostra quantos já têm acesso activo, quantos têm código e quantos faltam, a lista por aluno e o botão **«Folhas de acesso dos encarregados»**: uma folha com QR para cada encarregado ainda sem conta, duas por página A4, para entregar na reunião de pais. Vêem-no a secretaria, a direcção e o director dessa turma.
+- **Na turma**, o cartão «Encarregados no portal» mostra quantos já têm acesso activo, quantos têm código e quantos faltam, a lista por aluno e o botão **«Folhas de acesso dos encarregados»**: uma folha com QR para cada encarregado ainda sem conta, duas por página A4, para entregar na reunião de pais. Vêem-no a secretaria, a direcção e o director dessa turma (que o tem também no separador «Alunos» do seu painel, onde pode enviar o código a um encarregado da turma).
 - **Pedir acesso** (`#/pedir-acesso`): o encarregado escreve o nome, o n.º de processo do aluno e o telemóvel. A resposta é sempre a mesma (não revela se o aluno existe). A secretaria vê «Pedidos de acesso ao portal» no Início e na página «Alunos → Pedidos de acesso»; só pode aprovar quando o número do pedido está na ficha do aluno. Ao aprovar, sai o código, com o WhatsApp e a folha.
 - **Segurança:** na base de dados ficam só os HMAC dos códigos. O código de activação vale 30 dias e serve uma vez; o de recuperação serve uma vez. Os erros são genéricos («Telemóvel ou código incorrectos…») e as páginas públicas têm limite de tentativas. Cada código criado fica na auditoria. O email continua a servir para entrar, se a escola o tiver registado.
 
@@ -152,6 +162,7 @@ O encarregado entra com o **número de telemóvel** e uma palavra-passe que esco
 |---|---|
 | **Mini-pauta** | Uma disciplina, uma turma, um trimestre: AC1–AC5, MAC, NPP, NPT, MT e faltas |
 | **Pautas** trimestral e final | A4 paisagem, com assinaturas do director de turma e do director |
+| **Lista da reunião de pais** | Turma, director de turma e data; cada aluno com o encarregado, o telefone e o espaço para a assinatura |
 | **Termo de frequência e aproveitamento** | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |
 | **Declaração de frequência** | Matrícula, classe, turma e turno no ano activo, com finalidade opcional |
 | **Declaração com notas** | Médias dos trimestres publicados e, no fim do ano, notas finais por extenso e situação |

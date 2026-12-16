@@ -1171,6 +1171,40 @@ paths:
       responses:
         '200': { description: '{ trimestre, trimestresComNotas, totalAlunos, minimaAprovacao, escalaMaxima, alunos: [{ posicao, media, disciplinas, aluno }] }' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /turmas/{id}/direccao:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Painel do director de turma (RF73) – o DT da turma e a direcção pedagógica
+      description: >
+        No trimestre em foco (o pedido; senão o primeiro por publicar): cada disciplina do plano com o professor e quantos
+        alunos têm MT, se se pode publicar, as faltas (por justificar, justificadas, vermelhas e o limite da escola), os
+        alunos em risco com os motivos e o aproveitamento (média e positivas) de cada disciplina nos 3 trimestres.
+        Um professor que não dirige a turma recebe 403.
+      parameters:
+        - { name: trimestre, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 3 } }
+      responses:
+        '200': { description: '{ turma, podePublicar, trimestres: [{ numero, inicio, fim, estado }], trimestre, estado, lancamento: { alunos, emFalta, podePublicar, disciplinas: [{ id, sigla, nome, chave, professor, comMedia, emFalta }] } | null, faltas: { porJustificar, justificadas, disciplinares, limite }, emRisco: [{ aluno, motivos }], aproveitamento: [{ id, sigla, nome, trimestres: [{ numero, avaliados, positivas, media }] }] }' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /turmas/{id}/encarregados:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Encarregados de cada aluno da turma, com o telefone e o estado no portal (RF74) – DT, secretaria e direcção
+      responses:
+        '200': { description: '{ turma, alunos: [{ id, nome, numeroProcesso, encarregados: [{ id, nome, parentesco, principal, telefone, telefoneNormalizado, estadoAcesso }] }] }' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /turmas/{id}/encarregados/pdf:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Lista de presenças para a reunião de pais, em PDF (RF74)
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

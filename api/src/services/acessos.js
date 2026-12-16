@@ -9,6 +9,7 @@ import { camel } from '../util/sql.js';
 import { normalizarTelefone } from '../util/telefone.js';
 import { registar } from './auditoria.js';
 import { SQL_DESIGNACAO_TURMA, SQL_ESTADO_ACESSO, encarregadoPorTelefone } from './pessoas.js';
+import { exigirEncarregadoDaTurmaDirigida } from './direccaoTurma.js';
 import { carregarUtilizador, gastarTempo, gerarHash, iniciarSessao } from './autenticacao.js';
 
 const VALIDADE_DIAS = 30;
@@ -82,6 +83,7 @@ async function folha(c, u, encarregado, { codigo, expiraEm }) {
 
 /** Ficha do aluno: «Dar acesso ao portal» (ou «Novo código», se o encarregado perdeu o acesso). */
 export async function codigoEncarregado(bd, u, chave, encarregadoId) {
+  await exigirEncarregadoDaTurmaDirigida(bd, u, encarregadoId); // o director de turma: só os da sua turma
   return bd.transaccao(async (c) => {
     const e = (await c.query('SELECT * FROM encarregados WHERE id = $1 AND escola_id = $2', [encarregadoId, u.escolaId])).rows[0];
     if (!e) throw naoEncontrado('Encarregado');

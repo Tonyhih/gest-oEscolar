@@ -22,7 +22,7 @@
 | Plataforma | `/plataforma/escolas`, `…/:id`, `…/:id/director` | RF01–RF04 |
 | Utilizadores | `/utilizadores`, `…/:id`, `…/:id/repor-palavra-passe` | RF07–RF09 |
 | Estrutura | `/anos-lectivos`, `/catalogo/classes`, `/classes`, `/cursos`, `/disciplinas`, `/planos-curriculares`, `/escola` | RF10–RF14, RF68 |
-| Pessoas | `/alunos`, `/alunos/:id/encarregados`, `/encarregados`, `/encarregados/por-telefone`, `/professores`, `…/acesso-portal`, `…/codigo-acesso`, `/turmas/:id/acessos-encarregados`, `/pedidos-acesso` | RF15–RF18, RF50 |
+| Pessoas | `/alunos`, `/alunos/:id/encarregados`, `/encarregados`, `/encarregados/por-telefone`, `/professores`, `…/acesso-portal`, `…/codigo-acesso`, `/turmas/:id/acessos-encarregados`, `/turmas/:id/encarregados` (e `/pdf`), `/pedidos-acesso` | RF15–RF18, RF50, RF74 |
 | Turmas e matrículas | `/turmas`, `/turmas/:id/atribuicoes`, `/matriculas`, `/matriculas/novas`, `/matriculas/importacao`, `/matriculas/confirmacoes`, `…/mudar-turma`, `…/anular` | RF19–RF23, RF44, RF45 |
 | Avaliação | notas, exame, avaliações descritivas, publicar, correcções, pautas (JSON, CSV e PDF) | RF24–RF34 |
 | Assiduidade | faltas em lote, listagem, justificação, resumo, faltas vermelhas | RF35–RF37, RF64, RF65 |
