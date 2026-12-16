@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passo, resumo, situacao, tituloMapa } from '../src/util/mapaGeral.js';
+import { SITUACAO, nomeClassificacao, passo, resumo, situacao, tituloMapa } from '../src/util/mapaGeral.js';
 
 describe('mapa geral', () => {
   it('classifica a nota em positiva, negativa ou incompleta', () => {
@@ -41,5 +41,18 @@ describe('arredondamento da CF', () => {
     // CAP 12,5 e PF 7: 12,5 × 0,4 + 7 × 0,6 = 9,2; CAP (8,7 + 10,1 + 9,7) / 3 = 9,4999… em JavaScript
     expect(arredondar((8.7 + 10.1 + 9.7) / 3)).toBe(10);
     expect(arredondar(null)).toBeNull();
+  });
+});
+
+describe('designações do mapa geral', () => {
+  it('a situação diz-se Apto ou N/Apto', () => {
+    expect(SITUACAO.positiva.texto).toBe('Apto');
+    expect(SITUACAO.negativa.texto).toBe('N/Apto');
+  });
+  it('a classificação das classes normais do geral chama-se CF; MF e CAP mantêm-se', () => {
+    expect(nomeClassificacao('MFD')).toBe('CF');
+    expect(nomeClassificacao(undefined)).toBe('CF');
+    expect(nomeClassificacao('MF')).toBe('MF');
+    expect(nomeClassificacao('CAP')).toBe('CAP');
   });
 });

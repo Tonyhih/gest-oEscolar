@@ -15,11 +15,18 @@ export function situacao(nota, minima) {
   return n < minima ? 'negativa' : 'positiva';
 }
 
+// No mapa geral a situação do aluno na disciplina diz-se «Apto» ou «N/Apto»
 export const SITUACAO = {
-  positiva: { texto: 'Positiva', classe: 'text-success' },
-  negativa: { texto: 'Negativa', classe: 'text-danger' },
+  positiva: { texto: 'Apto', classe: 'text-success' },
+  negativa: { texto: 'N/Apto', classe: 'text-danger' },
   incompleta: { texto: 'Incompleta', classe: 'text-body-secondary' },
 };
+
+/**
+ * Nome da classificação final no mapa geral e na mini-pauta: CF (classificação final). Nas classes normais
+ * do ensino geral a API chama-lhe MFD; o técnico mantém MF e as classes de exame CAP (com PF e CF).
+ */
+export const nomeClassificacao = (nomeMedia) => (!nomeMedia || nomeMedia === 'MFD' ? 'CF' : nomeMedia);
 
 /** Contagens e média da turma numa lista de notas (as que faltam não entram na média). */
 export function resumo(notas, minima) {
