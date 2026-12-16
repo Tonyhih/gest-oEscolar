@@ -28,7 +28,7 @@ const menu = computed(() => {
   if (['director', SP, SA, 'coordenador'].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
   if (['director', SP].includes(p)) itens.unshift({ nome: 'painel', texto: 'Painel' }, { nome: 'acompanhamento', texto: 'Acompanhamento' });
   // Só o director: contas e auditoria
-  if (p === 'director') itens.push({ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
+  if (p === 'director') itens.push({ nome: 'mestre', texto: 'Acesso mestre' }, { nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
   return itens;
 });
 
@@ -92,6 +92,7 @@ function sair() {
             <li v-for="item in menu" :key="item.nome">
               <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
                 <IconeMenu :nome="item.nome" />{{ item.texto }}
+                <span v-if="item.nome === 'mestre' && auth.mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
               </RouterLink>
             </li>
           </ul>
@@ -106,7 +107,7 @@ function sair() {
             </span>
           </RouterLink>
           <div class="d-flex gap-2">
-            <RouterLink v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+            <RouterLink v-if="!auth.senhaGerida" v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
                         :to="{ name: 'trocar-palavra-passe' }"><IconeMenu nome="chave" :tamanho="15" />Palavra-passe</RouterLink>
             <button v-onda type="button" class="btn btn-sm btn-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
                     @click="sair"><IconeMenu nome="sair" :tamanho="15" />Sair</button>

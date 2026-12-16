@@ -38,7 +38,8 @@ const a = computed(() => area.dados.value);
         <div class="card-body">
           <dl class="dados mb-0">
             <dt>Nome</dt><dd>{{ u.nome }}</dd>
-            <dt>Email</dt><dd>{{ u.email }}</dd>
+            <template v-if="u.nomeUtilizador"><dt>Utilizador</dt><dd class="font-monospace">{{ u.nomeUtilizador }}</dd></template>
+            <dt>Email</dt><dd>{{ u.email ?? "—" }}</dd>
             <dt>Perfil</dt><dd>{{ NOMES_PERFIL[auth.perfil] }}</dd>
             <template v-if="u.escola"><dt>Escola</dt><dd>{{ u.escola.nome }}</dd></template>
           </dl>
@@ -78,10 +79,16 @@ const a = computed(() => area.dados.value);
       <section class="card shadow-sm mb-3">
         <div class="card-header">Segurança</div>
         <div class="card-body">
-          <p class="small text-body-secondary">Use uma palavra-passe só sua, com pelo menos 8 caracteres. Não a partilhe com ninguém.</p>
-          <RouterLink class="btn btn-primary d-inline-flex align-items-center gap-2" :to="{ name: 'trocar-palavra-passe' }">
-            <IconeMenu nome="chave" :tamanho="16" />Alterar palavra-passe
-          </RouterLink>
+          <p v-if="auth.senhaGerida" class="small text-body-secondary mb-0">
+            A sua palavra-passe foi gerada pelo sistema e é gerida pelo director da escola. Não a partilhe com ninguém;
+            se precisar de uma nova, peça-a ao director.
+          </p>
+          <template v-else>
+            <p class="small text-body-secondary">Use uma palavra-passe só sua, com pelo menos 8 caracteres. Não a partilhe com ninguém.</p>
+            <RouterLink class="btn btn-primary d-inline-flex align-items-center gap-2" :to="{ name: 'trocar-palavra-passe' }">
+              <IconeMenu nome="chave" :tamanho="16" />Alterar palavra-passe
+            </RouterLink>
+          </template>
         </div>
       </section>
       <div class="nota small text-body-secondary">

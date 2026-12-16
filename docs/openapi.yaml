@@ -60,7 +60,7 @@ paths:
               required: [email, palavraPasse]
               additionalProperties: false
               properties:
-                email: { type: string, description: 'Email, telemóvel (encarregado) ou n.º de processo (aluno, RF83)', example: 'LDA-101-0008' }
+                email: { type: string, description: 'Utilizador gerado (PJ + 6 letras e números, equipa da escola), email, telemóvel (encarregado) ou n.º de processo (aluno, RF83)', example: 'PJ7K2M9Q' }
                 palavraPasse: { type: string, minLength: 1 }
                 perfil: { type: string, enum: [director, professor, secretaria, aluno, encarregado] }
       responses:
@@ -789,20 +789,24 @@ paths:
     post:
       tags: [Utilizadores]
       summary: Criar utilizador da escola (RF07) – DE
+      description: |
+        O sistema gera o nome de utilizador (`PJ` + 6 letras e números, sem I, O, 0 e 1) e a palavra-passe (10 caracteres).
+        A palavra-passe é fixa (o utilizador não a troca), guardada em hash para o login e cifrada (AES-256-GCM) para a lista
+        do director. O email é opcional: quem o tiver entra também com ele.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [nome, email, perfil]
+              required: [nome, perfil]
               additionalProperties: false
               properties:
                 nome: { type: string }
-                email: { type: string, format: email }
+                email: { type: string, format: email, description: Opcional (vazio = sem email) }
                 perfil:
                   type: string
-                  enum: [secretaria, coordenador, professor]
+                  enum: [subdirector_pedagogico, subdirector_administrativo, secretaria, coordenador, professor]
       responses:
         '201':
           description: Criado
@@ -812,7 +816,7 @@ paths:
                 type: object
                 properties:
                   utilizador: { $ref: '#/components/schemas/Utilizador' }
-                  palavraPasseProvisoria: { type: string }
+                  palavraPasse: { type: string, description: Gerada e fixa; está também na lista em PDF do director }
         '400': { $ref: '#/components/responses/Invalido' }
         '409': { $ref: '#/components/responses/Conflito' }
   /utilizadores/{id}:
@@ -839,17 +843,34 @@ paths:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:
       tags: [Utilizadores]
-      summary: Repor palavra-passe (RF08) – DE
+      summary: Gerar uma palavra-passe nova (RF08) – DE
+      description: A conta passa a ter palavra-passe gerida (fixa, na lista do director); as sessões abertas terminam. O director não repõe a sua.
       responses:
         '200':
-          description: Nova palavra-passe provisória
+          description: Nova palavra-passe
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  palavraPasseProvisoria: { type: string }
+                  nomeUtilizador: { type: string, example: PJ7K2M9Q }
+                  palavraPasse: { type: string }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /utilizadores/credenciais/pdf:
+    get:
+      tags: [Utilizadores]
+      summary: Lista confidencial dos utilizadores e palavras-passe (PDF) – só o director
+      description: |
+        A equipa da escola (sem o próprio director) com o utilizador PJ, o email e a palavra-passe gerada, decifrada.
+        As contas com palavra-passe escolhida pelo próprio aparecem como «Própria». Resposta com `Cache-Control: no-store`;
+        cada exportação fica na auditoria (`exportar_credenciais`).
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Proibido' }
 
   # ---------- Estrutura de ensino ----------
   /anos-lectivos:
@@ -1653,9 +1674,15 @@ paths:
         '404': { $ref: '#/components/responses/NaoEncontrado' }
     put:
       tags: [Avaliação]
-      summary: Lançar as notas da turma em lote (RF24) – professor atribuído
+      summary: Lançar as notas da turma em lote (RF24) – professor atribuído ou director (acesso mestre)
+      parameters:
+        - name: justificacao
+          in: query
+          description: Acesso mestre do director. Obrigatória (10–500 caracteres) com o trimestre fechado ou publicado; fica na auditoria.
+          schema: { type: string, minLength: 10, maxLength: 500 }
       description: |
-        Só no trimestre aberto, antes da publicação. Valores dentro da escala da classe (RN05).
+        Professor: só no trimestre aberto, antes da publicação. Director (acesso mestre, RF97): qualquer turma e disciplina;
+        com o trimestre fechado ou publicado exige `justificacao` (422 `JUSTIFICACAO` sem ela). Valores dentro da escala da classe (RN05).
         O MAC não é lançado: é a média ponderada das avaliações contínuas lançadas (`ac`), com os pesos da classe
         (`pesosAc`); se faltar alguma, os pesos das lançadas são reajustados. Um `mac` enviado é ignorado.
         Campos omitidos ou `null` ficam por lançar. Uma nota antiga, sem nenhuma AC, mantém o MAC que tinha
@@ -1694,7 +1721,12 @@ paths:
       - $ref: '#/components/parameters/DisciplinaId'
     put:
       tags: [Avaliação]
-      summary: Lançar as notas da prova de exame (RF27) – só 6.ª, 9.ª e 12.ª
+      summary: Lançar as notas da prova de exame (RF27) – só 6.ª, 9.ª e 12.ª (professor, secretaria ou director)
+      parameters:
+        - name: justificacao
+          in: query
+          description: Acesso mestre do director. Obrigatória (10–500 caracteres) com o trimestre fechado ou publicado; fica na auditoria.
+          schema: { type: string, minLength: 10, maxLength: 500 }
       requestBody:
         required: true
         content:
@@ -1721,7 +1753,12 @@ paths:
       - $ref: '#/components/parameters/Trimestre'
     put:
       tags: [Avaliação]
-      summary: Avaliação descritiva na Iniciação (RF33)
+      summary: Avaliação descritiva na Iniciação (RF33) – professor ou director (acesso mestre)
+      parameters:
+        - name: justificacao
+          in: query
+          description: Acesso mestre do director. Obrigatória (10–500 caracteres) com o trimestre fechado ou publicado; fica na auditoria.
+          schema: { type: string, minLength: 10, maxLength: 500 }
       requestBody:
         required: true
         content:
@@ -2388,6 +2425,8 @@ components:
           properties:
             id: { $ref: '#/components/schemas/Uuid' }
             nome: { type: string }
+        nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (PJ…), equipa da escola' }
+        senhaGerida: { type: boolean, description: Palavra-passe gerada pelo sistema e gerida pelo director (não se troca) }
         trocarPalavraPasse: { type: boolean, description: Primeiro acesso ou palavra-passe reposta }
         turmasDirigidas: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
     Utilizador:
@@ -2395,7 +2434,9 @@ components:
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         nome: { type: string }
-        email: { type: string }
+        email: { type: [string, 'null'] }
+        nomeUtilizador: { type: [string, 'null'], example: PJ7K2M9Q }
+        senhaGerida: { type: boolean, description: Só na listagem }
         perfil: { $ref: '#/components/schemas/Perfil' }
         estado: { $ref: '#/components/schemas/Estado' }
 

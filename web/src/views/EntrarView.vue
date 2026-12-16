@@ -46,8 +46,9 @@ const aluno = computed(() => perfil.value === 'aluno');
 /** Encarregado e aluno activam a conta com um código e recuperam a palavra-passe sozinhos. */
 const comCodigo = computed(() => encarregado.value || aluno.value);
 const quem = computed(() => (aluno.value ? { quem: 'aluno' } : {}));
-const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou email' : aluno.value ? 'N.º de processo ou email' : 'Email'));
-const exemploCampo = computed(() => (encarregado.value ? '923 456 789' : aluno.value ? 'LDA-101-0008' : 'nome@escola.ao'));
+// A equipa da escola entra com o utilizador gerado pelo director (PJ…) ou com o email
+const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou email' : aluno.value ? 'N.º de processo ou email' : 'Utilizador ou email'));
+const exemploCampo = computed(() => (encarregado.value ? '923 456 789' : aluno.value ? 'LDA-101-0008' : 'PJ7K2M9Q ou nome@escola.ao'));
 const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
 const menuAberto = ref(false);
 
@@ -198,7 +199,7 @@ const FACTOS = [
         <div class="cabeca-seccao revelar">
           <p class="sobretitulo-escuro">Um sistema, cinco perfis</p>
           <h2>Escolha o seu perfil</h2>
-          <p>Cada pessoa entra com o seu email e vê apenas o que lhe diz respeito.</p>
+          <p>Cada pessoa entra com o seu utilizador e vê apenas o que lhe diz respeito.</p>
         </div>
         <div class="grelha-perfis">
           <article v-for="(chave, i) in ORDEM_PERFIS" :key="chave" class="cartao-perfil revelar" :style="{ transitionDelay: `${i * 70}ms` }">
@@ -250,7 +251,7 @@ const FACTOS = [
 
       <section class="cta-final revelar">
         <h2>Pronto para entrar?</h2>
-        <p>Use o email e a palavra-passe que recebeu da escola.</p>
+        <p>Use o utilizador e a palavra-passe que recebeu da escola.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2">
           <button type="button" class="btn btn-amarelo btn-lg" @click="iniciarSessao">Iniciar sessão</button>
           <button type="button" class="btn btn-outline-light btn-lg" @click="irPara('perfis')">Ver os perfis</button>
@@ -280,8 +281,8 @@ const FACTOS = [
         <form novalidate @submit.prevent="entrar">
           <div class="mb-3">
             <label for="email" class="form-label fw-semibold">{{ rotuloCampo }}</label>
-            <input id="email" ref="campoEmail" v-model.trim="email" :type="comCodigo ? 'text' : 'email'" class="form-control form-control-lg"
-                   :inputmode="encarregado ? 'email' : undefined" autocomplete="username" :autocapitalize="aluno ? 'characters' : undefined"
+            <input id="email" ref="campoEmail" v-model.trim="email" type="text" class="form-control form-control-lg"
+                   :inputmode="encarregado ? 'email' : undefined" autocomplete="username" :autocapitalize="aluno ? 'characters' : 'none'"
                    :placeholder="exemploCampo" required />
           </div>
           <div class="mb-4">
@@ -349,7 +350,7 @@ const FACTOS = [
           <RouterLink :to="{ name: 'pedir-acesso' }">Pedir acesso</RouterLink> ·
           <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink>
         </p>
-        <p v-else class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo email.</p>
+        <p v-else class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo utilizador.</p>
         <button type="button" class="btn btn-primary w-100" data-foco @click="entrarComo(ajuda)">Entrar na minha conta</button>
       </template>
     </JanelaModal>

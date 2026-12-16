@@ -6,6 +6,10 @@ const CHAVE = 'gestao-escolar.token';
 // sessionStorage: a sessão termina ao fechar o separador (decisão em 02-arquitetura.md).
 const ler = () => { try { return sessionStorage.getItem(CHAVE); } catch { return null; } };
 const gravar = (t) => { try { t ? sessionStorage.setItem(CHAVE, t) : sessionStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ } };
+// Acesso mestre do director (alterar todas as notas): ligado só nesta sessão do separador
+const CHAVE_MESTRE = 'gestao-escolar.mestre';
+const lerMestre = () => { try { return sessionStorage.getItem(CHAVE_MESTRE) === '1'; } catch { return false; } };
+const gravarMestre = (v) => { try { v ? sessionStorage.setItem(CHAVE_MESTRE, '1') : sessionStorage.removeItem(CHAVE_MESTRE); } catch { /* sem armazenamento */ } };
 
 export const NOMES_PERFIL = {
   admin_plataforma: 'Administração da plataforma',
@@ -20,7 +24,7 @@ export const NOMES_PERFIL = {
 };
 
 export const useAutenticacao = defineStore('autenticacao', {
-  state: () => ({ token: ler(), utilizador: null, iniciado: false }),
+  state: () => ({ token: ler(), utilizador: null, iniciado: false, acessoMestre: lerMestre() }),
 
   getters: {
     autenticado: (s) => Boolean(s.token && s.utilizador),
@@ -30,6 +34,10 @@ export const useAutenticacao = defineStore('autenticacao', {
     pedagogica: (s) => ['director', 'subdirector_pedagogico'].includes(s.utilizador?.perfil),
     /** Direcção administrativa: director e subdirector administrativo (matrículas, propinas, documentos) */
     administrativa: (s) => ['director', 'subdirector_administrativo'].includes(s.utilizador?.perfil),
+    /** Acesso mestre activo: o director altera as notas de qualquer turma e disciplina */
+    mestre: (s) => s.utilizador?.perfil === 'director' && s.acessoMestre,
+    /** Palavra-passe gerada pelo sistema e gerida pelo director (o próprio não a troca) */
+    senhaGerida: (s) => Boolean(s.utilizador?.senhaGerida),
     /** Professor que dirige pelo menos uma turma */
     ehDirectorTurma: (s) => (s.utilizador?.turmasDirigidas?.length ?? 0) > 0,
   },
@@ -79,7 +87,14 @@ export const useAutenticacao = defineStore('autenticacao', {
       this.utilizador = await api.get('/auth/eu');
     },
 
+    definirMestre(activo) {
+      this.acessoMestre = Boolean(activo);
+      gravarMestre(this.acessoMestre);
+    },
+
     limpar() {
+      this.acessoMestre = false;
+      gravarMestre(false);
       this.token = null;
       this.utilizador = null;
       gravar(null);

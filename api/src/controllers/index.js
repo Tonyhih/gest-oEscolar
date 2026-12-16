@@ -88,9 +88,13 @@ export const escolas = {
 
 export const utilizadoresCtrl = {
   listar: acao((req, d, u) => utilizadores.listar(req.bd, u, d.query)),
-  criar: acao((req, d, u) => utilizadores.criar(req.bd, u, d.body), 201),
+  criar: acao((req, d, u) => utilizadores.criar(req.bd, u, req.chaveSenhas, d.body), 201),
   actualizar: acao((req, d, u) => utilizadores.actualizar(req.bd, u, d.params.id, d.body)),
-  reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, d.params.id)),
+  reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, req.chaveSenhas, d.params.id)),
+  async credenciaisPdf(req, res) {
+    res.set('Cache-Control', 'no-store');
+    enviarPdf(res, 'utilizadores-e-palavras-passe.pdf', await utilizadores.credenciaisPdf(req.bd, req.utilizador, req.chaveSenhas));
+  },
 };
 
 export const estruturaCtrl = {
@@ -176,9 +180,9 @@ export const conselhoCtrl = {
 
 export const notasCtrl = {
   obter: acao((req, d, u) => notas.obterNotas(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre)),
-  lancar: acao((req, d, u) => notas.lancarNotas(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre, d.body)),
-  exames: acao((req, d, u) => notas.lancarExames(req.bd, u, d.params.id, d.params.disciplinaId, d.body)),
-  descritivas: acao((req, d, u) => notas.lancarDescritivas(req.bd, u, d.params.id, d.query.trimestre, d.body)),
+  lancar: acao((req, d, u) => notas.lancarNotas(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre, d.body, d.query.justificacao)),
+  exames: acao((req, d, u) => notas.lancarExames(req.bd, u, d.params.id, d.params.disciplinaId, d.body, d.query.justificacao)),
+  descritivas: acao((req, d, u) => notas.lancarDescritivas(req.bd, u, d.params.id, d.query.trimestre, d.body, d.query.justificacao)),
   publicar: acao((req, d, u) => notas.publicar(req.bd, u, d.params.id, d.params.n)),
   corrigir: acao((req, d, u) => notas.corrigir(req.bd, u, d.params.id, d.body)),
   async pautaTrimestral(req, res) {

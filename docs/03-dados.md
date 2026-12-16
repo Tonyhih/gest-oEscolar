@@ -100,6 +100,7 @@ erDiagram
 | `017_portal_aluno.sql` | Códigos de acesso também para alunos (`codigos_acesso.aluno_id`; um código é de um encarregado ou de um aluno); contas de aluno sem email; `escolas.propinas_no_portal_aluno`; tabela `datas_provas` (uma data por turma, disciplina, trimestre e prova) |
 | `018_certificados.sql` | Certificados do II Ciclo: `plano_disciplinas.componente` (geral, especifica, opcao, sociocultural, cientifica, tecnica), `alunos.nacionalidade` (por omissão «Angolana») e `documentos.ciclo` alargado a `ii_ciclo_geral` e `ii_ciclo_tecnico` |
 | `019_seguranca.sql` | `utilizadores.sessao_versao` (muda por gatilho sempre que a palavra-passe muda; os tokens com outra versão deixam de valer) e tabela `tentativas_entrada` (falhas por identificador, guardado como hash, e bloqueio de 15 min) |
+| `020_utilizadores_pj.sql` | `utilizadores.nome_utilizador` (PJ + 6 letras e números, único, gerado por gatilho para a equipa da escola e preenchido nas contas existentes), `senha_gerida` e `senha_cifrada` (palavra-passe gerada, cifrada com AES-256-GCM e chave derivada do segredo da API); uma conta da escola pode não ter email |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

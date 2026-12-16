@@ -34,7 +34,11 @@ async function gravar() {
       <div v-if="auth.trocaPendente" class="alert alert-info" role="status">
         Está a usar uma palavra-passe provisória. Escolha uma palavra-passe nova para continuar.
       </div>
-      <div class="card shadow-sm">
+      <div v-if="auth.senhaGerida" class="alert alert-secondary" role="status">
+        A sua palavra-passe foi gerada pelo sistema e é gerida pelo director da escola: não pode ser alterada aqui.
+        Se precisar de uma nova, peça-a ao director.
+      </div>
+      <div v-else class="card shadow-sm">
         <form class="card-body" novalidate @submit.prevent="gravar">
           <div class="mb-3">
             <label for="actual" class="form-label">Palavra-passe actual</label>

@@ -81,12 +81,16 @@ describe('Escola inactiva (RF03)', () => {
 
 describe('Primeiro acesso e palavra-passe provisória (RF02, RF06, RF07)', () => {
   it('obriga a trocar a palavra-passe antes de usar o sistema', async () => {
-    const criado = await ctx.como(A.director).post('/utilizadores')
-      .send({ nome: 'Nova Secretária', email: 'nova@lda101.test', perfil: 'secretaria' });
+    // O director de uma escola nova, criado pela administração da plataforma, recebe uma provisória
+    const escola = await ctx.como(ADMIN).post('/plataforma/escolas')
+      .send({ nome: 'Escola Nova de Teste', codigo: 'ENT-900', provincia: 'Luanda', municipio: 'Belas', natureza: 'publica', ciclos: ['i_ciclo'] });
+    expect(escola.status).toBe(201);
+    const criado = await ctx.como(ADMIN).post(`/plataforma/escolas/${escola.body.id}/director`)
+      .send({ nome: 'Nova Directora', email: 'nova@ent900.test' });
     expect(criado.status).toBe(201);
     const provisoria = criado.body.palavraPasseProvisoria;
 
-    const token = (await login('nova@lda101.test', provisoria)).body.token;
+    const token = (await login('nova@ent900.test', provisoria)).body.token;
     const comToken = (req) => req.set('Authorization', `Bearer ${token}`);
 
     const bloqueado = await comToken(ctx.anonimo().get('/api/v1/alunos'));

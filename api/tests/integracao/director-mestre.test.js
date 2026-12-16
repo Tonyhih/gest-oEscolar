@@ -1,0 +1,212 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import { criarContexto, A, B, PALAVRA_PASSE, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { gerarSenha } from '../../src/services/autenticacao.js';
+import { problemaPalavraPasse } from '../../src/validacao/palavraPasse.js';
+import { cifrar, decifrar } from '../../src/util/cifra.js';
+
+let ctx, turmaA7, turmaA9, fis, mat, graca;
+beforeAll(async () => {
+  ctx = await criarContexto();
+  turmaA7 = await turmaDe(ctx, 'LDA-101', '7');
+  turmaA9 = await turmaDe(ctx, 'LDA-101', '9');
+  fis = await disciplinaDe(ctx, 'LDA-101', 'FIS');
+  mat = await disciplinaDe(ctx, 'LDA-101', 'MAT');
+  graca = await alunoPorNome(ctx, 'Graça Lukeny');
+});
+
+const login = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const comoPdf = (pedido) => pedido.buffer(true)
+  .parse((res, cb) => { const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => cb(null, Buffer.concat(p))); });
+const PJ = /^PJ[A-HJ-NP-Z2-9]{6}$/;
+
+describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, () => {
+  it('as contas da escola já existentes têm um nome de utilizador PJ; encarregados e alunos não', async () => {
+    const equipa = await ctx.todos(`SELECT perfil, nome_utilizador FROM utilizadores WHERE escola_id IS NOT NULL`);
+    for (const u of equipa) {
+      if (['aluno', 'encarregado'].includes(u.perfil)) expect(u.nome_utilizador).toBeNull();
+      else expect(u.nome_utilizador).toMatch(PJ);
+    }
+    expect(new Set(equipa.map((u) => u.nome_utilizador).filter(Boolean)).size)
+      .toBe(equipa.filter((u) => u.nome_utilizador).length); // únicos
+    // Letras e números: pelo menos um de cada
+    for (const u of equipa.filter((x) => x.nome_utilizador)) {
+      expect(u.nome_utilizador.slice(2)).toMatch(/\d/);
+      expect(u.nome_utilizador.slice(2)).toMatch(/[A-Z]/);
+    }
+  });
+
+  it('entra-se com o PJ (maiúsculas ou minúsculas) ou com o email', async () => {
+    const { nome_utilizador: pj } = await ctx.um('SELECT nome_utilizador FROM utilizadores WHERE email = $1', [A.lurdes]);
+    for (const id of [pj, pj.toLowerCase(), A.lurdes]) {
+      const r = await login(id, PALAVRA_PASSE, 'professor');
+      expect(r.status).toBe(200);
+      expect(r.body.utilizador).toMatchObject({ nomeUtilizador: pj, senhaGerida: false });
+    }
+  });
+
+  it('a mesma mensagem para um PJ inexistente e para a palavra-passe errada', async () => {
+    const { nome_utilizador: pj } = await ctx.um('SELECT nome_utilizador FROM utilizadores WHERE email = $1', [A.secretaria]);
+    const errada = await login(pj, 'Errada#2026');
+    const inexistente = await login(pj === 'PJ2222AA' ? 'PJ3333AA' : 'PJ2222AA', 'Errada#2026');
+    expect(errada.status).toBe(401);
+    expect(inexistente.status).toBe(401);
+    expect(errada.body.mensagem).toBe('Utilizador ou palavra-passe incorrectos.');
+    expect(inexistente.body.mensagem).toBe(errada.body.mensagem);
+  });
+
+  it('o director cria uma conta sem email: o sistema gera o utilizador e a palavra-passe, que é fixa', async () => {
+    const r = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Professora Sem Email', perfil: 'professor' });
+    expect(r.status).toBe(201);
+    expect(r.body.utilizador).toMatchObject({ email: null, perfil: 'professor', nomeUtilizador: expect.stringMatching(PJ) });
+    const { palavraPasse } = r.body;
+    expect(problemaPalavraPasse(palavraPasse)).toBeNull();
+
+    // Entra logo, sem ter de trocar a palavra-passe
+    const s = await login(r.body.utilizador.nomeUtilizador, palavraPasse, 'professor');
+    expect(s.status).toBe(200);
+    expect(s.body.utilizador).toMatchObject({ trocarPalavraPasse: false, senhaGerida: true });
+    const auth = (req) => req.set('Authorization', `Bearer ${s.body.token}`);
+    expect((await auth(ctx.anonimo().get('/api/v1/professores/eu/turmas'))).status).not.toBe(403);
+
+    // Não a pode trocar: é gerida pelo director
+    const troca = await auth(ctx.anonimo().post('/api/v1/auth/palavra-passe')).send({ actual: palavraPasse, nova: 'OutraSenha#77' });
+    expect(troca.status).toBe(422);
+    expect(troca.body.mensagem).toMatch(/gerida pelo director/);
+
+    // Guardada cifrada (nunca em claro) e com o hash para o login
+    const linha = await ctx.um('SELECT senha_cifrada, senha_gerida, palavra_passe_hash FROM utilizadores WHERE id = $1', [r.body.utilizador.id]);
+    expect(linha.senha_gerida).toBe(true);
+    expect(linha.senha_cifrada).toMatch(/^v1\./);
+    expect(linha.senha_cifrada).not.toContain(palavraPasse);
+  });
+
+  it('um email vazio conta como sem email; um email inválido é recusado', async () => {
+    expect((await ctx.como(A.director).post('/utilizadores').send({ nome: 'Secretária Dois', email: '', perfil: 'secretaria' })).status).toBe(201);
+    expect((await ctx.como(A.director).post('/utilizadores').send({ nome: 'Secretária Três', email: 'nao-e-email', perfil: 'secretaria' })).status).toBe(400);
+  });
+
+  it('repor gera uma palavra-passe nova (a antiga deixa de entrar) e passa a conta a gerida', async () => {
+    const { id, nome_utilizador: pj } = await ctx.um('SELECT id, nome_utilizador FROM utilizadores WHERE email = $1', [A.adao]);
+    const r = await ctx.como(A.director).post(`/utilizadores/${id}/repor-palavra-passe`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ nomeUtilizador: pj, palavraPasse: expect.any(String) });
+    expect((await login(A.adao, PALAVRA_PASSE)).status).toBe(401);
+    const novo = await login(pj, r.body.palavraPasse);
+    expect(novo.status).toBe(200);
+    expect(novo.body.utilizador).toMatchObject({ trocarPalavraPasse: false, senhaGerida: true });
+  });
+
+  it('o director não repõe a sua própria conta, nem contas de alunos ou encarregados', async () => {
+    const eu = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [A.director]);
+    expect((await ctx.como(A.director).post(`/utilizadores/${eu.id}/repor-palavra-passe`)).status).toBe(422);
+    const enc = await ctx.um(`SELECT id FROM utilizadores WHERE perfil = 'encarregado' LIMIT 1`);
+    if (enc) expect((await ctx.como(A.director).post(`/utilizadores/${enc.id}/repor-palavra-passe`)).status).toBe(404);
+  });
+
+  it('a lista em PDF das palavras-passe é só do director, não fica em cache e fica na auditoria', async () => {
+    const r = await comoPdf(ctx.como(A.director).get('/utilizadores/credenciais/pdf'));
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toBe('application/pdf');
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body.subarray(0, 5).toString()).toBe('%PDF-');
+    for (const quem of [A.subPedagogico, A.secretaria, A.lurdes, B.director]) {
+      const n = await ctx.como(quem).get('/utilizadores/credenciais/pdf');
+      expect(n.status).toBe(quem === B.director ? 200 : 403);
+    }
+    const a = await ctx.um(`SELECT count(*)::int AS n FROM auditoria WHERE accao = 'exportar_credenciais'`);
+    expect(a.n).toBe(2); // director da escola A e da escola B (cada um a sua)
+  });
+
+  it('a lista do director tem a palavra-passe decifrada das contas geridas, só da sua escola', async () => {
+    const { credenciais } = await import('../../src/services/utilizadores.js');
+    const { createHmac } = await import('node:crypto');
+    const chave = createHmac('sha256', ctx.config.jwt.segredo).update('pjschool:senhas').digest();
+    const criada = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Coordenadora Lista', perfil: 'coordenador' });
+    const dir = await ctx.um('SELECT id, escola_id FROM utilizadores WHERE email = $1', [A.director]);
+    const linhas = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' }, chave);
+    expect(linhas.find((l) => l.utilizador === criada.body.utilizador.nomeUtilizador))
+      .toMatchObject({ nome: 'Coordenadora Lista', perfil: 'Coordenador(a)', senha: criada.body.palavraPasse, gerida: true });
+    // As contas com palavra-passe escolhida pelo próprio aparecem sem ela; o director e as outras escolas não aparecem
+    expect(linhas.find((l) => l.email === A.lurdes)).toMatchObject({ senha: 'Própria', gerida: false });
+    expect(linhas.some((l) => l.email === A.director || l.email === B.director)).toBe(false);
+    // Com outra chave (segredo da API mudado), não se decifra: pede-se para repor
+    const outra = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' }, randomBytes(32));
+    expect(outra.find((l) => l.utilizador === criada.body.utilizador.nomeUtilizador)).toMatchObject({ gerida: false, senha: expect.stringMatching(/Indisponível/) });
+  });
+});
+
+describe('Cifra e geração das palavras-passe', { timeout: 60000 }, () => {
+  it('gera palavras-passe de 10 caracteres que passam a regra', () => {
+    for (let i = 0; i < 300; i += 1) {
+      const s = gerarSenha();
+      expect(s).toMatch(/^[a-km-zA-HJ-NP-Z2-9]{10}$/);
+      expect(problemaPalavraPasse(s)).toBeNull();
+    }
+  });
+
+  it('decifra com a mesma chave; com outra chave ou valor alterado devolve null', () => {
+    const k = randomBytes(32);
+    const c = cifrar(k, 'Segredo#42');
+    expect(decifrar(k, c)).toBe('Segredo#42');
+    expect(decifrar(randomBytes(32), c)).toBeNull();
+    expect(decifrar(k, `${c.slice(0, -2)}AA`)).toBeNull();
+    expect(decifrar(k, 'lixo')).toBeNull();
+    expect(cifrar(k, 'Segredo#42')).not.toBe(c); // IV aleatório
+  });
+});
+
+describe('Botão mestre: o director altera qualquer grelha de notas', { timeout: 60000 }, () => {
+  const notas = (turma, disciplina, t, j) =>
+    `/turmas/${turma}/disciplinas/${disciplina}/notas?trimestre=${t}${j ? `&justificacao=${encodeURIComponent(j)}` : ''}`;
+
+  it('com o trimestre aberto, lança em qualquer disciplina (sem ser o professor) e fica na auditoria', async () => {
+    const r = await ctx.como(A.director).put(notas(turmaA7, fis, 1)).send([{ matricula: graca.matricula, ac: [11, 13, null, null, null], npp: 12, npt: 12 }]);
+    expect(r.status).toBe(200);
+    expect(r.body.find((l) => l.matricula === graca.matricula)).toMatchObject({ mac: 12, mt: 12 });
+    const a = await ctx.um(`SELECT accao, justificacao FROM auditoria WHERE accao = 'lancar_director' ORDER BY criado_em DESC LIMIT 1`);
+    expect(a).toEqual({ accao: 'lancar_director', justificacao: null });
+  });
+
+  it('com o trimestre fechado, exige a justificação (mínimo de 10 caracteres) e regista-a', async () => {
+    const sem = await ctx.como(A.director).put(notas(turmaA7, fis, 2)).send([{ matricula: graca.matricula, npp: 14 }]);
+    expect(sem.status).toBe(422);
+    expect(sem.body.codigo).toBe('JUSTIFICACAO');
+    expect((await ctx.como(A.director).put(notas(turmaA7, fis, 2, 'curta')).send([{ matricula: graca.matricula, npp: 14 }])).status).toBe(400);
+    const j = 'Erro de transcrição da prova do professor';
+    const ok = await ctx.como(A.director).put(notas(turmaA7, fis, 2, j)).send([{ matricula: graca.matricula, npp: 14 }]);
+    expect(ok.status).toBe(200);
+    expect((await ctx.um(`SELECT justificacao FROM auditoria WHERE accao = 'lancar_director' ORDER BY criado_em DESC LIMIT 1`)).justificacao).toBe(j);
+    // O professor continua sem poder lançar no trimestre fechado
+    expect((await ctx.como(A.lurdes).put(notas(turmaA7, await disciplinaDe(ctx, 'LDA-101', 'LP'), 2)).send([{ matricula: graca.matricula, npp: 14 }])).status).toBe(422);
+  });
+
+  it('com o trimestre publicado, também com justificação', async () => {
+    const dir = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [A.director]);
+    await ctx.um(`INSERT INTO publicacoes (escola_id, turma_id, trimestre, publicado_por)
+                  SELECT escola_id, id, 1, $2 FROM turmas WHERE id = $1 RETURNING turma_id`, [turmaA9, dir.id]);
+    const paula = await alunoPorNome(ctx, 'Paula Samakuva');
+    const sem = await ctx.como(A.director).put(notas(turmaA9, mat, 1)).send([{ matricula: paula.matricula, npp: 15 }]);
+    expect(sem.status).toBe(422);
+    expect(sem.body.mensagem).toMatch(/publicado/);
+    const ok = await ctx.como(A.director).put(notas(turmaA9, mat, 1, 'Correcção decidida pela direcção')).send([{ matricula: paula.matricula, npp: 15 }]);
+    expect(ok.status).toBe(200);
+  });
+
+  it('lança exames com o registo do director', async () => {
+    const paula = await alunoPorNome(ctx, 'Paula Samakuva');
+    const r = await ctx.como(A.director).put(`/turmas/${turmaA9}/disciplinas/${mat}/exame?justificacao=${encodeURIComponent('Pauta de exame recebida')}`)
+      .send([{ matricula: paula.matricula, exame: 12 }]);
+    expect(r.status).toBe(200);
+    expect(await ctx.um(`SELECT justificacao FROM auditoria WHERE accao = 'lancar_exame_director' ORDER BY criado_em DESC LIMIT 1`))
+      .toEqual({ justificacao: 'Pauta de exame recebida' });
+  });
+
+  it('os outros perfis da direcção não têm o acesso mestre, e o director não chega a outra escola', async () => {
+    for (const quem of [A.subPedagogico, A.subAdministrativo, A.secretaria]) {
+      expect((await ctx.como(quem).put(notas(turmaA7, fis, 1)).send([{ matricula: graca.matricula, npp: 10 }])).status).toBe(403);
+    }
+    expect((await ctx.como(A.lurdes).put(notas(turmaA7, fis, 1)).send([{ matricula: graca.matricula, npp: 10 }])).status).toBe(403);
+    expect((await ctx.como(B.director).put(notas(turmaA7, fis, 1)).send([{ matricula: graca.matricula, npp: 10 }])).status).toBe(404);
+  });
+});
