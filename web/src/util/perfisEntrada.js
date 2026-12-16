@@ -1,5 +1,5 @@
 // Perfis do ecrã de entrada: textos da apresentação e os passos de «Como aceder».
-// A entrada é a mesma para todos (email e palavra-passe); o perfil escolhido só adapta o ecrã.
+// A entrada é a mesma para todos (email, telemóvel ou n.º de processo, e a palavra-passe); o perfil escolhido só adapta o ecrã.
 export const PERFIS_ENTRADA = {
   aluno: {
     area: 'Área do aluno',
@@ -8,13 +8,13 @@ export const PERFIS_ENTRADA = {
     icone: 'portal',
     resumo: 'Notas, faltas e horário',
     titulo: 'Aluno',
-    texto: 'Acompanhe as suas notas, faltas, horário e propinas, onde estiver.',
-    vantagens: ['Notas dos trimestres publicados', 'Faltas e avisos da escola', 'Horário da turma'],
+    texto: 'Acompanha as tuas notas, faltas, provas e horário, onde estiveres.',
+    vantagens: ['As tuas notas e quanto precisas para passar', 'Faltas e próximas provas', 'Horário da turma e boletim em PDF'],
     passos: [
-      'A conta é criada pela secretaria da escola, com o seu email.',
-      'Recebe uma palavra-passe provisória da secretaria.',
-      'No primeiro acesso, escolha uma palavra-passe só sua.',
-      'Esqueceu-se da palavra-passe? Peça à secretaria para a repor.',
+      'Pede o teu código de acesso à secretaria ou ao teu director de turma.',
+      'Abre «Tenho um código da escola», escreve o teu n.º de processo e o código, e escolhe a tua palavra-passe.',
+      'Entra sempre com o n.º de processo (está no cartão de estudante) e a tua palavra-passe.',
+      'Esqueceste-te da palavra-passe? Usa o código de recuperação que guardaste ao activar a conta.',
     ],
   },
   professor: {

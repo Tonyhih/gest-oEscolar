@@ -6,8 +6,8 @@ import { normalizarTelefone as normalizar } from '../util/telefone.js';
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
 
 // ---------------------------------------------------------------- Autenticação
-// «email» aceita o email ou o número de telemóvel (os encarregados entram com o telemóvel)
-const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o email ou o telemóvel.').max(200);
+// «email» aceita o email, o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o email, o telemóvel ou o n.º de processo.').max(200);
 export const login = z.object({
   email: emailOuTelefone, palavraPasse: z.string().min(1).max(200),
   // Opção escolhida no ecrã de entrada (opcional, para os clientes que não a enviam)
@@ -24,6 +24,10 @@ export const activarConta = z.object({ telefone, codigo, palavraPasse: novaPalav
 export const recuperarConta = z.object({ telefone, codigo, palavraPasse: novaPalavraPasse });
 export const pedidoAcesso = z.object({ nome: texto(3, 120), numeroProcesso: texto(3, 40), telefone });
 export const resolverPedido = z.object({ aprovar: z.boolean() });
+// Alunos: entram com o n.º de processo
+const numeroProcesso = z.string().trim().min(3, 'Indique o n.º de processo.').max(40);
+export const activarContaAluno = z.object({ numeroProcesso, codigo, palavraPasse: novaPalavraPasse });
+export const recuperarContaAluno = z.object({ numeroProcesso, codigo, palavraPasse: novaPalavraPasse });
 export const filtroTelefone = z.object({ telefone });
 
 // ---------------------------------------------------------------- Plataforma
@@ -182,6 +186,7 @@ export const dadosEscola = z.object({
   decretoCriacao: texto(3, 120).optional(), limiteAvisoFaltas: z.number().int().min(1).max(30).optional(),
   telefone: contacto(6, 40), emailContacto: z.union([z.literal(''), z.string().trim().toLowerCase().email('Email inválido.').max(200)]).optional(),
   morada: contacto(3, 200), horarioAtendimento: contacto(3, 120), instrucoesPagamento: contacto(3, 500),
+  propinasNoPortalAluno: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
 export const queryCiclo = z.object({ ciclo: z.enum(['primario', 'i_ciclo']) });
@@ -229,6 +234,8 @@ export const pagamento = z.object({
   cobrancas: z.array(uuid).min(1).max(24), metodo: z.enum(['numerario', 'transferencia', 'multicaixa', 'deposito', 'outro']),
   referencia: texto(1, 60).optional(), dataPagamento: data.optional(),
 });
+export const datasProvas = z.object({ npp: data.nullable().optional(), npt: data.nullable().optional() });
+export const queryBoletim = z.object({ trimestre: trimestre.optional() });
 export const queryMes = z.object({ mes: z.string().regex(/^\d{4}-\d{2}$/, 'Formato aaaa-mm.').optional() });
 export const filtroDividas = z.object({ turma: uuid.optional() });
 export const pedidoDocumento = z.object({

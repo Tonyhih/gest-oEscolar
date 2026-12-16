@@ -12,11 +12,18 @@ import DicaInstalar from '@/components/DicaInstalar.vue';
 
 // O encarregado activa a conta com o código que a escola lhe deu (folha, QR ou WhatsApp)
 // e escolhe a sua própria palavra-passe. Entra depois com o número de telemóvel.
+// O aluno faz o mesmo com o n.º de processo (?quem=aluno).
 const route = useRoute();
 const router = useRouter();
 const auth = useAutenticacao();
 
-const telefone = ref('');
+const telefone = ref(String(route.query.processo ?? ''));
+
+// ?quem=aluno: o aluno usa o n.º de processo em vez do telemóvel (e os textos tratam-no por «tu»)
+const aluno = computed(() => route.query.quem === 'aluno');
+const T = computed(() => (aluno.value ? {
+  campo: 'N.º de processo', exemplo: 'LDA-101-0008', ajuda: 'Está no teu cartão de estudante ou na folha com o código.',
+} : { campo: 'Número de telemóvel', exemplo: '923 456 789', ajuda: 'O número que deu à escola na matrícula.' }));
 const codigo = ref(String(route.query.codigo ?? '').toUpperCase());
 const palavraPasse = ref('');
 const confirmar = ref('');
@@ -31,36 +38,40 @@ const problema = computed(() => {
 const pronto = computed(() => telefone.value && codigo.value && palavraPasse.value && palavraPasse.value === confirmar.value && !problema.value);
 
 async function activar() {
-  const r = await correr(() => api.post('/auth/activar', {
-    telefone: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value,
-  }));
+  const r = await correr(() => (aluno.value
+    ? api.post('/auth/activar-aluno', { numeroProcesso: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value })
+    : api.post('/auth/activar', { telefone: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value })));
   if (r) resultado.value = r;
 }
 
 function entrar() {
   auth.iniciarSessao(resultado.value);
-  lembrarPerfil('encarregado'); // ao sair, o ecrã de entrada abre já como encarregado
+  lembrarPerfil(aluno.value ? 'aluno' : 'encarregado'); // ao sair, o ecrã de entrada abre já com este perfil
   router.push({ name: 'portal' });
 }
 </script>
 
 <template>
-  <PaginaPublica titulo="Activar a conta" :subtitulo="resultado ? '' : 'Com o código que a escola lhe entregou'">
+  <PaginaPublica :titulo="aluno ? 'Activar a minha conta' : 'Activar a conta'"
+                 :subtitulo="resultado ? '' : aluno ? 'Com o código que a escola te deu' : 'Com o código que a escola lhe entregou'">
     <div v-if="resultado" class="vstack gap-3">
       <div class="alert alert-success mb-0" role="status">
-        <strong>Conta activada.</strong> A partir de agora entra com o seu número de telemóvel e a palavra-passe que escolheu.
+        <strong>Conta activada.</strong>{{ ' ' }}
+        <template v-if="aluno">A partir de agora entras com o teu n.º de processo e a palavra-passe que escolheste.</template>
+        <template v-else>A partir de agora entra com o seu número de telemóvel e a palavra-passe que escolheu.</template>
       </div>
-      <CodigoRecuperacao :codigo="resultado.codigoRecuperacao" />
-      <DicaInstalar />
+      <CodigoRecuperacao :codigo="resultado.codigoRecuperacao" :tu="aluno" />
+      <DicaInstalar :tu="aluno" />
       <button type="button" class="btn btn-primary btn-lg" @click="entrar">Entrar no portal</button>
     </div>
 
     <form v-else novalidate @submit.prevent="activar">
       <div class="mb-3">
-        <label for="telefone" class="form-label">Número de telemóvel</label>
-        <input id="telefone" v-model.trim="telefone" type="tel" inputmode="tel" class="form-control form-control-lg"
-               autocomplete="tel" placeholder="923 456 789" aria-describedby="ajuda-telefone" required />
-        <div id="ajuda-telefone" class="form-text">O número que deu à escola na matrícula.</div>
+        <label for="telefone" class="form-label">{{ T.campo }}</label>
+        <input id="telefone" v-model.trim="telefone" :type="aluno ? 'text' : 'tel'" :inputmode="aluno ? 'text' : 'tel'"
+               class="form-control form-control-lg" :autocomplete="aluno ? 'username' : 'tel'" :autocapitalize="aluno ? 'characters' : undefined"
+               :placeholder="T.exemplo" aria-describedby="ajuda-telefone" required />
+        <div id="ajuda-telefone" class="form-text">{{ T.ajuda }}</div>
       </div>
       <div class="mb-3">
         <label for="codigo" class="form-label">Código de activação</label>
@@ -69,13 +80,13 @@ function entrar() {
                @input="codigo = codigo.toUpperCase()" />
       </div>
       <div class="mb-3">
-        <label for="palavra-passe" class="form-label">Escolha uma palavra-passe</label>
+        <label for="palavra-passe" class="form-label">{{ aluno ? 'Escolhe uma palavra-passe' : 'Escolha uma palavra-passe' }}</label>
         <input id="palavra-passe" v-model="palavraPasse" type="password" class="form-control" autocomplete="new-password"
                minlength="8" aria-describedby="ajuda-pp" required />
-        <div id="ajuda-pp" class="form-text">Pelo menos 8 caracteres. Só o senhor ou a senhora a conhece.</div>
+        <div id="ajuda-pp" class="form-text">Pelo menos 8 caracteres. {{ aluno ? 'Só tu a conheces.' : 'Só o senhor ou a senhora a conhece.' }}</div>
       </div>
       <div class="mb-3">
-        <label for="confirmar" class="form-label">Repita a palavra-passe</label>
+        <label for="confirmar" class="form-label">{{ aluno ? 'Repete a palavra-passe' : 'Repita a palavra-passe' }}</label>
         <input id="confirmar" v-model="confirmar" type="password" class="form-control" autocomplete="new-password" required />
       </div>
       <p v-if="problema" class="text-danger small" role="alert">{{ problema }}</p>
@@ -83,7 +94,10 @@ function entrar() {
       <button type="submit" class="btn btn-primary btn-lg w-100" :disabled="ocupado || !pronto">
         {{ ocupado ? 'A activar…' : 'Activar a conta' }}
       </button>
-      <p class="small text-body-secondary mt-3 mb-0">
+      <p v-if="aluno" class="small text-body-secondary mt-3 mb-0">
+        Não tens código? Pede-o à secretaria ou ao teu director de turma.
+      </p>
+      <p v-else class="small text-body-secondary mt-3 mb-0">
         Não tem código? <RouterLink :to="{ name: 'pedir-acesso' }">Peça o acesso à escola</RouterLink>.
       </p>
     </form>

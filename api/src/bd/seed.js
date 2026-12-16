@@ -112,6 +112,7 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
     : null;
 
   let numeroAluno = 0;
+  let contaAluno = null;
   const resumoEscola = {
     escola: escola.nome,
     utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email, coordenador?.email,
@@ -157,6 +158,13 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
         numero_processo: `${escola.codigo}-${String(numeroAluno).padStart(4, '0')}`,
         nome: a.nome, sexo: a.sexo, data_nascimento: a.nascimento, naturalidade: escola.provincia,
       });
+      // Conta do portal do aluno, sem email: entra com o n.º de processo
+      if (config.contaAluno === a.nome) {
+        const conta = await utilizador(escola, a.nome, null, 'aluno');
+        await cliente.query('UPDATE alunos SET utilizador_id = $2 WHERE id = $1', [aluno.id, conta.id]);
+        aluno.utilizador_id = conta.id;
+        contaAluno = aluno.numero_processo;
+      }
       const ee = await inserir('encarregados', {
         escola_id: escola.id, nome: a.encarregado, telefone: `+244 9${String(20000000 + numeroAluno * 7919).slice(0, 8)}`,
       });
@@ -208,6 +216,7 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
     }
     resumoEscola.turmas.push(resumoTurma);
   }
+  if (contaAluno) resumoEscola.utilizadores.push(`${contaAluno} (aluno)`);
   return resumoEscola;
 }
 
@@ -227,6 +236,7 @@ function configEscolaA(escola) {
     escola,
     director:   { nome: 'Beatriz Mavinga (fictícia)', email: 'director@lda101.test' },
     secretaria: { nome: 'Carlos Ndumba (fictício)',   email: 'secretaria@lda101.test' },
+    contaAluno: 'Hélder Cassoma', // entra com o n.º de processo LDA-101-0008
     subdirectores: {
       pedagogico:     { nome: 'Domingas Quipaca (fictícia)', email: 'subpedagogico@lda101.test' },
       administrativo: { nome: 'Ernesto Tchiwale (fictício)', email: 'subadministrativo@lda101.test' },

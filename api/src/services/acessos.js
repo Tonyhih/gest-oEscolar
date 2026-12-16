@@ -302,3 +302,128 @@ export async function contarPedidos(bd, escolaId) {
   return (await bd.query(`SELECT count(*)::int AS n FROM pedidos_acesso WHERE escola_id = $1 AND estado = 'pendente'`,
     [escolaId])).rows[0].n;
 }
+
+// ----------------------------------------------------------------------------- Alunos
+
+const ERRO_ACTIVAR_ALUNO = () => new ErroAplicacao(
+  'O n.º de processo ou o código não estão certos, ou o código já foi usado ou caducou.', 400, 'CODIGO_INVALIDO');
+const ERRO_RECUPERAR_ALUNO = () => new ErroAplicacao(
+  'O n.º de processo ou o código de recuperação não estão certos.', 400, 'CODIGO_INVALIDO');
+
+/** O aluno com a turma e o estado da conta, se for da escola (e, para o professor, da turma que dirige). */
+async function alunoDosAcessos(bd, u, alunoId) {
+  const a = (await bd.query(`
+    SELECT a.id, a.nome, a.numero_processo, a.utilizador_id, us.estado AS conta_estado, m.turma_id, ${SQL_DESIGNACAO_TURMA} AS turma
+    FROM alunos a LEFT JOIN utilizadores us ON us.id = a.utilizador_id
+    LEFT JOIN matriculas m ON m.aluno_id = a.id AND m.estado = 'activa'
+      AND m.ano_lectivo_id = (SELECT id FROM anos_lectivos WHERE escola_id = a.escola_id AND activo)
+    LEFT JOIN turmas t ON t.id = m.turma_id LEFT JOIN classes cl ON cl.id = t.classe_id
+    LEFT JOIN classes_catalogo cc ON cc.codigo = cl.codigo
+    WHERE a.id = $1 AND a.escola_id = $2 AND a.estado = 'activo'`, [alunoId, u.escolaId])).rows[0];
+  if (!a || (u.perfil === 'professor' && !u.turmasDirigidas.includes(a.turma_id))) throw naoEncontrado('Aluno');
+  return a;
+}
+
+/** Código de activação do aluno (os anteriores continuam válidos até caducarem). */
+async function novoCodigoAluno(c, u, chave, aluno) {
+  const codigo = gerarCodigo(2);
+  const r = (await c.query(`
+    INSERT INTO codigos_acesso (escola_id, aluno_id, codigo_hash, criado_por, expira_em)
+    VALUES ($1, $2, $3, $4, now() + ($5 || ' days')::interval) RETURNING expira_em`,
+  [u.escolaId, aluno.id, hmac(chave, codigo), u.id, String(VALIDADE_DIAS)])).rows[0];
+  await registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'codigo_acesso_portal' });
+  return {
+    codigo, expiraEm: r.expira_em,
+    aluno: { id: aluno.id, nome: aluno.nome, numeroProcesso: aluno.numero_processo, turma: aluno.turma, contaActiva: aluno.utilizador_id !== null },
+  };
+}
+
+/** Ficha do aluno ou painel do director de turma: «Código de acesso do aluno». */
+export async function codigoAluno(bd, u, chave, alunoId) {
+  const a = await alunoDosAcessos(bd, u, alunoId);
+  return bd.transaccao(async (c) => {
+    const escola = (await c.query('SELECT nome FROM escolas WHERE id = $1', [u.escolaId])).rows[0];
+    return { ...(await novoCodigoAluno(c, u, chave, a)), escola: { nome: escola.nome } };
+  });
+}
+
+/** Códigos para os alunos da turma ainda sem conta (folhas para distribuir na aula). */
+export async function codigosAlunosTurma(bd, u, chave, turmaId) {
+  const t = await turmaDosAcessos(bd, u, turmaId);
+  return bd.transaccao(async (c) => {
+    const alunos = (await c.query(`
+      SELECT a.id, a.nome, a.numero_processo, a.utilizador_id, $2::text AS turma
+      FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
+      WHERE m.turma_id = $1 AND m.estado = 'activa' AND a.estado = 'activo' ORDER BY a.nome`, [turmaId, t.designacao])).rows;
+    const escola = (await c.query('SELECT nome FROM escolas WHERE id = $1', [u.escolaId])).rows[0];
+    const folhas = [];
+    for (const a of alunos.filter((x) => !x.utilizador_id)) folhas.push(await novoCodigoAluno(c, u, chave, a));
+    return { turma: t.designacao, escola: { nome: escola.nome }, folhas, jaActivos: alunos.length - folhas.length };
+  });
+}
+
+/**
+ * Activação pelo próprio aluno: n.º de processo + código + palavra-passe escolhida por ele.
+ * Cria a conta (sem email) ou, se já a tinha, troca a palavra-passe, e entra logo no portal.
+ */
+export async function activarAluno(bd, config, chave, { numeroProcesso, codigo, palavraPasse }) {
+  const hash = await gerarHash(palavraPasse);
+  const r = await bd.transaccao(async (c) => {
+    const ca = (await c.query(`
+      SELECT ca.id AS codigo_id, a.*, es.estado AS escola_estado
+      FROM codigos_acesso ca JOIN alunos a ON a.id = ca.aluno_id JOIN escolas es ON es.id = ca.escola_id
+      WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now() FOR UPDATE OF ca`, [hmac(chave, codigo)])).rows[0];
+    // A mesma resposta para código errado, usado, caducado ou de outro aluno
+    if (!ca || limpar(ca.numero_processo) !== limpar(numeroProcesso) || ca.escola_estado !== 'activo' || ca.estado !== 'activo') {
+      throw ERRO_ACTIVAR_ALUNO();
+    }
+    let id = ca.utilizador_id;
+    if (id) {
+      const conta = (await c.query('SELECT estado FROM utilizadores WHERE id = $1', [id])).rows[0];
+      if (conta.estado !== 'activo') throw ERRO_ACTIVAR_ALUNO();
+      await c.query('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false WHERE id = $1', [id, hash]);
+    } else {
+      id = (await c.query(`
+        INSERT INTO utilizadores (escola_id, nome, perfil, palavra_passe_hash, trocar_palavra_passe)
+        VALUES ($1, $2, 'aluno', $3, false) RETURNING id`, [ca.escola_id, ca.nome, hash])).rows[0].id;
+      await c.query('UPDATE alunos SET utilizador_id = $2 WHERE id = $1', [ca.id, id]);
+    }
+    await c.query('UPDATE codigos_acesso SET usado_em = now() WHERE aluno_id = $1 AND usado_em IS NULL', [ca.id]);
+    const codigoRecuperacao = await novaRecuperacao(c, chave, id);
+    await registar(c, { id, escolaId: ca.escola_id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+    return { id, codigoRecuperacao };
+  });
+  return { ...iniciarSessao(config, await carregarUtilizador(bd, r.id)), codigoRecuperacao: r.codigoRecuperacao };
+}
+
+/** Contas de aluno com este n.º de processo (o mesmo número pode existir em escolas diferentes). */
+export async function contasPorProcesso(bd, numeroProcesso) {
+  return (await bd.query(`
+    SELECT u.id, u.palavra_passe_hash, u.recuperacao_hash, u.estado, e.estado AS escola_estado
+    FROM alunos a JOIN utilizadores u ON u.id = a.utilizador_id JOIN escolas e ON e.id = a.escola_id
+    WHERE upper(regexp_replace(a.numero_processo, '[^A-Za-z0-9]', '', 'g')) = $1 AND u.perfil = 'aluno'
+    LIMIT 5`, [limpar(numeroProcesso)])).rows;
+}
+
+/** Recuperação automática do aluno: n.º de processo + código de recuperação → palavra-passe nova. */
+export async function recuperarAluno(bd, config, chave, { numeroProcesso, codigo, palavraPasse }) {
+  const dado = Buffer.from(hmac(chave, `rec:${limpar(codigo)}`), 'hex');
+  const u = (await contasPorProcesso(bd, numeroProcesso)).find((x) => {
+    if (!x.recuperacao_hash) return false;
+    const esperado = Buffer.from(x.recuperacao_hash, 'hex');
+    return esperado.length === dado.length && timingSafeEqual(esperado, dado);
+  });
+  if (!u || u.estado !== 'activo' || u.escola_estado !== 'activo') {
+    await gastarTempo(palavraPasse);
+    throw ERRO_RECUPERAR_ALUNO();
+  }
+  const hash = await gerarHash(palavraPasse);
+  const codigoRecuperacao = await bd.transaccao(async (c) => {
+    await c.query('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false WHERE id = $1', [u.id, hash]);
+    const novo = await novaRecuperacao(c, chave, u.id);
+    const conta = await carregarUtilizador(c, u.id);
+    await registar(c, conta, { entidade: 'utilizador', entidadeId: u.id, accao: 'recuperar_palavra_passe' });
+    return novo;
+  });
+  return { ...iniciarSessao(config, await carregarUtilizador(bd, u.id)), codigoRecuperacao };
+}

@@ -41,6 +41,13 @@ const perfilDiferente = computed(() => erro.value?.codigo === 'PERFIL_DIFERENTE'
 const semConta = computed(() => erro.value?.estado === 401 && p.value);
 /** O encarregado entra com o número de telemóvel (ou com o email, se a escola o registou). */
 const encarregado = computed(() => perfil.value === 'encarregado');
+/** O aluno entra com o n.º de processo (ou com o email, se a escola o registou). */
+const aluno = computed(() => perfil.value === 'aluno');
+/** Encarregado e aluno activam a conta com um código e recuperam a palavra-passe sozinhos. */
+const comCodigo = computed(() => encarregado.value || aluno.value);
+const quem = computed(() => (aluno.value ? { quem: 'aluno' } : {}));
+const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou email' : aluno.value ? 'N.º de processo ou email' : 'Email'));
+const exemploCampo = computed(() => (encarregado.value ? '923 456 789' : aluno.value ? 'LDA-101-0008' : 'nome@escola.ao'));
 const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
 const menuAberto = ref(false);
 
@@ -272,10 +279,10 @@ const FACTOS = [
         <div v-if="route.query.expirou" class="alert alert-warning py-2" role="status">A sessão terminou. Entre de novo.</div>
         <form novalidate @submit.prevent="entrar">
           <div class="mb-3">
-            <label for="email" class="form-label fw-semibold">{{ encarregado ? 'Telemóvel ou email' : 'Email' }}</label>
-            <input id="email" ref="campoEmail" v-model.trim="email" :type="encarregado ? 'text' : 'email'" class="form-control form-control-lg"
-                   :inputmode="encarregado ? 'email' : undefined" autocomplete="username"
-                   :placeholder="encarregado ? '923 456 789' : 'nome@escola.ao'" required />
+            <label for="email" class="form-label fw-semibold">{{ rotuloCampo }}</label>
+            <input id="email" ref="campoEmail" v-model.trim="email" :type="comCodigo ? 'text' : 'email'" class="form-control form-control-lg"
+                   :inputmode="encarregado ? 'email' : undefined" autocomplete="username" :autocapitalize="aluno ? 'characters' : undefined"
+                   :placeholder="exemploCampo" required />
           </div>
           <div class="mb-4">
             <label for="palavra-passe" class="form-label fw-semibold">Palavra-passe</label>
@@ -284,7 +291,7 @@ const FACTOS = [
           </div>
           <MensagemAccao :erro="erro" />
           <button v-if="perfilDiferente" type="button" class="btn btn-outline-primary w-100 mb-3" @click="escolher = true">Escolher outro perfil</button>
-          <div v-if="semConta && !perfilDiferente && !encarregado" class="aviso-entrada mb-3" role="status">
+          <div v-if="semConta && !perfilDiferente && !comCodigo" class="aviso-entrada mb-3" role="status">
             <strong>Ainda não tem conta?</strong> {{ p.passos[0] }}
             <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="abrirAjuda(perfil)">Saber mais</button>
           </div>
@@ -292,14 +299,18 @@ const FACTOS = [
             <span v-if="ocupado" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Entrar
           </button>
         </form>
-        <nav v-if="encarregado" class="ligacoes-encarregado mt-4" aria-label="Acesso do encarregado">
-          <RouterLink :to="{ name: 'activar' }" class="ligacao-ee">
-            <strong>Tenho um código da escola</strong><span>Activar a conta e escolher a palavra-passe</span>
+        <nav v-if="comCodigo" class="ligacoes-encarregado mt-4" :aria-label="aluno ? 'Acesso do aluno' : 'Acesso do encarregado'">
+          <RouterLink :to="{ name: 'activar', query: quem }" class="ligacao-ee">
+            <strong>Tenho um código da escola</strong>
+            <span>{{ aluno ? 'Activa a tua conta e escolhe a palavra-passe' : 'Activar a conta e escolher a palavra-passe' }}</span>
           </RouterLink>
-          <RouterLink :to="{ name: 'pedir-acesso' }" class="ligacao-ee">
+          <RouterLink v-if="encarregado" :to="{ name: 'pedir-acesso' }" class="ligacao-ee">
             <strong>Ainda não tenho acesso</strong><span>Pedir o acesso à secretaria</span>
           </RouterLink>
-          <RouterLink :to="{ name: 'recuperar' }" class="ligacao-ee">
+          <button v-else type="button" class="ligacao-ee text-start" @click="abrirAjuda('aluno')">
+            <strong>Ainda não tenho código</strong><span>Pede-o à secretaria ou ao teu director de turma</span>
+          </button>
+          <RouterLink :to="{ name: 'recuperar', query: quem }" class="ligacao-ee">
             <strong>Esqueci a palavra-passe</strong><span>Com o código de recuperação</span>
           </RouterLink>
         </nav>
@@ -329,7 +340,11 @@ const FACTOS = [
         <ol class="passos">
           <li v-for="(t, i) in PERFIS_ENTRADA[ajuda].passos" :key="t"><span class="numero">{{ i + 1 }}</span><span>{{ t }}</span></li>
         </ol>
-        <p v-if="ajuda === 'encarregado'" class="small">
+        <p v-if="ajuda === 'aluno'" class="small">
+          <RouterLink :to="{ name: 'activar', query: { quem: 'aluno' } }">Activar a conta com o código</RouterLink> ·
+          <RouterLink :to="{ name: 'recuperar', query: { quem: 'aluno' } }">Recuperar a palavra-passe</RouterLink>
+        </p>
+        <p v-else-if="ajuda === 'encarregado'" class="small">
           <RouterLink :to="{ name: 'activar' }">Activar a conta com o código</RouterLink> ·
           <RouterLink :to="{ name: 'pedir-acesso' }">Pedir acesso</RouterLink> ·
           <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink>
@@ -345,7 +360,7 @@ const FACTOS = [
 .ligacoes-encarregado { display: grid; gap: 0.5rem; }
 .ligacao-ee {
   display: flex; flex-direction: column; padding: 0.6rem 0.85rem; border-radius: 0.75rem; border: 1px solid var(--ge-borda, #dbe3ee);
-  text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s;
+  text-decoration: none; color: inherit; background: none; width: 100%; transition: border-color 0.15s, background 0.15s;
 }
 .ligacao-ee:hover, .ligacao-ee:focus-visible { border-color: var(--ge-azul); background: #f3f7fc; }
 .ligacao-ee strong { color: var(--ge-azul); font-size: 0.9375rem; }

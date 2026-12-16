@@ -100,15 +100,14 @@ describe('O que o encarregado vê', () => {
 });
 
 describe('O que o aluno vê', () => {
-  it('a secretaria dá acesso ao aluno; o aluno vê-se só a si próprio', async () => {
+  it('o aluno com conta (o Hélder, do seed) vê-se só a si próprio; não se cria outra conta', async () => {
     const r = await ctx.como(A.secretaria).post(`/alunos/${helder.id}/acesso-portal`).send({ email: 'helder@aluno.test' });
-    expect(r.status).toBe(201);
-    expect(r.body.utilizador.perfil).toBe('aluno');
-    await primeiroAcesso('helder@aluno.test', r.body.palavraPasseProvisoria);
-    expect((await ctx.como('helder@aluno.test').get('/portal/educandos')).body.map((a) => a.nome)).toEqual(['Hélder Cassoma']);
-    const resumo = await ctx.como('helder@aluno.test').get(`/portal/alunos/${helder.id}`);
+    expect(r.status).toBe(409);
+    const HELDER = 'LDA-101-0008';
+    expect((await ctx.como(HELDER).get('/portal/educandos')).body.map((a) => a.nome)).toEqual(['Hélder Cassoma']);
+    const resumo = await ctx.como(HELDER).get(`/portal/alunos/${helder.id}`);
     expect(resumo.body.situacao.situacao).toBe('transita'); // negativas 9 e 8, fora das disciplinas-chave
-    expect((await ctx.como('helder@aluno.test').get(`/portal/alunos/${graca.id}`)).status).toBe(404);
+    expect((await ctx.como(HELDER).get(`/portal/alunos/${graca.id}`)).status).toBe(404);
     expect((await ctx.como(A.secretaria).get(`/alunos/${helder.id}`)).body.acessoPortal).toBe(true);
   });
 });

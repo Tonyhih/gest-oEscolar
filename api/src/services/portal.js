@@ -2,7 +2,10 @@ import { camel } from '../util/sql.js';
 import { conflito, naoEncontrado, regra } from '../middleware/erros.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from './autenticacao.js';
 import { registar } from './auditoria.js';
-import { decidirTransicao } from './avaliacao.js';
+import { decidirTransicao, notaNecessaria } from './avaliacao.js';
+import { proximas as proximasProvas } from './provas.js';
+import { dadosEscola } from './documentos.js';
+import * as pdf from '../pdf/documentos.js';
 import { disciplinasDaTurma } from './turmas.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import { horarioDaTurma } from './horarios.js';
@@ -88,10 +91,30 @@ export async function resumo(bd, u, alunoId) {
     FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
     WHERE f.matricula_id = $1 AND f.estado <> 'anulada' ORDER BY f.data DESC, d.nome LIMIT 200`, [m.id])).rows);
   // Contactos da escola e como pagar
-  r.escola = camel((await bd.query(`
-    SELECT nome, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento FROM escolas WHERE id = $1`,
-  [u.escolaId])).rows[0]);
-  // Pagamentos: o que está em dívida e os últimos recibos
+  const { propinas_no_portal_aluno: propinasAluno, limite_aviso_faltas: limiteFaltas, ...escola } = (await bd.query(`
+    SELECT nome, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento, propinas_no_portal_aluno, limite_aviso_faltas
+    FROM escolas WHERE id = $1`, [u.escolaId])).rows[0];
+  r.escola = camel(escola);
+  // «Quanto preciso?»: a nota mínima no que falta para cada disciplina ficar positiva
+  if (r.tipo === 'notas') {
+    for (const l of r.disciplinas) {
+      l.alvo = notaNecessaria({
+        mts: l.trimestres, classeDeExame: r.classeDeExame, notaMinima: r.matricula.notaMinimaAprovacao,
+        escalaMaxima: r.matricula.escalaMaxima, exame: l.exame,
+      });
+    }
+  }
+  // Faltas injustificadas perto do limite da escola, no trimestre em curso
+  const t = await trimestreEmCurso(bd, m.ano_id);
+  r.alertasFaltas = r.faltas
+    .filter((f) => f.trimestre === t && limiteFaltas - f.injustificadas <= (limiteFaltas >= 5 ? 2 : 1))
+    .map((f) => ({ sigla: f.sigla, nome: f.nome, injustificadas: f.injustificadas, limite: limiteFaltas,
+                   faltam: Math.max(0, limiteFaltas - f.injustificadas) }));
+  r.trimestreEmCurso = t;
+  // Próximas provas marcadas pelos professores
+  r.proximasProvas = await proximasProvas(bd, m.turma_id);
+  // Pagamentos: o que está em dívida e os últimos recibos (a escola pode guardá-los só para o encarregado)
+  if (u.perfil === 'aluno' && !propinasAluno) { r.financas = null; return r; }
   const f = await fichaFinanceira(bd, u, alunoId);
   r.financas = {
     totais: f.totais,
@@ -100,6 +123,44 @@ export async function resumo(bd, u, alunoId) {
       .map(({ id, numeroTexto, dataPagamento, valorTotal, itens }) => ({ id, numeroTexto, dataPagamento, valorTotal, itens })),
   };
   return r;
+}
+
+/** O aluno só vê as propinas (e os recibos) se a escola o permitir; o encarregado vê sempre. */
+export async function exigirPropinasVisiveis(bd, u) {
+  if (u.perfil !== 'aluno') return;
+  const { rows } = await bd.query('SELECT propinas_no_portal_aluno AS sim FROM escolas WHERE id = $1', [u.escolaId]);
+  if (!rows[0]?.sim) throw naoEncontrado('Pagamento');
+}
+
+/** O trimestre em que estamos (pelas datas); antes do início, o 1.º; depois do fim, o 3.º. */
+async function trimestreEmCurso(bd, anoId) {
+  const ts = (await bd.query(`SELECT numero, inicio <= current_date AS comecou, fim >= current_date AS por_acabar
+    FROM trimestres WHERE ano_lectivo_id = $1 ORDER BY numero`, [anoId])).rows;
+  return ts.find((x) => x.comecou && x.por_acabar)?.numero ?? ts.filter((x) => x.comecou).at(-1)?.numero ?? 1;
+}
+
+/** Boletim do trimestre em PDF: as MT publicadas até ao trimestre pedido (por omissão, o último publicado). */
+export async function boletimPdf(bd, u, alunoId, { trimestre } = {}) {
+  const r = await resumo(bd, u, alunoId);
+  if (!r.matricula || r.tipo !== 'notas' || !r.trimestresPublicados.length) {
+    throw regra('Ainda não há notas publicadas para o boletim.');
+  }
+  const n = trimestre ?? Math.max(...r.trimestresPublicados);
+  if (!r.trimestresPublicados.includes(n)) throw regra(`O ${n}.º trimestre ainda não foi publicado.`);
+  const trimestres = [1, 2, 3].filter((x) => x <= n && r.trimestresPublicados.includes(x));
+  const faltas = (sigla) => r.faltas.filter((f) => f.sigla === sigla && f.trimestre <= n)
+    .reduce((s, f) => ({ justificadas: s.justificadas + f.justificadas, injustificadas: s.injustificadas + f.injustificadas }),
+      { justificadas: 0, injustificadas: 0 });
+  const escola = await dadosEscola(bd, u.escolaId);
+  const buffer = await pdf.boletim({
+    escola, aluno: r.aluno, matricula: r.matricula, trimestre: n, trimestres,
+    notaMinima: r.matricula.notaMinimaAprovacao,
+    disciplinas: r.disciplinas.map((d) => ({ sigla: d.sigla, nome: d.nome, mts: trimestres.map((x) => d.trimestres[x - 1]), ...faltas(d.sigla) })),
+    situacao: n === 3 ? r.situacao : null,
+    finais: n === 3 ? r.disciplinas.map((d) => d.notaFinal) : null,
+  });
+  const nome = r.aluno.nome.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  return { nome: `boletim-${n}-trimestre-${nome}.pdf`, pdf: buffer };
 }
 
 /**

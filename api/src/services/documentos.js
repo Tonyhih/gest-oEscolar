@@ -286,7 +286,7 @@ export async function documentoPdf(bd, u, id) {
 
 export async function obterEscola(bd, u) {
   return camel((await bd.query(`SELECT id, nome, codigo, provincia, municipio, natureza, ciclos, decreto_criacao, limite_aviso_faltas,
-                                       telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento
+                                       propinas_no_portal_aluno, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento
                                 FROM escolas WHERE id = $1`, [u.escolaId])).rows[0]);
 }
 
@@ -294,10 +294,11 @@ const CONTACTOS = { telefone: 'telefone', emailContacto: 'email_contacto', morad
   horarioAtendimento: 'horario_atendimento', instrucoesPagamento: 'instrucoes_pagamento' };
 
 export async function actualizarEscola(bd, u, dados) {
-  const { decretoCriacao, limiteAvisoFaltas } = dados;
+  const { decretoCriacao, limiteAvisoFaltas, propinasNoPortalAluno } = dados;
   await bd.transaccao(async (c) => {
-    await c.query('UPDATE escolas SET decreto_criacao = coalesce($2, decreto_criacao), limite_aviso_faltas = coalesce($3, limite_aviso_faltas) WHERE id = $1',
-      [u.escolaId, decretoCriacao ?? null, limiteAvisoFaltas ?? null]);
+    await c.query(`UPDATE escolas SET decreto_criacao = coalesce($2, decreto_criacao), limite_aviso_faltas = coalesce($3, limite_aviso_faltas),
+                   propinas_no_portal_aluno = coalesce($4, propinas_no_portal_aluno) WHERE id = $1`,
+    [u.escolaId, decretoCriacao ?? null, limiteAvisoFaltas ?? null, propinasNoPortalAluno ?? null]);
     // Contactos: só os enviados; '' apaga
     for (const [campo, coluna] of Object.entries(CONTACTOS)) {
       if (dados[campo] === undefined) continue;

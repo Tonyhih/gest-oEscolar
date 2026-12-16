@@ -54,3 +54,58 @@ describe('portal do encarregado', () => {
     expect(agruparAvisos(avisos.map((a) => ({ ...a, lido: true })))[0].lido).toBe(true);
   });
 });
+
+describe('portal do aluno', () => {
+  it('«Quanto preciso?» trata o aluno por tu e o encarregado pelo nome do educando', async () => {
+    const { textoAlvo } = await import('@/util/portal.js');
+    const alvo = { precisa: 10.5, quando: 'trimestres', faltam: 1, estado: 'esforco' };
+    expect(textoAlvo(alvo, { aluno: true })).toMatchObject({ etiqueta: 'em perigo', emPerigo: true,
+      texto: 'Precisas de pelo menos 10,5 no 3.º trimestre.' });
+    expect(textoAlvo(alvo, { nome: 'Hélder' }).texto).toBe('Hélder precisa de pelo menos 10,5 no 3.º trimestre.');
+    expect(textoAlvo({ precisa: 6, quando: 'trimestres', faltam: 2, estado: 'folga' }, { aluno: true }).texto)
+      .toBe('Precisas de pelo menos 6 de média nos 2 trimestres que faltam.');
+    expect(textoAlvo({ precisa: 0, quando: 'trimestres', faltam: 1, estado: 'garantida' }, { aluno: true }).texto).toBe('Já tens a positiva garantida.');
+    expect(textoAlvo({ precisa: 12.4, quando: 'exame', faltam: 0, estado: 'esforco' }, { aluno: true }).texto)
+      .toBe('Precisas de pelo menos 12,4 na prova de exame.');
+    expect(textoAlvo({ precisa: 23, quando: 'trimestres', faltam: 1, estado: 'impossivel' }, { aluno: true }).emPerigo).toBe(true);
+    expect(textoAlvo(null)).toBeNull();
+  });
+
+  it('ordena as disciplinas pelo perigo', async () => {
+    const { disciplinasPorPerigo } = await import('@/util/portal.js');
+    const d = [
+      { nome: 'A', alvo: { estado: 'folga', precisa: 6 } }, { nome: 'B', alvo: { estado: 'esforco', precisa: 10.5 } },
+      { nome: 'C', alvo: null }, { nome: 'D', alvo: { estado: 'esforco', precisa: 12.5 } }, { nome: 'E', alvo: { estado: 'garantida', precisa: 0 } },
+    ];
+    expect(disciplinasPorPerigo(d).map((x) => x.nome)).toEqual(['D', 'B', 'A', 'E']);
+  });
+
+  it('evolução entre os dois últimos trimestres publicados', async () => {
+    const { evolucaoDisciplinas } = await import('@/util/portal.js');
+    const d = [{ sigla: 'MAT', nome: 'Matemática', trimestres: [9, 11, null] }, { sigla: 'LP', nome: 'LP', trimestres: [12, 10.5, null] },
+      { sigla: 'FIS', nome: 'Física', trimestres: [9, 9, null] }];
+    expect(evolucaoDisciplinas(d, [1])).toBeNull();
+    const e = evolucaoDisciplinas(d, [1, 2]);
+    expect(e.de).toBe(1);
+    expect(e.linhas.map((l) => [l.sigla, l.diferenca, l.sentido])).toEqual([['MAT', 2, 'sobe'], ['LP', -1.5, 'desce'], ['FIS', 0, 'igual']]);
+  });
+
+  it('pontos do gráfico: os trimestres ficam sempre no mesmo sítio e a escala começa no zero', async () => {
+    const { pontosEvolucao } = await import('@/util/portal.js');
+    const g = pontosEvolucao([{ trimestre: 1, media: 10 }, { trimestre: 2, media: 20 }], { largura: 248, altura: 120, margem: 24, maximo: 20 });
+    expect(g.pontos.map((p) => [p.x, p.y])).toEqual([[24, 60], [124, 24]]);
+    expect(g.eixo.map((p) => p.x)).toEqual([24, 124, 224]);
+    expect(g.y(0)).toBe(96);
+  });
+
+  it('aviso de faltas e quanto falta para a prova', async () => {
+    const { textoAlertaFaltas, quandoE } = await import('@/util/portal.js');
+    const a = { sigla: 'MAT', nome: 'Matemática', injustificadas: 2, limite: 3, faltam: 1 };
+    expect(textoAlertaFaltas(a, { aluno: true })).toBe('Estás a 1 falta do limite em Matemática (2 de 3 injustificadas neste trimestre).');
+    expect(textoAlertaFaltas({ ...a, injustificadas: 3, faltam: 0 }, { nome: 'Graça' })).toMatch(/^Graça chegou ao limite/);
+    const hoje = new Date(2026, 11, 16);
+    expect(quandoE('2026-12-16', hoje)).toBe('hoje');
+    expect(quandoE('2026-12-17', hoje)).toBe('amanhã');
+    expect(quandoE('2027-01-05', hoje)).toBe('daqui a 20 dias');
+  });
+});

@@ -40,6 +40,9 @@ export function criarRotas(config) {
   const AC = C.acessosCtrl(config);
   r.post('/auth/activar', limitarLogin(config.limiteLogin), v({ body: E.activarConta }), AC.activar);
   r.post('/auth/recuperar', limitarLogin(config.limiteLogin), v({ body: E.recuperarConta }), AC.recuperar);
+  // Alunos: activar a conta com o n.º de processo e o código, e repor a palavra-passe (públicas)
+  r.post('/auth/activar-aluno', limitarLogin(config.limiteLogin), v({ body: E.activarContaAluno }), AC.activarAluno);
+  r.post('/auth/recuperar-aluno', limitarLogin(config.limiteLogin), v({ body: E.recuperarContaAluno }), AC.recuperarAluno);
   r.post('/auth/pedido-acesso', limitarPedidos(config.limitePedidos ?? 10), v({ body: E.pedidoAcesso }), AC.pedir);
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
@@ -121,6 +124,10 @@ export function criarRotas(config) {
   const N = C.notasCtrl;
   const td = E.paramsTurmaDisciplina;
   r.get('/turmas/:id/disciplinas/:disciplinaId/notas', ...escola, v({ params: td, query: E.queryTrimestre }), N.obter);
+  // Datas das provas do trimestre (o professor da disciplina marca; o portal mostra as próximas)
+  r.get('/turmas/:id/disciplinas/:disciplinaId/provas', ...escola, v({ params: td, query: E.queryTrimestre }), C.provasCtrl.obter);
+  r.put('/turmas/:id/disciplinas/:disciplinaId/provas', auth, perfil('professor'),
+    v({ params: td, query: E.queryTrimestre, body: E.datasProvas }), C.provasCtrl.definir);
   r.put('/turmas/:id/disciplinas/:disciplinaId/notas', auth, perfil('professor'),
     v({ params: td, query: E.queryTrimestre, body: E.notasLote }), N.lancar);
   r.put('/turmas/:id/disciplinas/:disciplinaId/exame', auth, perfil('professor', 'secretaria'),
@@ -224,6 +231,8 @@ export function criarRotas(config) {
   r.post('/alunos/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoAluno);
   r.post('/encarregados/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoEncarregado);
   r.post('/encarregados/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigoEncarregado);
+  r.post('/alunos/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigoAluno);
+  r.post('/turmas/:id/acessos-alunos', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigosAlunosTurma);
   r.get('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.estadoTurma);
   r.post('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigosTurma);
   r.get('/pedidos-acesso', auth, perfil(...SECRETARIA_DIRECCAO), AC.pedidos);
@@ -232,6 +241,7 @@ export function criarRotas(config) {
   r.get('/portal/alunos/:id', auth, perfil(...PORTAL), v({ params: paramsId }), C.portalCtrl.resumo);
   r.get('/portal/avisos', auth, perfil(...PORTAL), C.portalCtrl.avisos);
   r.post('/portal/avisos/lidos', auth, perfil(...PORTAL), v({ body: E.lerAvisos }), C.portalCtrl.lerAvisos);
+  r.get('/portal/alunos/:id/boletim', auth, perfil(...PORTAL), v({ params: paramsId, query: E.queryBoletim }), C.portalCtrl.boletim);
   r.get('/portal/pagamentos/:id/recibo', auth, perfil(...PORTAL), v({ params: paramsId }), C.financasCtrl.reciboPortal);
   r.get('/documentos/:id/pdf', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId }), D.pdf);
 

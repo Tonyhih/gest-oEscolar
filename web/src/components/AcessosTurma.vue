@@ -31,6 +31,18 @@ async function imprimirFolhas() {
   if (r.folhas.length) await folhas.value.imprimir(r.folhas);
   estado.executar();
 }
+
+// Alunos: uma folha com QR e o n.º de processo para cada aluno ainda sem conta (o aluno escolhe a palavra-passe)
+const resumoAlunos = ref('');
+async function imprimirFolhasAlunos() {
+  resumoAlunos.value = '';
+  const r = await accao.correr(() => api.post(`/turmas/${props.turma}/acessos-alunos`));
+  if (!r) return;
+  const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com código novo`];
+  if (r.jaActivos) partes.push(`${r.jaActivos} ${r.jaActivos === 1 ? 'aluno já tem' : 'alunos já têm'} conta`);
+  resumoAlunos.value = `${partes.join(' · ')}.`;
+  if (r.folhas.length) await folhas.value.imprimir(r.folhas);
+}
 </script>
 
 <template>
@@ -62,6 +74,13 @@ async function imprimirFolhas() {
         </div>
         <p class="form-text mb-0">Uma folha com QR para cada encarregado ainda sem conta, para entregar na reunião de pais. Os códigos anteriores continuam a valer.</p>
       </template>
+    </div>
+    <div class="card-body border-top" data-acessos-alunos>
+      <div class="fw-semibold small mb-1">Alunos no portal</div>
+      <p v-if="resumoAlunos" class="small alert alert-success py-1 px-2" role="status">{{ resumoAlunos }}</p>
+      <button type="button" class="btn btn-sm btn-outline-primary" :disabled="accao.ocupado.value" @click="imprimirFolhasAlunos">
+        Folhas de acesso dos alunos</button>
+      <p class="form-text mb-0">Uma folha com QR para cada aluno ainda sem conta. O aluno entra com o n.º de processo.</p>
     </div>
     <ul v-if="aberto && estado.dados.value" class="list-group list-group-flush small">
       <li v-for="l in estado.dados.value.alunos" :key="l.alunoId" class="list-group-item d-flex justify-content-between gap-2">

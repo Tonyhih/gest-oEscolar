@@ -1,10 +1,11 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
 import { data as fData } from '@/util/formatar.js';
-import { enderecoBase, ligacaoActivacao, telefoneLegivel } from '@/util/acessoPortal.js';
+import { enderecoBase, ligacaoActivacao, ligacaoActivacaoAluno, telefoneLegivel } from '@/util/acessoPortal.js';
 
 // Folhas de acesso ao portal para imprimir (uma por encarregado, duas por página A4):
-// o encarregado aponta a câmara ao QR e só tem de escolher a palavra-passe.
+// o encarregado aponta a câmara ao QR e só tem de escolher a palavra-passe. As folhas dos alunos
+// (com `aluno` e sem `encarregado`) levam o n.º de processo e tratam o aluno por «tu».
 const folhas = ref([]);
 const qrs = ref({});
 
@@ -12,7 +13,8 @@ async function imprimir(lista) {
   const { default: QRCode } = await import('qrcode');
   const mapa = {};
   for (const f of lista) {
-    mapa[f.codigo] = await QRCode.toString(ligacaoActivacao(f.codigo), { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
+    const ligacao = f.encarregado ? ligacaoActivacao(f.codigo) : ligacaoActivacaoAluno(f.codigo, f.aluno.numeroProcesso);
+    mapa[f.codigo] = await QRCode.toString(ligacao, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
   }
   qrs.value = mapa;
   folhas.value = lista;
@@ -37,7 +39,18 @@ defineExpose({ imprimir });
           <span>Acesso ao portal PJschool</span>
         </header>
         <div class="corpo">
-          <div class="texto">
+          <div v-if="!f.encarregado" class="texto">
+            <p class="para">Para: <strong>{{ f.aluno.nome }}</strong>{{ f.aluno.turma ? ` (${f.aluno.turma})` : '' }}</p>
+            <ol>
+              <li>Aponta a câmara do telemóvel ao código QR.</li>
+              <li>Confirma o teu n.º de processo: <strong>{{ f.aluno.numeroProcesso }}</strong></li>
+              <li>Escolhe a tua palavra-passe. Depois entras sempre com o n.º de processo.</li>
+            </ol>
+            <p class="sem-qr">Sem câmara? Abre <strong>{{ enderecoBase() }}</strong>, carrega em «Aluno» → «Tenho um código da escola» e escreve:</p>
+            <p class="codigo">{{ f.codigo }}</p>
+            <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhes este papel.</p>
+          </div>
+          <div v-else class="texto">
             <p class="para">Para: <strong>{{ f.encarregado.nome }}</strong></p>
             <p class="educandos">Educando(s): {{ f.alunos.map((a) => a.turma ? `${a.nome} (${a.turma})` : a.nome).join(', ') }}</p>
             <ol>

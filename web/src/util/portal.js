@@ -85,3 +85,86 @@ export function agruparAvisos(avisos) {
   }
   return res;
 }
+
+// ---------------------------------------------------------------- Portal do aluno
+const virgula = (v) => String(v).replace('.', ',');
+
+/**
+ * «Quanto preciso?»: texto de uma disciplina a partir do `alvo` calculado pela API.
+ * O aluno é tratado por «tu»; o encarregado lê sobre o educando (pelo primeiro nome).
+ * @param {{ precisa: number, quando: string, faltam: number, estado: string } | null} alvo
+ */
+export function textoAlvo(alvo, { aluno = false, nome = '' } = {}) {
+  if (!alvo) return null;
+  const sujeito = aluno ? '' : `${nome} `;
+  const precisa = aluno ? 'Precisas' : `${nome} precisa`;
+  const onde = alvo.quando === 'exame' ? 'na prova de exame'
+    : alvo.quando === 'trimestres_e_exame' ? (alvo.faltam === 1 ? 'no 3.º trimestre e no exame' : 'nos trimestres que faltam e no exame')
+      : alvo.faltam === 1 ? 'no 3.º trimestre' : `de média nos ${alvo.faltam} trimestres que faltam`;
+  const ESTADOS = {
+    garantida: { etiqueta: 'garantida', classe: 'text-bg-success', texto: `${aluno ? 'Já tens' : `${sujeito}já tem`} a positiva garantida.` },
+    folga: { etiqueta: 'com folga', classe: 'text-bg-light border', texto: `${precisa} de pelo menos ${virgula(alvo.precisa)} ${onde}.` },
+    esforco: { etiqueta: 'em perigo', classe: 'text-bg-warning', texto: `${precisa} de pelo menos ${virgula(alvo.precisa)} ${onde}.` },
+    impossivel: { etiqueta: 'já não chega', classe: 'text-bg-danger',
+      texto: `Mesmo com nota máxima ${onde}, não chega à positiva. ${aluno ? 'Fala com o teu director de turma.' : 'Fale com o director de turma.'}` },
+  };
+  return { ...ESTADOS[alvo.estado], estado: alvo.estado, emPerigo: alvo.estado === 'esforco' || alvo.estado === 'impossivel' };
+}
+
+/** Disciplinas por ordem de perigo (já não chega → em perigo → com folga → garantida), só as que têm alvo. */
+export function disciplinasPorPerigo(disciplinas) {
+  const ordem = { impossivel: 0, esforco: 1, folga: 2, garantida: 3 };
+  return disciplinas.filter((d) => d.alvo)
+    .sort((a, b) => ordem[a.alvo.estado] - ordem[b.alvo.estado] || b.alvo.precisa - a.alvo.precisa || a.nome.localeCompare(b.nome));
+}
+
+/**
+ * Evolução de cada disciplina entre os dois últimos trimestres publicados: ▲ subiu, ▼ desceu, = igual.
+ * @returns {{ de: number, para: number, linhas: { sigla, nome, antes, depois, diferenca, sentido }[] } | null}
+ */
+export function evolucaoDisciplinas(disciplinas, publicados) {
+  if (publicados.length < 2) return null;
+  const [de, para] = publicados.slice(-2);
+  const linhas = disciplinas
+    .map((d) => ({ sigla: d.sigla, nome: d.nome, antes: d.trimestres[de - 1], depois: d.trimestres[para - 1] }))
+    .filter((l) => l.antes !== null && l.antes !== undefined && l.depois !== null && l.depois !== undefined)
+    .map((l) => {
+      const diferenca = Math.round(10 * (Number(l.depois) - Number(l.antes))) / 10;
+      return { ...l, diferenca, sentido: diferenca > 0 ? 'sobe' : diferenca < 0 ? 'desce' : 'igual' };
+    });
+  return { de, para, linhas };
+}
+
+/**
+ * Pontos do gráfico da média geral por trimestre (SVG de largura × altura, escala 0–máximo, sempre a partir do zero).
+ * @param {{ trimestre: number, media: number }[]} medias
+ */
+export function pontosEvolucao(medias, { largura = 280, altura = 120, margem = 24, maximo = 20 } = {}) {
+  const passo = (largura - 2 * margem) / 2; // três trimestres, sempre nas mesmas posições
+  const y = (v) => Math.round(altura - margem - ((altura - 2 * margem) * Math.min(v, maximo)) / maximo);
+  return {
+    y,
+    pontos: medias.filter((m) => m.media !== null).map((m) => ({ ...m, x: Math.round(margem + passo * (m.trimestre - 1)), y: y(m.media) })),
+    eixo: [1, 2, 3].map((t) => ({ trimestre: t, x: Math.round(margem + passo * (t - 1)) })),
+  };
+}
+
+/** Aviso de faltas perto do limite da escola, no trimestre em curso. */
+export function textoAlertaFaltas(a, { aluno = false, nome = '' } = {}) {
+  const faltas = (n) => `${n} ${n === 1 ? 'falta' : 'faltas'}`;
+  if (a.faltam <= 0) {
+    return aluno
+      ? `Chegaste ao limite de faltas injustificadas em ${a.nome} (${a.injustificadas} de ${a.limite}). Fala com o teu director de turma.`
+      : `${nome} chegou ao limite de faltas injustificadas em ${a.nome} (${a.injustificadas} de ${a.limite}). Fale com o director de turma.`;
+  }
+  return aluno
+    ? `Estás a ${faltas(a.faltam)} do limite em ${a.nome} (${a.injustificadas} de ${a.limite} injustificadas neste trimestre).`
+    : `${nome} está a ${faltas(a.faltam)} do limite em ${a.nome} (${a.injustificadas} de ${a.limite} injustificadas neste trimestre).`;
+}
+
+/** Dias que faltam para uma data (AAAA-MM-DD), em texto: «hoje», «amanhã», «daqui a 5 dias». */
+export function quandoE(data, hoje = new Date()) {
+  const [a, m, d] = data.slice(0, 10).split('-').map(Number);
+  const dias = Math.round((Date.UTC(a, m - 1, d) - Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86400000);
+  return dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `daqui a ${dias} dias`;
+}

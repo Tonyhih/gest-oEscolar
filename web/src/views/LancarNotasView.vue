@@ -11,6 +11,7 @@ import { arredondar, macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import DatasProvas from '@/components/DatasProvas.vue';
 
 // Lançar notas: o professor escolhe classe, turma, disciplina e trimestre no filtro e preenche a grelha.
 // Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Ctrl+S grava.
@@ -343,6 +344,10 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
         </div>
       </div>
     </section>
+
+    <!-- Datas das provas deste trimestre (não há provas no 3.º trimestre da classe de exame) -->
+    <DatasProvas v-if="sel.turma && sel.disciplina && linhas.length && !soMac" :turma="sel.turma" :disciplina="sel.disciplina"
+                 :trimestre="sel.trimestre" :tecnico="Boolean(av?.tecnico)" />
 
     <MensagemAccao :erro="accao.erro.value" />
     <div v-if="recuperadas.repostas || recuperadas.ignoradas" class="recuperadas" role="status">

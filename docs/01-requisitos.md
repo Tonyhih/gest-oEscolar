@@ -154,6 +154,18 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF67 | Marcar avisos como lidos | EE, AL | M | Um a um ou todos; cada conta tem o seu estado de leitura; contador de avisos por ler |
 | RF68 | Limite de faltas para o aviso | DE | D | Número de faltas injustificadas (1–30, por omissão 3) nos dados da escola |
 
+### M12. Portal do aluno
+| ID | Requisito | Ator | Prior. | Critérios de aceitação |
+|---|---|---|---|---|
+| RF83 | Entrar com o n.º de processo | AL | M | O campo de entrada aceita o email, o telemóvel ou o n.º de processo (sem diferença entre maiúsculas, hífens ou espaços); a mensagem de erro depende só do que se escreveu, nunca de a conta existir |
+| RF84 | Código de acesso do aluno | SE, DE, SA, DT | M | Na ficha do aluno ou para a turma inteira (folhas com QR só para quem ainda não tem conta); o aluno activa a conta com o n.º de processo, o código e a palavra-passe que escolhe; recebe um código de recuperação e recupera a palavra-passe sozinho; o DT só gera códigos para a turma que dirige; códigos guardados como HMAC, válidos 30 dias e de uso único |
+| RF85 | «Quanto preciso?» | AL, EE | M | Para cada disciplina, com as notas já publicadas: a média mínima nos trimestres que faltam (ou a nota mínima no exame, nas classes de exame) para a nota final ser positiva; estados garantida, com folga, em perigo e já não chega; as disciplinas em perigo primeiro |
+| RF86 | Evolução das notas | AL, EE | D | Gráfico da média geral de cada trimestre publicado e cada disciplina com ▲▼ entre os dois últimos trimestres publicados |
+| RF87 | Aviso de faltas perto do limite | AL, EE | M | No resumo do portal: «Estás a N faltas do limite em …», com o limite da escola (RF68), por disciplina, no trimestre em curso |
+| RF88 | Datas das provas | PR, AL, EE | M | O professor da disciplina marca a data da prova do professor e da prova trimestral (CP1 e CP2 no técnico) em «Lançar notas»; a data tem de estar dentro do trimestre; o portal mostra as próximas provas da turma |
+| RF89 | Propinas visíveis ao aluno | DE | D | Opção nos dados da escola (por omissão, sim); desligada, o aluno não vê as propinas nem os recibos (404); o encarregado vê sempre |
+| RF90 | Boletim do trimestre em PDF | AL, EE | M | Só com trimestres publicados (422 antes); MT de cada disciplina até ao trimestre escolhido, faltas justificadas e injustificadas, média, negativas a negrito; com a nota final e a situação no 3.º trimestre; assinaturas do DT e do encarregado |
+
 ---
 
 ## 3. Requisitos não funcionais

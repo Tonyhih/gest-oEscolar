@@ -26,6 +26,7 @@ import * as acessos from '../services/acessos.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
 import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
+import * as provas from '../services/provas.js';
 import { recibo as reciboPdf } from '../pdf/documentos.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -234,6 +235,10 @@ export const historicoCtrl = {
 export const acessosCtrl = (config) => ({
   activar: acao((req, d) => acessos.activar(req.bd, config, req.chaveCodigos, d.body)),
   recuperar: acao((req, d) => acessos.recuperar(req.bd, config, req.chaveCodigos, d.body)),
+  activarAluno: acao((req, d) => acessos.activarAluno(req.bd, config, req.chaveCodigos, d.body)),
+  recuperarAluno: acao((req, d) => acessos.recuperarAluno(req.bd, config, req.chaveCodigos, d.body)),
+  codigoAluno: acao((req, d, u) => acessos.codigoAluno(req.bd, u, req.chaveCodigos, d.params.id), 201),
+  codigosAlunosTurma: acao((req, d, u) => acessos.codigosAlunosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),
   pedir: acao((req, d) => acessos.pedirAcesso(req.bd, d.body), 202),
   codigoEncarregado: acao((req, d, u) => acessos.codigoEncarregado(req.bd, u, req.chaveCodigos, d.params.id), 201),
   porTelefone: acao((req, d, u) => acessos.procurarPorTelefone(req.bd, u, d.query)),
@@ -250,6 +255,15 @@ export const portalCtrl = {
   resumo: acao((req, d, u) => portal.resumo(req.bd, u, d.params.id)),
   avisos: acao((req, d, u) => avisos.listar(req.bd, u)),
   lerAvisos: acao((req, d, u) => avisos.marcarLidos(req.bd, u, d.body)),
+  async boletim(req, res) {
+    const r = await portal.boletimPdf(req.bd, req.utilizador, req.dados.params.id, req.dados.query);
+    return enviarPdf(res, r.nome, r.pdf);
+  },
+};
+
+export const provasCtrl = {
+  obter: acao((req, d, u) => provas.obter(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre)),
+  definir: acao((req, d, u) => provas.definir(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre, d.body)),
 };
 
 export const horariosCtrl = {
@@ -288,6 +302,7 @@ export const financasCtrl = {
   anularCobranca: acao((req, d, u) => financas.anularCobranca(req.bd, u, d.params.id, d.body)),
   recibo: (req, res) => enviarRecibo(req, res),
   async reciboPortal(req, res) {
+    await portal.exigirPropinasVisiveis(req.bd, req.utilizador);
     const permitidos = (await portal.alunosPermitidos(req.bd, req.utilizador)).map((a) => a.id);
     return enviarRecibo(req, res, permitidos);
   },

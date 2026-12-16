@@ -11,16 +11,16 @@ import DocumentosAluno from '@/components/DocumentosAluno.vue';
 import HistoricoAluno from '@/components/HistoricoAluno.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
+import CartaoAcessoAluno from '@/components/CartaoAcessoAluno.vue';
 import { ESTADOS_ACESSO } from '@/util/acessoPortal.js';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
 const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
 const podeDarAcesso = computed(() => auth.temPerfil('secretaria', 'director', 'subdirector_administrativo'));
-const origem = `${window.location.origin}${window.location.pathname}`;
 const { dados: aluno, carregando, erro, executar } = usePedido(() => api.get(`/alunos/${props.id}`));
 // A pesquisa rápida pode abrir outro aluno sem sair desta página
-watch(() => props.id, () => { edicao.value = null; novoEE.value = false; credenciais.value = null; cartao.value = null; dividas.value = null; executar(); });
+watch(() => props.id, () => { edicao.value = null; novoEE.value = false; cartaoAluno.value = null; cartao.value = null; dividas.value = null; executar(); });
 
 // Separadores: o escolhido fica no endereço (?separador=), para voltar ao mesmo sítio
 const route = useRoute();
@@ -63,14 +63,13 @@ const principal = computed(() => aluno.value?.encarregados?.find((e) => e.princi
 // Dívida (vem do separador «Pagamentos», que carrega logo para se ver o aviso)
 const dividas = ref(null);
 
-// Acesso ao portal (encarregado e aluno): a palavra-passe provisória só é mostrada uma vez
-const credenciais = ref(null);
-async function darAcesso(tipo, id, nome, emailSugerido = '') {
-  const email = prompt(`Email para ${nome} entrar no portal:`, emailSugerido ?? '');
-  if (!email) return;
-  const caminho = tipo === 'aluno' ? `/alunos/${id}/acesso-portal` : `/encarregados/${id}/acesso-portal`;
-  const r = await accao.correr(() => api.post(caminho, { email: email.trim() }));
-  if (r) { credenciais.value = { nome, email: r.utilizador.email, palavraPasse: r.palavraPasseProvisoria }; executar(); }
+// Acesso do aluno ao portal: código de activação (folha com QR); o aluno entra com o n.º de processo
+const cartaoAluno = ref(null);
+async function codigoAluno() {
+  const a = aluno.value;
+  if (a.acessoPortal && !confirm(`${a.nome} já tem conta no portal. Criar um código novo? Com ele, escolhe outra palavra-passe.`)) return;
+  const r = await accao.correr(() => api.post(`/alunos/${a.id}/codigo-acesso`));
+  if (r) { cartaoAluno.value = r; executar(); }
 }
 const accao = useAccao();
 
@@ -164,11 +163,7 @@ async function confirmar() {
         <button v-if="ehSecretaria && !edicao" type="button" class="btn btn-outline-primary ms-auto" @click="editar">Editar dados</button>
       </header>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
-      <div v-if="credenciais" class="alert alert-warning" role="alert">
-        <strong>Acesso ao portal criado para {{ credenciais.nome }}.</strong> Entregue estes dados; a palavra-passe não volta a ser mostrada.
-        <div class="mt-2 font-monospace">Endereço: {{ origem }}<br />Email: {{ credenciais.email }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
-        <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
-      </div>
+      <CartaoAcessoAluno v-if="cartaoAluno" :acesso="cartaoAluno" class="mb-3" @fechar="cartaoAluno = null" />
       <CartaoAcesso v-if="cartao" :acesso="cartao" class="mb-3" @fechar="cartao = null" />
 
       <ul class="nav nav-tabs ficha-separadores mb-3" role="tablist" aria-label="Ficha do aluno" @keydown="teclaSeparador">
@@ -189,8 +184,11 @@ async function confirmar() {
           <div class="card shadow-sm h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
               <span>Dados pessoais</span>
-              <span v-if="aluno.acessoPortal" class="badge text-bg-light border">aluno com acesso ao portal</span>
-              <button v-else-if="podeDarAcesso" type="button" class="btn btn-sm btn-link p-0" @click="darAcesso('aluno', aluno.id, aluno.nome)">Dar acesso ao portal ao aluno</button>
+              <span class="d-flex align-items-center gap-2">
+                <span v-if="aluno.acessoPortal" class="badge text-bg-light border">aluno com acesso ao portal</span>
+                <button v-if="podeDarAcesso" type="button" class="btn btn-sm btn-link p-0" data-codigo-aluno @click="codigoAluno">
+                  {{ aluno.acessoPortal ? 'Novo código' : 'Código de acesso do aluno' }}</button>
+              </span>
             </div>
             <form v-if="edicao" class="card-body" @submit.prevent="gravar">
               <div class="row g-2">
