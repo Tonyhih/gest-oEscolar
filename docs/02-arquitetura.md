@@ -240,6 +240,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/turmas/:id/direccao?trimestre=` (painel do director de turma) | DT, DI, SP | RF73 | 200, 403, 404 |
 | GET | `/turmas/:id/encarregados` (contactos e estado no portal) | DT, SE, DI, SA, SP | RF74 | 200, 403, 404 |
 | GET | `/turmas/:id/encarregados/pdf` (lista da reunião de pais) | DT, SE, DI, SA, SP | RF74 | 200 (PDF), 403, 404 |
+| GET | `/turmas/:id/visao-unica` (mapa geral: T1, T2, T3 e nota final de todas as disciplinas) | todos⁴ | RF75 | 200, 404, 422 |
+| GET | `/turmas/:id/visao-unica/pdf` | todos⁴ | RF75 | 200 (PDF), 404, 422 |
 | GET | `/matriculas?anoLectivo=&turma=` | DE, SE, DT | RF21 | 200 |
 | POST | `/matriculas` | SE | RF21 | 201, 409, 422 |
 | POST | `/matriculas/confirmacoes` | SE | RF22 | 201, 409, 422 |

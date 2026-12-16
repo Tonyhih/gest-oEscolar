@@ -476,6 +476,19 @@ let processoKiala = '';
     await p.locator('#mapa-geral tbody tr').first().waitFor();
     await p.screenshot({ path: `${OUT}/16c-mapa-trimestral.png`, fullPage: true });
     ok('mapas trimestrais: trimestre com o estado e uma disciplina de cada vez');
+    // Visão única: todas as disciplinas do professor numa só tabela, com T1, T2, T3 e a nota final
+    await p.getByRole('button', { name: '← Voltar' }).click();
+    await p.getByRole('button', { name: '← Voltar' }).click();
+    await p.getByRole('button', { name: /Visão única/ }).click();
+    await p.getByRole('heading', { name: /7\.ª A.*Visão única/ }).waitFor();
+    await p.locator('#visao-unica tbody tr').first().waitFor();
+    for (const s of ['MAT', 'FIS']) await p.locator(`#visao-unica thead [data-disciplina="${s}"]`).waitFor();
+    if ((await p.locator('#visao-unica thead').getByText('T2', { exact: true }).count()) !== 2) throw new Error('faltam as colunas T2');
+    await p.locator('#visao-unica tfoot').getByText('Média da turma').waitFor();
+    await p.screenshot({ path: `${OUT}/16c-mapa-visao-unica.png`, fullPage: true });
+    const [pdfUnica] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Imprimir PDF' }).click()]);
+    if (!/^mapa-geral-7-A-.+\.pdf$/.test(pdfUnica.suggestedFilename())) throw new Error(`PDF inesperado: ${pdfUnica.suggestedFilename()}`);
+    ok('visão única: os três trimestres e a nota final de todas as disciplinas, com PDF');
     // Classe de exame (9.ª), 3.º trimestre: só AC (MT = MAC), depois CAP, PF e CF; a PF lança-se com o trimestre fechado
     await p.getByRole('link', { name: 'Lançar notas', exact: true }).click();
     await p.locator('table.grelha tbody tr').first().waitFor();

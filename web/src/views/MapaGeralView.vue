@@ -9,9 +9,11 @@ import { ESTADOS_TRIMESTRE, SITUACAO, passo as passoDe, resumo, situacao, titulo
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import VisaoUnica from '@/components/VisaoUnica.vue';
 
 // Mapa geral do professor, por passos guardados no endereço (o botão «voltar» do telemóvel também funciona):
-//   turma → «Mapa geral» (mini-pauta final) ou «Mapas trimestrais» → trimestre → o mapa, uma disciplina de cada vez.
+//   turma → «Mapa geral» (mini-pauta final) ou «Mapas trimestrais» → trimestre → o mapa, uma disciplina de cada vez;
+//   ou «Visão única»: todas as disciplinas numa só tabela, com a MT dos três trimestres e a nota final.
 const route = useRoute();
 const router = useRouter();
 const accao = useAccao();
@@ -40,7 +42,7 @@ watch(turmas, (lista) => {
 const anterior = computed(() => {
   const base = { turma: q.value.turma };
   if (passo.value === 'mapa' && vista.value === 'trimestral') return { ...base, vista: 'trimestral' };
-  if (passo.value === 'mapa' || passo.value === 'trimestre') return base;
+  if (['mapa', 'trimestre', 'unica'].includes(passo.value)) return base;
   return turmas.value.length > 1 ? {} : null;
 });
 const voltar = () => anterior.value && ir(anterior.value);
@@ -140,18 +142,25 @@ function pdf() {
       <h1 class="h4 mb-1">Mapa geral</h1>
       <p class="text-body-secondary mb-3">{{ turma.designacao }} · {{ turma.totalAlunos }} alunos</p>
       <div class="row g-3">
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-6 col-xl-4">
           <button type="button" class="cartao-escolha grande w-100 text-start" @click="ir({ turma: turma.id, vista: 'final' })">
             <span class="icone"><IconeMenu nome="painel" :tamanho="28" /></span>
             <span class="d-block fw-bold fs-5">Mapa geral</span>
             <span class="d-block text-body-secondary">Mini-pauta final de cada disciplina: MAC, provas e MT de cada trimestre, média anual e nota final de cada aluno.</span>
           </button>
         </div>
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-6 col-xl-4">
           <button type="button" class="cartao-escolha grande w-100 text-start" @click="ir({ turma: turma.id, vista: 'trimestral' })">
             <span class="icone"><IconeMenu nome="notas" :tamanho="28" /></span>
             <span class="d-block fw-bold fs-5">Mapas trimestrais</span>
             <span class="d-block text-body-secondary">O MAC, as provas e a MT de um trimestre, disciplina a disciplina.</span>
+          </button>
+        </div>
+        <div class="col-12 col-md-6 col-xl-4">
+          <button type="button" class="cartao-escolha grande w-100 text-start" @click="ir({ turma: turma.id, vista: 'unica' })">
+            <span class="icone"><IconeMenu nome="conselho" :tamanho="28" /></span>
+            <span class="d-block fw-bold fs-5">Visão única</span>
+            <span class="d-block text-body-secondary">Todas as suas disciplinas numa só tabela: a MT dos três trimestres e a nota final de cada aluno.</span>
           </button>
         </div>
       </div>
@@ -174,6 +183,11 @@ function pdf() {
           </button>
         </div>
       </div>
+    </template>
+
+    <!-- Visão única: os três trimestres e a nota final de todas as disciplinas -->
+    <template v-else-if="passo === 'unica' && turma">
+      <VisaoUnica :key="turma.id" :turma="turma" @voltar="voltar" />
     </template>
 
     <!-- 4. O mapa, num ecrã próprio -->
@@ -306,7 +320,7 @@ function pdf() {
 .cartao-escolha:hover, .cartao-escolha:focus-visible {
   border-color: var(--ge-azul); box-shadow: 0 6px 18px rgb(0 0 0 / 8%); transform: translateY(-1px);
 }
-.cartao-escolha.grande { padding: 1.4rem 1.3rem; }
+.cartao-escolha.grande { display: flex; flex-direction: column; justify-content: flex-start; padding: 1.4rem 1.3rem; }
 .cartao-escolha .icone {
   display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; margin-bottom: 0.75rem;
   border-radius: 0.8rem; background: var(--bs-primary-bg-subtle); color: var(--ge-azul);

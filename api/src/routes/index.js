@@ -144,6 +144,9 @@ export function criarRotas(config) {
   r.post('/turmas/:id/conselho/reabrir', auth, perfil(...PED), v({ params: paramsId, body: E.motivo }), CN.reabrir);
   r.get('/turmas/:id/conselho/relatorio', ...escola, v({ params: paramsId, query: E.formatoRelatorio }), CN.relatorio);
   r.get('/turmas/:id/disciplinas/:disciplinaId/resultados', ...escola, v({ params: td }), CN.miniPautaAnual);
+  // Mapa geral, visão única: todas as disciplinas (do professor) com as MT dos 3 trimestres e a nota final
+  r.get('/turmas/:id/visao-unica', ...escola, v({ params: paramsId }), CN.visaoUnica);
+  r.get('/turmas/:id/visao-unica/pdf', ...escola, v({ params: paramsId }), CN.visaoUnicaPdf);
 
   // ---------------------------------------------------------- Assiduidade
   const F = C.faltasCtrl;

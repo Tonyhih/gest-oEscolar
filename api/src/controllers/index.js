@@ -158,6 +158,10 @@ export const conselhoCtrl = {
   fechar: acao((req, d, u) => conselho.fechar(req.bd, u, d.params.id)),
   reabrir: acao((req, d, u) => conselho.reabrir(req.bd, u, d.params.id, d.body)),
   miniPautaAnual: acao((req, d, u) => conselho.miniPautaAnual(req.bd, u, d.params.id, d.params.disciplinaId)),
+  visaoUnica: acao((req, d, u) => conselho.visaoUnica(req.bd, u, d.params.id)),
+  async visaoUnicaPdf(req, res) {
+    enviarPdf(res, 'mapa-geral.pdf', await conselho.visaoUnicaPdf(req.bd, req.utilizador, req.dados.params.id));
+  },
   async relatorio(req, res) {
     const { params, query } = req.dados;
     if (query.formato === 'pdf') {
