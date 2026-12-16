@@ -7,7 +7,7 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { obterAluno, SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import * as pdf from '../pdf/documentos.js';
 import { notasDaClasse } from './historico.js';
-import { nomesProvas, soMac } from '../util/regimes.js';
+import { miniPautaModeloPdf } from './conselho.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 const hoje = () => new Date().toISOString().slice(0, 10);
@@ -40,26 +40,10 @@ export async function contexto(bd, u, turma) {
 // Mini-pauta e pautas
 // ======================================================================
 
+/** Mini-pauta de um trimestre: o modelo da escola preenchido até esse trimestre (ver miniPautaModeloPdf). */
 export async function miniPauta(bd, u, turmaId, disciplinaId, trimestre) {
-  const linhas = await obterNotas(bd, u, turmaId, disciplinaId, trimestre); // verifica o acesso
-  const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  const disciplina = (await disciplinasDaTurma(bd, turma)).find((x) => x.id === disciplinaId);
-  const [ctx, prof, faltas] = await Promise.all([
-    contexto(bd, u, turma),
-    bd.query(`SELECT us.nome FROM atribuicoes a JOIN professores p ON p.id = a.professor_id
-              JOIN utilizadores us ON us.id = p.utilizador_id WHERE a.turma_id = $1 AND a.disciplina_id = $2`, [turmaId, disciplinaId]),
-    bd.query(`SELECT matricula_id, count(*)::int AS n FROM faltas
-              WHERE disciplina_id = $1 AND trimestre = $2 AND estado <> 'anulada'
-                AND matricula_id IN (SELECT id FROM matriculas WHERE turma_id = $3) GROUP BY matricula_id`, [disciplinaId, trimestre, turmaId]),
-  ]);
-  const nFaltas = new Map(faltas.rows.map((f) => [f.matricula_id, f.n]));
-  return pdf.miniPauta({
-    ...ctx, trimestre, disciplina, professor: prof.rows[0]?.nome ?? '', escala: turma.escala_maxima,
-    notaMinima: turma.nota_minima_aprovacao, pesosAc: turma.pesos_ac,
-    provas: nomesProvas(turma), soMac: soMac(turma, trimestre),
-    linhas: linhas.map((l) => ({ nome: l.aluno.nome, ac: l.ac, mac: l.mac, npp: l.npp, npt: l.npt, mt: l.mt,
-                                 faltas: nFaltas.get(l.matricula) ?? 0 })),
-  });
+  await obterNotas(bd, u, turmaId, disciplinaId, trimestre); // verifica o acesso e a disciplina do plano
+  return miniPautaModeloPdf(bd, u, turmaId, disciplinaId, Number(trimestre));
 }
 
 export async function pautaPdf(bd, u, turmaId, trimestre) {

@@ -38,6 +38,13 @@ describe('Mini-pauta e pautas em PDF', () => {
     expect((await ctx.como(A.lurdes).get(`/turmas/${t7}/disciplinas/${fis}/mini-pauta-final`)).status).toBe(403);
     expect(ehPdf(await comoPdf(ctx.como(A.director).get(`/turmas/${t7}/disciplinas/${fis}/mini-pauta-final`)))).toBe(true);
   });
+  it('as mini-pautas seguem o modelo da escola: a folha dos alunos e a do Perfil de Aproveitamento', async () => {
+    const paginas = (r) => (r.body.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
+    const trim = await comoPdf(ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${mat}/mini-pauta?trimestre=2`));
+    const final = await comoPdf(ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${mat}/mini-pauta-final`));
+    expect([ehPdf(trim), ehPdf(final)]).toEqual([true, true]);
+    expect([paginas(trim), paginas(final)]).toEqual([2, 2]);
+  });
   it('pauta trimestral e final em PDF', async () => {
     expect(ehPdf(await comoPdf(ctx.como(A.director).get(`/turmas/${t7}/pautas/trimestres/1?formato=pdf`)))).toBe(true);
     expect(ehPdf(await comoPdf(ctx.como(A.director).get(`/turmas/${t7}/pautas/final?formato=pdf`)))).toBe(true);

@@ -7,7 +7,8 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { exigirLeituraDisciplina } from './notas.js';
 import { contexto } from './documentos.js';
 import * as pdf from '../pdf/documentos.js';
-import { ehTecnico, nomeMedia } from '../util/regimes.js';
+import { ehTecnico, nomeMedia, nomesProvas, soMac } from '../util/regimes.js';
+import { linhaPerfil as perfilLinha } from '../util/perfilAproveitamento.js';
 
 // ======================================================================
 // Conselho de notas (fim do ano lectivo)
@@ -163,7 +164,7 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
   const disciplina = (await disciplinasDaTurma(bd, turma)).find((d) => d.id === disciplinaId);
   if (!disciplina) throw naoEncontrado('Disciplina da turma');
   const { rows } = await bd.query(`
-    SELECT m.id AS matricula, json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno,
+    SELECT m.id AS matricula, json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome, 'sexo', a.sexo) AS aluno,
            json_build_array(
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
@@ -188,24 +189,60 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
 }
 
 /**
- * Mini-pauta final de uma disciplina em PDF: MAC, CPP e MT de cada trimestre, MFD (e exame e CF nas classes de exame),
- * nota final, faltas do ano e a observação de cada aluno. Mesmas permissões que a grelha de notas.
+ * Mini-pauta em PDF no modelo da escola (o mesmo para o trimestre e para o fim do ano): N.º, nome e sexo;
+ * MAC, provas e MT de cada trimestre; MFD (CAP, PF e CF nas classes de exame); e o Perfil de Aproveitamento
+ * de cada trimestre (matriculados, sem avaliação, anulações, transferidos, avaliados, positivas e negativas, por sexo).
+ * `ate` = último trimestre preenchido (1 a 3); sem `ate`, é a mini-pauta final, com a classificação final.
+ * Mesmas permissões que a grelha de notas.
  */
-export async function miniPautaFinalPdf(bd, u, turmaId, disciplinaId) {
+export async function miniPautaModeloPdf(bd, u, turmaId, disciplinaId, ate) {
   const anual = await miniPautaAnual(bd, u, turmaId, disciplinaId); // verifica o acesso
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  const [ctx, prof, faltas] = await Promise.all([
+  const final = !ate;
+  const [ctx, prof, estados, cat] = await Promise.all([
     contexto(bd, u, turma),
     bd.query(`SELECT us.nome FROM atribuicoes a JOIN professores p ON p.id = a.professor_id
               JOIN utilizadores us ON us.id = p.utilizador_id WHERE a.turma_id = $1 AND a.disciplina_id = $2`, [turmaId, disciplinaId]),
-    bd.query(`SELECT matricula_id, count(*)::int AS n FROM faltas WHERE disciplina_id = $1 AND estado <> 'anulada'
-                AND matricula_id IN (SELECT id FROM matriculas WHERE turma_id = $2) GROUP BY matricula_id`, [disciplinaId, turmaId]),
+    bd.query(`SELECT m.estado, a.sexo, count(*)::int AS n FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
+              WHERE m.turma_id = $1 GROUP BY m.estado, a.sexo`, [turmaId]),
+    bd.query('SELECT ciclo FROM classes_catalogo WHERE codigo = $1', [turma.classe_codigo]),
   ]);
-  const nFaltas = new Map(faltas.rows.map((f) => [f.matricula_id, f.n]));
-  return pdf.miniPautaFinal({
-    ...ctx, disciplina: anual.disciplina, professor: prof.rows[0]?.nome ?? '', escala: turma.escala_maxima,
-    notaMinima: Number(anual.notaMinimaAprovacao), classeDeExame: anual.classeDeExame, tecnico: anual.tecnico, nomeMedia: anual.nomeMedia,
-    linhas: anual.linhas.map((l) => ({ ...l, nome: l.aluno.nome, faltas: nFaltas.get(l.matricula) ?? 0 })),
+  const tecnico = ehTecnico(turma);
+  const exame = Boolean(turma.classe_de_exame);
+  // Colunas de cada trimestre: MAC, as duas provas (NPP e NPT; CP1 e CP2 no técnico) e MT;
+  // no 3.º trimestre das classes de exame do ensino geral só MAC e MT
+  const [p1, p2] = nomesProvas(turma);
+  const colunasTrimestre = [1, 2, 3].map((k) => (soMac(turma, k)
+    ? [['mac', 'MAC'], ['mt', `MT${k}`]]
+    : [['mac', 'MAC'], ['cpp', p1], ['cp2', p2], ['mt', `MT${k}`]]));
+  const minimo = Number(anual.notaMinimaAprovacao);
+  const linhas = anual.linhas.map((l) => ({
+    nome: l.aluno.nome, sexo: l.aluno.sexo,
+    trimestres: [0, 1, 2].map((k) => (k < (ate ?? 3) ? l.trimestres?.[k] ?? null : null)),
+    media: final ? (exame ? l.mfd : l.notaFinal) : null,
+    pf: final && exame ? l.exame : null,
+    cf: final && exame ? l.notaFinal : null,
+    votos: final && l.votos > 0,
+  }));
+
+  // Perfil de Aproveitamento: MF = todos (masculino e feminino), F = só o feminino
+  const linhaPerfil = (rotulo, valor) => perfilLinha(rotulo, linhas, valor, minimo, estados.rows);
+  const media = anual.nomeMedia;
+  const perfil = [1, 2, 3].slice(0, ate ?? 3).map((k) => ({
+    trimestre: k,
+    linhas: [
+      ...colunasTrimestre[k - 1].map(([campo, rotulo]) => linhaPerfil(rotulo, (l) => l.trimestres[k - 1]?.[campo] ?? null)),
+      ...(final && k === 3 ? [linhaPerfil(media, (l) => l.media),
+        ...(exame ? [linhaPerfil('PF', (l) => l.pf), linhaPerfil('CF', (l) => l.cf)] : [])] : []),
+    ],
+  }));
+
+  return pdf.miniPautaModelo({
+    ...ctx, final, ate: ate ?? 3, disciplina: anual.disciplina, professor: prof.rows[0]?.nome ?? '',
+    classe: turma.classe_codigo, turmaNome: turma.nome + (turma.curso_sigla ? ` – ${turma.curso_sigla}` : ''),
+    ciclo: cat.rows[0]?.ciclo, tecnico, exame, escala: turma.escala_maxima, notaMinima: minimo, nomeMedia: media,
+    provas: [p1, p2], colunasTrimestre: colunasTrimestre.map((g) => g.map(([campo, titulo]) => ({ campo, titulo }))),
+    linhas, perfil,
   });
 }
 
