@@ -231,6 +231,14 @@ export const pagamento = z.object({
 });
 export const queryMes = z.object({ mes: z.string().regex(/^\d{4}-\d{2}$/, 'Formato aaaa-mm.').optional() });
 export const filtroDividas = z.object({ turma: uuid.optional() });
+export const pedidoDocumento = z.object({
+  aluno: uuid, tipo: z.enum(['declaracao_frequencia', 'declaracao_notas', 'certificado', 'termo', 'historico', 'outro']),
+  descricao: texto(1, 300).optional(), requerente: texto(2, 120).optional(), telefone: texto(9, 30).optional(), prazo: data.optional(),
+});
+export const estadoPedidoDocumento = z.object({ estado: z.enum(['pendente', 'pronto', 'entregue', 'cancelado']) });
+export const filtroPedidosDocumentos = z.object({
+  estado: z.enum(['abertos', 'todos', 'pendente', 'pronto', 'entregue', 'cancelado']).optional(), aluno: uuid.optional(),
+});
 export const declaracao = z.object({
   tipo: z.enum(['frequencia', 'notas']), finalidade: texto(3, 200).optional(), anoLectivo: uuid.optional(),
 });

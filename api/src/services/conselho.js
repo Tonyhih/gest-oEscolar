@@ -219,7 +219,7 @@ export async function visaoUnica(bd, u, turmaId) {
   if (turma.avaliacao_qualitativa || turma.apenas_estagio) throw regra('Esta turma não tem notas numéricas por trimestre.');
   const todas = await disciplinasDaTurma(bd, turma);
   // O professor vê as disciplinas que lecciona (um director de turma sem aulas na turma vê todas)
-  const disciplinas = u.perfil === 'professor' && turma.disciplinasDoProfessor.length
+  const disciplinas = u.perfil === 'professor' && !turma.ehDirectorTurma && turma.disciplinasDoProfessor.length
     ? todas.filter((d) => turma.disciplinasDoProfessor.includes(d.id))
     : todas;
   const ids = disciplinas.map((d) => d.id);

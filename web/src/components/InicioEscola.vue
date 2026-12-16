@@ -7,6 +7,8 @@ import { iniciais, primeiroNome } from '@/util/disciplinas.js';
 import { kz } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import InicioPedagogico from '@/components/InicioPedagogico.vue';
+import InicioAdministrativo from '@/components/InicioAdministrativo.vue';
 import { vOnda } from '@/directivas/onda.js';
 
 // Início da direcção, secretaria e coordenação: a escola num relance, o que precisa de atenção,
@@ -19,6 +21,7 @@ const e = computed(() => inicio.dados.value);
 const ATALHOS = {
   director: [
     { chave: 'painel', titulo: 'Painel', texto: 'Transição por classe', to: { name: 'painel' } },
+    { chave: 'acompanhamento', titulo: 'Acompanhar', texto: 'Notas, aproveitamento e risco', to: { name: 'acompanhamento' } },
     { chave: 'turmas', titulo: 'Turmas e pautas', texto: 'Atribuições e publicação', to: { name: 'turmas' } },
     { chave: 'utilizadores', titulo: 'Utilizadores', texto: 'Secretaria e professores', to: { name: 'utilizadores' } },
     { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Propinas e dívidas', to: { name: 'pagamentos' } },
@@ -29,10 +32,12 @@ const ATALHOS = {
     { chave: 'matriculas', titulo: 'Matrículas', texto: 'Aluno novo ou lista', to: { name: 'matriculas' } },
     { chave: 'alunos', titulo: 'Alunos', texto: 'Processos e encarregados', to: { name: 'alunos' } },
     { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Receber e emitir recibos', to: { name: 'pagamentos' } },
+    { chave: 'pedidos-documentos', titulo: 'Documentos', texto: 'Pedidos por tratar', to: { name: 'pedidos-documentos' } },
     { chave: 'turmas', titulo: 'Turmas', texto: 'Criar e matricular', to: { name: 'turmas' } },
     { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
   ],
   subdirector_pedagogico: [
+    { chave: 'acompanhamento', titulo: 'Acompanhar', texto: 'Notas, aproveitamento e risco', to: { name: 'acompanhamento' } },
     { chave: 'painel', titulo: 'Painel', texto: 'Transição por classe', to: { name: 'painel' } },
     { chave: 'turmas', titulo: 'Turmas e pautas', texto: 'Atribuições e publicação', to: { name: 'turmas' } },
     { chave: 'configuracao', titulo: 'Plano de estudos', texto: 'Trimestres, classes e planos', to: { name: 'configuracao' } },
@@ -42,6 +47,7 @@ const ATALHOS = {
   subdirector_administrativo: [
     { chave: 'matriculas', titulo: 'Matrículas', texto: 'Aluno novo ou lista', to: { name: 'matriculas' } },
     { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Preçário, propinas e recibos', to: { name: 'pagamentos' } },
+    { chave: 'pedidos-documentos', titulo: 'Documentos', texto: 'Pedidos à secretaria', to: { name: 'pedidos-documentos' } },
     { chave: 'alunos', titulo: 'Alunos', texto: 'Processos e documentos', to: { name: 'alunos' } },
     { chave: 'turmas', titulo: 'Turmas', texto: 'Lotação e matrículas', to: { name: 'turmas' } },
     { chave: 'configuracao', titulo: 'Dados da escola', texto: 'O que sai nos documentos', to: { name: 'configuracao' } },
@@ -87,6 +93,13 @@ const atencao = computed(() => {
                  titulo: 'Pedidos de acesso ao portal',
                  texto: `${plural(p.pedidosAcesso, 'encarregado pediu', 'encarregados pediram')} acesso. Confirme e envie o código.` });
   }
+  const pd = p.pedidosDocumentos;
+  if (pd && pd.pendentes + pd.prontos) {
+    itens.push({ chave: 'pedidos-documentos', icone: 'pedidos-documentos', cor: 'disc-cor-1', to: { name: 'pedidos-documentos' },
+                 titulo: 'Pedidos de documentos',
+                 texto: [pd.pendentes ? plural(pd.pendentes, 'pendente', 'pendentes') : '', pd.prontos ? `${plural(pd.prontos, 'pronto', 'prontos')} por entregar` : '']
+                   .filter(Boolean).join(' · ') + '.' });
+  }
   if (x.financas?.alunosEmDivida) {
     itens.push({ chave: 'dividas', icone: 'pagamentos', cor: 'disc-cor-3', to: { name: 'pagamentos' },
                  titulo: 'Propinas em atraso',
@@ -94,6 +107,9 @@ const atencao = computed(() => {
   }
   return itens;
 });
+
+/** O cartão simples das propinas fica para a secretaria; a direcção administrativa tem o seu (InicioAdministrativo). */
+const cartaoPropinas = computed(() => !!e.value?.financas && !auth.administrativa);
 
 const nomeMes = computed(() => {
   const m = e.value?.financas?.mes;
@@ -144,7 +160,7 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
 
       <div class="row g-4 mb-4">
         <!-- Precisa de atenção -->
-        <section v-if="e.anoLectivo" class="col-12" :class="{ 'col-xl-7': e.financas }" aria-labelledby="titulo-atencao">
+        <section v-if="e.anoLectivo" class="col-12" :class="{ 'col-xl-7': cartaoPropinas }" aria-labelledby="titulo-atencao">
           <h2 id="titulo-atencao" class="h5 mb-3">Precisa de atenção</h2>
           <div v-if="atencao.length === 0" class="tudo-em-dia">
             <span class="tudo-icone" aria-hidden="true">✓</span>
@@ -165,7 +181,7 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
         </section>
 
         <!-- Propinas do mês -->
-        <section v-if="e.financas" class="col-12" :class="{ 'col-xl-5': e.anoLectivo }" aria-labelledby="titulo-propinas">
+        <section v-if="cartaoPropinas" class="col-12" :class="{ 'col-xl-5': e.anoLectivo }" aria-labelledby="titulo-propinas">
           <h2 id="titulo-propinas" class="h5 mb-3">Propinas</h2>
           <div class="card">
             <div class="card-body d-grid gap-3 propinas">
@@ -186,6 +202,10 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
           </div>
         </section>
       </div>
+
+      <!-- Início próprio da direcção: pedagógico (director e subdirector pedagógico), finanças e secretaria (director e subdirector administrativo) -->
+      <InicioPedagogico v-if="auth.pedagogica && e.anoLectivo" />
+      <InicioAdministrativo v-if="auth.administrativa" :pedidos-documentos="e.pendencias?.pedidosDocumentos" />
 
       <!-- Acesso rápido -->
       <h2 class="h5 mb-3">Acesso rápido</h2>

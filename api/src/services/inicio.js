@@ -1,6 +1,7 @@
 import { camel } from '../util/sql.js';
 import { listar as listarTurmas } from './turmas.js';
 import { contarPedidos } from './acessos.js';
+import { contarAbertos as contarPedidosDocumentos } from './pedidosDocumentos.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const VER_FINANCAS = ['director', 'subdirector_administrativo', 'secretaria'];
@@ -70,6 +71,9 @@ export async function daEscola(bd, u) {
       porPublicar: trimestre ? numericas.filter((t) => !t.publicados.includes(trimestre.numero)).length : 0,
       // Pedidos de acesso ao portal feitos pelos encarregados (quem os aprova: secretaria e direcção)
       pedidosAcesso: ['secretaria', 'director', 'subdirector_administrativo'].includes(u.perfil) ? await contarPedidos(bd, u.escolaId) : 0,
+      // Pedidos de documentos à secretaria por tratar: pendentes e prontos por entregar
+      pedidosDocumentos: ['secretaria', 'director', 'subdirector_administrativo'].includes(u.perfil)
+        ? await contarPedidosDocumentos(bd, u.escolaId) : { pendentes: 0, prontos: 0 },
     },
     financas,
   };

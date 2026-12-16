@@ -115,6 +115,7 @@ async function mudar() {
         </div>
         <div class="d-flex flex-wrap gap-2">
           <RouterLink v-if="verPautas" class="btn btn-primary" :to="{ name: 'pautas', params: { id } }">Pautas</RouterLink>
+          <RouterLink v-if="verPautas && !qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'mapa-turma', params: { id } }">Mapa geral</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'conselho', params: { id } }">Conselho de notas</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'horario', params: { id } }">Horário</RouterLink>
           <RouterLink v-if="ehDT || auth.pedagogica" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
