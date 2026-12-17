@@ -1,10 +1,10 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData } from '@/util/formatar.js';
-import { lerLista, exemploDeTeste } from '@/util/importacao.js';
+import { lerLista } from '@/util/importacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
@@ -66,14 +66,27 @@ const comErros = computed(() => linhas.value.filter((l) => l.erros.length));
 const turmaEscolhida = computed(() => turmas.dados.value.find((t) => t.id === turmaImport.value));
 const semVagas = computed(() => turmaEscolhida.value && linhas.value.length > vagas(turmaEscolhida.value));
 const resultado = ref(null);
+/** Porque é que o botão «Importar» ainda não está disponível (no telemóvel não se vê a causa). */
+const porQueNao = computed(() => {
+  if (!turmaImport.value) return 'Escolha a turma.';
+  if (!linhas.value.length) return 'Cole ou escreva a lista de alunos na caixa acima.';
+  if (comErros.value.length) return `Corrija ${comErros.value.length === 1 ? 'a linha' : `as ${comErros.value.length} linhas`} a vermelho.`;
+  if (semVagas.value) return `A turma só tem ${vagas(turmaEscolhida.value)} vagas para ${linhas.value.length} alunos.`;
+  return '';
+});
+const caixaResultado = ref(null);
 async function importar() {
   const alunos = linhas.value.map(({ linha, erros, ...a }) => a);
+  resultado.value = null;
   const r = await accao.correr(() => api.post('/matriculas/importacao', { turma: turmaImport.value, alunos }));
   if (r) {
     resultado.value = r;
     texto.value = '';
     turmas.executar();
     lista.executar();
+    // No telemóvel, a confirmação fica no topo do cartão: leva-a para o ecrã
+    await nextTick();
+    caixaResultado.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
 
@@ -95,7 +108,8 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
               @click="activo = s.id; accao.erro.value = null; accao.sucesso.value = ''">{{ s.texto }}</button>
     </li>
   </ul>
-  <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+  <!-- Na importação, as mensagens aparecem junto ao botão (no telemóvel o topo da página não se vê) -->
+  <MensagemAccao v-if="activo !== 'importar'" :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
 
   <EstadoPedido v-if="activo !== 'lista'" :carregando="turmas.carregando.value" :erro="turmas.erro.value"
                 :vazio="turmas.dados.value.length === 0" @repetir="turmas.executar()">
@@ -165,7 +179,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
     <!-- Importar lista -->
     <div v-else-if="activo === 'importar'" class="card shadow-sm">
       <div class="card-body">
-        <div v-if="resultado" class="alert alert-success py-2" role="status">
+        <div v-if="resultado" ref="caixaResultado" class="alert alert-success py-2" role="status">
           {{ resultado.importados }} alunos importados e matriculados na {{ resultado.matriculas[0]?.turmaDesignacao }}.
         </div>
         <div class="row g-2 mb-2">
@@ -175,36 +189,46 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
               <option v-for="t in turmas.dados.value" :key="t.id" :value="t.id" :disabled="vagas(t) <= 0">{{ rotuloTurma(t) }}</option>
             </select></div>
         </div>
-        <label class="form-label small" for="i-lista">Cole a lista: uma linha por aluno, com os campos separados por <kbd>;</kbd> (ou copiados do Excel)</label>
-        <textarea id="i-lista" v-model="texto" class="form-control font-monospace small" rows="8"
-                  placeholder="Nome; Data de nascimento; Sexo; Encarregado; Telefone do encarregado&#10;Ana Paulo; 01/02/2013; F; Rosa Paulo; +244 923 000 001"></textarea>
-        <div class="d-flex flex-wrap gap-2 mt-2">
-          <button type="button" class="btn btn-sm btn-outline-secondary" @click="texto = exemploDeTeste(); resultado = null">Preencher com 10 alunos de teste</button>
-          <span class="small text-body-secondary align-self-center">O encarregado e o telefone são opcionais.</span>
-        </div>
+        <label class="form-label small fw-semibold" for="i-lista">Lista de alunos</label>
+        <p id="i-formato" class="small text-body-secondary mb-2">
+          Uma linha por aluno, com os campos separados por <kbd>;</kbd> (ou copiados de uma folha do Excel), nesta ordem:
+          <strong>Nome; Data de nascimento; Sexo; Encarregado; Telefone do encarregado</strong>.
+          O encarregado e o telefone são opcionais. Por exemplo:
+          <code class="d-block mt-1 text-body">Ana Paulo; 01/02/2013; F; Rosa Paulo; 923 000 001</code>
+        </p>
+        <textarea id="i-lista" v-model="texto" class="form-control font-monospace small" rows="8" aria-describedby="i-formato"
+                  autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Cole ou escreva aqui a lista"
+                  @input="resultado = null"></textarea>
 
         <template v-if="linhas.length">
           <div class="table-responsive mt-3">
             <table class="table table-sm align-middle mb-0">
               <caption class="small">{{ linhas.length }} alunos na lista<template v-if="comErros.length"> · {{ comErros.length }} com erros</template></caption>
-              <thead><tr><th>Linha</th><th>Nome</th><th>Nascimento</th><th>Sexo</th><th>Encarregado</th><th></th></tr></thead>
+              <thead><tr><th>Linha</th><th>Nome</th><th>Nascimento</th><th>Sexo</th><th>Encarregado</th><th class="d-none d-md-table-cell"></th></tr></thead>
               <tbody>
                 <tr v-for="l in linhas" :key="l.linha" :class="{ 'table-danger': l.erros.length }">
-                  <td>{{ l.linha }}</td><td>{{ l.nome }}</td><td>{{ l.dataNascimento ? fData(l.dataNascimento) : '—' }}</td>
+                  <td>{{ l.linha }}</td>
+                  <td>{{ l.nome }}
+                    <!-- No telemóvel a tabela desliza para o lado: o erro fica logo debaixo do nome -->
+                    <div v-if="l.erros.length" class="small text-danger d-md-none">{{ l.erros.join('; ') }}</div></td><td>{{ l.dataNascimento ? fData(l.dataNascimento) : '—' }}</td>
                   <td>{{ l.sexo ?? '—' }}</td><td class="small">{{ l.encarregadoNome ?? '' }} {{ l.encarregadoTelefone ?? '' }}</td>
-                  <td class="small text-danger">{{ l.erros.join('; ') }}</td>
+                  <td class="small text-danger d-none d-md-table-cell">{{ l.erros.join('; ') }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p v-if="semVagas" class="text-danger small mt-2 mb-0" role="alert">
-            A turma só tem {{ vagas(turmaEscolhida) }} vagas para {{ linhas.length }} alunos.</p>
         </template>
       </div>
-      <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
-        <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value || !turmaImport || !linhas.length || comErros.length > 0 || semVagas"
-                @click="importar">Importar {{ linhas.length || '' }} {{ linhas.length === 1 ? 'aluno' : 'alunos' }}</button>
-        <span class="small text-body-secondary">Tudo ou nada: se uma linha falhar, nenhum aluno é importado.</span>
+      <div class="card-footer">
+        <MensagemAccao :erro="accao.erro.value" />
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value || !!porQueNao" aria-describedby="i-porque"
+                  @click="importar">
+            <span v-if="accao.ocupado.value" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            Importar {{ linhas.length || '' }} {{ linhas.length === 1 ? 'aluno' : 'alunos' }}</button>
+          <span id="i-porque" class="small" :class="porQueNao ? 'text-warning-emphasis fw-semibold' : 'text-body-secondary'">
+            {{ porQueNao || 'Tudo ou nada: se uma linha falhar, nenhum aluno é importado.' }}</span>
+        </div>
       </div>
     </div>
   </EstadoPedido>

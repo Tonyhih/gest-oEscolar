@@ -33,6 +33,15 @@ async function entrar(page, email) {
   await page.getByRole('heading', { name: /Olá/ }).waitFor();
 }
 
+// 10 alunos fictícios para a importação (colados como a secretaria faria a partir do Excel)
+function listaDeTeste() {
+  const nomes = [['Adelino Chipenda', 'M'], ['Beatriz Kalandula', 'F'], ['Celso Ndumba', 'M'], ['Dalva Tchissola', 'F'],
+    ['Edson Kapinga', 'M'], ['Filomena Sapalo', 'F'], ['Gaspar Muteka', 'M'], ['Helena Lussati', 'F'], ['Ivo Cassoma', 'M'], ['Joana Ngola', 'F']];
+  return ['N.º\tNome\tData de nascimento\tSexo\tEncarregado\tTelefone',
+    ...nomes.map(([nome, sexo], i) => [i + 1, `${nome} (teste)`, `${String(3 + i * 2).padStart(2, '0')}/${String(1 + i).padStart(2, '0')}/2013`,
+      sexo, `${sexo === 'M' ? 'Maria' : 'José'} ${nome.split(' ')[1]}`, `+244 923 000 ${100 + i}`].join('\t'))].join('\n');
+}
+
 let telJoana = '';
 let processoKiala = '';
 (async () => {
@@ -241,7 +250,9 @@ let processoKiala = '';
     ok('a matrícula sai já com o código de acesso do encarregado (QR e WhatsApp)');
     await p.getByRole('tab', { name: 'Importar lista' }).click();
     await p.locator('#i-turma').selectOption(await p.locator('#i-turma option', { hasText: '9.ª A' }).getAttribute('value'));
-    await p.getByRole('button', { name: 'Preencher com 10 alunos de teste' }).click();
+    // Antes de escolher a lista, o botão diz porque ainda não importa
+    await p.getByText('Cole ou escreva a lista de alunos na caixa acima.').waitFor();
+    await p.locator('#i-lista').fill(listaDeTeste());
     await p.getByRole('button', { name: 'Importar 10 alunos' }).click();
     await p.getByText('10 alunos importados e matriculados na 9.ª A.').waitFor();
     ok('secretaria importa 10 alunos de teste para uma turma');
