@@ -72,4 +72,16 @@ describe('Escola de demonstração', () => {
     expect(porProcesso.dados[0]).toMatchObject({ turma: '7.ª A' });
     expect((await sec.get('/alunos?pesquisa=%25')).body.total).toBe(0);
   });
+
+  it('a pesquisa encontra o nome pelas palavras, mesmo sem os nomes do meio e por outra ordem', async () => {
+    const sec = ctx.como('secretaria@dem301.test');
+    const [aluno] = (await sec.get('/alunos?limite=100')).body.dados.filter((a) => a.nome.split(' ').length >= 3);
+    const partes = aluno.nome.split(' ');
+    const primeiroEUltimo = `${partes[0]}  ${partes.at(-1)}`;
+    for (const termo of [primeiroEUltimo, `${partes.at(-1)} ${partes[0]}`, primeiroEUltimo.toUpperCase()]) {
+      const r = (await sec.get(`/alunos?pesquisa=${encodeURIComponent(termo)}`)).body;
+      expect(r.dados.map((a) => a.id)).toContain(aluno.id);
+    }
+    expect((await sec.get(`/alunos?pesquisa=${encodeURIComponent(`${partes[0]} Inexistentezz`)}`)).body.total).toBe(0);
+  });
 });

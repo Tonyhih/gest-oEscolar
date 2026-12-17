@@ -6,21 +6,23 @@ export function semAcentos(texto) {
 }
 
 /**
- * Parte o texto para realçar o termo pesquisado, sem ligar a acentos nem maiúsculas:
+ * Parte o texto para realçar as palavras pesquisadas, sem ligar a acentos nem maiúsculas:
  *   partesRealce('João Manuel', 'joao') → [{ texto: 'João', realce: true }, { texto: ' Manuel', realce: false }]
  */
 export function partesRealce(texto, termo) {
   const original = [...String(texto ?? '')];
-  const procura = semAcentos(String(termo ?? '').trim());
-  if (!procura) return [{ texto: original.join(''), realce: false }];
+  const palavras = semAcentos(String(termo ?? '')).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return [{ texto: original.join(''), realce: false }];
   const base = semAcentos(original.join(''));
-  const partes = [];
-  let i = 0;
-  for (let j = base.indexOf(procura); j !== -1; j = base.indexOf(procura, i)) {
-    if (j > i) partes.push({ texto: original.slice(i, j).join(''), realce: false });
-    partes.push({ texto: original.slice(j, j + procura.length).join(''), realce: true });
-    i = j + procura.length;
+  const marcado = original.map(() => false);
+  for (const p of palavras) {
+    for (let j = base.indexOf(p); j !== -1; j = base.indexOf(p, j + p.length)) marcado.fill(true, j, j + p.length);
   }
-  if (i < original.length) partes.push({ texto: original.slice(i).join(''), realce: false });
+  const partes = [];
+  original.forEach((c, i) => {
+    const ultima = partes.at(-1);
+    if (ultima && ultima.realce === marcado[i]) ultima.texto += c;
+    else partes.push({ texto: c, realce: marcado[i] });
+  });
   return partes;
 }

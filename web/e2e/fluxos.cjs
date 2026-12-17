@@ -651,7 +651,7 @@ let processoKiala = '';
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@lda101.test');
     await p.getByRole('link', { name: 'Pagamentos', exact: true }).click();
-    await p.getByLabel('Aluno').fill('Graça');
+    await p.getByLabel('Aluno', { exact: true }).fill('Graça');
     await p.getByRole('button', { name: /Graça Lukeny/ }).click();
     await p.getByLabel('Propina mensal – Setembro 2026').check();
     await p.getByLabel('Forma de pagamento').selectOption('multicaixa');

@@ -130,6 +130,8 @@ describe('pesquisa rápida (realce sem acentos)', async () => {
     expect(partesRealce('Beatriz da Conceição Chilombo', 'conceicao')).toEqual([
       { texto: 'Beatriz da ', realce: false }, { texto: 'Conceição', realce: true }, { texto: ' Chilombo', realce: false }]);
     expect(partesRealce('Ana Ana', 'ana').filter((p) => p.realce)).toHaveLength(2);
+    expect(partesRealce('Bruno Manuel Kiala', 'bruno  KIALA')).toEqual([
+      { texto: 'Bruno', realce: true }, { texto: ' Manuel ', realce: false }, { texto: 'Kiala', realce: true }]);
     expect(partesRealce('DEM-0001', '')).toEqual([{ texto: 'DEM-0001', realce: false }]);
     expect(partesRealce('DEM-0001', 'xyz')).toEqual([{ texto: 'DEM-0001', realce: false }]);
   });

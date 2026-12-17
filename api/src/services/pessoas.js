@@ -55,9 +55,11 @@ export function listarAlunos(bd, u, { pesquisa, turma, pagina, limite }) {
   const p = [u.escolaId];
   const filtros = ['a.escola_id = $1'];
   if (pesquisa) {
-    p.push(`%${pesquisa.replace(/[\\%_]/g, '\\$&')}%`);
-    const termo = SEM_ACENTOS(`$${p.length}`);
-    filtros.push(`(${SEM_ACENTOS('a.nome')} LIKE ${termo} OR lower(a.numero_processo) LIKE ${termo})`);
+    // Cada palavra pode estar em qualquer parte do nome: «Bruno Kiala» encontra «Bruno Manuel Kiala»
+    const como = (t) => { p.push(`%${t.replace(/[\\%_]/g, '\\$&')}%`); return SEM_ACENTOS(`$${p.length}`); };
+    const palavras = pesquisa.split(/\s+/).filter(Boolean).slice(0, 8);
+    const noNome = palavras.map((w) => `${SEM_ACENTOS('a.nome')} LIKE ${como(w)}`).join(' AND ');
+    filtros.push(`((${noNome}) OR lower(a.numero_processo) LIKE ${como(pesquisa)})`);
   }
   if (turma) { p.push(turma); filtros.push(`m.turma_id = $${p.length}`); }
   return paginar(bd, `

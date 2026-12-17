@@ -25,14 +25,33 @@ const accao = useAccao();
 // ---------------------------------------------------------------- Receber pagamento
 const pesquisa = ref('');
 const alunoId = ref(route.query.aluno ?? '');
-const encontrados = usePedido(() => (pesquisa.value.trim().length >= 2
-  ? api.get('/alunos', { pesquisa: pesquisa.value.trim(), limite: 10 }) : Promise.resolve({ dados: [] })), { inicial: { dados: [] }, imediato: false });
+const procurado = ref(''); // termo da última pesquisa terminada (para dizer «nenhum aluno encontrado»)
+let pedidoActual = 0;
+const encontrados = usePedido(async () => {
+  const termo = pesquisa.value.trim();
+  const n = ++pedidoActual;
+  const r = termo.length >= 2 ? await api.get('/alunos', { pesquisa: termo, limite: 10 }) : { dados: [] };
+  if (n !== pedidoActual) return encontrados.dados.value; // chegou uma resposta mais recente
+  procurado.value = termo.length >= 2 ? termo : '';
+  return r;
+}, { inicial: { dados: [] }, imediato: false });
 let espera;
 function pesquisar() {
   clearTimeout(espera);
+  procurado.value = '';
   espera = setTimeout(() => encontrados.executar(), 300);
 }
-function escolher(a) { alunoId.value = a.id; pesquisa.value = ''; encontrados.dados.value = { dados: [] }; activo.value = 'pagamentos'; }
+/** Lupa ou «Procurar» no teclado: pesquisa já e, se houver um só aluno, abre-o. */
+async function procurarJa() {
+  clearTimeout(espera);
+  if (pesquisa.value.trim().length < 2) { procurado.value = ''; return; }
+  const r = await encontrados.executar();
+  if (r?.dados?.length === 1) escolher(r.dados[0]);
+}
+function escolher(a) {
+  alunoId.value = a.id; pesquisa.value = ''; procurado.value = ''; encontrados.dados.value = { dados: [] }; activo.value = 'pagamentos';
+  document.activeElement?.blur?.(); // fecha o teclado do telemóvel
+}
 
 // ---------------------------------------------------------------- Dívidas
 const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
@@ -105,15 +124,29 @@ function mudar(s) {
 
   <!-- Receber pagamento -->
   <section v-if="activo === 'pagamentos'">
-    <div class="position-relative" style="max-width: 32rem">
+    <form class="position-relative" style="max-width: 32rem" role="search" @submit.prevent="procurarJa">
       <label class="form-label" for="pg-pesquisa">Aluno</label>
-      <input id="pg-pesquisa" v-model="pesquisa" class="form-control" placeholder="Nome ou n.º de processo" autocomplete="off" @input="pesquisar" />
+      <div class="input-group">
+        <input id="pg-pesquisa" v-model="pesquisa" type="search" enterkeyhint="search" class="form-control" placeholder="Nome ou n.º de processo"
+               autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="pg-estado" @input="pesquisar" />
+        <button type="submit" class="btn btn-primary px-3" aria-label="Procurar aluno" title="Procurar aluno">
+          <span v-if="encontrados.carregando.value" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          <IconeMenu v-else nome="pesquisa" :tamanho="18" />
+        </button>
+      </div>
       <div v-if="encontrados.dados.value.dados.length" class="list-group position-absolute w-100 shadow" style="z-index: 10">
         <button v-for="a in encontrados.dados.value.dados" :key="a.id" type="button" class="list-group-item list-group-item-action" @click="escolher(a)">
           {{ a.nome }} <span class="small text-body-secondary">· processo {{ a.numeroProcesso }}<template v-if="a.turma"> · {{ a.turma }}</template></span>
         </button>
       </div>
-    </div>
+      <div id="pg-estado" class="small mt-1" role="status">
+        <span v-if="encontrados.erro.value" class="text-danger">Não foi possível pesquisar. Verifique a ligação e toque na lupa.</span>
+        <span v-else-if="encontrados.carregando.value" class="text-body-secondary">A procurar…</span>
+        <span v-else-if="procurado && !encontrados.dados.value.dados.length" class="text-warning-emphasis fw-semibold">
+          Nenhum aluno encontrado com «{{ procurado }}». Experimente só uma parte do nome ou o n.º de processo.</span>
+        <span v-else-if="pesquisa.trim().length === 1" class="text-body-secondary">Escreva pelo menos 2 letras.</span>
+      </div>
+    </form>
     <FinancasAluno v-if="alunoId" :key="alunoId" :aluno-id="alunoId" />
     <p v-else class="text-body-secondary mt-3">Procure o aluno para ver o que tem por pagar e registar o pagamento.</p>
   </section>
