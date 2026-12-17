@@ -33,15 +33,6 @@ async function entrar(page, email) {
   await page.getByRole('heading', { name: /Olá/ }).waitFor();
 }
 
-// 10 alunos fictícios para a importação (colados como a secretaria faria a partir do Excel)
-function listaDeTeste() {
-  const nomes = [['Adelino Chipenda', 'M'], ['Beatriz Kalandula', 'F'], ['Celso Ndumba', 'M'], ['Dalva Tchissola', 'F'],
-    ['Edson Kapinga', 'M'], ['Filomena Sapalo', 'F'], ['Gaspar Muteka', 'M'], ['Helena Lussati', 'F'], ['Ivo Cassoma', 'M'], ['Joana Ngola', 'F']];
-  return ['N.º\tNome\tData de nascimento\tSexo\tEncarregado\tTelefone',
-    ...nomes.map(([nome, sexo], i) => [i + 1, `${nome} (teste)`, `${String(3 + i * 2).padStart(2, '0')}/${String(1 + i).padStart(2, '0')}/2013`,
-      sexo, `${sexo === 'M' ? 'Maria' : 'José'} ${nome.split(' ')[1]}`, `+244 923 000 ${100 + i}`].join('\t'))].join('\n');
-}
-
 let telJoana = '';
 let processoKiala = '';
 (async () => {
@@ -251,11 +242,13 @@ let processoKiala = '';
     await p.getByRole('tab', { name: 'Importar lista' }).click();
     await p.locator('#i-turma').selectOption(await p.locator('#i-turma option', { hasText: '9.ª A' }).getAttribute('value'));
     // Antes de escolher a lista, o botão diz porque ainda não importa
-    await p.getByText('Cole ou escreva a lista de alunos na caixa acima.').waitFor();
-    await p.locator('#i-lista').fill(listaDeTeste());
+    await p.getByText('Escolha o ficheiro com a lista de alunos (ou cole a lista na caixa).').waitFor();
+    // Ficheiro Excel com título, colunas por outra ordem e datas como datas (10 alunos fictícios)
+    await p.locator('#i-ficheiro').setInputFiles(require('path').join(__dirname, '../tests/fixtures/lista-alunos.xlsx'));
+    await p.getByText('«lista-alunos.xlsx»: 10 alunos lidos. Confira a tabela abaixo.').waitFor();
     await p.getByRole('button', { name: 'Importar 10 alunos' }).click();
     await p.getByText('10 alunos importados e matriculados na 9.ª A.').waitFor();
-    ok('secretaria importa 10 alunos de teste para uma turma');
+    ok('secretaria escolhe um ficheiro Excel e importa 10 alunos para uma turma');
     await p.screenshot({ path: `${OUT}/12-importar.png`, fullPage: true });
     await p.getByRole('tab', { name: 'Matrículas do ano' }).click();
     await p.getByText('Adelino Chipenda (teste)').waitFor();

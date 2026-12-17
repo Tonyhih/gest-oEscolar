@@ -5,6 +5,7 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData } from '@/util/formatar.js';
 import { lerLista } from '@/util/importacao.js';
+import { ACEITES, ErroFicheiro, lerFicheiroLista, modeloCsv } from '@/util/ficheiroLista.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
@@ -66,10 +67,34 @@ const comErros = computed(() => linhas.value.filter((l) => l.erros.length));
 const turmaEscolhida = computed(() => turmas.dados.value.find((t) => t.id === turmaImport.value));
 const semVagas = computed(() => turmaEscolhida.value && linhas.value.length > vagas(turmaEscolhida.value));
 const resultado = ref(null);
+const ficheiro = ref({ nome: '', erro: '', lendo: false });
+/** Lê o ficheiro escolhido (Excel ou CSV) e põe a lista na caixa, para conferir antes de importar. */
+async function escolherFicheiro(evento) {
+  const f = evento.target.files?.[0];
+  evento.target.value = ''; // permite escolher outra vez o mesmo ficheiro depois de o corrigir
+  if (!f) return;
+  resultado.value = null;
+  ficheiro.value = { nome: f.name, erro: '', lendo: true };
+  try {
+    texto.value = await lerFicheiroLista(f);
+  } catch (e) {
+    texto.value = '';
+    ficheiro.value.erro = e instanceof ErroFicheiro ? e.message : 'Não foi possível ler o ficheiro. Escolha um ficheiro Excel (.xlsx) ou CSV.';
+  } finally {
+    ficheiro.value.lendo = false;
+  }
+}
+function descarregarModelo() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(modeloCsv());
+  a.download = 'modelo-lista-alunos.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 /** Porque é que o botão «Importar» ainda não está disponível (no telemóvel não se vê a causa). */
 const porQueNao = computed(() => {
   if (!turmaImport.value) return 'Escolha a turma.';
-  if (!linhas.value.length) return 'Cole ou escreva a lista de alunos na caixa acima.';
+  if (!linhas.value.length) return 'Escolha o ficheiro com a lista de alunos (ou cole a lista na caixa).';
   if (comErros.value.length) return `Corrija ${comErros.value.length === 1 ? 'a linha' : `as ${comErros.value.length} linhas`} a vermelho.`;
   if (semVagas.value) return `A turma só tem ${vagas(turmaEscolhida.value)} vagas para ${linhas.value.length} alunos.`;
   return '';
@@ -82,6 +107,7 @@ async function importar() {
   if (r) {
     resultado.value = r;
     texto.value = '';
+    ficheiro.value = { nome: '', erro: '', lendo: false };
     turmas.executar();
     lista.executar();
     // No telemóvel, a confirmação fica no topo do cartão: leva-a para o ecrã
@@ -189,21 +215,44 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
               <option v-for="t in turmas.dados.value" :key="t.id" :value="t.id" :disabled="vagas(t) <= 0">{{ rotuloTurma(t) }}</option>
             </select></div>
         </div>
-        <label class="form-label small fw-semibold" for="i-lista">Lista de alunos</label>
-        <p id="i-formato" class="small text-body-secondary mb-2">
-          Uma linha por aluno, com os campos separados por <kbd>;</kbd> (ou copiados de uma folha do Excel), nesta ordem:
-          <strong>Nome; Data de nascimento; Sexo; Encarregado; Telefone do encarregado</strong>.
-          O encarregado e o telefone são opcionais. Por exemplo:
-          <code class="d-block mt-1 text-body">Ana Paulo; 01/02/2013; F; Rosa Paulo; 923 000 001</code>
-        </p>
-        <textarea id="i-lista" v-model="texto" class="form-control font-monospace small" rows="8" aria-describedby="i-formato"
-                  autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Cole ou escreva aqui a lista"
-                  @input="resultado = null"></textarea>
+        <div class="border rounded-3 p-3 mb-3 bg-body-tertiary">
+          <div class="fw-semibold mb-1">Ficheiro com a lista de alunos</div>
+          <p id="i-ficheiro-ajuda" class="small text-body-secondary mb-2">
+            Excel (.xlsx) ou CSV, um aluno por linha, com as colunas <strong>Nome, Data de nascimento, Sexo</strong>
+            e, se quiser, <strong>Encarregado</strong> e <strong>Telefone do encarregado</strong>.
+            Com a linha de títulos no topo, as colunas podem estar por qualquer ordem.
+          </p>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <label class="btn btn-primary mb-0" for="i-ficheiro" :class="{ disabled: ficheiro.lendo }">
+              <span v-if="ficheiro.lendo" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              Escolher ficheiro</label>
+            <input id="i-ficheiro" type="file" class="visually-hidden" :accept="ACEITES" aria-describedby="i-ficheiro-ajuda"
+                   @change="escolherFicheiro" />
+            <button type="button" class="btn btn-link btn-sm" @click="descarregarModelo">Descarregar modelo</button>
+          </div>
+          <div v-if="ficheiro.erro" class="alert alert-danger py-2 small mt-2 mb-0" role="alert">{{ ficheiro.erro }}</div>
+          <div v-else-if="ficheiro.nome && !ficheiro.lendo && linhas.length" class="small text-success-emphasis mt-2" role="status">
+            «{{ ficheiro.nome }}»: {{ linhas.length }} {{ linhas.length === 1 ? 'aluno lido' : 'alunos lidos' }}. Confira a tabela abaixo.
+          </div>
+        </div>
+
+        <details class="mb-2" :open="!!texto && !ficheiro.nome">
+          <summary class="small fw-semibold">Ou cole a lista (e corrija-a aqui)</summary>
+          <p id="i-formato" class="small text-body-secondary my-2">
+            Uma linha por aluno, com os campos separados por <kbd>;</kbd> (ou copiados de uma folha do Excel), nesta ordem:
+            <strong>Nome; Data de nascimento; Sexo; Encarregado; Telefone do encarregado</strong>. Por exemplo:
+            <code class="d-block mt-1 text-body">Ana Paulo; 01/02/2013; F; Rosa Paulo; 923 000 001</code>
+          </p>
+          <label class="visually-hidden" for="i-lista">Lista de alunos</label>
+          <textarea id="i-lista" v-model="texto" class="form-control font-monospace small" rows="8" aria-describedby="i-formato"
+                    autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Cole ou escreva aqui a lista"
+                    @input="resultado = null"></textarea>
+        </details>
 
         <template v-if="linhas.length">
           <div class="table-responsive mt-3">
             <table class="table table-sm align-middle mb-0">
-              <caption class="small">{{ linhas.length }} alunos na lista<template v-if="comErros.length"> · {{ comErros.length }} com erros</template></caption>
+              <caption class="small">{{ linhas.length }} {{ linhas.length === 1 ? 'aluno' : 'alunos' }} na lista<template v-if="comErros.length"> · {{ comErros.length }} com erros</template></caption>
               <thead><tr><th>Linha</th><th>Nome</th><th>Nascimento</th><th>Sexo</th><th>Encarregado</th><th class="d-none d-md-table-cell"></th></tr></thead>
               <tbody>
                 <tr v-for="l in linhas" :key="l.linha" :class="{ 'table-danger': l.erros.length }">
