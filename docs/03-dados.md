@@ -101,6 +101,7 @@ erDiagram
 | `018_certificados.sql` | Certificados do II Ciclo: `plano_disciplinas.componente` (geral, especifica, opcao, sociocultural, cientifica, tecnica), `alunos.nacionalidade` (por omissão «Angolana») e `documentos.ciclo` alargado a `ii_ciclo_geral` e `ii_ciclo_tecnico` |
 | `019_seguranca.sql` | `utilizadores.sessao_versao` (muda por gatilho sempre que a palavra-passe muda; os tokens com outra versão deixam de valer) e tabela `tentativas_entrada` (falhas por identificador, guardado como hash, e bloqueio de 15 min) |
 | `020_utilizadores_pj.sql` | `utilizadores.nome_utilizador` (PJ + 6 letras e números, único, gerado por gatilho para a equipa da escola e preenchido nas contas existentes), `senha_gerida` e `senha_cifrada` (palavra-passe gerada, cifrada com AES-256-GCM e chave derivada do segredo da API); uma conta da escola pode não ter email |
+| `021_pedidos_idempotentes.sql` | Tabela `pedidos_idempotentes` (utilizador, chave de envio, método, caminho, estado e resposta): um registo feito sem internet que chegue duas vezes ao servidor é gravado uma só vez; guardada 30 dias |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

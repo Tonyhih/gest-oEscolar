@@ -6,6 +6,8 @@ import IconeMenu from '@/components/IconeMenu.vue';
 import { vOnda } from '@/directivas/onda.js';
 import Notificacoes from '@/components/Notificacoes.vue';
 import PesquisaRapida from '@/components/PesquisaRapida.vue';
+import EstadoLigacao from '@/components/EstadoLigacao.vue';
+import { contarFila } from '@/offline/fila.js';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -55,9 +57,13 @@ const fecharComEsc = (e) => { if (e.key === 'Escape') menuAberto.value = false; 
 onMounted(() => document.addEventListener('keydown', fecharComEsc));
 onBeforeUnmount(() => document.removeEventListener('keydown', fecharComEsc));
 
-function sair() {
-  auth.limpar();
+async function sair() {
+  const fila = await contarFila().catch(() => []);
+  if (fila.length && !confirm(`Há ${fila.length} ${fila.length === 1 ? 'registo feito sem internet que ainda não foi enviado' : 'registos feitos sem internet que ainda não foram enviados'}. `
+    + 'Se sair agora, perdem-se. Sair mesmo assim?')) return;
+  const apagar = auth.sair();
   router.push({ name: 'entrar', query: { passo: 'formulario' } });
+  await apagar;
 }
 </script>
 
@@ -119,6 +125,7 @@ function sair() {
     <!-- Com o menu do telemóvel aberto, o conteúdo por baixo fica inactivo -->
     <div class="area" :inert="menuAberto || undefined">
       <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
+        <EstadoLigacao />
         <!-- Transição suave entre páginas (só quando muda o ecrã, não os parâmetros) -->
         <RouterView v-slot="{ Component, route: r }">
           <Transition name="pagina" mode="out-in">

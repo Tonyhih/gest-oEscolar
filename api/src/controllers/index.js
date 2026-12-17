@@ -76,6 +76,8 @@ export const sistema = {
 export const auth = (config) => ({
   entrar: acao((req, d) => autenticacao.entrar(req.bd, config, d.body)),
   eu: acao((req, d, u) => autenticacao.sessao(u)),
+  // Sessão guardada no telemóvel (modo sem internet): troca o token por um novo enquanto ainda vale
+  renovar: acao((req, d, u) => autenticacao.iniciarSessao(config, u)),
   alterarPalavraPasse: acao((req, d, u) => autenticacao.alterarPalavraPasse(req.bd, config, u, d.body)),
 });
 

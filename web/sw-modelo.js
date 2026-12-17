@@ -1,0 +1,34 @@
+/* Service worker do PJschool (gerado no build a partir de web/sw-modelo.js: não editar o dist/sw.js).
+ * Guarda todos os ficheiros desta versão da aplicação para ela abrir sem internet. Os dados (alunos,
+ * notas, pagamentos…) não passam por aqui: ficam no IndexedDB, por utilizador (src/offline/).
+ * Uma versão nova instala-se em segundo plano e entra quando a aplicação é fechada e aberta de novo,
+ * ou logo, quando a pessoa toca em «Actualizar» (mensagem ACTUALIZAR). */
+const VERSAO = '__VERSAO__';
+const FICHEIROS = __FICHEIROS__;
+const CACHE = `pjschool-app-${VERSAO}`;
+const BASE = new URL('./', self.location);
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHEIROS.map((f) => new Request(new URL(f, BASE), { cache: 'reload' })))));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('pjschool-app-') && n !== CACHE).map((n) => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('message', (e) => { if (e.data === 'ACTUALIZAR') self.skipWaiting(); });
+
+self.addEventListener('fetch', (e) => {
+  const pedido = e.request;
+  const url = new URL(pedido.url);
+  // Só os ficheiros da própria aplicação; a API (outro domínio) não passa pelo service worker
+  if (pedido.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (pedido.mode === 'navigate') {
+    // A página é sempre a desta versão (as rotas usam #, por isso é sempre o index.html)
+    e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(new URL('./', BASE), { ignoreVary: true })) ?? fetch(pedido)));
+    return;
+  }
+  e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(pedido, { ignoreVary: true })) ?? fetch(pedido)));
+});

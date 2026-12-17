@@ -1,5 +1,6 @@
 import { ErroAplicacao } from './erros.js';
 import { verificarToken, carregarUtilizador } from '../services/autenticacao.js';
+import { idempotencia } from './idempotencia.js';
 
 /**
  * Exige um token válido e carrega req.utilizador da base de dados.
@@ -19,5 +20,7 @@ export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {
     throw new ErroAplicacao('Tem de alterar a palavra-passe antes de continuar.', 403, 'TROCAR_PALAVRA_PASSE');
   }
   req.utilizador = u;
+  // Registo repetido vindo do modo sem internet: responde com a resposta já guardada
+  if (await idempotencia(req, res)) return;
   next();
 };
