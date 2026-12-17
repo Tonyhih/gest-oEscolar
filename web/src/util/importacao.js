@@ -52,7 +52,7 @@ const ehCabecalho = (campos) => campos.some((c) => /^(nome( completo)?( do aluno
 export function lerLista(texto) {
   return String(texto ?? '')
     .split(/\r?\n/)
-    .map((l, i) => ({ texto: l.trim(), linha: i + 1 }))
+    .map((l, i) => ({ texto: l.replace(/^ +|\s+$/g, ''), linha: i + 1 })) // a tabulação inicial marca uma célula vazia
     .map((l) => ({ ...l, campos: l.texto.split(separador(l.texto)).map((c) => c.trim()) }))
     .filter((l) => l.texto && !ehCabecalho(l.campos)) // ignora linhas vazias e o cabeçalho
     .map(({ campos, linha }) => {
