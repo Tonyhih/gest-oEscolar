@@ -127,6 +127,13 @@ describe('registos sem internet (fila)', () => {
     expect((await contarFila())[0].estado).toBe('pendente');
   });
 
+  it('registos feitos no mesmo milissegundo seguem pela ordem em que foram feitos', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_900_000_000_000);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
+    for (const a of ['a1', 'a2', 'a3', 'a4']) await api.post(`/alunos/${a}/pagamentos`, pagamento).catch(() => {});
+    expect((await contarFila()).map((i) => i.caminho)).toEqual(['a1', 'a2', 'a3', 'a4'].map((a) => `/alunos/${a}/pagamentos`));
+  });
+
   it('dá nomes claros aos registos', () => {
     expect(descreverEnvio('POST', '/pagamentos/p1/anular')).toBe('Anulação de um pagamento');
     expect(descreverEnvio('POST', '/matriculas/novas')).toBe('Matrícula de um aluno novo');
