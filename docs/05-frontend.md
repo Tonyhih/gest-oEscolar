@@ -81,6 +81,12 @@ web/src/
   - cartões com borda fina, cabeçalhos de tabela discretos e números alinhados em coluna;
   - os tokens estão em `web/src/estilos.css` (variáveis `--ge-*` e as do Bootstrap).
 - **Aplicação instalável:** no telemóvel, «Adicionar ao ecrã principal» (Safari) ou «Instalar aplicação» (Chrome) põe o ícone da escola no ecrã e abre o sistema sem a barra do browser (`web/public/manifest.webmanifest`, ícones em `web/public/icones/`).
+- **Sem internet (RF98, RF99):**
+  - `web/sw-modelo.js` → `dist/sw.js` (gerado no build por `web/sw-plugin.js`): guarda todos os ficheiros da versão publicada e serve a aplicação sem rede; uma versão nova instala-se em segundo plano e o aviso do topo oferece «Actualizar»;
+  - `src/api/cliente.js`: cada consulta (GET) fica guardada no IndexedDB por utilizador (`src/offline/armazem.js`); sem rede, responde com a última resposta guardada e mostra o aviso «Sem internet» com a data dos dados; a pesquisa de alunos procura nas listas guardadas (`src/offline/alternativas.js`), que a aplicação descarrega com rede (`src/offline/preparar.js`);
+  - registos sem rede (POST/PUT/PATCH) vão para a fila (`ErroPendente`, mostrado a verde: «ficou guardado neste telemóvel…») e `src/offline/fila.js` envia-os pela ordem quando a rede volta, ao abrir e de 30 em 30 segundos, com a mesma `Idempotency-Key`; um recusado fica com o motivo, para «Tentar de novo» ou «Apagar» (`EstadoLigacao.vue`); depois do envio, os dados das páginas actualizam-se sozinhos (`usePedido`);
+  - não vão para a fila: a entrada e a palavra-passe (`/auth/…`) e o «Lançar notas», que tem o seu próprio rascunho no aparelho; os PDF precisam de rede;
+  - a sessão fica no `localStorage` até 7 dias e renova-se com rede (`POST /auth/renovar`); «Sair» apaga a sessão e os dados da conta no aparelho (avisa se houver registos por enviar); entrar com outra conta apaga os dados consultados pelas anteriores.
 - **Avisos flutuantes:** as confirmações («Notas gravadas.», «Trimestre publicado.») aparecem no canto inferior direito e desaparecem sozinhas (6 s, param com o rato por cima). Os erros ficam junto ao formulário.
 - **Estados de ecrã:** esqueleto animado enquanto carrega, estado vazio com ícone e erro com o botão «Tentar de novo» (`EstadoPedido.vue`).
 

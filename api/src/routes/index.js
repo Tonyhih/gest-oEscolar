@@ -38,6 +38,7 @@ export function criarRotas(config) {
   const limiteEntrada = limitarLogin(config.limiteLogin);
   r.post('/auth/login', limiteEntrada, v({ body: E.login }), A.entrar);
   r.get('/auth/eu', auth2, A.eu);
+  r.post('/auth/renovar', auth, A.renovar);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
   // Encarregados: activar a conta com o código da escola, repor a palavra-passe e pedir o acesso (públicas)
   const AC = C.acessosCtrl(config);

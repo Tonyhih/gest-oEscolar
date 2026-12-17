@@ -1,11 +1,26 @@
 import { defineStore } from 'pinia';
-import { api, configurarCliente } from '@/api/cliente.js';
+import { api, configurarCliente, utilizadorDoToken } from '@/api/cliente.js';
+import * as armazem from '@/offline/armazem.js';
 
 const CHAVE = 'gestao-escolar.token';
+/** A sessão fica guardada no aparelho até 7 dias (para abrir sem internet); renova-se sempre que há rede. */
+export const DURACAO_SESSAO = 7 * 24 * 60 * 60 * 1000;
+const RENOVAR_APOS = 60 * 60 * 1000;
 
-// sessionStorage: a sessão termina ao fechar o separador (decisão em 02-arquitetura.md).
-const ler = () => { try { return sessionStorage.getItem(CHAVE); } catch { return null; } };
-const gravar = (t) => { try { t ? sessionStorage.setItem(CHAVE, t) : sessionStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ } };
+// localStorage: { token, em } — «em» é quando foi guardada ou renovada (decisão em 02-arquitetura.md)
+function lerGuardada() {
+  try {
+    sessionStorage.removeItem(CHAVE); // versões antigas guardavam só no separador
+    const g = JSON.parse(localStorage.getItem(CHAVE));
+    if (g?.token && Date.now() - g.em < DURACAO_SESSAO) return g;
+    localStorage.removeItem(CHAVE);
+  } catch { /* sem armazenamento */ }
+  return null;
+}
+const ler = () => lerGuardada()?.token ?? null;
+const gravar = (t) => {
+  try { t ? localStorage.setItem(CHAVE, JSON.stringify({ token: t, em: Date.now() })) : localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
+};
 // Acesso mestre do director (alterar todas as notas): ligado só nesta sessão do separador
 const CHAVE_MESTRE = 'gestao-escolar.mestre';
 const lerMestre = () => { try { return sessionStorage.getItem(CHAVE_MESTRE) === '1'; } catch { return false; } };
@@ -56,18 +71,33 @@ export const useAutenticacao = defineStore('autenticacao', {
       this.iniciado = true;
       if (!this.token) return;
       try {
+        // Sem internet, vem do que ficou guardado no aparelho
         this.utilizador = await api.get('/auth/eu');
-      } catch {
-        this.limpar();
+      } catch (e) {
+        // Sem rede e sem dados guardados: a sessão fica, para quando a ligação voltar
+        if (e.codigo !== 'SEM_LIGACAO') this.limpar();
+        return;
       }
+      this.renovar();
+    },
+
+    /** Troca o token por um novo enquanto há rede (a sessão guardada no aparelho não expira a meio do uso). */
+    async renovar(forcar = false) {
+      const g = lerGuardada();
+      if (!g || (!forcar && Date.now() - g.em < RENOVAR_APOS) || navigator.onLine === false) return;
+      try {
+        const r = await api.post('/auth/renovar', undefined, undefined, { fila: false });
+        if (utilizadorDoToken(r.token) !== utilizadorDoToken(this.token)) return;
+        this.token = r.token;
+        this.utilizador = r.utilizador;
+        gravar(r.token);
+      } catch { /* sem rede: tenta mais tarde; sessão inválida: o cliente já trata */ }
     },
 
     /** @param {string} [perfil] opção escolhida no ecrã de entrada: a API recusa contas de outro perfil */
     async entrar(email, palavraPasse, perfil) {
       const { token, utilizador } = await api.post('/auth/login', { email, palavraPasse, perfil: perfil || undefined });
-      this.token = token;
-      this.utilizador = utilizador;
-      gravar(token);
+      this.iniciarSessao({ token, utilizador });
     },
 
     /** Sessão já aberta pela API (activação da conta ou recuperação da palavra-passe do encarregado). */
@@ -75,6 +105,13 @@ export const useAutenticacao = defineStore('autenticacao', {
       this.token = token;
       this.utilizador = utilizador;
       gravar(token);
+      // Guarda o perfil para abrir sem internet; os dados de outras contas deste aparelho são apagados
+      const uid = utilizadorDoToken(token);
+      if (uid) {
+        armazem.apagarRespostasDosOutros(uid).catch(() => {});
+        armazem.guardarResposta(uid, '/auth/eu', utilizador).catch(() => {});
+      }
+      window.dispatchEvent(new Event('pjschool:sessao'));
     },
 
     /** Trocar a palavra-passe termina as outras sessões; a API devolve um token novo para esta. */
@@ -92,6 +129,14 @@ export const useAutenticacao = defineStore('autenticacao', {
       gravarMestre(this.acessoMestre);
     },
 
+    /** «Sair»: termina a sessão e apaga deste aparelho tudo o que a conta guardou (dados e registos por enviar). */
+    async sair() {
+      const uid = utilizadorDoToken(this.token);
+      this.limpar();
+      if (uid) await armazem.apagarUtilizador(uid).catch(() => {});
+    },
+
+    /** Sessão expirada ou inválida: o que está guardado fica, para enviar quando a pessoa voltar a entrar. */
     limpar() {
       this.acessoMestre = false;
       gravarMestre(false);

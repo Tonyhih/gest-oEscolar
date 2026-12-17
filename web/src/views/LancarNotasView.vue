@@ -230,8 +230,9 @@ async function gravar() {
   clearTimeout(temporizador);
   guardarNoAparelho();
   const r = await accao.correr(async () => {
-    if (corpo.length) await api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, { trimestre });
-    if (exames.length) await api.put(`/turmas/${t}/disciplinas/${d}/exame`, exames);
+    // Esta página tem o seu próprio rascunho no aparelho e volta a tentar sozinha: não usa a fila geral
+    if (corpo.length) await api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, { trimestre }, { fila: false });
+    if (exames.length) await api.put(`/turmas/${t}/disciplinas/${d}/exame`, exames, undefined, { fila: false });
     return true;
   }, 'Gravado.');
   if (r) {

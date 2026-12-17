@@ -44,6 +44,10 @@ async function pagar() {
     referencia.value = '';
     await ficha.executar();
     await descarregar(`/pagamentos/${p.id}/recibo`, nomeRecibo(p)).catch(() => {});
+  } else if (accao.sucesso.value) {
+    // Sem internet: ficou na fila (o recibo sai quando for enviado); limpa a escolha para não pagar duas vezes
+    escolhidas.value = [];
+    referencia.value = '';
   }
 }
 

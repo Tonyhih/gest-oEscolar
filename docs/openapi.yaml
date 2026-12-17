@@ -6,6 +6,9 @@ info:
     API REST de uma plataforma de gestão escolar para várias escolas, segundo o sistema de ensino angolano
     (Iniciação a 13.ª classe). A escola de cada pedido é sempre a do utilizador autenticado.
     Um recurso de outra escola responde 404.
+    Os pedidos que gravam (POST, PUT, PATCH) podem levar o cabeçalho `Idempotency-Key` (16–64 letras, números
+    ou hífenes): um reenvio com a mesma chave recebe a resposta guardada (`Idempotent-Replayed: true`) sem gravar
+    outra vez. A aplicação usa-o para enviar os registos feitos sem internet (RF98).
 servers:
   - url: http://localhost:3000/api/v1
     description: Desenvolvimento
@@ -86,6 +89,22 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UtilizadorSessao' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+  /auth/renovar:
+    post:
+      tags: [Autenticação]
+      summary: Renovar a sessão guardada no telemóvel (RF99)
+      description: Troca um token ainda válido por um novo (validade JWT_EXPIRA, 7 dias por omissão).
+      responses:
+        '200':
+          description: Token novo e dados da sessão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  utilizador: { $ref: '#/components/schemas/UtilizadorSessao' }
         '401': { $ref: '#/components/responses/NaoAutenticado' }
   /auth/palavra-passe:
     post:

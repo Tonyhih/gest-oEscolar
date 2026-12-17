@@ -1,4 +1,9 @@
 // Cliente HTTP único: nenhum componente usa fetch directamente.
+// Sem internet: as consultas respondem com a última resposta guardada no aparelho e os registos
+// (pagamentos, faltas, matrículas…) ficam numa fila, enviada quando a ligação volta (offline/fila.js).
+import * as armazem from '@/offline/armazem.js';
+import { marcarComLigacao, marcarSemLigacao } from '@/offline/estado.js';
+import { procurarAlunosGuardados } from '@/offline/alternativas.js';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1').replace(/\/+$/, '');
 
@@ -14,6 +19,13 @@ export class ErroApi extends Error {
     this.estado = estado;
     this.codigo = codigo;
     this.detalhes = detalhes ?? [];
+  }
+}
+
+/** Registo guardado no aparelho para enviar mais tarde (não é um erro: a interface mostra-o a verde). */
+export class ErroPendente extends ErroApi {
+  constructor() {
+    super('Sem internet: ficou guardado neste telemóvel e será enviado automaticamente quando a ligação voltar.', 0, 'PENDENTE');
   }
 }
 
@@ -34,20 +46,83 @@ function montarUrl(caminho, query) {
   return url;
 }
 
-async function enviar(caminho, { metodo = 'GET', corpo, query } = {}) {
+const semRede = () => new ErroApi('Sem ligação ao servidor. Verifique a internet e tente de novo.', 0, 'SEM_LIGACAO');
+
+async function enviar(caminho, { metodo = 'GET', corpo, query, chaveEnvio } = {}) {
   const cabecalhos = {};
   const token = obterToken();
   if (token) cabecalhos.Authorization = `Bearer ${token}`;
   if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
+  if (chaveEnvio) cabecalhos['Idempotency-Key'] = chaveEnvio;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw semRede();
   try {
-    return await fetch(montarUrl(caminho, query), {
+    const r = await fetch(montarUrl(caminho, query), {
       method: metodo,
       headers: cabecalhos,
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
+    marcarComLigacao();
+    return r;
   } catch {
-    throw new ErroApi('Sem ligação ao servidor. Verifique a internet e tente de novo.', 0, 'SEM_LIGACAO');
+    throw semRede();
   }
+}
+
+/** Utilizador da sessão, lido do token (só para separar os dados guardados de cada conta). */
+export function utilizadorDoToken(token = obterToken()) {
+  try {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(b64)).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Chave de uma consulta guardada: caminho e parâmetros por ordem alfabética. */
+export function chaveConsulta(caminho, query) {
+  const p = Object.entries(query ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+  return p.length ? `${caminho}?${p.join('&')}` : caminho;
+}
+
+const novaChave = () => (globalThis.crypto?.randomUUID?.()
+  ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);
+
+/** Nome do registo na lista «por enviar». */
+export function descreverEnvio(metodo, caminho) {
+  const regras = [
+    [/\/pagamentos\/[^/]+\/anular$/, 'Anulação de um pagamento'],
+    [/\/pagamentos$/, 'Pagamento'],
+    [/^\/matriculas\/importacao$/, 'Importação de uma lista de alunos'],
+    [/^\/matriculas\/novas$/, 'Matrícula de um aluno novo'],
+    [/^\/matriculas/, 'Matrícula'],
+    [/\/faltas/, 'Faltas'],
+    [/\/exame$/, 'Notas de exame'],
+    [/\/notas/, 'Notas'],
+    [/\/descritiva/, 'Avaliação descritiva'],
+    [/^\/alunos\/[^/]+\/encarregados$/, 'Encarregados de um aluno'],
+    [/^\/alunos$/, 'Novo aluno'],
+    [/^\/alunos/, 'Ficha de um aluno'],
+    [/^\/encarregados/, 'Encarregado'],
+    [/pedidos-documentos|documentos/, 'Pedido de documento'],
+    [/^\/financas/, 'Finanças'],
+    [/^\/turmas/, 'Turma'],
+    [/^\/professores/, 'Professor'],
+    [/^\/utilizadores/, 'Utilizador'],
+  ];
+  const r = regras.find(([re]) => re.test(caminho));
+  return r ? r[1] : metodo === 'POST' ? 'Novo registo' : 'Alteração';
+}
+
+/** Responde a uma consulta com o que está guardado no aparelho (ou lança o erro de falta de rede). */
+async function respostaGuardada(uid, caminho, query) {
+  const guardada = await armazem.lerResposta(uid, chaveConsulta(caminho, query)).catch(() => undefined)
+    ?? await procurarAlunosGuardados(uid, caminho, query).catch(() => undefined);
+  if (!guardada) {
+    throw new ErroApi('Sem internet, e esta página ainda não foi aberta neste telemóvel com internet.', 0, 'SEM_LIGACAO');
+  }
+  marcarSemLigacao(guardada.em);
+  return guardada.dados;
 }
 
 async function verificar(resposta) {
@@ -58,16 +133,62 @@ async function verificar(resposta) {
   throw erro;
 }
 
-/** Pedido JSON. Devolve o corpo da resposta (ou null para 204). */
+/**
+ * Pedido JSON. Devolve o corpo da resposta (ou null para 204).
+ * Opções: metodo, corpo, query; fila: false para não guardar um registo sem rede; chaveEnvio (reenvio da fila).
+ */
 export async function pedido(caminho, opcoes = {}) {
-  const resposta = await verificar(await enviar(caminho, opcoes));
+  const metodo = opcoes.metodo ?? 'GET';
+  const uid = utilizadorDoToken();
+  if (metodo === 'GET') {
+    let resposta;
+    try {
+      resposta = await enviar(caminho, opcoes);
+    } catch (e) {
+      if (e.codigo === 'SEM_LIGACAO' && uid) return respostaGuardada(uid, caminho, opcoes.query);
+      throw e;
+    }
+    const dados = await (await verificar(resposta)).json();
+    if (uid) armazem.guardarResposta(uid, chaveConsulta(caminho, opcoes.query), dados).catch(() => {});
+    return dados;
+  }
+  // Registos: cada envio leva uma chave única, para o servidor nunca o gravar duas vezes
+  const chaveEnvio = opcoes.chaveEnvio ?? novaChave();
+  let resposta;
+  try {
+    resposta = await enviar(caminho, { ...opcoes, chaveEnvio });
+  } catch (e) {
+    if (e.codigo !== 'SEM_LIGACAO' || !uid || opcoes.fila === false || caminho.startsWith('/auth/')) throw e;
+    await porNaFila(uid, { metodo, caminho, query: opcoes.query, corpo: opcoes.corpo });
+    throw new ErroPendente();
+  }
+  await verificar(resposta);
   if (resposta.status === 204) return null;
   return resposta.json();
 }
 
+/** Guarda um registo na fila (um registo igual ainda por enviar não se repete). */
+async function porNaFila(uid, { metodo, caminho, query: q, corpo: c }) {
+  // Cópia simples: os dados dos formulários são objectos reactivos do Vue, que o IndexedDB não guarda
+  const query = q == null ? null : JSON.parse(JSON.stringify(q));
+  const corpo = c == null ? null : JSON.parse(JSON.stringify(c));
+  const assinatura = JSON.stringify([metodo, caminho, query ?? null, corpo ?? null]);
+  const fila = await armazem.filaDe(uid).catch(() => []);
+  if (!fila.some((i) => i.assinatura === assinatura && i.estado !== 'erro')) {
+    await armazem.porNaFila({
+      id: novaChave(), uid, metodo, caminho, query: query ?? null, corpo: corpo ?? null, assinatura,
+      descricao: descreverEnvio(metodo, caminho), criadoEm: Date.now(), estado: 'pendente', erro: null,
+    }).catch(() => { throw new ErroApi('Sem internet e não foi possível guardar no telemóvel. Tente de novo com ligação.', 0, 'SEM_LIGACAO'); });
+  }
+  window.dispatchEvent(new Event('pjschool:fila'));
+}
+
 /** Descarrega um ficheiro (por exemplo, a pauta em CSV) com o token de sessão. */
 export async function descarregar(caminho, nomeFicheiro, query) {
-  const resposta = await verificar(await enviar(caminho, { query }));
+  const resposta = await verificar(await enviar(caminho, { query }).catch((e) => {
+    if (e.codigo === 'SEM_LIGACAO') throw new ErroApi('Os documentos em PDF precisam de internet. Tente de novo quando houver ligação.', 0, 'SEM_LIGACAO');
+    throw e;
+  }));
   const url = URL.createObjectURL(await resposta.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: nomeFicheiro });
   document.body.append(a);
@@ -78,7 +199,7 @@ export async function descarregar(caminho, nomeFicheiro, query) {
 
 export const api = {
   get: (c, query) => pedido(c, { query }),
-  post: (c, corpo, query) => pedido(c, { metodo: 'POST', corpo: corpo ?? {}, query }),
-  put: (c, corpo, query) => pedido(c, { metodo: 'PUT', corpo, query }),
-  patch: (c, corpo) => pedido(c, { metodo: 'PATCH', corpo }),
+  post: (c, corpo, query, opcoes) => pedido(c, { ...opcoes, metodo: 'POST', corpo: corpo ?? {}, query }),
+  put: (c, corpo, query, opcoes) => pedido(c, { ...opcoes, metodo: 'PUT', corpo, query }),
+  patch: (c, corpo, opcoes) => pedido(c, { ...opcoes, metodo: 'PATCH', corpo }),
 };

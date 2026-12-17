@@ -19,7 +19,7 @@ services:
       - key: NODE_VERSION
         value: "24"
       - key: JWT_EXPIRA
-        value: 8h
+        value: 7d
       - key: JWT_SECRET
         generateValue: true    # o Render gera um segredo aleatório
       - key: DATABASE_URL

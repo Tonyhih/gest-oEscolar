@@ -357,6 +357,7 @@ let processoKiala = '';
     await p.screenshot({ path: `${OUT}/15a-codigo-acesso.png`, fullPage: true });
     ok('secretaria cria o código de acesso da encarregada (sem email nem palavra-passe provisória)');
     await p.getByRole('button', { name: 'Sair' }).click();
+    await p.waitForURL(/#\/entrar/);
     await p.getByText('Como secretária').waitFor(); // o formulário lembra o último perfil
     // A encarregada abre a ligação do QR / WhatsApp: o código já vem escrito
     await p.goto(`${URL}#/activar?codigo=${codigo}`);
@@ -385,6 +386,7 @@ let processoKiala = '';
     await p.screenshot({ path: `${OUT}/15-portal.png`, fullPage: true });
     // Esqueceu-se da palavra-passe: recupera sozinha com o código de recuperação
     await p.getByRole('button', { name: 'Sair' }).click();
+    await p.waitForURL(/#\/entrar/);
     await p.getByRole('link', { name: /Esqueci a palavra-passe/ }).click();
     await p.locator('#telefone').fill(telJoana);
     await p.locator('#codigo').fill(recuperacao.toLowerCase());
@@ -442,6 +444,7 @@ let processoKiala = '';
     await p.screenshot({ path: `${OUT}/15f-codigo-aluno.png` });
     ok('secretaria gera o código de acesso do aluno na ficha (folha com QR)');
     await p.getByRole('button', { name: 'Sair' }).click();
+    await p.waitForURL(/#\/entrar/);
     await p.goto(`${URL}#/activar?quem=aluno&processo=LDA-101-0007&codigo=${codigoAluno}`);
     if ((await p.getByLabel('N.º de processo').inputValue()) !== 'LDA-101-0007') throw new Error('O n.º de processo da ligação não foi preenchido');
     await p.getByLabel('Escolhe uma palavra-passe').fill('Graca#2026');
@@ -936,6 +939,50 @@ let processoKiala = '';
     await menuLanding.getByRole('button', { name: /^Professor/ }).click();
     await p.getByText('Como professor(a)').waitFor();
     ok('landing no telemóvel: os 5 perfis cabem no ecrã e o menu em ecrã inteiro leva ao formulário');
+    await p.close();
+
+    // 9. Sem internet (telemóvel): a aplicação abre com a sessão e os dados guardados; o pagamento fica no
+    //    telemóvel e é enviado sozinho (uma só vez) quando a rede volta; «Sair» apaga o que ficou guardado
+    p = await novaPagina(browser, { viewport: { width: 390, height: 844 } });
+    const ctxOff = p.context();
+    await entrar(p, 'secretaria@lda101.test');
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+    await p.goto(`${URL}#/pagamentos`);
+    await p.getByLabel('Aluno', { exact: true }).fill('Ana Domingos');
+    await p.getByRole('button', { name: /Ana Domingos/ }).click();
+    await p.getByLabel('Propina mensal – Setembro 2026').waitFor();
+    await p.waitForTimeout(2500); // lista de alunos guardada para a pesquisa sem rede
+    await ctxOff.setOffline(true);
+    await p.close();
+    p = await ctxOff.newPage();
+    p.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()}`); });
+    p.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
+    await p.goto(`${URL}#/pagamentos`);
+    await p.locator('#sem-internet').waitFor();
+    await p.getByLabel('Aluno', { exact: true }).fill('domingos ana');
+    await p.getByRole('button', { name: /Ana Domingos/ }).click();
+    await p.getByLabel('Propina mensal – Setembro 2026').check();
+    await p.getByRole('button', { name: /Registar pagamento/ }).click();
+    await p.getByText(/ficou guardado neste telemóvel/).first().waitFor();
+    await p.locator('#por-enviar').getByText('1 registo por enviar').waitFor();
+    await p.screenshot({ path: `${OUT}/32-sem-internet.png`, fullPage: true });
+    ok('sem internet: a aplicação abre, pesquisa nos dados guardados e o pagamento fica no telemóvel');
+    await ctxOff.setOffline(false);
+    await p.getByText('1 registo feito sem internet foi enviado.').waitFor({ timeout: 45000 });
+    await p.getByText(/^Recibo n\.º/).first().waitFor();
+    if ((await p.getByText(/^Recibo n\.º/).count()) > 1) throw new Error('O pagamento foi registado mais de uma vez');
+    ok('a rede volta: o pagamento é enviado sozinho, uma só vez, e a página actualiza-se');
+    await p.getByRole('button', { name: 'Abrir o menu' }).click();
+    await p.getByRole('button', { name: 'Sair' }).click();
+    await p.waitForURL(/#\/entrar/);
+    await p.waitForTimeout(500);
+    const guardadas = await p.evaluate(() => new Promise((ok2) => {
+      const r = indexedDB.open('pjschool-offline');
+      r.onsuccess = () => { const c = r.result.transaction('respostas').objectStore('respostas').count(); c.onsuccess = () => ok2(c.result); };
+    }));
+    if (guardadas !== 0 || (await p.evaluate(() => localStorage.getItem('gestao-escolar.token')))) throw new Error('«Sair» não apagou os dados do telemóvel');
+    ok('«Sair» apaga a sessão e os dados guardados no telemóvel');
     await p.close();
   } catch (e) {
     erros.push(`[teste] ${e.message}`);

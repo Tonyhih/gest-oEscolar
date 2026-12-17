@@ -5,7 +5,7 @@ const esquema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL em falta'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET tem de ter pelo menos 32 caracteres'),
-  JWT_EXPIRA: z.string().default('8h'),
+  JWT_EXPIRA: z.string().default('7d'),
   CORS_ORIGENS: z.string().default('http://localhost:5173'),
 });
 
