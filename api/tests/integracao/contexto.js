@@ -59,7 +59,7 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false }
         req.then = (ok, falha) => ctx.token(email).then((t) => { req.set('Authorization', `Bearer ${t}`); return original(ok, falha); });
         return req;
       };
-      return { get: pedido('get'), post: pedido('post'), put: pedido('put'), patch: pedido('patch') };
+      return { get: pedido('get'), post: pedido('post'), put: pedido('put'), patch: pedido('patch'), delete: pedido('delete') };
     },
     anonimo: () => request(app),
     /** Primeira linha de uma consulta SQL directa (para obter ids do seed). */

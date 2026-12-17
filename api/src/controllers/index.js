@@ -27,6 +27,7 @@ import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
 import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
 import * as provas from '../services/provas.js';
+import * as apagar from '../services/apagar.js';
 import { recibo as reciboPdf } from '../pdf/documentos.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -285,6 +286,18 @@ async function enviarRecibo(req, res, permitidos) {
   const escola = await documentos.dadosEscola(req.bd, req.utilizador.escolaId);
   enviarPdf(res, `recibo-${d.numeroTexto.replace('/', '-')}.pdf`, await reciboPdf({ ...d, escola }));
 }
+
+/** Apagar o que se criou nos painéis da direcção (só sem dados associados; 409 com o motivo). */
+export const apagarCtrl = {
+  turma: acao((req, d, u) => apagar.apagarTurma(req.bd, u, d.params.id), 204),
+  utilizador: acao((req, d, u) => apagar.apagarUtilizador(req.bd, u, d.params.id), 204),
+  ano: acao((req, d, u) => apagar.apagarAno(req.bd, u, d.params.id), 204),
+  classe: acao((req, d, u) => apagar.apagarClasse(req.bd, u, d.params.id), 204),
+  curso: acao((req, d, u) => apagar.apagarCurso(req.bd, u, d.params.id), 204),
+  disciplina: acao((req, d, u) => apagar.apagarDisciplina(req.bd, u, d.params.id), 204),
+  plano: acao((req, d, u) => apagar.apagarPlano(req.bd, u, d.params.id), 204),
+  rubrica: acao((req, d, u) => apagar.apagarRubrica(req.bd, u, d.params.id), 204),
+};
 
 export const financasCtrl = {
   rubricas: acao((req, d, u) => financas.listarRubricas(req.bd, u, d.query)),

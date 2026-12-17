@@ -106,6 +106,18 @@ se se perder. As medidas que a acompanham:
   publicado, exige justificação; tudo fica na auditoria (`lancar_director`, `lancar_exame_director`,
   `lancar_descritivas_director`), com o autor, as notas e a justificação.
 
+### Apagar registos (RF100)
+
+`DELETE` em `/turmas/:id`, `/utilizadores/:id`, `/anos-lectivos/:id`, `/classes/:id`, `/cursos/:id`, `/disciplinas/:id`,
+`/planos-curriculares/:id` e `/financas/rubricas/:id` (`services/apagar.js`), com os mesmos perfis que criam cada registo
+(as contas só o director). As chaves estrangeiras continuam `RESTRICT`: o serviço verifica primeiro os casos comuns
+(alunos na turma, turmas da classe, disciplina nos planos, cobranças da rubrica…) e responde 409 com uma frase para a
+pessoa; o que escapar a essas verificações é apanhado na transacção (erro 23503) e traduzido pelo nome da tabela que
+ainda usa o registo. A configuração dependente (atribuições, aulas e datas de provas da turma; trimestres; planos;
+disciplinas do professor) apaga-se na mesma transacção, e a auditoria guarda o registo antes de ser apagado. Uma conta
+que já tenha entradas na auditoria nunca se apaga (a auditoria é só de inserção): desactiva-se. A web não põe estes
+pedidos na fila sem rede.
+
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
 ---

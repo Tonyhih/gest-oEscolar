@@ -489,6 +489,15 @@ paths:
         '422': { $ref: '#/components/responses/Regra' }
   /financas/rubricas/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Finanças]
+      summary: Apagar uma rubrica do preçário (RF100) – DE, SA
+      description: 'Só se ainda não tiver cobranças geradas; com cobranças, 409 a sugerir desactivar. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
     patch:
       tags: [Pagamentos]
       summary: 'Mudar nome, valor, vencimento, multa ou activar/desactivar (RF57) – DE'
@@ -840,6 +849,16 @@ paths:
         '409': { $ref: '#/components/responses/Conflito' }
   /utilizadores/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Utilizadores]
+      summary: Apagar uma conta criada por engano (RF100) – DE
+      description: 'Só contas da equipa que ainda não deram aulas, não dirigem turmas e não fizeram registos no sistema; o director não se apaga a si nem a outro director. Com dados: 409 a sugerir desactivar. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/Regra' }
     patch:
       tags: [Utilizadores]
       summary: Actualizar ou desactivar utilizador (RF09) – DE
@@ -920,6 +939,16 @@ paths:
         '422': { $ref: '#/components/responses/Regra' }
   /anos-lectivos/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Estrutura de ensino]
+      summary: Apagar um ano lectivo (RF100) – DE, SP
+      description: 'Não activo e sem turmas; os trimestres vão com ele. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/Regra' }
     patch:
       tags: [Estrutura de ensino]
       summary: Alterar datas ou abrir/fechar trimestres (RF10) – DE
@@ -986,6 +1015,15 @@ paths:
         '422': { $ref: '#/components/responses/Regra' }
   /classes/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Estrutura de ensino]
+      summary: Deixar de oferecer uma classe (RF100) – DE, SP
+      description: 'Sem turmas; os planos curriculares da classe vão com ela. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
     patch:
       tags: [Estrutura de ensino]
       summary: Alterar a configuração de avaliação (RF14) – DE
@@ -1028,6 +1066,15 @@ paths:
         '409': { $ref: '#/components/responses/Conflito' }
   /cursos/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Estrutura de ensino]
+      summary: Apagar um curso (RF100) – DE, SP, CO
+      description: 'Sem turmas; os planos curriculares do curso vão com ele. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
     patch:
       tags: [Estrutura de ensino]
       summary: Actualizar ou desactivar curso (RF12) – DE, CO
@@ -1069,6 +1116,15 @@ paths:
         '409': { $ref: '#/components/responses/Conflito' }
   /disciplinas/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Estrutura de ensino]
+      summary: Apagar uma disciplina (RF100) – DE, SP, CO
+      description: 'Só se não fizer parte de nenhum plano curricular. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
     patch:
       tags: [Estrutura de ensino]
       summary: Actualizar ou desactivar disciplina (RF13) – DE, CO
@@ -1113,6 +1169,15 @@ paths:
         '409': { $ref: '#/components/responses/Conflito' }
   /planos-curriculares/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Estrutura de ensino]
+      summary: Apagar um plano curricular (RF100) – DE, SP, CO
+      description: 'Só se ainda não houver turmas dessa classe (e curso). Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
     put:
       tags: [Estrutura de ensino]
       summary: Substituir as disciplinas do plano, incluindo as disciplinas-chave (RF13) – DE, CO
@@ -1332,6 +1397,15 @@ paths:
         '422': { $ref: '#/components/responses/Regra' }
   /turmas/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [Turmas]
+      summary: Apagar uma turma (RF100) – DE, SP, SA, SE
+      description: 'Só se nunca teve alunos matriculados; as atribuições, o horário e as datas de provas vão com ela. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
+      responses:
+        '204': { description: Apagado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
     get:
       tags: [Turmas e matrículas]
       summary: Detalhe da turma com a lista de alunos (RF19)

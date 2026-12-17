@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 
 const cursos = usePedido(() => api.get('/cursos'), { inicial: [] });
 const disciplinas = usePedido(() => api.get('/disciplinas'), { inicial: [] });
@@ -20,6 +21,14 @@ async function criarDisciplina() {
   await accao.correr(() => api.post('/disciplinas', disciplina), 'Disciplina criada.');
   if (!accao.erro.value) { Object.assign(disciplina, { nome: '', sigla: '' }); disciplinas.executar(); }
 }
+async function apagarCurso(c) {
+  await accao.correr(() => api.delete(`/cursos/${c.id}`), `Curso «${c.nome}» apagado.`);
+  cursos.executar();
+}
+async function apagarDisciplina(d) {
+  await accao.correr(() => api.delete(`/disciplinas/${d.id}`), `Disciplina «${d.nome}» apagada.`);
+  disciplinas.executar();
+}
 </script>
 
 <template>
@@ -30,9 +39,13 @@ async function criarDisciplina() {
       <EstadoPedido :carregando="cursos.carregando.value" :erro="cursos.erro.value" :vazio="cursos.dados.value.length === 0"
                     texto-vazio="Sem cursos. O Primário e o I Ciclo não precisam de cursos." @repetir="cursos.executar()">
         <ul class="list-group shadow-sm mb-2">
-          <li v-for="c in cursos.dados.value" :key="c.id" class="list-group-item d-flex justify-content-between">
+          <li v-for="c in cursos.dados.value" :key="c.id" class="list-group-item d-flex justify-content-between align-items-center gap-2">
             <span>{{ c.nome }} <span class="text-body-secondary">({{ c.sigla }})</span></span>
-            <span class="small text-body-secondary">{{ c.ramo === 'geral' ? 'Ensino geral' : 'Técnico-profissional' }}</span>
+            <span class="d-flex align-items-center gap-2">
+              <span class="small text-body-secondary">{{ c.ramo === 'geral' ? 'Ensino geral' : 'Técnico-profissional' }}</span>
+              <BotaoApagar :nome="`o curso ${c.nome}`" aviso="Os planos curriculares do curso também são apagados. Só é possível se ainda não tiver turmas."
+                           :desactivado="accao.ocupado.value" @apagar="apagarCurso(c)" />
+            </span>
           </li>
         </ul>
       </EstadoPedido>
@@ -53,8 +66,13 @@ async function criarDisciplina() {
       <h2 id="t-disc" class="h6">Disciplinas</h2>
       <EstadoPedido :carregando="disciplinas.carregando.value" :erro="disciplinas.erro.value" :vazio="disciplinas.dados.value.length === 0" @repetir="disciplinas.executar()">
         <ul class="list-group shadow-sm mb-2">
-          <li v-for="d in disciplinas.dados.value" :key="d.id" class="list-group-item d-flex justify-content-between">
-            <span>{{ d.nome }}</span><span class="badge text-bg-light border">{{ d.sigla }}</span>
+          <li v-for="d in disciplinas.dados.value" :key="d.id" class="list-group-item d-flex justify-content-between align-items-center gap-2">
+            <span>{{ d.nome }}</span>
+            <span class="d-flex align-items-center gap-2">
+              <span class="badge text-bg-light border">{{ d.sigla }}</span>
+              <BotaoApagar :nome="`a disciplina ${d.nome}`" aviso="Só é possível se não fizer parte de nenhum plano curricular."
+                           :desactivado="accao.ocupado.value" @apagar="apagarDisciplina(d)" />
+            </span>
           </li>
         </ul>
       </EstadoPedido>

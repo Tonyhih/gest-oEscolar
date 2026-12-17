@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 
 const classes = usePedido(() => api.get('/classes'), { inicial: [] });
 const catalogo = usePedido(() => api.get('/catalogo/classes'), { inicial: [] });
@@ -31,6 +32,12 @@ async function gravar() {
   const { id, designacao, numerica, ...cfg } = emEdicao.value;
   await accao.correr(() => api.patch(`/classes/${id}`, cfg), `Regras de ${designacao} actualizadas.`);
   if (!accao.erro.value) { emEdicao.value = null; classes.executar(); }
+}
+
+async function apagar(c) {
+  await accao.correr(() => api.delete(`/classes/${c.id}`), `${c.designacao} deixou de ser oferecida.`);
+  if (emEdicao.value?.id === c.id) emEdicao.value = null;
+  classes.executar();
 }
 
 const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? 'Estágio e TFC' : c.classeDeExame ? 'Classe de exame' : 'Normal');
@@ -77,7 +84,11 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
               <template v-else>Até {{ c.maxNegativas }} negativas &gt; {{ c.minimoNegativa }}, fora das disciplinas-chave</template>
             </td>
             <td class="small text-nowrap">{{ c.avaliacaoQualitativa || c.apenasEstagio ? '—' : (c.pesosAc ?? []).map((p) => `${p}%`).join(' · ') }}</td>
-            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" @click="editar(c)">Regras</button></td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="editar(c)">Regras</button>
+              <BotaoApagar :nome="c.designacao" aviso="Os planos curriculares desta classe também são apagados. Só é possível se ainda não tiver turmas."
+                           :desactivado="accao.ocupado.value" @apagar="apagar(c)" />
+            </td>
           </tr>
         </tbody>
       </table>

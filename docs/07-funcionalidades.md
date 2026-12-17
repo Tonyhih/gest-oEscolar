@@ -146,6 +146,13 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - **Acesso mestre:** no menu do director, um interruptor liga o acesso mestre. Abre as notas de todas as turmas e disciplinas (mesmo as que ainda não têm professor) e permite alterá-las, incluindo exames e avaliações descritivas; as mini-pautas, as pautas e o mapa geral acompanham. Nos trimestres fechados ou já publicados, cada gravação pede uma justificação (mínimo de 10 caracteres). Tudo fica na auditoria.
 - Capturas: `docs/capturas/director-acessos/`.
 
+### Apagar o que se criou por engano
+- Nas páginas onde se cria (Configuração, Turmas, Utilizadores e o Preçário das Finanças) há um botão **Apagar** (ícone do caixote), que pede confirmação.
+- Só se apaga o que **ainda não tem dados da escola**: uma turma sem alunos, uma conta que ainda não deu aulas nem fez registos, um ano lectivo sem turmas, uma disciplina fora dos planos, uma rubrica sem propinas geradas…
+- Se já tiver dados, o sistema não apaga e diz porquê e o que fazer, por exemplo: «Não é possível apagar a disciplina Língua Portuguesa: faz parte de 3 planos curriculares. Retire-a dos planos curriculares primeiro.» As contas e as rubricas com histórico desactivam-se em vez de se apagarem.
+- O que só existe por causa do registo vai com ele: os professores, o horário e as datas de provas de uma turma; os trimestres de um ano; os planos de uma classe ou de um curso.
+- Cada eliminação fica na auditoria, com os dados que o registo tinha.
+
 ### Sem internet
 
 - A aplicação abre sem rede (depois de ter sido usada uma vez com internet) e mostra os últimos dados vistos, com o aviso «Sem internet» e a data desses dados.
