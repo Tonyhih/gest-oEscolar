@@ -179,7 +179,8 @@ export async function definirEncarregados(bd, u, id, lista) {
 export async function listarEncarregados(bd, u, { pesquisa }) {
   const p = [u.escolaId];
   let filtro = '';
-  if (pesquisa) { p.push(`%${pesquisa.toLowerCase()}%`); filtro = 'AND (lower(nome) LIKE $2 OR telefone LIKE $2)'; }
+  // % e _ escritos na pesquisa são letras, não «qualquer coisa» (como na pesquisa de alunos)
+  if (pesquisa) { p.push(`%${pesquisa.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`); filtro = 'AND (lower(nome) LIKE $2 OR telefone LIKE $2)'; }
   return camel((await bd.query(`SELECT * FROM encarregados WHERE escola_id = $1 ${filtro} ORDER BY nome LIMIT 50`, p)).rows);
 }
 

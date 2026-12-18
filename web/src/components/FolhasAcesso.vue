@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { data as fData } from '@/util/formatar.js';
 import { enderecoBase, ligacaoActivacao, ligacaoActivacaoAluno, telefoneLegivel } from '@/util/acessoPortal.js';
+import { imagemQr } from '@/util/qr.js';
 
 // Folhas de acesso ao portal para imprimir (uma por encarregado, duas por página A4):
 // o encarregado aponta a câmara ao QR e só tem de escolher a palavra-passe. As folhas dos alunos
@@ -10,11 +11,10 @@ const folhas = ref([]);
 const qrs = ref({});
 
 async function imprimir(lista) {
-  const { default: QRCode } = await import('qrcode');
   const mapa = {};
   for (const f of lista) {
     const ligacao = f.encarregado ? ligacaoActivacao(f.codigo) : ligacaoActivacaoAluno(f.codigo, f.aluno.numeroProcesso);
-    mapa[f.codigo] = await QRCode.toString(ligacao, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
+    mapa[f.codigo] = await imagemQr(ligacao, { errorCorrectionLevel: 'M' });
   }
   qrs.value = mapa;
   folhas.value = lista;
@@ -62,8 +62,7 @@ defineExpose({ imprimir });
             <p class="codigo">{{ f.codigo }}</p>
             <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhe este papel.</p>
           </div>
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="qr" v-html="qrs[f.codigo]"></div>
+          <div class="qr"><img :src="qrs[f.codigo]" alt="Código QR para activar a conta"></div>
         </div>
       </article>
     </div>
@@ -94,6 +93,6 @@ defineExpose({ imprimir });
   .folha .codigo { font-family: ui-monospace, monospace; font-size: 22pt; font-weight: 700; letter-spacing: 1.5mm; margin: 2mm 0; }
   .folha .validade { font-size: 8.5pt; color: #444; }
   .folha .qr { width: 52mm; flex: none; }
-  .folha .qr svg { width: 100%; height: auto; display: block; }
+  .folha .qr img { width: 100%; height: auto; display: block; }
 }
 </style>

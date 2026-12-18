@@ -1,3 +1,5 @@
+import { eventoDoErro } from '../util/eventosSeguranca.js';
+
 const CODIGOS = {
   400: 'VALIDACAO', 401: 'NAO_AUTENTICADO', 403: 'PROIBIDO', 404: 'NAO_ENCONTRADO',
   409: 'CONFLITO', 413: 'DEMASIADO_GRANDE', 422: 'REGRA', 429: 'LIMITE',
@@ -42,6 +44,7 @@ export function tratarErros(erro, req, res, next) {
   if (!(erro instanceof ErroAplicacao)) erro = traduzirErroPostgres(erro) ?? erro;
 
   if (erro instanceof ErroAplicacao) {
+    eventoDoErro(req, erro);
     const corpo = { mensagem: erro.message, codigo: erro.codigo };
     if (erro.detalhes) corpo.detalhes = erro.detalhes;
     return res.status(erro.estado).json(corpo);

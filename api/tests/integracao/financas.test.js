@@ -89,6 +89,14 @@ describe('Pagamentos e recibos', () => {
     expect((await ctx.como(A.secretaria).post(`/alunos/${isabel.id}/pagamentos`).send({ cobrancas: [daGraca.id], metodo: 'numerario' })).status).toBe(404);
   });
 
+  it('uma data que não existe → 400 com mensagem clara (antes dava erro 500)', async () => {
+    const pend = (await pendentes(isabel))[0];
+    const r = await ctx.como(A.secretaria).post(`/alunos/${isabel.id}/pagamentos`)
+      .send({ cobrancas: [pend.id], metodo: 'numerario', dataPagamento: '2026-02-31' });
+    expect(r.status).toBe(400);
+    expect(JSON.stringify(r.body.detalhes)).toContain('Esta data não existe.');
+  });
+
   it('o recibo descarrega-se em PDF', async () => {
     const pdf = await comoPdf(ctx.como(A.secretaria).get(`/pagamentos/${pagamento.id}/recibo`));
     expect(pdf.status).toBe(200);
