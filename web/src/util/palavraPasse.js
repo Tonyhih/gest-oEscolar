@@ -10,6 +10,8 @@ const COMUNS = new Set([
 /** Devolve o motivo da recusa, ou null se a palavra-passe servir. */
 export function problemaPalavraPasse(p) {
   if (typeof p !== 'string' || p.length < 8) return 'Use pelo menos 8 caracteres.';
+  // O bcrypt só compara os primeiros 72 bytes: o que vem a seguir não protegeria nada (as letras com acento contam 2)
+  if (new TextEncoder().encode(p).length > 72) return 'Use no máximo 72 caracteres.';
   const s = p.toLowerCase();
   if (new Set(s).size < 4) return 'Use pelo menos 4 caracteres diferentes.';
   const passos = [...s].slice(1).map((c, i) => c.charCodeAt(0) - s.charCodeAt(i));

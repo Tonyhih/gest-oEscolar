@@ -142,7 +142,8 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 ### Contas da equipa e acesso mestre (director)
 - **Utilizador gerado:** cada conta da direcção, secretaria, coordenação e professores tem um utilizador «PJ» + 6 letras e números (ex.: PJ7K2M9Q). Entra-se com ele ou com o email (que passou a ser opcional).
 - **Palavra-passe gerada e fixa:** ao criar uma conta (ou em «Nova palavra-passe»), o sistema gera uma palavra-passe de 10 caracteres. O utilizador não a troca; só o director gera uma nova.
-- **Lista de acessos (PDF):** em Utilizadores, o director descarrega a lista confidencial com o nome, a função, o utilizador, a palavra-passe e o email de cada conta. As contas antigas, com palavra-passe escolhida pelo próprio, aparecem como «Própria» até o director lhes gerar uma nova.
+- **Sair:** termina a sessão também no servidor. Mesmo que alguém tenha copiado a sessão do telemóvel, deixa de funcionar.
+- **Lista de acessos (PDF):** em Utilizadores, o director descarrega a lista com o nome, a função, o utilizador (PJ…) e o email de cada conta, e se a palavra-passe é «Gerada» ou «Própria». **As palavras-passe não estão na lista:** o sistema guarda-as só em hash. Cada uma aparece uma única vez, ao criar a conta ou em «Nova palavra-passe», com o botão **Imprimir folha de acesso** para a entregar à pessoa; se se perder, o director gera uma nova.
 - **Acesso mestre:** no menu do director, um interruptor liga o acesso mestre. Abre as notas de todas as turmas e disciplinas (mesmo as que ainda não têm professor) e permite alterá-las, incluindo exames e avaliações descritivas; as mini-pautas, as pautas e o mapa geral acompanham. Nos trimestres fechados ou já publicados, cada gravação pede uma justificação (mínimo de 10 caracteres). Tudo fica na auditoria.
 - Capturas: `docs/capturas/director-acessos/`.
 

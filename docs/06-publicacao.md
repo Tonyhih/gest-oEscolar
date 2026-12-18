@@ -117,6 +117,33 @@ Abra https://github.com/Tonyhih/gest-oEscolar/pull/1, confirme que os testes est
 - **Todos os meses**, faça um teste de reposição: crie uma base de dados de testes no Neon (um *branch*) e corra o comando indicado no fim do script. Confirme que a pauta de uma turma é igual à de produção.
 - O Neon também guarda um histórico curto para recuperação a um momento anterior. Confirme o período no plano gratuito ⚠️.
 
+### Utilizador da base de dados só para os dados (revisão de segurança, etapa 03)
+A API não deve ligar-se ao Neon com o dono das tabelas: se alguém encontrasse uma falha, esse utilizador
+podia apagar tabelas ou desligar a protecção da auditoria. O papel `pjschool_app` só lê e escreve dados.
+Faça uma vez, por esta ordem. Crie o papel **com SQL**, não em «Add role»: os papéis criados na consola do
+Neon recebem `neon_superuser`, o que anularia a protecção.
+1. **Neon → o projecto → SQL Editor**, na base de dados da aplicação. Gere uma palavra-passe só com letras e números
+   (não precisa de ser codificada no endereço):
+   ```sql
+   SELECT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+   ```
+   Copie o resultado e use-o no lugar de `PALAVRA` (não o guarde em mais lado nenhum além do passo 3):
+   ```sql
+   CREATE ROLE pjschool_app WITH LOGIN PASSWORD 'PALAVRA';
+   ```
+2. Monte a cadeia de ligação do papel: é a cadeia que já usa, com `pjschool_app` e a palavra-passe nova no lugar
+   do utilizador e da palavra-passe: `postgresql://pjschool_app:PALAVRA@<o mesmo endereço>/<a mesma base>?sslmode=require`.
+3. **Render → gestao-escolar-api → Environment:**
+   - crie `DATABASE_URL_MIGRACOES` com o valor que está **agora** em `DATABASE_URL` (o dono das tabelas);
+   - substitua o valor de `DATABASE_URL` pela cadeia do passo 2;
+   - **Save, rebuild and deploy**.
+4. **Render → Logs:** confirme as linhas «Permissões do papel pjschool_app actualizadas.» e «Base de dados: a API está
+   ligada como pjschool_app, só com permissões sobre os dados.». Se o deploy falhar, volte a pôr em `DATABASE_URL` o
+   valor de `DATABASE_URL_MIGRACOES` e diga-me o que aparece nos Logs.
+
+As migrações correm com `DATABASE_URL_MIGRACOES` e, no fim, dão ao `pjschool_app` as permissões das tabelas novas.
+Enquanto o papel não existir, nada muda (a API usa a ligação de sempre e o registo avisa).
+
 ### Registos e erros
 - **Render → Logs:** os erros 500 aparecem com o detalhe completo. O utilizador só vê "Erro interno.".
 - **Auditoria** (ecrã do director): quem alterou notas, matrículas e faltas, e quando.

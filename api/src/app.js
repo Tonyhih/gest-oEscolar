@@ -24,9 +24,7 @@ export function criarApp({ bd, config }) {
   app.use(express.json({ limit: '100kb' }));
   // Chave dos códigos de activação e de recuperação (HMAC), derivada do segredo da API
   const chaveCodigos = createHmac('sha256', config.jwt.segredo).update('pjschool:codigos-acesso').digest();
-  // Chave da cifra das palavras-passe geridas pelo director (lista em PDF), também derivada do segredo
-  const chaveSenhas = createHmac('sha256', config.jwt.segredo).update('pjschool:senhas').digest();
-  app.use((req, res, next) => { req.bd = bd; req.chaveCodigos = chaveCodigos; req.chaveSenhas = chaveSenhas; next(); });
+  app.use((req, res, next) => { req.bd = bd; req.chaveCodigos = chaveCodigos; next(); });
 
   app.use('/api/v1', criarRotas(config));
   app.use((req, res, next) => next(new ErroAplicacao('Rota não encontrada.', 404)));

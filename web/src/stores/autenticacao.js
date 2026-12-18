@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { api, configurarCliente, utilizadorDoToken } from '@/api/cliente.js';
+import { api, configurarCliente, utilizadorDoToken, terminarSessao } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
 
 const CHAVE = 'gestao-escolar.token';
@@ -131,8 +131,11 @@ export const useAutenticacao = defineStore('autenticacao', {
 
     /** «Sair»: termina a sessão e apaga deste aparelho tudo o que a conta guardou (dados e registos por enviar). */
     async sair() {
-      const uid = utilizadorDoToken(this.token);
+      const token = this.token;
+      const uid = utilizadorDoToken(token);
       this.limpar();
+      // O token deixa de valer também no servidor (sem rede, é enviado quando a ligação voltar)
+      terminarSessao(token).catch(() => {});
       if (uid) await armazem.apagarUtilizador(uid).catch(() => {});
     },
 

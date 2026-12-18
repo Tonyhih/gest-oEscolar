@@ -48,7 +48,7 @@ cp .env.example .env     # preencher DATABASE_URL
 npm run migrar           # cria as tabelas
 npm run seed             # dados fictícios de teste (só em desenvolvimento)
 npm run dev              # API em http://localhost:3000/api/v1
-npm test                 # 396 testes (não precisam de servidor PostgreSQL)
+npm test                 # 405 testes (não precisam de servidor PostgreSQL)
 ```
 
 ## Regras de avaliação
@@ -68,3 +68,63 @@ Os dados de teste são fictícios.
 ## Publicação
 
 API no Render, base de dados no Neon e front-end no GitHub Pages. O passo a passo está em [docs/06-publicacao.md](docs/06-publicacao.md).
+
+## Revisão de segurança (AppSec, 27 etapas)
+
+Instruções para auditar e corrigir a segurança do PJschool. A referência é o OWASP Top 10 e o OWASP ASVS. A revisão é feita **por fases**; cada fase termina com um plano aprovado antes de qualquer alteração.
+
+### Contexto
+
+- **Stack:** Vue 3 (Vite, Pinia) + Node.js 24 / Express 5 + PostgreSQL 16 (Neon).
+- **Alojamento:** front-end no GitHub Pages; API no Render; base de dados no Neon.
+- **Dados sensíveis:** contas da equipa da escola, dos encarregados e dos alunos; dados pessoais dos alunos (Lei n.º 22/11); notas; pagamentos e propinas.
+
+### Regras de trabalho
+
+1. Primeiro, **ler** o projecto e apresentar um **plano** com os problemas encontrados, por gravidade (Crítico, Alto, Médio, Baixo). Não alterar nada antes de o plano ser aprovado.
+2. Corrigir **um item de cada vez**, com alterações pequenas e explicadas. Não alterar funcionalidades nem a interface sem avisar.
+3. Nunca escrever segredos reais no código, nos logs nem na conversa.
+4. Quando algo exigir acção do responsável (por exemplo, trocar chaves num painel externo), dizer exactamente o que fazer.
+5. No fim, entregar o relatório da etapa 27.
+
+### Fases
+
+| Fase | Etapas | Tema | Estado |
+|---|---|---|---|
+| 1 | 01–05 | Autenticação, chaves, base de dados, HTTPS, palavras-passe | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-1-etapas-0105)) |
+| 2 | 06–10 | Validação, XSS, monitorização, rotas de administração, consultas parametrizadas | Por fazer |
+| 3 | 11–15 | Variáveis de ambiente, limite de pedidos, CORS, cabeçalhos, cookies | Por fazer |
+| 4 | 16–20 | CSRF, recuperação de acesso, uploads, pagamentos, modo de produção | Por fazer |
+| 5 | 21–27 | Dependências, pacotes, ficheiros expostos, histórico do Git, chaves, revisão por áreas, testes e relatório | Por fazer |
+
+### Checklist
+
+01. **Autenticação a sério:** login real no servidor; sessões/JWT com expiração curta e segredo forte; logout que invalida a sessão. Nenhuma página privada pode ser protegida apenas no front-end.
+02. **Chaves de API escondidas:** nenhuma chave (sk_live, tokens, etc.) no código do front-end nem no bundle. As chamadas a APIs pagas passam pelo back-end.
+03. **Base de dados protegida:** sem acesso público. Utilizador da BD com permissões mínimas, IP/rede restritos e regras RLS activas quando existirem. Cada utilizador só acede aos seus próprios dados (sem IDOR).
+04. **HTTPS obrigatório:** redireccionar todo o HTTP para HTTPS e manter o certificado válido.
+05. **Palavras-passe com hash:** bcrypt (custo ≥ 12) ou argon2. Ninguém, nem o administrador, consegue ler a palavra-passe. Nunca a guardar nos logs.
+06. **Formulários validados no servidor:** schema (Zod) em todas as rotas. Rejeitar valores impossíveis (quantidade -3, preço enviado pelo cliente, campos a mais). A validação no front-end serve apenas a experiência de uso.
+07. **Protecção contra XSS:** escapar todo o output; não usar `v-html`/`innerHTML` com dados do utilizador; sanitizar (DOMPurify) quando o HTML for indispensável. Testar com `<script>` em comentários e perfis.
+08. **Actividade suspeita monitorizada:** registar logins falhados, mudanças de permissões e acções de administração. Alertar perante padrões suspeitos (por exemplo, muitos logins falhados seguidos) e bloquear temporariamente a conta/IP.
+09. **Rotas de administração trancadas:** todas as APIs de administração verificam o perfil **no servidor** em cada pedido. Esconder o botão não conta.
+10. **Consultas parametrizadas:** nenhuma query concatena strings. O dado nunca se torna código (injecção SQL).
+11. **Variáveis de ambiente:** os segredos (`DATABASE_URL`, `JWT_SECRET`…) ficam no `.env`; o `.env` está no `.gitignore` e existe um `.env.example` sem valores.
+12. **Limite de pedidos (rate limiting):** global, e mais apertado no login, na activação, na recuperação de acesso e nas rotas caras (PDF, importações).
+13. **CORS restrito:** só a origem oficial da aplicação. Nunca `*` com credenciais.
+14. **Cabeçalhos de segurança:** Content-Security-Policy, Strict-Transport-Security, X-Frame-Options: DENY, X-Content-Type-Options: nosniff e Referrer-Policy (helmet).
+15. **Cookies de sessão protegidos:** HttpOnly, Secure e SameSite=Lax/Strict (se forem usados cookies).
+16. **Protecção contra CSRF:** token em todos os formulários e pedidos que alteram estado (ou demonstrar que não se aplica).
+17. **Códigos de recuperação que expiram:** validade curta, uso único, valor aleatório guardado em hash e invalidado depois de usado.
+18. **Uploads com tipo e tamanho:** validar o tipo real (magic bytes, não só a extensão) e o tamanho máximo, renomear os ficheiros e guardá-los fora da pasta pública.
+19. **Preços e pagamentos conferidos no servidor:** o valor vem sempre da BD, nunca do cliente; um pagamento de um provedor externo só é confirmado pelo seu webhook assinado.
+20. **Modo debug desligado em produção:** `NODE_ENV=production`, erros genéricos para o utilizador (sem stack traces), sem `console.log` sensíveis e sem source maps públicos.
+21. **Dependências actualizadas:** `npm audit` na API e no front-end, e corrigir as vulnerabilidades.
+22. **Pacotes sem uso removidos.**
+23. **Ficheiros expostos:** confirmar que `.env`, configuração, cópias de segurança, `.git` e logs não são acessíveis por URL.
+24. **Histórico do Git varrido:** procurar segredos em commits antigos (gitleaks/trufflehog) e dizer o que se encontrou e onde.
+25. **Chaves trocadas:** qualquer chave que tenha aparecido no código ou no histórico é **revogada** e substituída. Apagá-la do código não chega.
+26. **Revisão de segurança completa por áreas:** autenticação, pagamentos, dados, ficheiros, chaves e rede.
+27. **Teste e relatório:** testes automáticos dos pontos críticos (permissões, rate limit, upload, injecção, XSS) e uma tabela final: Achados | Corrigidos | Em aberto, com o ficheiro alterado e a justificação de cada item.
+
+O teste de intrusão anterior (Dezembro de 2026) está em [docs/04-backend.md](docs/04-backend.md#teste-de-segurança-dezembro-de-2026).

@@ -68,6 +68,51 @@ async function enviar(caminho, { metodo = 'GET', corpo, query, chaveEnvio } = {}
   }
 }
 
+// «Sair» sem rede: guarda-se só o identificador da sessão (jti), que não serve para entrar, e é
+// enviado quando a ligação voltar. O token em si é apagado do telemóvel logo ao sair.
+const SAIDAS = 'pjschool.saidas-pendentes';
+const lerSaidas = () => { try { return JSON.parse(localStorage.getItem(SAIDAS)) ?? []; } catch { return []; } };
+const gravarSaidas = (l) => (l.length ? localStorage.setItem(SAIDAS, JSON.stringify(l)) : localStorage.removeItem(SAIDAS));
+
+function jtiDoToken(token) {
+  try {
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).jti ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Envia um pedido de saída; devolve false se não houve ligação ao servidor. */
+async function pedirSaida(caminho, { token, jti }) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  try {
+    await fetch(montarUrl(caminho), {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : { 'Content-Type': 'application/json' },
+      body: token ? undefined : JSON.stringify({ jti }),
+    });
+    return true; // 204, ou 401 se a sessão já tinha expirado: em ambos os casos já não vale
+  } catch {
+    return false;
+  }
+}
+
+/** «Sair»: termina a sessão no servidor; sem rede, guarda o jti para quando a ligação voltar. */
+export async function terminarSessao(token) {
+  if (!token || (await pedirSaida('/auth/sair', { token }))) return;
+  const jti = jtiDoToken(token);
+  if (jti) gravarSaidas([...lerSaidas().filter((x) => x !== jti), jti].slice(-20));
+}
+
+/** Envia as saídas feitas sem rede (no arranque e quando a ligação volta). */
+export async function enviarSaidasPendentes() {
+  const pendentes = lerSaidas();
+  if (!pendentes.length) return;
+  const falharam = [];
+  for (const jti of pendentes) if (!(await pedirSaida('/auth/sair-pendente', { jti }))) falharam.push(jti);
+  gravarSaidas(falharam);
+}
+
 /** Utilizador da sessão, lido do token (só para separar os dados guardados de cada conta). */
 export function utilizadorDoToken(token = obterToken()) {
   try {

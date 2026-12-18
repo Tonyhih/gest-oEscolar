@@ -90,6 +90,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UtilizadorSessao' }
         '401': { $ref: '#/components/responses/NaoAutenticado' }
+  /auth/sair:
+    post:
+      tags: [Autenticação]
+      summary: Terminar esta sessão no servidor (RF99)
+      description: O token deixa de valer (o seu jti fica em sessoes_terminadas até expirar). Um token antigo, sem jti, termina todas as sessões da conta.
+      responses:
+        '204': { description: Sessão terminada }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+  /auth/sair-pendente:
+    post:
+      tags: [Autenticação]
+      summary: Terminar uma sessão de que se saiu sem rede (RF99)
+      description: 'Público. O telemóvel guarda só o identificador da sessão (jti) e envia-o quando a ligação volta. Limite de pedidos por IP.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jti]
+              additionalProperties: false
+              properties:
+                jti: { type: string, format: uuid }
+      responses:
+        '204': { description: Sessão terminada }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '429': { $ref: '#/components/responses/Limite' }
   /auth/renovar:
     post:
       tags: [Autenticação]
@@ -898,10 +926,10 @@ paths:
   /utilizadores/credenciais/pdf:
     get:
       tags: [Utilizadores]
-      summary: Lista confidencial dos utilizadores e palavras-passe (PDF) – só o director
+      summary: Lista de acessos da equipa (PDF) – só o director
       description: |
-        A equipa da escola (sem o próprio director) com o utilizador PJ, o email e a palavra-passe gerada, decifrada.
-        As contas com palavra-passe escolhida pelo próprio aparecem como «Própria». Resposta com `Cache-Control: no-store`;
+        A equipa da escola (sem o próprio director) com o utilizador PJ e o email, e se a palavra-passe é «Gerada» ou
+        «Própria». Sem palavras-passe: o sistema guarda-as só em hash (RF96). Resposta com `Cache-Control: no-store`;
         cada exportação fica na auditoria (`exportar_credenciais`).
       responses:
         '200':

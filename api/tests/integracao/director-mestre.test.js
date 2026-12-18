@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { randomBytes } from 'node:crypto';
 import { criarContexto, A, B, PALAVRA_PASSE, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
 import { gerarSenha } from '../../src/services/autenticacao.js';
 import { problemaPalavraPasse } from '../../src/validacao/palavraPasse.js';
-import { cifrar, decifrar } from '../../src/util/cifra.js';
 
 let ctx, turmaA7, turmaA9, fis, mat, graca;
 beforeAll(async () => {
@@ -74,11 +72,12 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
     expect(troca.status).toBe(422);
     expect(troca.body.mensagem).toMatch(/gerida pelo director/);
 
-    // Guardada cifrada (nunca em claro) e com o hash para o login
-    const linha = await ctx.um('SELECT senha_cifrada, senha_gerida, palavra_passe_hash FROM utilizadores WHERE id = $1', [r.body.utilizador.id]);
+    // Só o hash fica guardado: ninguém, nem o director, a pode ler depois (revisão de segurança, etapa 05)
+    const linha = await ctx.um('SELECT * FROM utilizadores WHERE id = $1', [r.body.utilizador.id]);
     expect(linha.senha_gerida).toBe(true);
-    expect(linha.senha_cifrada).toMatch(/^v1\./);
-    expect(linha.senha_cifrada).not.toContain(palavraPasse);
+    expect(linha.palavra_passe_hash).toMatch(/^\$2[aby]\$12\$/);
+    expect(linha).not.toHaveProperty('senha_cifrada');
+    expect(JSON.stringify(linha)).not.toContain(palavraPasse);
   });
 
   it('um email vazio conta como sem email; um email inválido é recusado', async () => {
@@ -104,7 +103,7 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
     if (enc) expect((await ctx.como(A.director).post(`/utilizadores/${enc.id}/repor-palavra-passe`)).status).toBe(404);
   });
 
-  it('a lista em PDF das palavras-passe é só do director, não fica em cache e fica na auditoria', async () => {
+  it('a lista de acessos em PDF é só do director, não fica em cache e fica na auditoria', async () => {
     const r = await comoPdf(ctx.como(A.director).get('/utilizadores/credenciais/pdf'));
     expect(r.status).toBe(200);
     expect(r.headers['content-type']).toBe('application/pdf');
@@ -118,41 +117,26 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
     expect(a.n).toBe(2); // director da escola A e da escola B (cada um a sua)
   });
 
-  it('a lista do director tem a palavra-passe decifrada das contas geridas, só da sua escola', async () => {
+  it('a lista de acessos não tem palavras-passe: diz só se é gerada ou própria, e só da escola do director', async () => {
     const { credenciais } = await import('../../src/services/utilizadores.js');
-    const { createHmac } = await import('node:crypto');
-    const chave = createHmac('sha256', ctx.config.jwt.segredo).update('pjschool:senhas').digest();
     const criada = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Coordenadora Lista', perfil: 'coordenador' });
     const dir = await ctx.um('SELECT id, escola_id FROM utilizadores WHERE email = $1', [A.director]);
-    const linhas = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' }, chave);
+    const linhas = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' });
     expect(linhas.find((l) => l.utilizador === criada.body.utilizador.nomeUtilizador))
-      .toMatchObject({ nome: 'Coordenadora Lista', perfil: 'Coordenador(a)', senha: criada.body.palavraPasse, gerida: true });
-    // As contas com palavra-passe escolhida pelo próprio aparecem sem ela; o director e as outras escolas não aparecem
+      .toMatchObject({ nome: 'Coordenadora Lista', perfil: 'Coordenador(a)', senha: 'Gerada', gerida: true });
+    expect(JSON.stringify(linhas)).not.toContain(criada.body.palavraPasse);
     expect(linhas.find((l) => l.email === A.lurdes)).toMatchObject({ senha: 'Própria', gerida: false });
     expect(linhas.some((l) => l.email === A.director || l.email === B.director)).toBe(false);
-    // Com outra chave (segredo da API mudado), não se decifra: pede-se para repor
-    const outra = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' }, randomBytes(32));
-    expect(outra.find((l) => l.utilizador === criada.body.utilizador.nomeUtilizador)).toMatchObject({ gerida: false, senha: expect.stringMatching(/Indisponível/) });
   });
 });
 
-describe('Cifra e geração das palavras-passe', { timeout: 60000 }, () => {
+describe('Geração das palavras-passe', { timeout: 60000 }, () => {
   it('gera palavras-passe de 10 caracteres que passam a regra', () => {
     for (let i = 0; i < 300; i += 1) {
       const s = gerarSenha();
       expect(s).toMatch(/^[a-km-zA-HJ-NP-Z2-9]{10}$/);
       expect(problemaPalavraPasse(s)).toBeNull();
     }
-  });
-
-  it('decifra com a mesma chave; com outra chave ou valor alterado devolve null', () => {
-    const k = randomBytes(32);
-    const c = cifrar(k, 'Segredo#42');
-    expect(decifrar(k, c)).toBe('Segredo#42');
-    expect(decifrar(randomBytes(32), c)).toBeNull();
-    expect(decifrar(k, `${c.slice(0, -2)}AA`)).toBeNull();
-    expect(decifrar(k, 'lixo')).toBeNull();
-    expect(cifrar(k, 'Segredo#42')).not.toBe(c); // IV aleatório
   });
 });
 

@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { ErroAplicacao, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { normalizarTelefone } from '../util/telefone.js';
@@ -10,6 +10,7 @@ import { problemaPalavraPasse } from '../validacao/palavraPasse.js';
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
 const AUDIENCIA = 'gestao-escolar-web';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Hash fictício: quando o email não existe, comparamos na mesma para o tempo de resposta
 // não revelar se a conta existe (OWASP A07).
@@ -128,8 +129,10 @@ async function verificarCredenciais(bd, identificador, palavraPasse, como) {
 /** Token e dados da sessão de um utilizador já verificado. */
 export function iniciarSessao(config, utilizador) {
   // sv: versão da sessão; muda com a palavra-passe e invalida os tokens emitidos antes
+  // jti: identifica este token, para o «Sair» o poder terminar no servidor (sessoes_terminadas)
   const token = jwt.sign({ sv: utilizador.sessaoVersao ?? 0 }, config.jwt.segredo, {
     algorithm: 'HS256', subject: utilizador.id, issuer: EMISSOR, audience: AUDIENCIA, expiresIn: config.jwt.expira,
+    jwtid: randomUUID(),
   });
   return { token, utilizador: sessao(utilizador) };
 }
@@ -141,7 +144,8 @@ export const gastarTempo = async (palavraPasse) => bcrypt.compare(palavraPasse, 
 export function verificarToken(config, token) {
   try {
     const dados = jwt.verify(token, config.jwt.segredo, { algorithms: ['HS256'], issuer: EMISSOR, audience: AUDIENCIA });
-    return { id: dados.sub, versao: Number.isInteger(dados.sv) ? dados.sv : 0 };
+    const jti = typeof dados.jti === 'string' && UUID.test(dados.jti) ? dados.jti : null;
+    return { id: dados.sub, versao: Number.isInteger(dados.sv) ? dados.sv : 0, jti, expira: dados.exp };
   } catch {
     throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
   }
@@ -198,4 +202,36 @@ export async function alterarPalavraPasse(bd, config, u, { actual, nova }) {
     await registar(c, u, { entidade: 'utilizador', entidadeId: u.id, accao: 'alterar_palavra_passe' });
   });
   return iniciarSessao(config, await carregarUtilizador(bd, u.id));
+}
+
+/** O token já foi terminado com «Sair»? */
+export async function sessaoTerminada(bd, jti) {
+  if (!jti) return false;
+  const { rows } = await bd.query(`SELECT 1 FROM sessoes_terminadas WHERE jti = $1`, [jti]);
+  return rows.length > 0;
+}
+
+/**
+ * «Sair»: o token deixa de valer no servidor (fica em sessoes_terminadas até expirar).
+ * Um token antigo, emitido antes de haver jti, não se distingue dos outros da mesma conta:
+ * nesse caso terminam todas as sessões da conta (versão da sessão + 1).
+ */
+export async function terminarSessao(bd, u, { jti, expira }) {
+  if (jti) {
+    await bd.query(
+      `INSERT INTO sessoes_terminadas (jti, utilizador_id, expira) VALUES ($1, $2, to_timestamp($3)) ON CONFLICT DO NOTHING`,
+      [jti, u.id, expira]);
+    await bd.query(`DELETE FROM sessoes_terminadas WHERE expira < now()`);
+  } else {
+    await bd.query(`UPDATE utilizadores SET sessao_versao = sessao_versao + 1 WHERE id = $1`, [u.id]);
+  }
+}
+
+/**
+ * «Sair» feito sem rede: só chega o jti (o telemóvel não guarda o token depois de sair).
+ * Fica terminado por 30 dias, mais do que dura qualquer sessão. Um jti inventado não termina nada.
+ */
+export async function terminarSessaoPendente(bd, jti) {
+  await bd.query(
+    `INSERT INTO sessoes_terminadas (jti, expira) VALUES ($1, now() + interval '30 days') ON CONFLICT DO NOTHING`, [jti]);
 }

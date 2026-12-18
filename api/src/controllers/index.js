@@ -79,6 +79,8 @@ export const auth = (config) => ({
   eu: acao((req, d, u) => autenticacao.sessao(u)),
   // Sessão guardada no telemóvel (modo sem internet): troca o token por um novo enquanto ainda vale
   renovar: acao((req, d, u) => autenticacao.iniciarSessao(config, u)),
+  sair: acao((req, d, u) => autenticacao.terminarSessao(req.bd, u, req.sessao), 204),
+  sairPendente: acao((req, d) => autenticacao.terminarSessaoPendente(req.bd, d.body.jti), 204),
   alterarPalavraPasse: acao((req, d, u) => autenticacao.alterarPalavraPasse(req.bd, config, u, d.body)),
 });
 
@@ -91,12 +93,12 @@ export const escolas = {
 
 export const utilizadoresCtrl = {
   listar: acao((req, d, u) => utilizadores.listar(req.bd, u, d.query)),
-  criar: acao((req, d, u) => utilizadores.criar(req.bd, u, req.chaveSenhas, d.body), 201),
+  criar: acao((req, d, u) => utilizadores.criar(req.bd, u, d.body), 201),
   actualizar: acao((req, d, u) => utilizadores.actualizar(req.bd, u, d.params.id, d.body)),
-  reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, req.chaveSenhas, d.params.id)),
+  reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, d.params.id)),
   async credenciaisPdf(req, res) {
     res.set('Cache-Control', 'no-store');
-    enviarPdf(res, 'utilizadores-e-palavras-passe.pdf', await utilizadores.credenciaisPdf(req.bd, req.utilizador, req.chaveSenhas));
+    enviarPdf(res, 'lista-de-acessos.pdf', await utilizadores.credenciaisPdf(req.bd, req.utilizador));
   },
 };
 
