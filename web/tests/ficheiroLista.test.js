@@ -27,6 +27,14 @@ describe('ficheiro Excel (.xlsx)', () => {
     expect(lerXlsx(zip)).toEqual([['Ana Paulo', '01/02/2013', 'F']]);
   });
 
+  it('recusa um .xlsx que descomprimido passa de 50 MB (bomba zip), sem bloquear o separador', () => {
+    // 60 MB de espaços comprimem-se em poucas dezenas de KB
+    const enorme = new Uint8Array(60 * 1024 * 1024).fill(32);
+    const zip = zipSync({ 'xl/worksheets/sheet1.xml': enorme }, { level: 9 });
+    expect(zip.length).toBeLessThan(1024 * 1024);
+    expect(() => lerXlsx(zip)).toThrow(/demasiado grande depois de aberto/);
+  });
+
   it('recusa .xls antigo e ficheiros estragados com uma explicação', async () => {
     await expect(lerFicheiroLista(ficheiro('turma.xls', new Uint8Array([0xd0, 0xcf])))).rejects.toThrow(/Guardar como/);
     await expect(lerFicheiroLista(ficheiro('turma.xlsx', strToU8('não é zip')))).rejects.toThrow(/\.xlsx/);

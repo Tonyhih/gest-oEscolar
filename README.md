@@ -48,7 +48,7 @@ cp .env.example .env     # preencher DATABASE_URL
 npm run migrar           # cria as tabelas
 npm run seed             # dados fictícios de teste (só em desenvolvimento)
 npm run dev              # API em http://localhost:3000/api/v1
-npm test                 # 439 testes (não precisam de servidor PostgreSQL)
+npm test                 # 443 testes (não precisam de servidor PostgreSQL)
 ```
 
 ## Regras de avaliação
@@ -94,7 +94,7 @@ Instruções para auditar e corrigir a segurança do PJschool. A referência é 
 | 1 | 01–05 | Autenticação, chaves, base de dados, HTTPS, palavras-passe | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-1-etapas-0105)) |
 | 2 | 06–10 | Validação, XSS, monitorização, rotas de administração, consultas parametrizadas | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-2-etapas-0610)) |
 | 3 | 11–15 | Variáveis de ambiente, limite de pedidos, CORS, cabeçalhos, cookies | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-3-etapas-1115)) |
-| 4 | 16–20 | CSRF, recuperação de acesso, uploads, pagamentos, modo de produção | Por fazer |
+| 4 | 16–20 | CSRF, recuperação de acesso, uploads, pagamentos, modo de produção | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-4-etapas-1620)) |
 | 5 | 21–27 | Dependências, pacotes, ficheiros expostos, histórico do Git, chaves, revisão por áreas, testes e relatório | Por fazer |
 
 ### Checklist

@@ -162,6 +162,23 @@ validadas no arranque), 13 (só `https://tonyhih.github.io`, sem `*` e sem crede
 `nosniff`, `no-referrer`, sem `X-Powered-By`) e 15 (não se aplica: não há cookies; o token no `localStorage` foi
 aceite na fase 1).
 
+### Revisão de segurança, fase 4 (etapas 16–20)
+
+| Etapa | Gravidade | Achado | Correcção | Ficheiros |
+|---|---|---|---|---|
+| 17 | Média | O código de activação também repõe a palavra-passe de quem já tem conta, valia 30 dias e os anteriores continuavam válidos: um papel perdido abria a conta durante um mês | Para quem já tem conta (encarregado ou aluno), o código novo vale 72 horas e anula os anteriores por usar (de todas as fichas ligadas à mesma conta). Na primeira activação fica igual: 30 dias, e o papel e o WhatsApp podem ter códigos diferentes | `services/acessos.js` |
+| 18 | Baixa | Um .xlsx de 5 MB podia descomprimir-se em gigabytes e bloquear o separador de quem o escolhia | Recusa quando o conteúdo descomprimido passa de 50 MB, com uma mensagem clara | `web/src/util/ficheiroLista.js` |
+| 20 | Baixa | A palavra-passe provisória do administrador foi escrita nos Logs no primeiro arranque; se nunca for trocada, quem vir os Logs entra como administrador | Em cada arranque, enquanto não for trocada, a API escreve um aviso nos Logs (sem a palavra-passe) | `bd/admin.js`, `servidor.js` |
+| 17 | Baixa (aceite) | O código de recuperação pessoal não caduca | Como os códigos de reserva da autenticação em dois passos: só a pessoa o tem, serve uma vez e muda a cada uso | — |
+
+Sem achados: 16 (não se aplica: a sessão vai no cabeçalho `Authorization`, não em cookies; a API só aceita JSON,
+por isso um formulário de outro site recebe 400; o CORS recusa a pré-verificação de outras origens), 17 (códigos
+aleatórios sem enviesamento, guardados como HMAC, de uso único, com comparação em tempo constante e bloqueio por
+identificador e por IP), 18 (não há envio de ficheiros para o servidor: a lista é lida no browser, que verifica o tipo
+real e os 5 MB; o servidor valida cada aluno, no máximo 100 de cada vez), 19 (o valor vem sempre da base de dados; a
+multa é calculada no servidor; as cobranças ficam bloqueadas durante o pagamento; não há fornecedor externo nem
+webhooks) e 20 (`NODE_ENV=production`, erros internos genéricos, sem source maps, o seed recusa correr em produção).
+
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
 ---
