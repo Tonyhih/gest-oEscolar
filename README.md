@@ -29,7 +29,7 @@ Projecto final de Desenvolvimento Web Avançado. É uma plataforma web para **v�
 | 5. Front-end | [docs/05-frontend.md](docs/05-frontend.md) | Aprovado |
 | 6. Publicação | [docs/06-publicacao.md](docs/06-publicacao.md) | Publicado |
 | Resumo do MVP | [docs/07-funcionalidades.md](docs/07-funcionalidades.md) | Actualizado |
-| 8. Arquitectura-alvo (MVC com POO, isolamento, escala) | [docs/08-arquitectura-alvo.md](docs/08-arquitectura-alvo.md) | Proposta |
+| 8. Arquitectura-alvo (MVC com POO, isolamento, escala) | [docs/08-arquitectura-alvo.md](docs/08-arquitectura-alvo.md) | Aprovado |
 
 ## Experimentar já (sem instalar o PostgreSQL)
 

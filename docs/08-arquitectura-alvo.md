@@ -1,6 +1,6 @@
 # 8. Arquitectura-alvo: MVC com orientação a objectos, isolamento entre escolas e escala
 
-**Estado:** proposta para aprovação · **Data:** 2026-12-18 · Ainda não há código: este documento regista as decisões antes de programar.
+**Estado:** aprovado (2026-12-18) · Este documento regista as decisões antes de programar; cada fase entra num PR próprio.
 
 ---
 
