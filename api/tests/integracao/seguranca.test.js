@@ -14,6 +14,14 @@ describe('Cabeçalhos e erros (OWASP A05)', () => {
     expect(r.headers['content-security-policy']).toBeDefined();
   });
 
+  it('a API nunca aparece dentro de uma moldura; HSTS e Referrer-Policy activos (etapa 14)', async () => {
+    const r = await ctx.anonimo().get('/api/v1/saude');
+    expect(r.headers['x-frame-options']).toBe('DENY');
+    expect(r.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(r.headers['strict-transport-security']).toMatch(/max-age=\d{8}/);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+  });
+
   it('CORS: só a origem do front-end recebe autorização', async () => {
     const ok = await ctx.anonimo().get('/api/v1/saude').set('Origin', 'http://localhost:5173');
     expect(ok.headers['access-control-allow-origin']).toBe('http://localhost:5173');

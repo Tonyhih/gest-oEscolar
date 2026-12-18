@@ -14,6 +14,18 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="PJschool" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Os endereços desta aplicação não são enviados a outros sites ao seguir uma ligação -->
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking (etapa 14): o GitHub Pages não deixa enviar X-Frame-Options e a CSP numa <meta>
+         ignora frame-ancestors. A página fica escondida até se confirmar que não está dentro de outro site. -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
     <script>
       // Tema claro ou escuro conforme o sistema (Bootstrap 5.3)
       try {

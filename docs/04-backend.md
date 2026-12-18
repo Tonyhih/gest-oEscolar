@@ -149,6 +149,19 @@ links `tel:`, `mailto:` e WhatsApp têm o esquema fixo; os PDFs não usam HTML),
 no servidor; as da plataforma exigem `admin_plataforma`) e 10 (todos os valores vão como parâmetros; os nomes de
 colunas variáveis vêm de listas fixas ou de esquemas Zod e passam pela verificação `ident()`).
 
+### Revisão de segurança, fase 3 (etapas 11–15)
+
+| Etapa | Gravidade | Achado | Correcção | Ficheiros |
+|---|---|---|---|---|
+| 12 | Média | Só havia limites na entrada, na activação, na recuperação e nos pedidos de acesso: um token roubado ou um script em ciclo podia gerar PDFs sem parar e deixar a API lenta para todas as escolas | **Geral:** 600 pedidos em 5 minutos, por sessão (o token, resumido) ou por IP sem login; o `/saude` do Render não conta. **Rotas caras** (19 rotas de PDF, CSV, certificados, declarações e importação): 60 em 10 minutos por utilizador, com todas as sessões somadas; as pautas em JSON não contam. Passado o limite: 429 com mensagem clara e os eventos `limite_geral` ou `limite_documentos` | `middleware/limites.js`, `routes/index.js`, `config/ambiente.js` |
+| 14 | Baixa | O GitHub Pages não envia cabeçalhos e a CSP numa `<meta>` ignora `frame-ancestors`: outro site podia mostrar o PJschool numa moldura (clickjacking). A API tinha `X-Frame-Options: SAMEORIGIN` | No `index.html`, a página fica escondida até um script confirmar que não está dentro de outro site; `<meta name="referrer" content="no-referrer">`. Na API, `X-Frame-Options: DENY` e `frame-ancestors 'none'` | `web/index.html`, `app.js` |
+| 11 | Baixa | Em produção, a API arrancaria com o segredo de exemplo do repositório ou com `CORS_ORIGENS=*`/`localhost` | Recusa arrancar e diz nos Logs qual a variável e porquê, sem escrever o segredo | `config/ambiente.js` |
+
+Sem achados: 11 (`.env` no `.gitignore`, nenhum segredo no repositório, `.env.example` sem valores reais, variáveis
+validadas no arranque), 13 (só `https://tonyhih.github.io`, sem `*` e sem credenciais), 14 na API (CSP, HSTS de 1 ano,
+`nosniff`, `no-referrer`, sem `X-Powered-By`) e 15 (não se aplica: não há cookies; o token no `localStorage` foi
+aceite na fase 1).
+
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
 ---

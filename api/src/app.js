@@ -14,7 +14,11 @@ export function criarApp({ bd, config }) {
   if (config.producao) app.set('trust proxy', 1); // o Render está atrás de um proxy (IP real para o limite de login)
 
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(helmet({
+    // A API só devolve JSON e PDFs: nunca pode aparecer dentro de uma moldura (etapa 14)
+    frameguard: { action: 'deny' },
+    contentSecurityPolicy: { directives: { 'frame-ancestors': ["'none'"] } },
+  }));
   app.use(cors({
     // Lista branca de origens; pedidos sem Origin (curl, Supertest) passam, porque o CORS só protege browsers
     origin: (origem, cb) => cb(null, !origem || config.corsOrigens.includes(origem)),
