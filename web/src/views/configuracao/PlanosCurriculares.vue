@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 import { COMPONENTES, COMPONENTES_RAMO } from '@/util/certificados.js';
 
 const classes = usePedido(() => api.get('/classes'), { inicial: [] });
@@ -59,6 +60,10 @@ async function gravar() {
   'Plano curricular gravado.');
   if (r) carregar();
 }
+async function apagar() {
+  await accao.correr(() => api.delete(`/planos-curriculares/${plano.value.id}`), 'Plano curricular apagado.');
+  if (!accao.erro.value) carregar();
+}
 </script>
 
 <template>
@@ -104,7 +109,11 @@ async function gravar() {
           </tbody>
         </table>
       </div>
-      <div class="card-footer"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !linhas.some((l) => l.incluida)">Gravar plano</button></div>
+      <div class="card-footer d-flex justify-content-between gap-2">
+        <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !linhas.some((l) => l.incluida)">Gravar plano</button>
+        <BotaoApagar v-if="plano" texto :nome="`o plano curricular de ${classe?.designacao ?? 'esta classe'}`"
+                     aviso="Só é possível se ainda não houver turmas desta classe (e curso)." :desactivado="accao.ocupado.value" @apagar="apagar" />
+      </div>
     </form>
   </EstadoPedido>
 </template>

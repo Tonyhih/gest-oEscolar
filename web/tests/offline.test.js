@@ -81,10 +81,12 @@ describe('registos sem internet (fila)', () => {
     expect((await contarFila())[0].corpo).toEqual({ cobrancas: ['c9'], metodo: 'numerario' });
   });
 
-  it('o login e as páginas com rascunho próprio não vão para a fila', async () => {
+  it('o login, apagar e as páginas com rascunho próprio não vão para a fila', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
     await expect(api.post('/auth/login', {})).rejects.toMatchObject({ codigo: 'SEM_LIGACAO' });
     await expect(api.put('/turmas/t/disciplinas/d/notas', [], { trimestre: 1 }, { fila: false })).rejects.toMatchObject({ codigo: 'SEM_LIGACAO' });
+    // Apagar precisa de resposta já (pode ser recusado com o motivo): nunca fica à espera
+    await expect(api.delete('/turmas/t9')).rejects.toMatchObject({ codigo: 'SEM_LIGACAO' });
     expect(await contarFila()).toHaveLength(0);
   });
 

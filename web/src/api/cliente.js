@@ -253,4 +253,6 @@ export const api = {
   post: (c, corpo, query, opcoes) => pedido(c, { ...opcoes, metodo: 'POST', corpo: corpo ?? {}, query }),
   put: (c, corpo, query, opcoes) => pedido(c, { ...opcoes, metodo: 'PUT', corpo, query }),
   patch: (c, corpo, opcoes) => pedido(c, { ...opcoes, metodo: 'PATCH', corpo }),
+  // Apagar nunca fica na fila sem rede: quem apaga precisa de saber já se foi apagado ou porque não foi
+  delete: (c, opcoes) => pedido(c, { fila: false, ...opcoes, metodo: 'DELETE' }),
 };

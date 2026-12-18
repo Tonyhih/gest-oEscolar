@@ -18,7 +18,7 @@ export function criarApp({ bd, config }) {
   app.use(cors({
     // Lista branca de origens; pedidos sem Origin (curl, Supertest) passam, porque o CORS só protege browsers
     origin: (origem, cb) => cb(null, !origem || config.corsOrigens.includes(origem)),
-    methods: ['GET', 'POST', 'PUT', 'PATCH'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
   }));
   app.use(express.json({ limit: '100kb' }));

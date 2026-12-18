@@ -217,7 +217,7 @@ export async function listarPlanos(bd, u, { classe, curso }) {
   return camel((await bd.query(`${SQL_PLANO} WHERE ${filtro}`, p)).rows);
 }
 
-async function verificarCoordenacao(bd, u, cursoId) {
+export async function verificarCoordenacao(bd, u, cursoId) {
   if (u.perfil !== 'coordenador') return;
   const { rows } = await bd.query('SELECT 1 FROM cursos WHERE id = $1 AND coordenador_id = $2', [cursoId ?? null, u.id]);
   if (!rows[0]) throw proibido('Só pode gerir os planos dos cursos que coordena.');

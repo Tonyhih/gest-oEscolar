@@ -992,6 +992,36 @@ let processoKiala = '';
     if (guardadas !== 0 || (await p.evaluate(() => localStorage.getItem('gestao-escolar.token')))) throw new Error('«Sair» não apagou os dados do telemóvel');
     ok('«Sair» apaga a sessão e os dados guardados no telemóvel');
     await p.close();
+
+    // 10. Director: apagar o que criou por engano (pede confirmação); o que já tem dados recusa e explica porquê
+    p = await novaPagina(browser);
+    await entrar(p, 'director@lda101.test');
+    p.on('dialog', (d) => d.accept());
+    await p.getByRole('link', { name: 'Configuração', exact: true }).click();
+    await p.getByRole('tab', { name: 'Cursos e disciplinas' }).click();
+    await p.locator('#di-nome').fill('Disciplina Por Engano');
+    await p.locator('#di-sig').fill('ENG');
+    await p.getByRole('button', { name: 'Criar disciplina' }).click();
+    await p.getByText('Disciplina criada.').waitFor();
+    await p.getByRole('button', { name: 'Apagar a disciplina Disciplina Por Engano' }).click();
+    await p.getByText('Disciplina «Disciplina Por Engano» apagada.').waitFor();
+    if (await p.getByText('Disciplina Por Engano', { exact: true }).count()) throw new Error('A disciplina continua na lista');
+    ok('configuração: a disciplina criada por engano apaga-se (com confirmação)');
+    await p.getByRole('button', { name: /^Apagar a disciplina Língua Portuguesa/ }).click();
+    await p.getByText(/Não é possível apagar a disciplina Língua Portuguesa: faz parte de/).waitFor();
+    await p.screenshot({ path: `${OUT}/33-apagar-recusado.png`, fullPage: true });
+    ok('uma disciplina usada nos planos não se apaga: a mensagem diz porquê e o que fazer');
+    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await p.getByRole('button', { name: 'Nova turma' }).click();
+    await p.locator('#t-classe').selectOption(await p.locator('#t-classe option', { hasText: /^7\.ª/ }).first().getAttribute('value'));
+    await p.locator('#t-nome').fill('Z');
+    await p.getByRole('button', { name: 'Criar turma' }).click();
+    await p.getByText('Turma criada.').waitFor();
+    await p.getByRole('button', { name: /^Apagar a turma 7\.ª Z/ }).click();
+    await p.getByText(/^Turma 7\.ª Z.* apagada\.$/).waitFor();
+    if (await p.getByRole('button', { name: /^Apagar a turma 7\.ª A/ }).count()) throw new Error('A 7.ª A tem alunos e não devia mostrar «Apagar»');
+    ok('turmas: uma turma vazia apaga-se; as que têm alunos não mostram «Apagar»');
+    await p.close();
   } catch (e) {
     erros.push(`[teste] ${e.message}`);
     console.log('FALHOU:', e.message);

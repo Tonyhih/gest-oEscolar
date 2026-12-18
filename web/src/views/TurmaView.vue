@@ -1,16 +1,26 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 import RankingTurma from '@/components/RankingTurma.vue';
 import AcessosTurma from '@/components/AcessosTurma.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
 const accao = useAccao();
+const router = useRouter();
+
+// Apagar a turma (quem cria turmas; a API recusa se já tiver alunos e explica porquê)
+const podeApagar = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
+async function apagarTurma() {
+  await accao.correr(() => api.delete(`/turmas/${props.id}`), 'Turma apagada.');
+  if (!accao.erro.value) router.push({ name: 'turmas' });
+}
 
 const turma = usePedido(() => api.get(`/turmas/${props.id}`));
 const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
@@ -120,6 +130,8 @@ async function mudar() {
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'horario', params: { id } }">Horário</RouterLink>
           <RouterLink v-if="ehDT || auth.pedagogica" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
           <RouterLink v-if="qualitativa && auth.perfil === 'professor'" class="btn btn-outline-primary" :to="{ name: 'descritiva', params: { id } }">Avaliação descritiva</RouterLink>
+          <BotaoApagar v-if="podeApagar && !t.totalAlunos" texto :nome="`a turma ${t.designacao}`"
+                       aviso="As atribuições, o horário e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagarTurma" />
         </div>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />

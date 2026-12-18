@@ -5,6 +5,7 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import FolhaAcessoEquipa from '@/components/FolhaAcessoEquipa.vue';
 
@@ -40,6 +41,12 @@ async function repor(u) {
 async function alternar(u) {
   const estado = u.estado === 'activo' ? 'inactivo' : 'activo';
   await accao.correr(() => api.patch(`/utilizadores/${u.id}`, { estado }), `${u.nome}: conta ${estado === 'activo' ? 'activada' : 'desactivada'}.`);
+  executar();
+}
+
+// Apagar só contas que ainda não fizeram nada no sistema (criadas por engano); as outras desactivam-se
+async function apagar(u) {
+  await accao.correr(() => api.delete(`/utilizadores/${u.id}`), `Conta de ${u.nome} apagada.`);
   executar();
 }
 
@@ -121,6 +128,9 @@ const imprimirFolha = () => folha.value.imprimir({ ...credenciais.value, escola:
                 <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="repor(u)">Nova palavra-passe</button>
                 <button type="button" class="btn btn-sm" :class="u.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                         @click="alternar(u)">{{ u.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
+                <BotaoApagar v-if="u.perfil !== 'director'" class="ms-1" :nome="`a conta de ${u.nome}`"
+                             aviso="Só é possível se a conta ainda não tiver turmas, disciplinas atribuídas nem registos feitos no sistema. Se já tiver, desactive-a."
+                             :desactivado="accao.ocupado.value" @apagar="apagar(u)" />
               </template>
             </td>
           </tr>

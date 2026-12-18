@@ -104,6 +104,18 @@ segurança (migração 023), havia também uma cópia cifrada para a lista em PD
   publicado, exige justificação; tudo fica na auditoria (`lancar_director`, `lancar_exame_director`,
   `lancar_descritivas_director`), com o autor, as notas e a justificação.
 
+### Apagar registos (RF100)
+
+`DELETE` em `/turmas/:id`, `/utilizadores/:id`, `/anos-lectivos/:id`, `/classes/:id`, `/cursos/:id`, `/disciplinas/:id`,
+`/planos-curriculares/:id` e `/financas/rubricas/:id` (`services/apagar.js`), com os mesmos perfis que criam cada registo
+(as contas só o director). As chaves estrangeiras continuam `RESTRICT`: o serviço verifica primeiro os casos comuns
+(alunos na turma, turmas da classe, disciplina nos planos, cobranças da rubrica…) e responde 409 com uma frase para a
+pessoa; o que escapar a essas verificações é apanhado na transacção (erro 23503) e traduzido pelo nome da tabela que
+ainda usa o registo. A configuração dependente (atribuições, aulas e datas de provas da turma; trimestres; planos;
+disciplinas do professor) apaga-se na mesma transacção, e a auditoria guarda o registo antes de ser apagado. Uma conta
+que já tenha entradas na auditoria nunca se apaga (a auditoria é só de inserção): desactiva-se. A web não põe estes
+pedidos na fila sem rede.
+
 ### Revisão de segurança, fase 1 (etapas 01–05)
 
 Checklist no [README](../README.md#revisão-de-segurança-appsec-27-etapas).
