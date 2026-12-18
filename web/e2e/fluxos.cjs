@@ -59,6 +59,25 @@ let processoKiala = '';
     await ajuda.getByRole('button', { name: 'Entrar na minha conta' }).click();
     await ajuda.waitFor({ state: 'detached' });
     ok('entrada: landing com os 5 perfis, escolha do perfil e «Como aceder»');
+
+    // Clickjacking (revisão de segurança, etapa 14): dentro de uma moldura de outro site, a página não aparece
+    {
+      // Um site de outra origem (servidor local na porta 4999) que mostra o PJschool numa moldura
+      const site = require('http').createServer((q, r) => { r.setHeader('Content-Type', 'text/html'); r.end(
+        `<h1>Ganhe um prémio</h1><iframe src="${URL}" width="800" height="600"></iframe>`); });
+      await new Promise((ok2) => site.listen(4999, '127.0.0.1', ok2));
+      // Página à parte: o Chrome avisa na consola quando recusa que a moldura mude o endereço do site falso
+      const falso = await (await browser.newContext()).newPage();
+      await falso.goto('http://127.0.0.1:4999/site-falso');
+      await falso.waitForTimeout(2500);
+      const moldura = falso.frames().find((f) => f !== falso.mainFrame() && f.url().startsWith(URL));
+      const escondida = moldura ? await moldura.evaluate(() => getComputedStyle(document.documentElement).display === 'none') : false;
+      const saiuDaMoldura = falso.url().startsWith(URL);
+      if (!escondida && !saiuDaMoldura) throw new Error('A aplicação apareceu dentro da moldura de outro site');
+      await falso.context().close();
+      site.close();
+      ok(`dentro da moldura de outro site a aplicação ${saiuDaMoldura ? 'sai da moldura' : 'fica escondida'}`);
+    }
     await p.getByLabel('Email').fill('secretaria@lda101.test');
     await p.getByLabel('Palavra-passe').fill('errada');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();

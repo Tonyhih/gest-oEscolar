@@ -19,7 +19,8 @@ function adaptar(pglite) {
  * Cria uma API completa com uma base de dados PostgreSQL em memória, migrada e com o seed.
  * Devolve helpers para pedidos autenticados.
  */
-export async function criarContexto({ limiteLogin = 1000, demonstracao = false } = {}) {
+export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
+  limiteGeral = { limite: 1e6, janelaMs: 60000 }, limiteCaros = { limite: 1e6, janelaMs: 60000 } } = {}) {
   const pglite = new PGlite({ parsers: { 1700: (v) => (v === null ? null : Number(v)), 1082: (v) => v } });
   await aplicarMigracoes(pglite);
   await pglite.query('BEGIN');
@@ -38,6 +39,8 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false }
     corsOrigens: ['http://localhost:5173'],
     limiteLogin,
     limitePedidos: limiteLogin,
+    limiteGeral,
+    limiteCaros,
   };
   const app = criarApp({ bd, config });
   const tokens = new Map();

@@ -220,8 +220,16 @@ escreva `seguranca` para ver só esses eventos.
 | `identificador_bloqueado` | 10 falhas em 15 minutos: a entrada com esse identificador fica bloqueada 15 minutos | Sempre que aparece, veja de que `ip` vieram as falhas |
 | `entrada_recusada_bloqueado` | Alguém continua a tentar durante o bloqueio | Repetido: tentativa de adivinhar a palavra-passe |
 | `limite_ip_entrada`, `limite_ip_pedidos` | Um IP passou o limite de pedidos | Repetido: ataque automatizado |
+| `limite_geral` | Uma sessão (ou um IP sem login) passou 600 pedidos em 5 minutos | Repetido: script ou token roubado |
+| `limite_documentos` | Um utilizador pediu mais de 60 PDFs ou importações em 10 minutos | Repetido pelo mesmo `utilizador`: conta a ser usada para sobrecarregar a API |
 | `sessao_invalida` | Token expirado, terminado com «Sair» ou falsificado | Muitos do mesmo `ip`: alguém a experimentar tokens |
 | `acesso_recusado` | Um utilizador com sessão pediu algo que o perfil não permite | Repetido pelo mesmo `utilizador`: conta a explorar o que não deve |
 
 O `identificador` é o início de um resumo (hash): mostra que as tentativas são para a mesma conta sem dizer qual.
 As linhas nunca têm palavras-passe, tokens, códigos, emails, telemóveis nem nomes.
+
+## Configurações recusadas em produção
+
+Com `NODE_ENV=production`, a API não arranca (e diz porquê nos Logs) se `JWT_SECRET` for o valor de exemplo do
+repositório, ou se `CORS_ORIGENS` tiver `*`, `localhost`, `127.0.0.1` ou um endereço `http://`. Corrija a variável em
+Render → Environment e publique de novo.
