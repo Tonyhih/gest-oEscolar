@@ -209,6 +209,7 @@ Enquanto o papel não existir, nada muda (a API usa a ligação de sempre e o re
 | 2026-11-08 | Migrações aplicadas no arranque do Render | O plano gratuito não tem comando de pré-deploy; as migrações são idempotentes |
 | 2026-11-08 | Primeiro administrador criado no arranque do Render (ADMIN_EMAIL) | Publicação só com o browser; em produção não há seed; a palavra-passe provisória obriga a troca |
 | 2026-11-08 | Cópias de segurança locais, fora do GitHub | Contêm dados de menores |
+| 2026-12-18 | Actualizações maiores juntas num só PR: Vite 7, Vue Router 5, Pinia 4, plugin-vue 6, jsdom 31, pdfkit 0.21, PGlite 0.6, express-rate-limit 8 e as GitHub Actions | O Vue Router 5 exige o Vite 7; os PDFs foram comparados página a página com os da versão anterior do pdfkit |
 
 ## Vigiar os eventos de segurança
 

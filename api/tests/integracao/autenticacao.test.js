@@ -28,7 +28,7 @@ describe('Login (RF05)', () => {
     expect(errada.body.mensagem).toBe(inexistente.body.mensagem);
   });
 
-  it('limita as tentativas falhadas por IP (429)', async () => {
+  it('limita as tentativas falhadas por IP (429)', { timeout: 30000 }, async () => {  // também cria uma base de dados nova
     const c = await criarContexto({ limiteLogin: 2 });
     const tentar = () => c.anonimo().post('/api/v1/auth/login').send({ email: A.secretaria, palavraPasse: 'errada' });
     expect((await tentar()).status).toBe(401);
@@ -66,7 +66,8 @@ describe('Token (RFC 8725)', () => {
 });
 
 describe('Escola inactiva (RF03)', () => {
-  it('ao desactivar a escola, os utilizadores dela deixam de entrar e os tokens deixam de valer', async () => {
+  // Cria uma base de dados nova dentro do teste (cerca de 4 s): o limite de 5 s por omissão é curto no GitHub Actions
+  it('ao desactivar a escola, os utilizadores dela deixam de entrar e os tokens deixam de valer', { timeout: 30000 }, async () => {
     const c = await criarContexto();
     const tokenB = await c.token(B.director);
     const escolaB = await c.um(`SELECT id FROM escolas WHERE codigo = 'HBO-201'`);
