@@ -28,7 +28,7 @@ describe('Login (RF05)', () => {
     expect(errada.body.mensagem).toBe(inexistente.body.mensagem);
   });
 
-  it('limita as tentativas falhadas por IP (429)', async () => {
+  it('limita as tentativas falhadas por IP (429)', { timeout: 30000 }, async () => {  // também cria uma base de dados nova
     const c = await criarContexto({ limiteLogin: 2 });
     const tentar = () => c.anonimo().post('/api/v1/auth/login').send({ email: A.secretaria, palavraPasse: 'errada' });
     expect((await tentar()).status).toBe(401);
