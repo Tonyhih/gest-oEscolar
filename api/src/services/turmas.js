@@ -53,12 +53,8 @@ export async function obterTurmaAcessivel(bd, u, turmaId) {
   return t;
 }
 
-/** RN08: só o professor atribuído lança notas e faltas nesta disciplina. */
-export function exigirProfessorDaDisciplina(u, turma, disciplinaId) {
-  if (u.perfil !== 'professor' || !turma.disciplinasDoProfessor.includes(disciplinaId)) {
-    throw proibido('Só o professor atribuído a esta disciplina pode lançar notas e faltas.');
-  }
-}
+// RN08 (só o professor atribuído lança notas e faltas): a regra está no domínio da avaliação
+export { exigirProfessorDaDisciplina } from '../dominio/avaliacao/AcessoNotas.js';
 
 export async function listar(bd, u, { anoLectivo, classe, turno }) {
   const p = [u.escolaId];

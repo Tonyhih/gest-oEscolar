@@ -33,13 +33,18 @@ export class RepositorioBase {
     }
   }
 
-  async todos(sql, parametros) {
+  /**
+   * @param {string} sql
+   * @param {any[]} [parametros]
+   * @param {string} [nome]  com nome, a instrução fica preparada na ligação (para as consultas mais frequentes)
+   */
+  async todos(sql, parametros, nome) {
     this.#confirmar();
-    return (await this.#ligacao.query(sql, parametros)).rows;
+    return (await this.#ligacao.query(sql, parametros, nome)).rows;
   }
 
-  async um(sql, parametros) {
-    return (await this.todos(sql, parametros))[0] ?? null;
+  async um(sql, parametros, nome) {
+    return (await this.todos(sql, parametros, nome))[0] ?? null;
   }
 
   /** Corre fn(cliente) numa transacção, no contexto do repositório. */

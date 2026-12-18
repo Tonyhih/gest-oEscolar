@@ -265,8 +265,8 @@ ficheiros para o servidor ou cookies.
 
 | Decisão | Motivo |
 |---|---|
-| Os controladores estão num só ficheiro (`controllers/index.js`), com um adaptador `acao()` | São adaptadores de uma linha (pedido → serviço → resposta); as regras estão nos serviços |
-| O SQL está nos serviços, sem uma camada de repositórios | As consultas são específicas de cada caso; mais uma camada só duplicava código |
+| Os controladores estão num só ficheiro (`controllers/index.js`), com um adaptador `acao()` | São adaptadores de uma linha (pedido → serviço → resposta); as regras estão nos serviços. **Revisto na fase 2 da arquitectura-alvo:** as notas e pautas passaram a MVC com classes (`controladores/NotasController.js`), ver doc 08, D2 |
+| O SQL está nos serviços, sem uma camada de repositórios | As consultas são específicas de cada caso; mais uma camada só duplicava código. **Revisto nas fases 1 e 2:** os módulos migrados usam repositórios que exigem um `ContextoEscola` (`RepositorioNotas`) |
 | Migração **002**: falta "anulada" | Ao desmarcar uma falta lançada por engano, ela não se apaga (RNF04): passa a "anulada" e deixa de contar |
 | Um utilizador criado com o perfil professor recebe logo a ficha em `professores` | Evita um segundo passo à direcção |
 | A pauta final devolve também `motivos` | O director de turma vê porque é que um aluno não transita |

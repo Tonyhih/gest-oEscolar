@@ -4,7 +4,7 @@ import { ehPedagogica } from '../middleware/autorizacao.js';
 import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
-import { exigirLeituraDisciplina } from './notas.js';
+import { exigirLeituraDisciplina } from '../dominio/avaliacao/AcessoNotas.js';
 import { contexto } from './documentos.js';
 import * as pdf from '../pdf/documentos.js';
 import { ehTecnico, nomeMedia, nomesProvas, soMac } from '../util/regimes.js';
@@ -164,7 +164,7 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
   exigirLeituraDisciplina(u, turma, disciplinaId);
   const disciplina = (await disciplinasDaTurma(bd, turma)).find((d) => d.id === disciplinaId);
   if (!disciplina) throw naoEncontrado('Disciplina da turma');
-  // Resultados da turma calculados uma vez (ver grelhaNotas em services/notas.js)
+  // Resultados da turma calculados uma vez (ver RepositorioNotas.grelha)
   const { rows } = await bd.query(`
     WITH r AS MATERIALIZED (
       SELECT matricula_id, mfd, exame, cf, nota_calculada, votos, nota_final FROM v_resultados_disciplina

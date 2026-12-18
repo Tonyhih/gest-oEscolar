@@ -39,9 +39,19 @@ api/
     bd/                    migracoes.js (aplica migrations/*.sql), seed.js
     util/sql.js            inserir, actualizar, paginar, camel (SQL sempre parametrizado)
     routes/index.js        todas as rotas, montadas em /api/v1 (autenticação → perfil → validação → controlador)
+    infra/                 ContextoEscola e a ligação por pedido (RLS, fase 1)
+    -- Módulos já em MVC com classes (notas e pautas, fase 2; doc 08, D2) --
+    dominio/avaliacao/     regras sem SQL nem HTTP: regimes (Strategy), EstadoTrimestre, AcessoNotas,
+                           LancamentoNotas, CorrecaoNota, RegraTransicao, Pauta, EscalaNotas
+    repositorios/          RepositorioBase (exige ContextoEscola), RepositorioNotas e a unidade de trabalho
+    aplicacao/notas/       casos de uso: ObterGrelhaNotas, LancarNotas, LancarExames, LancarDescritivas,
+                           PublicarTrimestre, CorrigirNota, ObterPautaTrimestral/Final, ExportarPautaFinal
+    vistas/notas/          apresentadores JSON e CSV (o PDF está em pdf/)
+    controladores/         NotasController
+    -- Restantes módulos (ainda no formato original) --
     controllers/index.js   lê o pedido validado (req.dados), chama o serviço, responde
     services/              regras de negócio e consultas SQL, um ficheiro por área
-      avaliacao.js         decidirTransicao (as médias são calculadas na BD)
+      avaliacao.js         decidirTransicao (atalho para dominio/avaliacao/RegraTransicao) e notaNecessaria
       matriculas.js        regras de matrícula e confirmação
       auditoria.js         registar(alteração)
     middleware/
@@ -52,7 +62,7 @@ api/
       limites.js           limitação de pedidos do login
     validacao/             esquemas Zod por recurso
   tests/
-    unit/                  services/*
+    unit/                  domínio, casos de uso com dependências falsas, vistas, services/*
     bd/                    restrições e vista de resultados, com PGlite (PostgreSQL em memória)
     integracao/            Supertest + PGlite
   migrations/              001_inicial.sql, 002_..., aplicadas por ordem
@@ -353,13 +363,13 @@ O cálculo divide-se em duas partes:
    - `notas.mt` é uma coluna gerada: `(mac + npp + npt) / 3`.
    - O MAC é a média ponderada das 5 avaliações contínuas (`ac1`…`ac5`), calculada ao gravar pela função `mac_ponderada()` com os pesos `classes.pesos_ac`. Fica em `numeric` sem escala fixa, para a MT e a MFD não terem arredondamentos intermédios.
    - A vista `v_resultados_disciplina` calcula a MFD (ou CAP) como `soma / 9`, com a soma de cada trimestre igual a `MAC + NPP + NPT` (ou `3 × MAC` no 3.º trimestre das classes de exame do ensino geral), a CF como `(0,4 × soma + 5,4 × exame) / 9`, e a nota final com `round()`, que arredonda 9,5 para 10.
-2. **No serviço `decidirTransicao` (JavaScript puro):** com as notas finais, que já são inteiros, decide se o aluno transita (RN13–RN17).
+2. **No domínio, `RegraTransicao` (JavaScript puro, `src/dominio/avaliacao/RegraTransicao.js`):** com as notas finais, que já são inteiros, decide se o aluno transita (RN13–RN17).
 
 > Porquê na base de dados: em JavaScript, `(8.7 + 10.1 + 9.7) / 3` dá 9,4999… e `Math.round` devolve 9 em vez de 10. O tipo `numeric` do PostgreSQL não tem este erro. Há um teste automático que confirma os dois comportamentos.
 
 ```javascript
-// src/services/avaliacao.js (resumo)
-export function decidirTransicao(classe, resultados) {
+// src/dominio/avaliacao/RegraTransicao.js (resumo; services/avaliacao.js mantém decidirTransicao como atalho)
+decidir(resultados) {
   // resultados: [{ notaFinal, chave }]
   const negativas = resultados.filter((r) => r.notaFinal < classe.notaMinimaAprovacao);
   if (classe.classeDeExame) return negativas.length === 0 ? 'transita' : 'nao_transita';  // RN17

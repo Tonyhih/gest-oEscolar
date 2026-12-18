@@ -1,5 +1,5 @@
 // Controladores: lêem o pedido já validado (req.dados), chamam o serviço e respondem.
-// Não têm regras de negócio; essas estão em src/services.
+// Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
 import * as autenticacao from '../services/autenticacao.js';
 import * as plataforma from '../services/plataforma.js';
@@ -8,7 +8,6 @@ import * as estrutura from '../services/estrutura.js';
 import * as pessoas from '../services/pessoas.js';
 import * as turmas from '../services/turmas.js';
 import * as matriculas from '../services/matriculas.js';
-import * as notas from '../services/notas.js';
 import * as faltas from '../services/faltas.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
@@ -183,33 +182,7 @@ export const conselhoCtrl = {
   },
 };
 
-export const notasCtrl = {
-  obter: acao((req, d, u) => notas.obterNotas(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre)),
-  lancar: acao((req, d, u) => notas.lancarNotas(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre, d.body, d.query.justificacao)),
-  exames: acao((req, d, u) => notas.lancarExames(req.bd, u, d.params.id, d.params.disciplinaId, d.body, d.query.justificacao)),
-  descritivas: acao((req, d, u) => notas.lancarDescritivas(req.bd, u, d.params.id, d.query.trimestre, d.body, d.query.justificacao)),
-  publicar: acao((req, d, u) => notas.publicar(req.bd, u, d.params.id, d.params.n)),
-  corrigir: acao((req, d, u) => notas.corrigir(req.bd, u, d.params.id, d.body)),
-  async pautaTrimestral(req, res) {
-    const { params, query } = req.dados;
-    if (query.formato === 'pdf') {
-      return enviarPdf(res, `pauta-${params.n}-trimestre.pdf`, await documentos.pautaPdf(req.bd, req.utilizador, params.id, params.n));
-    }
-    res.json(await notas.pautaTrimestral(req.bd, req.utilizador, params.id, params.n));
-  },
-  async pautaFinal(req, res) {
-    const { params, query } = req.dados;
-    if (query.formato === 'pdf') {
-      return enviarPdf(res, 'pauta-final.pdf', await documentos.pautaPdf(req.bd, req.utilizador, params.id));
-    }
-    if (query.formato === 'csv') {
-      const csv = await notas.pautaFinalCsv(req.bd, req.utilizador, params.id);
-      res.type('text/csv; charset=utf-8').attachment(`pauta-final-${params.id}.csv`).send(csv);
-      return;
-    }
-    res.json(await notas.pautaFinal(req.bd, req.utilizador, params.id));
-  },
-};
+// Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
 
 export const faltasCtrl = {
   marcar: acao((req, d, u) => faltas.marcar(req.bd, u, d.params.id, d.params.disciplinaId, d.query.data, d.body)),
