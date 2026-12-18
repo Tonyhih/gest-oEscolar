@@ -115,6 +115,7 @@ async function listaVotos(bd, conselhoId) {
     JOIN disciplinas d ON d.id = v.disciplina_id
     JOIN utilizadores us ON us.id = v.registado_por
     LEFT JOIN v_resultados_disciplina r ON r.matricula_id = v.matricula_id AND r.disciplina_id = v.disciplina_id
+                                     AND r.turma_id = (SELECT turma_id FROM conselhos_notas WHERE id = $1)
     WHERE v.conselho_id = $1
     ORDER BY a.nome, d.sigla`, [conselhoId]);
   return camel(rows);
@@ -177,7 +178,7 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
            r.mfd, r.exame, r.cf, r.nota_calculada, coalesce(r.votos, 0) AS votos, r.nota_final
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
-    LEFT JOIN v_resultados_disciplina r ON r.matricula_id = m.id AND r.disciplina_id = $2
+    LEFT JOIN v_resultados_disciplina r ON r.matricula_id = m.id AND r.disciplina_id = $2 AND r.turma_id = $1
     WHERE m.turma_id = $1 AND m.estado = ANY($3::text[])
     ORDER BY a.nome`, [turmaId, disciplinaId, ESTADOS_AVALIADOS]);
   return {
@@ -275,7 +276,7 @@ export async function visaoUnica(bd, u, turmaId) {
   const { rows: finais } = await bd.query(`
     SELECT r.matricula_id, r.disciplina_id, r.nota_final, coalesce(r.votos, 0) AS votos
     FROM v_resultados_disciplina r JOIN matriculas m ON m.id = r.matricula_id
-    WHERE m.turma_id = $1 AND r.disciplina_id = ANY($2::uuid[])`, [turmaId, ids]);
+    WHERE m.turma_id = $1 AND r.turma_id = $1 AND r.disciplina_id = ANY($2::uuid[])`, [turmaId, ids]);
   const chave = (mat, d) => `${mat}|${d}`;
   const mts = new Map();
   for (const n of notas) {

@@ -33,7 +33,11 @@ export async function obter(bd, u, { anoLectivo }) {
     ORDER BY cc.ordem, c.ramo, t.turno`, [ano.id])).rows;
 
   // Transição por classe: uma linha por aluno e disciplina, agrupada por aluno
+  // Os resultados vêm filtrados pelas turmas do ano: sem isto a vista calcula os de todas as escolas
   const { rows } = await bd.query(`
+    WITH r AS MATERIALIZED (
+      SELECT matricula_id, disciplina_id, nota_final FROM v_resultados_disciplina
+      WHERE turma_id = ANY(ARRAY(SELECT id FROM turmas WHERE ano_lectivo_id = $1)))
     SELECT ${DESIGNACAO} AS classe, cc.ordem, m.id AS matricula,
            c.nota_minima_aprovacao, c.minimo_negativa, c.max_negativas, c.classe_de_exame,
            c.avaliacao_qualitativa, c.apenas_estagio, v.nota_final, coalesce(pd.chave, false) AS chave, e.curso_concluido
@@ -42,7 +46,7 @@ export async function obter(bd, u, { anoLectivo }) {
     JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
     LEFT JOIN planos_curriculares p ON p.classe_id = t.classe_id AND p.curso_id IS NOT DISTINCT FROM t.curso_id
     LEFT JOIN plano_disciplinas pd ON pd.plano_id = p.id
-    LEFT JOIN v_resultados_disciplina v ON v.matricula_id = m.id AND v.disciplina_id = pd.disciplina_id
+    LEFT JOIN r v ON v.matricula_id = m.id AND v.disciplina_id = pd.disciplina_id
     LEFT JOIN estagios e ON e.matricula_id = m.id
     WHERE m.ano_lectivo_id = $1 AND m.estado = 'activa'`, [ano.id]);
 
