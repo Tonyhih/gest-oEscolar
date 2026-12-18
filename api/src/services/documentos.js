@@ -2,7 +2,8 @@ import { camel } from '../util/sql.js';
 import { ErroAplicacao, naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
-import { obterNotas, pautaFinal, pautaTrimestral } from './notas.js';
+import { casosDeUsoNotas } from '../aplicacao/notas/index.js';
+import { ApresentadorPauta } from '../vistas/notas/ApresentadorPauta.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { obterAluno, SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import * as pdf from '../pdf/documentos.js';
@@ -42,12 +43,16 @@ export async function contexto(bd, u, turma) {
 
 /** Mini-pauta de um trimestre: o modelo da escola preenchido até esse trimestre (ver miniPautaModeloPdf). */
 export async function miniPauta(bd, u, turmaId, disciplinaId, trimestre) {
-  await obterNotas(bd, u, turmaId, disciplinaId, trimestre); // verifica o acesso e a disciplina do plano
+  // Verifica o acesso e a disciplina do plano
+  await casosDeUsoNotas(bd).obterGrelha.executar(u, { turmaId, disciplinaId, trimestre });
   return miniPautaModeloPdf(bd, u, turmaId, disciplinaId, Number(trimestre));
 }
 
 export async function pautaPdf(bd, u, turmaId, trimestre) {
-  const p = trimestre ? await pautaTrimestral(bd, u, turmaId, trimestre) : await pautaFinal(bd, u, turmaId);
+  const casos = casosDeUsoNotas(bd);
+  const p = ApresentadorPauta.json(trimestre
+    ? await casos.pautaTrimestral.executar(u, { turmaId, trimestre })
+    : await casos.pautaFinal.executar(u, { turmaId }));
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
   if (turma.avaliacao_qualitativa) throw regra('A Iniciação não tem pauta com notas; use a avaliação descritiva.');
   return pdf.pauta({

@@ -1,0 +1,119 @@
+import { describe, it, expect } from 'vitest';
+import { LancarNotas, PublicarTrimestre } from '../../src/aplicacao/notas/index.js';
+import { ApresentadorPauta } from '../../src/vistas/notas/ApresentadorPauta.js';
+import { ApresentadorNotas } from '../../src/vistas/notas/ApresentadorNotas.js';
+import { NotasController } from '../../src/controladores/NotasController.js';
+import { EstadoTrimestre } from '../../src/dominio/avaliacao/index.js';
+
+const TURMA = {
+  id: 't1', ano_lectivo_id: 'al', escala_maxima: 20, nota_minima_aprovacao: 10, minimo_negativa: 7, max_negativas: 2,
+  classe_de_exame: false, avaliacao_qualitativa: false, apenas_estagio: false, ramo: 'geral', pesos_ac: [1, 1, 1, 1, 1],
+  ehDirectorTurma: false, disciplinasDoProfessor: ['mat'], designacao_curta: '7.ª A',
+};
+
+/** Dependências falsas: os casos de uso testam-se sem base de dados (injecção manual). */
+function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
+  const registo = { gravadas: [], auditoria: [], avisos: [], publicacoes: [] };
+  const uow = {
+    cliente: 'cliente-da-transaccao',
+    gravarNotas: async (d) => registo.gravadas.push(d),
+    registarPublicacao: async (...a) => registo.publicacoes.push(a),
+  };
+  const deps = {
+    repositorio: {
+      estadoTrimestre: async () => new EstadoTrimestre(estado),
+      contarMatriculasActivas: async (_t, m) => activas ?? new Set(m).size,
+      grelha: async () => [{ matricula: 'm1', nota_final: null }],
+      notasEmFalta: async () => emFalta,
+      emTransaccao: (fn) => fn(uow),
+    },
+    turmas: { obterAcessivel: async () => ({ ...TURMA }), disciplinas: async () => [{ id: 'mat', sigla: 'MAT' }] },
+    auditoria: { registar: async (executor, u, r) => registo.auditoria.push({ executor, ...r }) },
+    avisos: { notasPublicadas: async (...a) => registo.avisos.push(a) },
+  };
+  return { deps, registo };
+}
+
+const professor = { id: 'u1', perfil: 'professor', escolaId: 'e1' };
+
+describe('Caso de uso LancarNotas', () => {
+  it('grava a grelha normalizada e audita na mesma transacção', async () => {
+    const { deps, registo } = falsas();
+    const r = await new LancarNotas(deps).executar(professor,
+      { turmaId: 't1', disciplinaId: 'mat', trimestre: 1, itens: [{ matricula: 'm1', npp: 12, npt: 14 }] });
+    expect(r).toEqual({ linhas: [{ matricula: 'm1', nota_final: null }], publicada: false });
+    expect(registo.gravadas[0]).toMatchObject({ disciplinaId: 'mat', trimestre: 1, lancadaPor: 'u1',
+      colunas: { matriculas: ['m1'], npp: [12], npt: [14] } });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'cliente-da-transaccao', accao: 'lancar', justificacao: null });
+  });
+  it('não grava nada se a regra falhar', async () => {
+    const { deps, registo } = falsas({ estado: { aberto: false } });
+    await expect(new LancarNotas(deps).executar(professor, { turmaId: 't1', disciplinaId: 'mat', trimestre: 1, itens: [] }))
+      .rejects.toThrow(/fechado/);
+    const outra = falsas({ activas: 0 });
+    await expect(new LancarNotas(outra.deps).executar(professor, { turmaId: 't1', disciplinaId: 'mat', trimestre: 1, itens: [{ matricula: 'x' }] }))
+      .rejects.toThrow(/não pertencem/);
+    expect(registo.gravadas.length + outra.registo.gravadas.length).toBe(0);
+  });
+  it('disciplina fora do plano → 404', async () => {
+    const { deps } = falsas();
+    const e = await new LancarNotas(deps).executar({ ...professor, perfil: 'director' },
+      { turmaId: 't1', disciplinaId: 'fis', trimestre: 1, itens: [] }).catch((x) => x);
+    expect(e.estado).toBe(404);
+  });
+});
+
+describe('Caso de uso PublicarTrimestre', () => {
+  const director = { id: 'u2', perfil: 'director', escolaId: 'e1' };
+  it('publica, audita e avisa as famílias', async () => {
+    const { deps, registo } = falsas();
+    expect(await new PublicarTrimestre(deps).executar(director, { turmaId: 't1', trimestre: 2 }))
+      .toEqual({ turma: 't1', trimestre: 2, publicado: true });
+    expect(registo.publicacoes).toEqual([['t1', 2, 'u2']]);
+    expect(registo.avisos).toEqual([['cliente-da-transaccao', 'e1', 't1', 2]]);
+  });
+  it('recusa com notas em falta', async () => {
+    const { deps, registo } = falsas({ emFalta: 3 });
+    await expect(new PublicarTrimestre(deps).executar(director, { turmaId: 't1', trimestre: 2 })).rejects.toThrow('Faltam 3 notas');
+    expect(registo.publicacoes).toEqual([]);
+  });
+});
+
+describe('Vistas', () => {
+  const pauta = {
+    turma: TURMA, disciplinas: [{ id: 'mat', sigla: 'MAT', nome: 'Matemática', chave: true, extra: 1 }], trimestre: null,
+    linhas: [
+      { aluno: { numeroProcesso: '=1+1', nome: 'Ana; "Bia"' }, notas: { MAT: 12 }, negativas: 0, situacao: 'transita' },
+      { aluno: { numeroProcesso: '7', nome: '@SOMA(A1)' }, notas: { MAT: -1 }, negativas: 1, situacao: 'nao_transita' },
+    ],
+  };
+  it('JSON da pauta: cabeçalho da turma; `publicada` só quando existe', () => {
+    const j = ApresentadorPauta.json(pauta);
+    expect(j.turma).toEqual({ id: 't1', designacao: '7.ª A', escalaMaxima: 20, notaMinimaAprovacao: 10, classeDeExame: false });
+    expect(j.disciplinas).toEqual([{ id: 'mat', sigla: 'MAT', nome: 'Matemática', chave: true }]);
+    expect('publicada' in j).toBe(false);
+    expect(ApresentadorPauta.json({ ...pauta, publicada: true }).publicada).toBe(true);
+  });
+  it('CSV: BOM, separador ;, aspas e fórmulas neutralizadas, números intactos', () => {
+    const csv = ApresentadorPauta.csv(pauta);
+    expect(csv.startsWith('\uFEFFN.º processo;Nome;MAT;Negativas;Situação\r\n')).toBe(true);
+    expect(csv).toContain(`'=1+1;"Ana; ""Bia""";12;0;Transita`);
+    expect(csv).toContain(`7;'@SOMA(A1);-1;1;Não transita`);
+  });
+  it('grelha: camelCase e estado de publicação em cada linha', () => {
+    expect(ApresentadorNotas.grelha({ linhas: [{ nota_final: 12 }], publicada: true })).toEqual([{ notaFinal: 12, publicada: true }]);
+  });
+});
+
+describe('NotasController', () => {
+  it('chama o caso de uso com os dados do pedido e escolhe a vista', async () => {
+    const chamadas = [];
+    const casos = () => ({ obterGrelha: { executar: async (u, d) => { chamadas.push([u, d]); return { linhas: [{ ac: [] }], publicada: false }; } } });
+    const ctrl = new NotasController({ casosDeUso: casos });
+    let enviado;
+    await ctrl.obter({ bd: {}, utilizador: professor, dados: { params: { id: 't1', disciplinaId: 'mat' }, query: { trimestre: 2 } } },
+      { json: (x) => { enviado = x; } });
+    expect(chamadas).toEqual([[professor, { turmaId: 't1', disciplinaId: 'mat', trimestre: 2 }]]);
+    expect(enviado).toEqual([{ ac: [], publicada: false }]);
+  });
+});

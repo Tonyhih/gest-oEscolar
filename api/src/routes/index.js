@@ -8,6 +8,7 @@ import { limitarLogin, limitarPedidos, limitarGeral, limitarCaros } from '../mid
 import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
 import * as C from '../controllers/index.js';
+import { NotasController } from '../controladores/NotasController.js';
 
 /**
  * Todas as rotas da API (montadas em /api/v1). A ordem dos middlewares é sempre:
@@ -140,7 +141,7 @@ export function criarRotas(config) {
   r.post('/matriculas/:id/desistencia', auth, perfil(...SEC), v({ params: paramsId, body: E.motivo }), M.desistir);
 
   // ---------------------------------------------------------- Avaliação
-  const N = C.notasCtrl;
+  const N = new NotasController();
   const td = E.paramsTurmaDisciplina;
   r.get('/turmas/:id/disciplinas/:disciplinaId/notas', ...escola, v({ params: td, query: E.queryTrimestre }), N.obter);
   // Datas das provas do trimestre (o professor da disciplina marca; o portal mostra as próximas)

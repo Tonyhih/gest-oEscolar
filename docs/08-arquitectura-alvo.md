@@ -128,6 +128,18 @@ api/src/
   routes/ middleware/ validacao/   (mantêm-se)
 ```
 
+**Como ficou o módulo de notas e pautas (fase 2):**
+
+| Camada | Ficheiros | O que faz |
+|---|---|---|
+| Domínio | `src/dominio/avaliacao/` | `RegimeEnsinoGeral`, `RegimeTecnicoProfissional`, `RegimeDescritivo` e `RegimeEstagio` (Strategy) dizem o que se lança em cada classe; `EstadoTrimestre` (aberto, publicado, acesso mestre do director); `AcessoNotas` (quem vê, lança e publica); `LancamentoNotas` (normaliza a grelha); `CorrecaoNota`; `RegraTransicao`; `Pauta`; `EscalaNotas` (Value Object) |
+| Repositório | `src/repositorios/RepositorioNotas.js` | Estende `RepositorioBase`. As escritas fazem-se numa unidade de trabalho (`emTransaccao`), que é uma transacção da ligação do pedido |
+| Casos de uso | `src/aplicacao/notas/` | Um por operação, com `executar(utilizador, dados)` e as dependências injectadas à mão (`casosDeUsoNotas(req.bd)`) |
+| Vistas | `src/vistas/notas/` | `ApresentadorNotas` e `ApresentadorPauta` (JSON e CSV); o PDF continua em `src/pdf` |
+| Controller | `src/controladores/NotasController.js` | Lê `req.dados`, chama o caso de uso e escolhe a vista |
+
+As rotas e o JSON não mudaram: os 463 testes que já existiam passam sem alterações. As médias continuam na vista `v_resultados_disciplina` (em `numeric`), para não haver duas fórmulas; o domínio decide com as notas finais. `src/util/regimes.js`, `decidirTransicao` e `exigirProfessorDaDisciplina` ficaram como atalhos para o domínio, para os módulos ainda não migrados (conselho, documentos, faltas).
+
 **Ordem de migração:**
 
 1. **Notas e pautas.** É onde há mais regras (MT, MFD, CF, transição, exames, conselho de notas) e onde a orientação a objectos rende mais.
@@ -201,7 +213,7 @@ Referência: 1000 escolas a ~250 USD por mês são **~3 USD por escola por ano**
 |---|---|---|
 | **0** ✅ | Teste de carga k6 sobre o sistema actual e relatório de pontos fracos ([doc 09](09-teste-de-carga.md)) | Números reais para os SLO |
 | **1** ✅ | `ContextoEscola`, `RepositorioBase` e RLS em todas as tabelas com `escola_id`, com testes de isolamento | Nenhuma consulta sem escola; teste de RLS no CI |
-| **2** | Módulo de notas e pautas em MVC com orientação a objectos (domínio, casos de uso, controller, apresentador) | Os mesmos testes de integração verdes, mais os testes unitários do domínio |
+| **2** ✅ | Módulo de notas e pautas em MVC com orientação a objectos (domínio, casos de uso, controller, apresentador) | Os mesmos testes de integração verdes, mais os testes unitários do domínio |
 | **3** | PDFs em *worker threads*; partição por ano lectivo | SLO dos PDFs cumprido no teste de carga |
 | **4** | Matrículas e pagamentos em MVC (padrão State) | Testes verdes |
 | **5+** | Patamares 3 e 4 de infra-estrutura, quando as métricas o pedirem | SLO cumpridos com o número de escolas desse patamar |

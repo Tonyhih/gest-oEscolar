@@ -1,0 +1,50 @@
+import { naoEncontrado, regra } from '../../middleware/erros.js';
+import { AcessoNotas, EscalaNotas, RegraTransicao, regimeDaTurma } from '../../dominio/avaliacao/index.js';
+
+/**
+ * Base dos casos de uso das notas: recebe as dependências (injecção manual, sem framework) e junta as
+ * verificações que todos fazem. Cada caso de uso tem um método `executar(utilizador, dados)`.
+ *
+ * Dependências:
+ *   repositorio  RepositorioNotas da ligação do pedido
+ *   turmas       { obterAcessivel(u, id), disciplinas(turma) } (módulo de turmas, ainda não migrado)
+ *   auditoria    { registar(executor, u, registo) }
+ *   avisos       { notasPublicadas(executor, escolaId, turmaId, trimestre) }
+ */
+export class CasoDeUsoNotas {
+  constructor({ repositorio, turmas, auditoria, avisos }) {
+    this.repositorio = repositorio;
+    this.turmas = turmas;
+    this.auditoria = auditoria;
+    this.avisos = avisos;
+  }
+
+  /** A turma, se o utilizador lhe tem acesso, com as regras da classe já em objectos. */
+  async turma(u, turmaId) {
+    const turma = await this.turmas.obterAcessivel(u, turmaId);
+    return {
+      turma,
+      regime: regimeDaTurma(turma),
+      escala: new EscalaNotas(turma.escala_maxima),
+      transicao: RegraTransicao.daTurma(turma),
+      acesso: new AcessoNotas(u),
+    };
+  }
+
+  async exigirDisciplinaDoPlano(turma, disciplinaId) {
+    const d = (await this.turmas.disciplinas(turma)).find((x) => x.id === disciplinaId);
+    if (!d) throw naoEncontrado('Disciplina da turma');
+    return d;
+  }
+
+  async exigirMatriculasDaTurma(turma, matriculas) {
+    const activas = await this.repositorio.contarMatriculasActivas(turma.id, matriculas);
+    if (activas !== new Set(matriculas).size) throw regra('Há matrículas que não pertencem a esta turma ou não estão activas.');
+  }
+
+  /** A grelha de uma disciplina, com o estado de publicação do trimestre. */
+  async grelha(turma, disciplinaId, trimestre) {
+    const { publicado } = await this.repositorio.estadoTrimestre(turma, trimestre);
+    return { linhas: await this.repositorio.grelha(turma, disciplinaId, trimestre), publicada: publicado };
+  }
+}

@@ -165,7 +165,7 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 | Nota calculada | `round(MFD)` nas classes normais; `round(CF)` nas classes de exame | Sim, à unidade (9,5 → 10) |
 | Nota final | nota calculada + valores votados no conselho de notas, no máximo a escala da classe (NULL se não houver nota calculada) | Não (já é inteira) |
 
-A MFD e a CF são calculadas a partir da **soma** das notas, com uma só divisão no fim, para não acumular arredondamentos intermédios. A decisão de transição (RN13–RN17) é feita em `src/services/avaliacao.js` com as notas finais da vista.
+A MFD e a CF são calculadas a partir da **soma** das notas, com uma só divisão no fim, para não acumular arredondamentos intermédios. A decisão de transição (RN13–RN17) é feita no domínio (`src/dominio/avaliacao/RegraTransicao.js`) com as notas finais da vista.
 
 ---
 

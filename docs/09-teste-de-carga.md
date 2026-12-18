@@ -153,3 +153,19 @@ O `JWT_SECRET` é um valor aleatório só desta máquina; a API e o `preparar-to
 Comparação feita para descartar outras causas: a mesma versão ligada como dono das tabelas (sem RLS) dava 68 ms a 100/s antes das instruções preparadas, e mudar de papel (`SET ROLE`) custa menos de 0,1 ms. Todas as rotas GET do director demoram o mesmo com e sem RLS (painel ~200 ms, acompanhamento ~280 ms, as restantes abaixo de 60 ms).
 
 **Testes de isolamento:** [rls.test.js](../api/tests/integracao/rls.test.js) (PGlite) e [ligacao-postgres.test.js](../api/tests/bd/ligacao-postgres.test.js), que no CI correm num PostgreSQL 16 real com um dono sem super-utilizador, como o Neon.
+
+---
+
+## 8. Fase 2: notas e pautas em MVC
+
+**Pergunta:** a passagem do módulo de notas para classes (doc 08, D2) custa desempenho? Mediu-se numa máquina diferente da das secções 2 e 7 (outra sessão, também com 4 núcleos, mas mais lenta), por isso compara-se a versão anterior (`main`, fase 1) com a nova **na mesma máquina e com os mesmos dados**.
+
+| Medição | Fase 1 (`main`) | Fase 2 |
+|---|---|---|
+| Instruções SQL por pedido (`pg_stat_statements`, 30 s a 60/s) | as mesmas | as mesmas (mesmo número de chamadas de cada instrução) |
+| CPU da API por iteração, 1 min a 80/s (3 corridas alternadas) | 5,27–5,61 ms | 5,40–6,10 ms |
+| CPU do PostgreSQL por iteração (as mesmas corridas) | 10,5–11,5 ms | 10,6–12,5 ms |
+| 100/s: gravar p95 / abrir p95 / PDF p95 | 32 / 22 / 49 ms | 42 / 29 / 51 ms |
+| 130/s (perto do limite desta máquina, ~123/s servidos) | gravar p95 384 ms | gravar p95 1,48 s |
+
+**Leitura:** as consultas são iguais. A CPU das duas versões sobrepõe-se de uma corrida para a outra (até ~5 % a mais na nova, dentro da variação entre corridas da mesma versão). Perto da saturação, pequenas diferenças de CPU dão grandes diferenças de latência, e a 130/s as duas versões ficam fora dos SLO nesta máquina. Abaixo do limite, os SLO cumprem-se com folga. A passagem para classes não mudou a capacidade de forma mensurável; a próxima subida de capacidade vem da fase 3 (PDF em *worker threads*) e dos patamares de infra-estrutura.
