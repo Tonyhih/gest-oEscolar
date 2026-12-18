@@ -28,8 +28,9 @@ export async function exigirNaoBloqueado(bd, chaves) {
   if (rows.length) throw ERRO_BLOQUEADO();
 }
 
-/** Mais uma falha; à MAX_FALHAS.ª dentro da janela, bloqueia. */
+/** Mais uma falha; à MAX_FALHAS.ª dentro da janela, bloqueia (e devolve true). */
 export async function registarFalha(bd, chave) {
+  let bloqueou = false;
   const { rows } = await bd.query(`
     INSERT INTO tentativas_entrada AS t (chave, falhas, ultima_falha) VALUES ($1, 1, now())
     ON CONFLICT (chave) DO UPDATE SET
@@ -39,9 +40,11 @@ export async function registarFalha(bd, chave) {
   if (rows[0].falhas >= MAX_FALHAS) {
     await bd.query(`UPDATE tentativas_entrada SET falhas = 0, bloqueado_ate = now() + make_interval(mins => $2) WHERE chave = $1`,
       [chave, JANELA_MINUTOS]);
+    bloqueou = true;
   }
   // Limpeza ocasional das linhas antigas
   if (Math.random() < 0.02) await bd.query(`DELETE FROM tentativas_entrada WHERE ultima_falha < now() - interval '1 day'`);
+  return bloqueou;
 }
 
 /** Entrada certa: o contador volta a zero. */
@@ -54,13 +57,20 @@ export async function limparFalhas(bd, chaves) {
  * recusa se estiver bloqueado; regista a falha se `tentativa` lançar um erro 400/401; limpa no êxito.
  */
 export async function comBloqueio(bd, chave, tentativa) {
-  await exigirNaoBloqueado(bd, [chave]);
   try {
-    const r = await tentativa();
+    await exigirNaoBloqueado(bd, [chave]);
+    let r;
+    try {
+      r = await tentativa();
+    } catch (erro) {
+      if (erro instanceof ErroAplicacao && (erro.estado === 400 || erro.estado === 401)) erro.bloqueou = await registarFalha(bd, chave);
+      throw erro;
+    }
     await limparFalhas(bd, [chave]);
     return r;
   } catch (erro) {
-    if (erro instanceof ErroAplicacao && (erro.estado === 400 || erro.estado === 401)) await registarFalha(bd, chave);
+    // Para o registo de eventos de segurança: o início do resumo, nunca o identificador
+    if (erro instanceof ErroAplicacao) erro.chaveEntrada = chave.slice(0, 12);
     throw erro;
   }
 }

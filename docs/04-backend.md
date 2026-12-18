@@ -133,6 +133,22 @@ Checklist no [README](../README.md#revisão-de-segurança-appsec-27-etapas).
 Sem achados: 02 (nenhuma chave no front-end nem no bundle, sem source maps) e 04 (HTTPS obrigatório no Render e no
 github.io, HSTS na API).
 
+### Revisão de segurança, fase 2 (etapas 06–10)
+
+| Etapa | Gravidade | Achado | Correcção | Ficheiros |
+|---|---|---|---|---|
+| 08 | Média | Os bloqueios por tentativas falhadas funcionavam, mas nada ficava registado: um ataque às contas passava despercebido | Cada evento de segurança é uma linha JSON no registo do servidor (no Render: Logs, procurar `seguranca`): `entrada_falhada`, `identificador_bloqueado`, `entrada_recusada_bloqueado`, `sessao_invalida`, `acesso_recusado`, `limite_ip_entrada`, `limite_ip_pedidos`. Leva o tipo, a rota (com os ids trocados por `:id`), o método, o IP, o id do utilizador quando se sabe e, nas entradas, os 12 primeiros caracteres do resumo SHA-256 do identificador. Nunca leva palavras-passe, tokens, códigos, emails, telemóveis nem nomes | `util/eventosSeguranca.js`, `middleware/erros.js`, `middleware/limites.js`, `services/tentativas.js` |
+| 06 | Baixa | Uma data impossível (2026-02-31) passava a validação; a base de dados recusava-a e a API respondia 500 | O esquema `data` exige uma data que exista: 400 com «Esta data não existe.» | `validacao/comum.js` |
+| 07 | Baixa | Os códigos QR dos cartões e folhas de acesso entravam na página com `v-html` | O QR é uma imagem (`<img src="data:image/svg+xml…">`), que nunca executa scripts; o projecto deixa de ter `v-html`, e um teste impede que volte | `web/src/util/qr.js`, `CartaoAcesso.vue`, `CartaoAcessoAluno.vue`, `FolhasAcesso.vue`, `web/tests/xss.test.js` |
+| 10 | Baixa | Na pesquisa de encarregados, `%` devolvia todos os encarregados da escola (não era injecção: o valor já ia como parâmetro) | `%`, `_` e `\` são escapados, como na pesquisa de alunos | `services/pessoas.js` |
+| 06 | Baixa (aceite) | Os campos desconhecidos são descartados em vez de recusados | Mantido: só passam os campos de cada esquema (não há atribuição em massa), e recusar faria falhar pedidos guardados na fila do modo sem internet | — |
+
+Sem achados: 06 (todas as rotas validam com Zod; o valor dos pagamentos vem da base de dados; pagamentos com data
+futura já eram recusados; corpo até 100 kB), 07 (o Vue escapa o texto; sem `innerHTML` nem `eval`; CSP activa; os
+links `tel:`, `mailto:` e WhatsApp têm o esquema fixo; os PDFs não usam HTML), 09 (todas as rotas verificam o perfil
+no servidor; as da plataforma exigem `admin_plataforma`) e 10 (todos os valores vão como parâmetros; os nomes de
+colunas variáveis vêm de listas fixas ou de esquemas Zod e passam pela verificação `ident()`).
+
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
 ---

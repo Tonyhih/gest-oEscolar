@@ -208,3 +208,20 @@ Enquanto o papel não existir, nada muda (a API usa a ligação de sempre e o re
 | 2026-11-08 | Migrações aplicadas no arranque do Render | O plano gratuito não tem comando de pré-deploy; as migrações são idempotentes |
 | 2026-11-08 | Primeiro administrador criado no arranque do Render (ADMIN_EMAIL) | Publicação só com o browser; em produção não há seed; a palavra-passe provisória obriga a troca |
 | 2026-11-08 | Cópias de segurança locais, fora do GitHub | Contêm dados de menores |
+
+## Vigiar os eventos de segurança
+
+A API escreve uma linha JSON nos **Logs** do Render por cada evento de segurança. No campo de pesquisa dos Logs,
+escreva `seguranca` para ver só esses eventos.
+
+| Evento | O que quer dizer | Quando preocupar-se |
+|---|---|---|
+| `entrada_falhada` | Palavra-passe ou código errado | Muitas seguidas com o mesmo `identificador`, ou do mesmo `ip` com identificadores diferentes |
+| `identificador_bloqueado` | 10 falhas em 15 minutos: a entrada com esse identificador fica bloqueada 15 minutos | Sempre que aparece, veja de que `ip` vieram as falhas |
+| `entrada_recusada_bloqueado` | Alguém continua a tentar durante o bloqueio | Repetido: tentativa de adivinhar a palavra-passe |
+| `limite_ip_entrada`, `limite_ip_pedidos` | Um IP passou o limite de pedidos | Repetido: ataque automatizado |
+| `sessao_invalida` | Token expirado, terminado com «Sair» ou falsificado | Muitos do mesmo `ip`: alguém a experimentar tokens |
+| `acesso_recusado` | Um utilizador com sessão pediu algo que o perfil não permite | Repetido pelo mesmo `utilizador`: conta a explorar o que não deve |
+
+O `identificador` é o início de um resumo (hash): mostra que as tentativas são para a mesma conta sem dizer qual.
+As linhas nunca têm palavras-passe, tokens, códigos, emails, telemóveis nem nomes.

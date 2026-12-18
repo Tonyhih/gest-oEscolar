@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { data as fData } from '@/util/formatar.js';
 import { ligacaoActivacao, ligacaoWhatsApp, mensagemAcesso, telefoneLegivel } from '@/util/acessoPortal.js';
 import FolhasAcesso from '@/components/FolhasAcesso.vue';
+import { imagemQr } from '@/util/qr.js';
 
 // Código de activação acabado de criar: a secretaria envia-o por WhatsApp ou imprime a folha com o QR.
 // O código não volta a ser mostrado (na base de dados só fica o HMAC).
@@ -16,8 +17,7 @@ const whatsapp = computed(() => ligacaoWhatsApp(props.acesso.encarregado.telefon
 const qr = ref('');
 watch(() => props.acesso.codigo, async (codigo) => {
   if (!codigo) { qr.value = ''; return; }
-  const { default: QRCode } = await import('qrcode');
-  qr.value = await QRCode.toString(ligacaoActivacao(codigo), { type: 'svg', margin: 0 });
+  qr.value = await imagemQr(ligacaoActivacao(codigo));
 }, { immediate: true });
 
 const copiado = ref(false);
@@ -50,8 +50,7 @@ const folhas = ref(null);
           </div>
           <p class="small text-body-secondary mt-2 mb-0">Este código não volta a aparecer. Se se perder, gere outro.</p>
         </div>
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-if="qr" class="qr" title="O encarregado pode apontar a câmara a este código" v-html="qr"></div>
+                <div v-if="qr" class="qr" title="O encarregado pode apontar a câmara a este código"><img :src="qr" alt="Código QR para activar a conta do encarregado"></div>
       </div>
       <FolhasAcesso ref="folhas" />
     </template>
@@ -71,6 +70,6 @@ const folhas = ref(null);
 .corpo { display: flex; gap: 1.25rem; align-items: center; margin-top: 0.75rem; }
 .codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.75rem; font-weight: 700; letter-spacing: 0.12em; color: var(--ge-azul); }
 .qr { width: 120px; flex: none; padding: 8px; background: #fff; border-radius: 10px; border: 1px solid var(--ge-borda); }
-.qr :deep(svg) { width: 100%; height: auto; display: block; }
+.qr img { width: 100%; height: auto; display: block; }
 @media (max-width: 575.98px) { .qr { display: none; } }
 </style>

@@ -238,6 +238,10 @@ let processoKiala = '';
     await p.locator('.cartao-acesso [data-codigo]').waitFor();
     processoKiala = (await p.getByRole('status').filter({ hasText: 'matriculado(a)' }).innerText()).match(/processo\s+([^\s.]+(?:\.[^\s.]+)*)/)[1];
     await p.screenshot({ path: `${OUT}/14b-matricula-acesso.png`, fullPage: true });
+    // O QR é uma imagem (sem v-html) e carregou
+    const qrCarregado = await p.locator('.cartao-acesso .qr img').evaluate((img) => img.complete && img.naturalWidth > 0
+      && img.src.startsWith('data:image/svg+xml'));
+    if (!qrCarregado) throw new Error('O código QR do encarregado não apareceu como imagem');
     ok('a matrícula sai já com o código de acesso do encarregado (QR e WhatsApp)');
     await p.getByRole('tab', { name: 'Importar lista' }).click();
     await p.locator('#i-turma').selectOption(await p.locator('#i-turma option', { hasText: '9.ª A' }).getAttribute('value'));
