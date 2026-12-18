@@ -66,7 +66,8 @@ describe('Token (RFC 8725)', () => {
 });
 
 describe('Escola inactiva (RF03)', () => {
-  it('ao desactivar a escola, os utilizadores dela deixam de entrar e os tokens deixam de valer', async () => {
+  // Cria uma base de dados nova dentro do teste (cerca de 4 s): o limite de 5 s por omissão é curto no GitHub Actions
+  it('ao desactivar a escola, os utilizadores dela deixam de entrar e os tokens deixam de valer', { timeout: 30000 }, async () => {
     const c = await criarContexto();
     const tokenB = await c.token(B.director);
     const escolaB = await c.um(`SELECT id FROM escolas WHERE codigo = 'HBO-201'`);
