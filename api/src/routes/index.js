@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validar } from '../middleware/validar.js';
-import { exigirAutenticacao } from '../middleware/autenticacao.js';
+import { exigirAutenticacao, contextoSistema } from '../middleware/autenticacao.js';
 import {
   exigirPerfil, GESTAO, PERFIS_ESCOLA, PEDAGOGICA, ADMINISTRATIVA, SUBDIRECTOR_PEDAGOGICO, SUBDIRECTOR_ADMINISTRATIVO,
 } from '../middleware/autorizacao.js';
@@ -40,21 +40,21 @@ export function criarRotas(config) {
   // Um só contador por IP para todas as entradas públicas (login, activar e recuperar): quem falha
   // no login não ganha mais tentativas por mudar de ecrã. Por identificador, ver services/tentativas.js.
   const limiteEntrada = limitarLogin(config.limiteLogin);
-  r.post('/auth/login', limiteEntrada, v({ body: E.login }), A.entrar);
+  r.post('/auth/login', contextoSistema, limiteEntrada, v({ body: E.login }), A.entrar);
   r.get('/auth/eu', auth2, A.eu);
   r.post('/auth/renovar', auth, A.renovar);
   r.post('/auth/sair', auth2, A.sair); // termina esta sessão no servidor
   // «Sair» feito sem rede: o telemóvel envia só o identificador da sessão quando a ligação volta
-  r.post('/auth/sair-pendente', limitarPedidos(config.limitePedidos ?? 10), v({ body: E.sairPendente }), A.sairPendente);
+  r.post('/auth/sair-pendente', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.sairPendente }), A.sairPendente);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
   // Encarregados: activar a conta com o código da escola, repor a palavra-passe e pedir o acesso (públicas)
   const AC = C.acessosCtrl(config);
-  r.post('/auth/activar', limiteEntrada, v({ body: E.activarConta }), AC.activar);
-  r.post('/auth/recuperar', limiteEntrada, v({ body: E.recuperarConta }), AC.recuperar);
+  r.post('/auth/activar', contextoSistema, limiteEntrada, v({ body: E.activarConta }), AC.activar);
+  r.post('/auth/recuperar', contextoSistema, limiteEntrada, v({ body: E.recuperarConta }), AC.recuperar);
   // Alunos: activar a conta com o n.º de processo e o código, e repor a palavra-passe (públicas)
-  r.post('/auth/activar-aluno', limiteEntrada, v({ body: E.activarContaAluno }), AC.activarAluno);
-  r.post('/auth/recuperar-aluno', limiteEntrada, v({ body: E.recuperarContaAluno }), AC.recuperarAluno);
-  r.post('/auth/pedido-acesso', limitarPedidos(config.limitePedidos ?? 10), v({ body: E.pedidoAcesso }), AC.pedir);
+  r.post('/auth/activar-aluno', contextoSistema, limiteEntrada, v({ body: E.activarContaAluno }), AC.activarAluno);
+  r.post('/auth/recuperar-aluno', contextoSistema, limiteEntrada, v({ body: E.recuperarContaAluno }), AC.recuperarAluno);
+  r.post('/auth/pedido-acesso', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.pedidoAcesso }), AC.pedir);
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
   const AP = [auth, perfil('admin_plataforma')];

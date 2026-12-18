@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { usarPapelPlataforma } from '../src/bd/permissoes.js';
 import { semear, semearDemonstracao } from '../src/bd/seed.js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -9,6 +10,8 @@ const palavraPasse = process.env.SEED_PALAVRA_PASSE ?? 'Teste#2026';
 
 const cliente = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await cliente.connect();
+// Com a RLS (migração 025), ligado como a API só vê todas as escolas no papel da plataforma
+await usarPapelPlataforma(cliente);
 try {
   await cliente.query('BEGIN');
   const resumo = await semear(cliente, { palavraPasse });

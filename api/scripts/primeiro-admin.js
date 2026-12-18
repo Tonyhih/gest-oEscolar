@@ -3,6 +3,7 @@
 // cria-o e escreve a palavra-passe provisória nos registos (Logs) do Render, uma única vez.
 // Nos arranques seguintes não faz nada. Depois do primeiro acesso, pode apagar ADMIN_EMAIL e ADMIN_NOME.
 import pg from 'pg';
+import { usarPapelPlataforma } from '../src/bd/permissoes.js';
 import { criarAdministrador } from '../src/bd/admin.js';
 
 const { DATABASE_URL, ADMIN_EMAIL, ADMIN_NOME, NODE_ENV } = process.env;
@@ -13,6 +14,8 @@ const cliente = new pg.Client({
   ssl: NODE_ENV === 'production' ? { rejectUnauthorized: true } : false,
 });
 await cliente.connect();
+// Com a RLS (migração 025), ligado como a API só vê todas as escolas no papel da plataforma
+await usarPapelPlataforma(cliente);
 try {
   const { rows } = await cliente.query(`SELECT 1 FROM utilizadores WHERE perfil = 'admin_plataforma' LIMIT 1`);
   if (rows.length) {

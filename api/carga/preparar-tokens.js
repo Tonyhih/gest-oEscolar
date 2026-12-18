@@ -5,6 +5,7 @@
 //   DATABASE_URL=postgres://...@127.0.0.1:5433/carga JWT_SECRET=... node carga/preparar-tokens.js saida.json
 import { writeFileSync } from 'node:fs';
 import pg from 'pg';
+import { usarPapelPlataforma } from '../src/bd/permissoes.js';
 import { iniciarSessao } from '../src/services/autenticacao.js';
 
 const [saida] = process.argv.slice(2);
@@ -15,6 +16,8 @@ if (!saida || !DATABASE_URL || !JWT_SECRET) {
 }
 const cliente = new pg.Client({ connectionString: DATABASE_URL });
 await cliente.connect();
+// Com a RLS (migração 025), ligado como a API só vê todas as escolas no papel da plataforma
+await usarPapelPlataforma(cliente);
 try {
   const { rows: [{ bd }] } = await cliente.query('SELECT current_database() AS bd');
   if (!bd.includes('carga')) throw new Error(`Recusado: a base ${bd} não é de carga.`);

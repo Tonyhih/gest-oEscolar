@@ -145,6 +145,12 @@ Neon recebem `neon_superuser`, o que anularia a protecção.
 As migrações correm com `DATABASE_URL_MIGRACOES` e, no fim, dão ao `pjschool_app` as permissões das tabelas novas.
 Enquanto o papel não existir, nada muda (a API usa a ligação de sempre e o registo avisa).
 
+**Isolamento entre escolas (RLS, migração 025).** A migração cria sozinha o papel `pjschool_plataforma` (sem login),
+torna o `pjschool_app` `NOINHERIT` e dá-lhe esse papel. Precisa de PostgreSQL 15 ou mais recente e de um dono das
+tabelas com `CREATEROLE` (o dono criado pelo Neon tem). Se faltar alguma destas condições, a migração falha, o deploy
+falha e o Render continua com a versão anterior. Opcional: `BD_POOL_MAX` (1 a 100, por omissão 10) define o número de
+ligações à base de dados.
+
 ### Registos e erros
 - **Render → Logs:** os erros 500 aparecem com o detalhe completo. O utilizador só vê "Erro interno.".
 - **Auditoria** (ecrã do director): quem alterou notas, matrículas e faltas, e quando.

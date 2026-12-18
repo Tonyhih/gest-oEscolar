@@ -1,6 +1,7 @@
 import { ErroAplicacao } from './erros.js';
 import { verificarToken, carregarUtilizador, sessaoTerminada } from '../services/autenticacao.js';
 import { idempotencia } from './idempotencia.js';
+import { ContextoEscola } from '../infra/contexto-escola.js';
 
 /**
  * Exige um token válido e carrega req.utilizador da base de dados.
@@ -12,6 +13,8 @@ export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {
 
   const sessao = verificarToken(config, token);
   const { id, versao } = sessao;
+  // A conta procura-se antes de se saber a escola (contexto de sistema); depois o pedido fica na escola dela
+  req.bd.usar(ContextoEscola.sistema());
   const u = await carregarUtilizador(req.bd, id);
   // A versão da sessão muda com a palavra-passe: os tokens emitidos antes deixam de valer
   if (!u || u.estado !== 'activo' || (u.escola && u.escola.estado !== 'activo') || versao !== u.sessaoVersao) {
@@ -24,7 +27,15 @@ export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {
   }
   req.utilizador = u;
   req.sessao = sessao;
+  req.contexto = ContextoEscola.doUtilizador(u);
+  req.bd.usar(req.contexto);
   // Registo repetido vindo do modo sem internet: responde com a resposta já guardada
   if (await idempotencia(req, res)) return;
+  next();
+};
+
+/** Entradas públicas (login, activar, recuperar): procuram a conta em todas as escolas. */
+export const contextoSistema = (req, res, next) => {
+  req.bd.usar(ContextoEscola.sistema());
   next();
 };

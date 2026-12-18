@@ -227,11 +227,15 @@ describe('«Sair» termina a sessão no servidor (revisão de segurança, etapa 
 });
 
 describe('A API usa um papel da base de dados só para os dados (revisão de segurança, etapa 03)', { timeout: 60000 }, () => {
-  const recusa = (sql) => expect(ctx.bd.query(sql)).rejects.toThrow(/permission denied|must be owner/);
+  // Recusado à API (pjschool_app) e ao papel da plataforma
+  const recusa = async (sql) => {
+    await expect(ctx.bdApp.query(sql)).rejects.toThrow(/permission denied|must be owner/);
+    await expect(ctx.bd.query(sql)).rejects.toThrow(/permission denied|must be owner/);
+  };
 
   it('os testes correm como pjschool_app, que não é o dono das tabelas', async () => {
     const { quemSouEu } = await import('../../src/bd/permissoes.js');
-    expect(await quemSouEu(ctx.bd)).toEqual({ utilizador: 'pjschool_app', dono: false });
+    expect(await quemSouEu(ctx.bdApp)).toEqual({ utilizador: 'pjschool_app', dono: false });
   });
 
   it('não altera nem apaga a auditoria, nem lhe desliga o gatilho', async () => {

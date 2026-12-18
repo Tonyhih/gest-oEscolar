@@ -5,6 +5,8 @@ import { semear, semearDemonstracao } from '../../src/bd/seed.js';
 import { criarApp } from '../../src/app.js';
 import { concederPermissoes, PAPEL_APP } from '../../src/bd/permissoes.js';
 import { calendarioDemo } from '../../src/bd/calendario-demo.js';
+import { adaptarPglite } from '../../src/infra/bd-pglite.js';
+import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 
 export const PALAVRA_PASSE = 'Teste#2026';
 
@@ -12,14 +14,6 @@ export const PALAVRA_PASSE = 'Teste#2026';
 export const CAL = calendarioDemo();
 /** «Mês Ano» do mês `k` do ano lectivo, como nas descrições das propinas (0 e 1 já passaram) */
 export const mesLectivo = (k) => `${CAL.mes(k).nome} ${CAL.mes(k).ano}`;
-
-/** Adapta o PGlite à interface { query, transaccao } usada pela aplicação. */
-function adaptar(pglite) {
-  return {
-    query: (sql, p) => pglite.query(sql, p),
-    transaccao: (fn) => pglite.transaction((tx) => fn(tx)),
-  };
-}
 
 /**
  * Cria uma API completa com uma base de dados PostgreSQL em memória, migrada e com o seed.
@@ -34,11 +28,14 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
   if (demonstracao) await semearDemonstracao(pglite, { palavraPasse: PALAVRA_PASSE });
   await pglite.query('COMMIT');
   // A API corre como em produção: com o papel que só lê e escreve dados (revisão de segurança, etapa 03)
+  // e com a RLS: cada pedido só vê a sua escola (fase 1 da arquitectura-alvo)
   await pglite.query(`CREATE ROLE ${PAPEL_APP}`);
   await concederPermissoes(pglite);
-  await pglite.query(`SET ROLE ${PAPEL_APP}`);
 
-  const bd = adaptar(pglite);
+  const bdApp = adaptarPglite(pglite);
+  // Para preparar dados nos testes: as permissões da API, em todas as escolas (papel da plataforma)
+  const plataforma = () => bdApp.ligacao().usar(ContextoEscola.plataforma());
+  const bd = { query: (sql, p) => plataforma().query(sql, p), transaccao: (fn) => plataforma().transaccao(fn) };
   const config = {
     producao: false,
     jwt: { segredo: 'segredo-de-teste-com-mais-de-32-caracteres', expira: '1h' },
@@ -48,11 +45,11 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
     limiteGeral,
     limiteCaros,
   };
-  const app = criarApp({ bd, config });
+  const app = criarApp({ bd: bdApp, config });
   const tokens = new Map();
 
   const ctx = {
-    app, bd, config,
+    app, bd, bdApp, config,
     /** Faz login (com cache) e devolve o token. */
     async token(email, palavraPasse = PALAVRA_PASSE) {
       if (!tokens.has(email)) {

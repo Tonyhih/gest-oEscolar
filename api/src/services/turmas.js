@@ -3,6 +3,7 @@ import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import { sincronizarAtribuicoes } from './horarios.js';
+import { consultaPreparada } from '../infra/ligacao.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 
@@ -39,12 +40,12 @@ function formatar(t) {
  * Devolve a linha da turma com { ehDirectorTurma, disciplinasDoProfessor }.
  */
 export async function obterTurmaAcessivel(bd, u, turmaId) {
-  const t = (await bd.query(`${SQL_TURMA} WHERE t.id = $1 AND t.escola_id = $2`, [turmaId, u.escolaId])).rows[0];
+  const t = (await consultaPreparada(bd, 'turmas.acessivel', `${SQL_TURMA} WHERE t.id = $1 AND t.escola_id = $2`, [turmaId, u.escolaId])).rows[0];
   if (!t) throw naoEncontrado('Turma');
   t.ehDirectorTurma = u.turmasDirigidas.includes(t.id);
   t.disciplinasDoProfessor = [];
   if (u.perfil === 'professor') {
-    const { rows } = await bd.query('SELECT disciplina_id FROM atribuicoes WHERE turma_id = $1 AND professor_id = $2',
+    const { rows } = await consultaPreparada(bd, 'turmas.disciplinas-professor', 'SELECT disciplina_id FROM atribuicoes WHERE turma_id = $1 AND professor_id = $2',
       [turmaId, u.professorId]);
     t.disciplinasDoProfessor = rows.map((r) => r.disciplina_id);
     if (!t.ehDirectorTurma && t.disciplinasDoProfessor.length === 0) throw naoEncontrado('Turma');
@@ -140,7 +141,7 @@ export async function actualizarTurma(bd, u, id, d) {
 
 /** Disciplinas do plano curricular da turma (com a marca de disciplina-chave). */
 export async function disciplinasDaTurma(bd, turma) {
-  const { rows } = await bd.query(`
+  const { rows } = await consultaPreparada(bd, 'turmas.disciplinas', `
     SELECT d.id, d.sigla, d.nome, pd.chave
     FROM planos_curriculares p
     JOIN plano_disciplinas pd ON pd.plano_id = p.id

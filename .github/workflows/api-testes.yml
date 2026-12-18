@@ -9,6 +9,17 @@ on:
 jobs:
   testes:
     runs-on: ubuntu-latest
+    # PostgreSQL descartável para testar a ligação por pedido e a RLS num servidor verdadeiro
+    # (tests/bd/ligacao-postgres.test.js); os outros testes usam o PGlite em memória
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TESTE_PG_URL: postgres://postgres@localhost:5432/postgres
     defaults:
       run:
         working-directory: api

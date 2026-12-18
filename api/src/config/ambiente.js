@@ -7,6 +7,8 @@ const esquema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET tem de ter pelo menos 32 caracteres'),
   JWT_EXPIRA: z.string().default('7d'),
   CORS_ORIGENS: z.string().default('http://localhost:5173'),
+  // Ligações em simultâneo à base de dados: cada pedido usa uma do princípio ao fim (fase 1, docs/09)
+  BD_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 // Segredos que estão no repositório (exemplo e testes): em produção seriam conhecidos de toda a gente
@@ -46,6 +48,7 @@ export function lerAmbiente(env = process.env) {
     producao: e.NODE_ENV === 'production',
     porta: e.PORT,
     databaseUrl: e.DATABASE_URL,
+    poolMax: e.BD_POOL_MAX,
     jwt: { segredo: e.JWT_SECRET, expira: e.JWT_EXPIRA },
     // Só origens (esquema + domínio + porta), sem caminho
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
