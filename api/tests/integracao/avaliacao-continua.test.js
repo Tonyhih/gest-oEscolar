@@ -50,6 +50,17 @@ describe('Lançamento das avaliações contínuas', () => {
     expect(linhaDe(r, graca)).toMatchObject({ ac: [10, null, 15, null, null], mac: 12.5 });
   });
 
+  it('a grelha grava-se de uma vez; uma matrícula repetida fica com a última linha', async () => {
+    const r = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1)).send([
+      { matricula: graca.matricula, ac: [10, 10, 10, 10, 10], npp: 10, npt: 10 },
+      { matricula: isabel.matricula, ac: [16, 16, null, null, null], npp: 15, npt: null },
+      { matricula: graca.matricula, ac: [12, 12, 12, 12, 12], npp: 14, npt: 16 },
+    ]);
+    expect(r.status).toBe(200);
+    expect(linhaDe(r, graca)).toMatchObject({ ac: [12, 12, 12, 12, 12], mac: 12, npp: 14, npt: 16, mt: 14 });
+    expect(linhaDe(r, isabel)).toMatchObject({ ac: [16, 16, null, null, null], mac: 16, npp: 15, npt: null, mt: null });
+  });
+
   it('um "mac" enviado pelo cliente é ignorado', async () => {
     const r = await ctx.como(A.lurdes).put(notas(turmaA7, lp, 1))
       .send([{ matricula: graca.matricula, mac: 20, ac: [8, 8, 8, 8, 8], npp: 11, npt: 13 }]);

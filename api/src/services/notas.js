@@ -98,7 +98,8 @@ async function grelhaNotas(bd, turma, disciplinaId, trimestre) {
     JOIN alunos a ON a.id = m.aluno_id
     LEFT JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = $3
     LEFT JOIN exames e ON e.matricula_id = m.id AND e.disciplina_id = $2
-    LEFT JOIN v_resultados_disciplina v ON v.matricula_id = m.id AND v.disciplina_id = $2
+    -- v.turma_id = $1 deixa o planeador ler só as matrículas da turma (sem isto lê as de todas as escolas)
+    LEFT JOIN v_resultados_disciplina v ON v.matricula_id = m.id AND v.disciplina_id = $2 AND v.turma_id = $1
     WHERE m.turma_id = $1 AND m.estado = 'activa'
     ORDER BY a.nome`, [turma.id, disciplinaId, trimestre]);
   return camel(rows).map((r) => ({ ...r, publicada: publicado }));
@@ -127,22 +128,27 @@ export async function lancarNotas(bd, u, turmaId, disciplinaId, trimestre, itens
     ['ac.0', 'ac.1', 'ac.2', 'ac.3', 'ac.4', 'npp', 'npt']);
   await exigirMatriculasDaTurma(bd, turma, itens.map((i) => i.matricula));
 
+  // Uma só instrução para a grelha inteira (o teste de carga mostrou que 40 INSERT seguidos eram o
+  // maior custo). Se a mesma matrícula vier repetida, fica a última, como quando se gravava linha a linha.
+  const linhas = [...new Map(itens.map((it) => [it.matricula, it])).values()];
+  const coluna = (f) => linhas.map(f);
   await bd.transaccao(async (c) => {
-    for (const it of itens) {
-      // MAC = média ponderada das AC lançadas (pesos da classe). Uma nota antiga, sem nenhuma AC,
-      // mantém o MAC que tinha enquanto o professor não lançar avaliações contínuas nesse trimestre.
-      await c.query(`
-        INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-                mac_ponderada(ARRAY[$5, $6, $7, $8, $9]::numeric[], $10::smallint[]), $11, $12, $13)
-        ON CONFLICT (matricula_id, disciplina_id, trimestre)
-        DO UPDATE SET ac1 = EXCLUDED.ac1, ac2 = EXCLUDED.ac2, ac3 = EXCLUDED.ac3, ac4 = EXCLUDED.ac4, ac5 = EXCLUDED.ac5,
-                      mac = CASE WHEN num_nonnulls(EXCLUDED.ac1, EXCLUDED.ac2, EXCLUDED.ac3, EXCLUDED.ac4, EXCLUDED.ac5) = 0
-                                  AND num_nonnulls(notas.ac1, notas.ac2, notas.ac3, notas.ac4, notas.ac5) = 0
-                                 THEN notas.mac ELSE EXCLUDED.mac END,
-                      npp = EXCLUDED.npp, npt = EXCLUDED.npt, lancada_por = EXCLUDED.lancada_por`,
-        [u.escolaId, it.matricula, disciplinaId, trimestre, ...it.ac, turma.pesos_ac, it.npp, it.npt, u.id]);
-    }
+    // MAC = média ponderada das AC lançadas (pesos da classe). Uma nota antiga, sem nenhuma AC,
+    // mantém o MAC que tinha enquanto o professor não lançar avaliações contínuas nesse trimestre.
+    await c.query(`
+      INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por)
+      SELECT $1, x.matricula, $2, $3, x.ac1, x.ac2, x.ac3, x.ac4, x.ac5,
+             mac_ponderada(ARRAY[x.ac1, x.ac2, x.ac3, x.ac4, x.ac5], $4::smallint[]), x.npp, x.npt, $5
+      FROM unnest($6::uuid[], $7::numeric[], $8::numeric[], $9::numeric[], $10::numeric[], $11::numeric[],
+                  $12::numeric[], $13::numeric[]) AS x(matricula, ac1, ac2, ac3, ac4, ac5, npp, npt)
+      ON CONFLICT (matricula_id, disciplina_id, trimestre)
+      DO UPDATE SET ac1 = EXCLUDED.ac1, ac2 = EXCLUDED.ac2, ac3 = EXCLUDED.ac3, ac4 = EXCLUDED.ac4, ac5 = EXCLUDED.ac5,
+                    mac = CASE WHEN num_nonnulls(EXCLUDED.ac1, EXCLUDED.ac2, EXCLUDED.ac3, EXCLUDED.ac4, EXCLUDED.ac5) = 0
+                                AND num_nonnulls(notas.ac1, notas.ac2, notas.ac3, notas.ac4, notas.ac5) = 0
+                               THEN notas.mac ELSE EXCLUDED.mac END,
+                    npp = EXCLUDED.npp, npt = EXCLUDED.npt, lancada_por = EXCLUDED.lancada_por`,
+      [u.escolaId, disciplinaId, trimestre, turma.pesos_ac, u.id, coluna((it) => it.matricula),
+       ...[0, 1, 2, 3, 4].map((k) => coluna((it) => it.ac[k])), coluna((it) => it.npp), coluna((it) => it.npt)]);
     await registar(c, u, { entidade: 'nota', entidadeId: turmaId, accao: director ? 'lancar_director' : 'lancar',
                            depois: { disciplina: disciplinaId, trimestre, pesosAc: turma.pesos_ac, itens },
                            justificacao: director ? justificacao ?? null : null });

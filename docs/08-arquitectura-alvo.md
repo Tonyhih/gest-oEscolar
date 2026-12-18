@@ -195,7 +195,7 @@ Referência: 1000 escolas a ~250 USD por mês são **~3 USD por escola por ano**
 
 | Fase | Entrega | Critério de conclusão |
 |---|---|---|
-| **0** | Teste de carga k6 sobre o sistema actual e relatório de pontos fracos | Números reais para os SLO |
+| **0** ✅ | Teste de carga k6 sobre o sistema actual e relatório de pontos fracos ([doc 09](09-teste-de-carga.md)) | Números reais para os SLO |
 | **1** | `ContextoEscola`, `RepositorioBase` e RLS em todas as tabelas com `escola_id`, com testes de isolamento | Nenhuma consulta sem escola; teste de RLS no CI |
 | **2** | Módulo de notas e pautas em MVC com orientação a objectos (domínio, casos de uso, controller, apresentador) | Os mesmos testes de integração verdes, mais os testes unitários do domínio |
 | **3** | PDFs em *worker threads*; partição por ano lectivo | SLO dos PDFs cumprido no teste de carga |
