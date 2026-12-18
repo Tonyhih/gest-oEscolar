@@ -168,3 +168,54 @@ describe('Exportação CSV', { timeout: 60000 }, () => {
     expect(r.body).not.toMatch(/;=HYPERLINK/);
   });
 });
+
+describe('«Sair» termina a sessão no servidor (revisão de segurança, etapa 01)', { timeout: 60000 }, () => {
+  const sair = (token) => ctx.anonimo().post('/api/v1/auth/sair').set('Authorization', `Bearer ${token}`);
+
+  it('depois de «Sair», o mesmo token (mesmo copiado) é recusado; as outras sessões continuam', async () => {
+    const telemovel = (await entrar(A.subAdministrativo)).body.token;
+    const computador = (await entrar(A.subAdministrativo)).body.token;
+    expect((await eu(telemovel)).status).toBe(200);
+    expect((await sair(telemovel)).status).toBe(204);
+    expect((await eu(telemovel)).status).toBe(401);
+    expect((await eu(computador)).status).toBe(200);
+    expect((await sair(telemovel)).status).toBe(401); // já terminada
+  });
+
+  it('cada sessão tem o seu identificador e a tabela não guarda sessões já expiradas', async () => {
+    const { default: jwt } = await import('jsonwebtoken');
+    const t = (await entrar(A.subAdministrativo)).body.token;
+    expect(jwt.decode(t).jti).toMatch(/^[0-9a-f-]{36}$/);
+    const { id } = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [A.subAdministrativo]);
+    await ctx.bd.query(`INSERT INTO sessoes_terminadas (jti, utilizador_id, expira) VALUES (gen_random_uuid(), $1, now() - interval '1 day')`, [id]);
+    expect((await sair(t)).status).toBe(204);
+    expect((await ctx.um(`SELECT count(*)::int AS n FROM sessoes_terminadas WHERE expira < now()`)).n).toBe(0);
+  });
+
+  it('um token antigo, sem identificador, termina todas as sessões da conta', async () => {
+    const { default: jwt } = await import('jsonwebtoken');
+    const u = await ctx.um('SELECT id, sessao_versao FROM utilizadores WHERE email = $1', [B.director]);
+    const antigo = jwt.sign({ sv: u.sessao_versao }, 'segredo-de-teste-com-mais-de-32-caracteres',
+      { algorithm: 'HS256', subject: u.id, issuer: 'gestao-escolar-api', audience: 'gestao-escolar-web', expiresIn: '1h' });
+    const outro = (await entrar(B.director)).body.token;
+    expect((await eu(antigo)).status).toBe(200);
+    expect((await sair(antigo)).status).toBe(204);
+    expect((await eu(antigo)).status).toBe(401);
+    expect((await eu(outro)).status).toBe(401);
+    ctx.guardarToken(B.director, (await entrar(B.director)).body.token); // os outros testes continuam a entrar
+  });
+
+  it('«Sair» feito sem rede: o telemóvel envia só o jti quando a ligação volta', async () => {
+    const { default: jwt } = await import('jsonwebtoken');
+    const t = (await entrar(A.subAdministrativo)).body.token;
+    const r = await post('/auth/sair-pendente', { jti: jwt.decode(t).jti });
+    expect(r.status).toBe(204);
+    expect((await eu(t)).status).toBe(401);
+    expect((await post('/auth/sair-pendente', { jti: 'nao-e-uuid' })).status).toBe(400);
+    expect((await post('/auth/sair-pendente', { jti: jwt.decode(t).jti, utilizador: 'x' })).status).toBe(400);
+  });
+
+  it('sem token, «Sair» responde 401', async () => {
+    expect((await ctx.anonimo().post('/api/v1/auth/sair')).status).toBe(401);
+  });
+});

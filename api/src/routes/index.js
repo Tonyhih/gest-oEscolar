@@ -39,6 +39,9 @@ export function criarRotas(config) {
   r.post('/auth/login', limiteEntrada, v({ body: E.login }), A.entrar);
   r.get('/auth/eu', auth2, A.eu);
   r.post('/auth/renovar', auth, A.renovar);
+  r.post('/auth/sair', auth2, A.sair); // termina esta sessão no servidor
+  // «Sair» feito sem rede: o telemóvel envia só o identificador da sessão quando a ligação volta
+  r.post('/auth/sair-pendente', limitarPedidos(config.limitePedidos ?? 10), v({ body: E.sairPendente }), A.sairPendente);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
   // Encarregados: activar a conta com o código da escola, repor a palavra-passe e pedir o acesso (públicas)
   const AC = C.acessosCtrl(config);

@@ -14,7 +14,7 @@ import { escutarInstalacao } from './composables/useInstalar.js';
 import { ligarSincronizacao } from './offline/fila.js';
 import { prepararSemRede } from './offline/preparar.js';
 import { ligacao } from './offline/estado.js';
-import { api } from './api/cliente.js';
+import { api, enviarSaidasPendentes } from './api/cliente.js';
 
 escutarInstalacao();
 
@@ -33,6 +33,7 @@ router.isReady().then(() => {
   // Modo sem internet: envia o que ficou por enviar, guarda as listas e renova a sessão quando há rede
   ligarSincronizacao();
   const comRede = () => {
+    enviarSaidasPendentes().catch(() => {});
     if (!auth.token) return;
     if (ligacao.semLigacao) api.get('/auth/eu').catch(() => {}); // tira o aviso «Sem internet» se a rede voltou
     auth.renovar();

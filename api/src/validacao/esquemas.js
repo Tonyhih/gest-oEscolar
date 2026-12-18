@@ -38,6 +38,7 @@ export const escola = z.object({
   provincia: texto(2, 60), municipio: texto(2, 60), natureza: z.enum(['publica', 'privada', 'comparticipada']),
   ciclos: z.array(z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico'])).min(1),
 });
+export const sairPendente = z.object({ jti: uuid }).strict();
 export const estadoEscola = z.object({ estado });
 export const pessoaConta = z.object({ nome: texto(3), email });
 
