@@ -76,10 +76,12 @@ let processoKiala = '';
       const moldura = falso.frames().find((f) => f !== falso.mainFrame() && f.url().startsWith(URL));
       const escondida = moldura ? await moldura.evaluate(() => getComputedStyle(document.documentElement).display === 'none') : false;
       const saiuDaMoldura = falso.url().startsWith(URL);
-      if (!escondida && !saiuDaMoldura) throw new Error('A aplicação apareceu dentro da moldura de outro site');
+      // Na VPS os cabeçalhos X-Frame-Options e frame-ancestors fazem o próprio browser recusar a moldura
+      const recusada = !moldura && falso.frames().some((f) => f.url().startsWith('chrome-error://'));
+      if (!escondida && !saiuDaMoldura && !recusada) throw new Error('A aplicação apareceu dentro da moldura de outro site');
       await falso.context().close();
       site.close();
-      ok(`dentro da moldura de outro site a aplicação ${saiuDaMoldura ? 'sai da moldura' : 'fica escondida'}`);
+      ok(`dentro da moldura de outro site a aplicação ${recusada ? 'é recusada pelo browser' : saiuDaMoldura ? 'sai da moldura' : 'fica escondida'}`);
     }
     await p.getByLabel('Email').fill('secretaria@lda101.test');
     await p.getByLabel('Palavra-passe').fill('errada');

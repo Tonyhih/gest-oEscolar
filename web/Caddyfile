@@ -1,0 +1,33 @@
+# Servidor web da VPS. DOMINIOS vem do docker-compose, por exemplo:
+#   "pjschool.tech, www.pjschool.tech"   (HTTPS automático com Let's Encrypt)
+#   ":80"                              (só HTTP, para testes locais)
+{$DOMINIOS} {
+	encode zstd gzip
+
+	# Cabeçalhos de segurança que o GitHub Pages não deixava enviar
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Content-Security-Policy "frame-ancestors 'none'"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# A API (contentor "api", sem porta aberta para fora)
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# O site (Vue). As rotas usam #, por isso tudo o que não existe é o index.html
+	handle {
+		root * /srv
+		@imutaveis path /assets/*
+		header @imutaveis Cache-Control "public, max-age=31536000, immutable"
+		@semCache path / /index.html /sw.js /manifest.webmanifest
+		header @semCache Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

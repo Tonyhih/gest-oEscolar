@@ -4,6 +4,8 @@
 **Estado:** pronto a publicar (faltam 5 passos no browser, nas contas do autor)
 **Data:** 2026-11-08
 
+> **Novo destino:** a VPS da Hostinger com o domínio `pjschool.tech` está descrita em [10-vps-hostinger.md](10-vps-hostinger.md). O Render e o GitHub Pages continuam a funcionar até à passagem.
+
 ```mermaid
 flowchart LR
     U[Utilizadores] -->|HTTPS| GP[GitHub Pages<br/>tonyhih.github.io/gest-oEscolar]
