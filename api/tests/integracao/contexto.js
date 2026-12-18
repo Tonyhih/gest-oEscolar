@@ -4,8 +4,14 @@ import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 import { semear, semearDemonstracao } from '../../src/bd/seed.js';
 import { criarApp } from '../../src/app.js';
 import { concederPermissoes, PAPEL_APP } from '../../src/bd/permissoes.js';
+import { calendarioDemo } from '../../src/bd/calendario-demo.js';
 
 export const PALAVRA_PASSE = 'Teste#2026';
+
+/** O calendário do seed, relativo a hoje (o 1.º trimestre, aberto, contém sempre o dia de hoje). */
+export const CAL = calendarioDemo();
+/** «Mês Ano» do mês `k` do ano lectivo, como nas descrições das propinas (0 e 1 já passaram) */
+export const mesLectivo = (k) => `${CAL.mes(k).nome} ${CAL.mes(k).ano}`;
 
 /** Adapta o PGlite à interface { query, transaccao } usada pela aplicação. */
 function adaptar(pglite) {

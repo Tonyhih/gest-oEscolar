@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome, CAL, mesLectivo } from './contexto.js';
 
 let ctx, graca, isabel, turmaA7, mat, auth;
 const EMAIL = 'joana.avisos@familia.test';
@@ -38,11 +38,11 @@ describe('Avisos no portal', () => {
   });
 
   it('ao chegar a 3 faltas injustificadas na disciplina (limite da escola), avisa uma vez', async () => {
-    await faltas('2026-10-05', [graca.matricula]);
-    await faltas('2026-10-06', [graca.matricula]);
+    await faltas(CAL.dia(34), [graca.matricula]);
+    await faltas(CAL.dia(35), [graca.matricula]);
     expect((await avisos()).avisos.filter((a) => a.tipo === 'faltas_injustificadas')).toHaveLength(0);
-    await faltas('2026-10-07', [graca.matricula]);
-    await faltas('2026-10-08', [graca.matricula]);
+    await faltas(CAL.dia(36), [graca.matricula]);
+    await faltas(CAL.dia(37), [graca.matricula]);
     const f = (await avisos()).avisos.filter((a) => a.tipo === 'faltas_injustificadas');
     expect(f).toHaveLength(1);
     expect(f[0].mensagem).toMatch(/3 faltas injustificadas a Matemática no 1\.º trimestre/);
@@ -68,20 +68,20 @@ describe('Faltas vermelhas (disciplinares)', () => {
   let falta;
   it('o professor marca a falta vermelha com a ocorrência; o encarregado é avisado', async () => {
     const r = await ctx.como(A.adao).post(`/turmas/${turmaA7}/disciplinas/${mat}/faltas-disciplinares`)
-      .send({ matricula: graca.matricula, data: '2026-10-09', ocorrencia: 'Perturbou a aula e saiu sem autorização' });
+      .send({ matricula: graca.matricula, data: CAL.dia(38), ocorrencia: 'Perturbou a aula e saiu sem autorização' });
     expect(r.status).toBe(201);
     falta = r.body;
     expect(falta).toMatchObject({ tipo: 'disciplinar', estado: 'injustificada' });
     const v = (await avisos()).avisos.find((a) => a.tipo === 'falta_disciplinar');
-    expect(v.mensagem).toBe('Graça Lukeny teve falta disciplinar a Matemática em 09/10/2026: Perturbou a aula e saiu sem autorização');
+    expect(v.mensagem).toBe(`Graça Lukeny teve falta disciplinar a Matemática em ${CAL.dia(38).split('-').reverse().join('/')}: Perturbou a aula e saiu sem autorização`);
     expect(v.lido).toBe(false);
     // Duas vezes na mesma aula → 409
     expect((await ctx.como(A.adao).post(`/turmas/${turmaA7}/disciplinas/${mat}/faltas-disciplinares`)
-      .send({ matricula: graca.matricula, data: '2026-10-09', ocorrencia: 'Outra vez' })).status).toBe(409);
+      .send({ matricula: graca.matricula, data: CAL.dia(38), ocorrencia: 'Outra vez' })).status).toBe(409);
   });
 
   it('o registo das faltas da aula não a anula; não se justifica', async () => {
-    await faltas('2026-10-09', [isabel.matricula]); // a Graça não está na lista
+    await faltas(CAL.dia(38), [isabel.matricula]); // a Graça não está na lista
     const lista = (await ctx.como(A.adao).get(`/turmas/${turmaA7}/faltas`).query({ aluno: graca.id })).body;
     expect(lista.find((f) => f.id === falta.id).estado).toBe('injustificada');
     expect((await ctx.como(A.adao).post(`/faltas/${falta.id}/justificar`).send({ motivo: 'Doença' })).status).toBe(422);
@@ -91,7 +91,7 @@ describe('Faltas vermelhas (disciplinares)', () => {
 
   it('só o professor da disciplina marca; só o director anula, com motivo', async () => {
     expect((await ctx.como(A.lurdes).post(`/turmas/${turmaA7}/disciplinas/${mat}/faltas-disciplinares`)
-      .send({ matricula: isabel.matricula, data: '2026-10-09', ocorrencia: 'Indisciplina' })).status).toBe(403);
+      .send({ matricula: isabel.matricula, data: CAL.dia(38), ocorrencia: 'Indisciplina' })).status).toBe(403);
     expect((await ctx.como(A.adao).post(`/faltas/${falta.id}/anular`).send({ motivo: 'Engano' })).status).toBe(403);
     expect((await ctx.como(A.director).post(`/faltas/${falta.id}/anular`).send({ motivo: 'Marcada no aluno errado' })).status).toBe(200);
     const lista = (await ctx.como(A.adao).get(`/turmas/${turmaA7}/faltas`).query({ aluno: graca.id })).body;
@@ -100,7 +100,7 @@ describe('Faltas vermelhas (disciplinares)', () => {
 
   it('o portal mostra o total de faltas vermelhas', async () => {
     await ctx.como(A.adao).post(`/turmas/${turmaA7}/disciplinas/${mat}/faltas-disciplinares`)
-      .send({ matricula: graca.matricula, data: '2026-10-12', ocorrencia: 'Agrediu um colega' });
+      .send({ matricula: graca.matricula, data: CAL.dia(41), ocorrencia: 'Agrediu um colega' });
     const r = await portal().get(`/portal/alunos/${graca.id}`);
     expect(r.body.faltas.find((f) => f.sigla === 'MAT').disciplinares).toBe(1);
   });
@@ -108,16 +108,16 @@ describe('Faltas vermelhas (disciplinares)', () => {
 
 describe('Propinas e recibos', () => {
   it('propina em atraso e recibo aparecem nos avisos; outra escola não vê', async () => {
-    const rub = await ctx.como(A.director).post('/financas/rubricas').send({ nome: 'Propina', tipo: 'propina', valor: 3000, meses: [9, 10] });
+    const rub = await ctx.como(A.director).post('/financas/rubricas').send({ nome: 'Propina', tipo: 'propina', valor: 3000, meses: [CAL.mes(0).numero, CAL.mes(1).numero] });
     await ctx.como(A.director).post(`/financas/rubricas/${rub.body.id}/gerar`);
     let r = await avisos();
     const atraso = r.avisos.filter((a) => a.tipo === 'propina_atraso');
-    expect(atraso.map((a) => a.titulo)).toEqual(expect.arrayContaining(['Em atraso: Propina – Setembro 2026', 'Em atraso: Propina – Outubro 2026']));
+    expect(atraso.map((a) => a.titulo)).toEqual(expect.arrayContaining([`Em atraso: Propina – ${mesLectivo(0)}`, `Em atraso: Propina – ${mesLectivo(1)}`]));
     // Abrir outra vez não repete
     expect((await avisos()).avisos.filter((a) => a.tipo === 'propina_atraso')).toHaveLength(atraso.length);
 
     const ficha = (await ctx.como(A.secretaria).get(`/alunos/${graca.id}/financas`)).body;
-    const set = ficha.cobrancas.find((c) => c.descricao.endsWith('Setembro 2026'));
+    const set = ficha.cobrancas.find((c) => c.descricao.endsWith(mesLectivo(0)));
     const p = await ctx.como(A.secretaria).post(`/alunos/${graca.id}/pagamentos`).send({ cobrancas: [set.id], metodo: 'numerario' });
     await ctx.como(A.director).post(`/pagamentos/${p.body.id}/anular`).send({ motivo: 'Valor errado' });
     r = await avisos();

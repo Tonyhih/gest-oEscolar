@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { calendarioDemo } from './calendario-demo.js';
 
 /**
  * Dados de teste FICTÍCIOS: 2 escolas, utilizadores, estrutura de ensino, turmas, alunos e notas.
@@ -80,8 +81,10 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
   }
 
   // Ano lectivo activo e trimestres
-  const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: '2026/2027', activo: true });
-  const datas = [['2026-09-01', '2026-12-18'], ['2027-01-04', '2027-04-02'], ['2027-04-12', '2027-07-16']];
+  // As datas são relativas a hoje (ver calendario-demo.js): o 1.º trimestre contém sempre o dia de hoje
+  const cal = calendarioDemo();
+  const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: cal.designacao, activo: true });
+  const datas = cal.trimestres;
   for (const [i, [inicio, fim]] of datas.entries()) {
     await inserir('trimestres', {
       escola_id: escola.id, ano_lectivo_id: ano.id, numero: i + 1, inicio, fim, aberto: i === 0,
@@ -300,6 +303,7 @@ function configEscolaA(escola) {
 }
 
 function configEscolaB(escola) {
+  const cal = calendarioDemo();
   const atrib = { LP: 'rui', ING: 'rui', EF: 'rui', MAT: 'marta', TIC: 'marta', PROG: 'marta' };
   const plano = ['LP*', 'MAT*', 'PROG*', 'TIC', 'ING', 'EF'];
   const siglas = plano.map((s) => s.replace('*', ''));
@@ -347,10 +351,10 @@ function configEscolaB(escola) {
         classe: { codigo: '13', ...escala20, ...tecnico, apenas_estagio: true },
         alunos: [
           { nome: 'Zacarias Mbumba', sexo: 'M', nascimento: '2007-02-11', encarregado: 'Joana Mbumba', caso: 'Estágio e TFC aprovados → curso concluído',
-            estagio: { entidade: 'Empresa Fictícia de Sistemas, Lda.', inicio: '2026-09-15', fim: '2027-03-15', estado: 'concluido', nota: 15,
-                       tfc_tema: 'Sistema de inventário para uma escola', tfc_data_defesa: '2027-06-20', tfc_juri: ['Júri 1', 'Júri 2'], tfc_nota: 14 } },
+            estagio: { entidade: 'Empresa Fictícia de Sistemas, Lda.', inicio: cal.dia(10), fim: cal.dia(60), estado: 'concluido', nota: 15,
+                       tfc_tema: 'Sistema de inventário para uma escola', tfc_data_defesa: cal.dia3(60), tfc_juri: ['Júri 1', 'Júri 2'], tfc_nota: 14 } },
           { nome: 'Albertina Sakaita', sexo: 'F', nascimento: '2007-05-24', encarregado: 'Mário Sakaita', caso: 'Estágio a decorrer → curso por concluir',
-            estagio: { entidade: 'Empresa Fictícia de Redes, Lda.', inicio: '2026-10-01', estado: 'a_decorrer' } },
+            estagio: { entidade: 'Empresa Fictícia de Redes, Lda.', inicio: cal.dia(25), estado: 'a_decorrer' } },
         ],
       },
     ],
@@ -414,6 +418,7 @@ function alunosDemonstracao() {
  *        negativa em disciplina-chave não transita · MFD 9,5 arredonda para 10.
  */
 function alunosNormais(pessoas, siglas, { chave = 'MAT' } = {}) {
+  const cal = calendarioDemo();
   const naoChave = siglas.filter((s) => !['LP', 'MAT', chave].includes(s));
   const base = (v) => Object.fromEntries(siglas.map((s) => [s, v]));
   const casos = [
@@ -426,7 +431,7 @@ function alunosNormais(pessoas, siglas, { chave = 'MAT' } = {}) {
   return pessoas.map(([nome, sexo, nascimento, encarregado], i) => ({
     nome, sexo, nascimento, encarregado, ...casos[i],
     faltas: i === 0
-      ? [{ disciplina: siglas[0], data: '2026-10-05' }, { disciplina: siglas[1], data: '2026-10-06', motivo: 'Doença, com atestado' }]
+      ? [{ disciplina: siglas[0], data: cal.dia(30) }, { disciplina: siglas[1], data: cal.dia(31), motivo: 'Doença, com atestado' }]
       : [],
   }));
 }

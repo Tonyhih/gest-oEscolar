@@ -36,6 +36,9 @@ async function entrar(page, email) {
 let telJoana = '';
 let processoKiala = '';
 (async () => {
+  // O calendário dos dados de teste é relativo a hoje (o mesmo que a API usa no seed)
+  const { calendarioDemo } = await import('../../api/src/bd/calendario-demo.js');
+  const CAL = calendarioDemo();
   const browser = await chromium.launch();
   try {
     // 1. Login errado e login da secretaria
@@ -227,7 +230,7 @@ let processoKiala = '';
     ok('auditoria mostra a publicação e a exportação');
     await p.screenshot({ path: `${OUT}/06-auditoria.png`, fullPage: true });
     await p.getByRole('link', { name: 'Configuração', exact: true }).click();
-    await p.getByText('2026/2027').waitFor();
+    await p.getByText(CAL.designacao).waitFor();
     await p.getByRole('tab', { name: 'Classes e avaliação' }).click();
     await p.getByText('Classe de exame').first().waitFor();
     ok('configuração: ano lectivo e regras das classes');
@@ -334,7 +337,7 @@ let processoKiala = '';
     await p.locator('#pesquisa').fill('Osvaldo');
     await p.getByText('Osvaldo Tchinguali').click();
     await p.getByRole('tab', { name: /Matrículas/ }).click();
-    for (const [classe, ano, nota] of [['7', '2024/2025', '13'], ['8', '2025/2026', '15']]) {
+    for (const [classe, ano, nota] of [['7', CAL.anteriores[0], '13'], ['8', CAL.anteriores[1], '15']]) {
       await p.getByRole('button', { name: 'Acrescentar classe' }).click();
       await p.locator('#h-classe').selectOption(classe);
       await p.locator('#h-ano').fill(ano);
@@ -344,7 +347,7 @@ let processoKiala = '';
     }
     await p.getByRole('tab', { name: 'Documentos' }).click();
     await p.getByRole('button', { name: 'Verificar dados' }).click();
-    await p.getByText('2024/2025 (histórico)').waitFor();
+    await p.getByText(`${CAL.anteriores[0]} (histórico)`).waitFor();
     await p.locator('tr', { hasText: 'Matemática' }).getByText('13', { exact: true }).first().waitFor();
     ok('secretaria lança o histórico escolar e o certificado passa a ter as três classes');
     await p.screenshot({ path: `${OUT}/14-historico.png`, fullPage: true });
@@ -486,9 +489,8 @@ let processoKiala = '';
     await p.locator('#f-classe').selectOption({ label: '7.ª classe' });
     await p.locator('#f-disciplina').selectOption({ label: 'Física' });
     await p.locator('[data-datas-provas]').waitFor();
-    // Uma data futura (ou hoje) dentro do 1.º trimestre dos dados de teste (termina a 18/12/2026)
-    const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    const dataProva = amanha <= '2026-12-18' ? amanha : new Date().toISOString().slice(0, 10);
+    // Amanhã: está sempre dentro do 1.º trimestre dos dados de teste (fecha daqui a 30 dias)
+    const dataProva = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     await p.locator('[data-prova="npp"]').fill(dataProva);
     await p.locator('[data-prova="npp"]').dispatchEvent('change');
     await p.locator('[data-datas-provas]').getByText('Data gravada').waitFor();
@@ -657,7 +659,7 @@ let processoKiala = '';
     await entrar(p, 'director@lda101.test');
     // Início da escola: números, o que precisa de atenção, atalhos e as turmas
     await p.getByRole('heading', { name: 'Precisa de atenção' }).waitFor();
-    await p.getByText('Ano lectivo 2026/2027').waitFor();
+    await p.getByText(`Ano lectivo ${CAL.designacao}`).waitFor();
     await p.getByRole('heading', { name: 'Turmas do ano lectivo' }).waitFor();
     await p.locator('.cartao-turma', { hasText: '7.ª A' }).getByText(/DT: Adão Ngola/).waitFor();
     await p.screenshot({ path: `${OUT}/17b-inicio-director.png`, fullPage: true });
@@ -681,7 +683,7 @@ let processoKiala = '';
     await p.getByRole('link', { name: 'Pagamentos', exact: true }).click();
     await p.getByLabel('Aluno', { exact: true }).fill('Graça');
     await p.getByRole('button', { name: /Graça Lukeny/ }).click();
-    await p.getByLabel('Propina mensal – Setembro 2026').check();
+    await p.getByLabel(/^Propina mensal – /).first().check();
     await p.getByLabel('Forma de pagamento').selectOption('multicaixa');
     await p.getByLabel('Referência (opcional)').fill('MCX-0001');
     [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Registar pagamento/ }).click()]);
@@ -751,7 +753,7 @@ let processoKiala = '';
     await cartao.getByRole('button', { name: 'Actualizar' }).click();
     await p.getByLabel('Nota do estágio').fill('13');
     await p.getByLabel('Tema').fill('Rede da escola');
-    await p.getByLabel('Data da defesa').fill('2027-06-21');
+    await p.getByLabel('Data da defesa').fill(CAL.dia3(60));
     await p.getByLabel('Nota da defesa').fill('14,5');
     await p.getByRole('button', { name: 'Gravar' }).click();
     await p.getByText('Estágio de Albertina Sakaita gravado.').waitFor();
@@ -982,7 +984,7 @@ let processoKiala = '';
     await p.goto(`${URL}#/pagamentos`);
     await p.getByLabel('Aluno', { exact: true }).fill('Ana Domingos');
     await p.getByRole('button', { name: /Ana Domingos/ }).click();
-    await p.getByLabel('Propina mensal – Setembro 2026').waitFor();
+    await p.getByLabel(/^Propina mensal – /).first().waitFor();
     await p.waitForTimeout(2500); // lista de alunos guardada para a pesquisa sem rede
     await ctxOff.setOffline(true);
     await p.close();
@@ -993,7 +995,7 @@ let processoKiala = '';
     await p.locator('#sem-internet').waitFor();
     await p.getByLabel('Aluno', { exact: true }).fill('domingos ana');
     await p.getByRole('button', { name: /Ana Domingos/ }).click();
-    await p.getByLabel('Propina mensal – Setembro 2026').check();
+    await p.getByLabel(/^Propina mensal – /).first().check();
     await p.getByRole('button', { name: /Registar pagamento/ }).click();
     await p.getByText(/ficou guardado neste telemóvel/).first().waitFor();
     await p.locator('#por-enviar').getByText('1 registo por enviar').waitFor();

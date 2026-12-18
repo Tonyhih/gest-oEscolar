@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, turmaDe, disciplinaDe, alunoPorNome, CAL } from './contexto.js';
 
 let ctx, turmaA7, turmaA9, mat, graca, helder;
 beforeAll(async () => {
@@ -64,28 +64,28 @@ describe('Faltas (RF35–RF37)', () => {
   });
 
   it('o professor regista as faltas de uma aula; desmarcar anula (não apaga)', async () => {
-    const r1 = await ctx.como(A.adao).put(caminho('2026-10-20')).send([isabel.matricula, joaquim.matricula]);
+    const r1 = await ctx.como(A.adao).put(caminho(CAL.dia(49))).send([isabel.matricula, joaquim.matricula]);
     expect(r1.status).toBe(200);
     expect(r1.body).toHaveLength(2);
     expect(r1.body[0]).toMatchObject({ trimestre: 1, estado: 'injustificada' });
 
-    const r2 = await ctx.como(A.adao).put(caminho('2026-10-20')).send([isabel.matricula]);
+    const r2 = await ctx.como(A.adao).put(caminho(CAL.dia(49))).send([isabel.matricula]);
     expect(r2.body.map((f) => f.aluno.nome)).toEqual(['Isabel Ndala']);
-    const anulada = await ctx.um(`SELECT estado FROM faltas WHERE matricula_id = $1 AND data = '2026-10-20'`, [joaquim.matricula]);
+    const anulada = await ctx.um(`SELECT estado FROM faltas WHERE matricula_id = $1 AND data = '${CAL.dia(49)}'`, [joaquim.matricula]);
     expect(anulada.estado).toBe('anulada');
 
     // Voltar a marcar reactiva a mesma linha (sem duplicar)
-    const r3 = await ctx.como(A.adao).put(caminho('2026-10-20')).send([isabel.matricula, joaquim.matricula]);
+    const r3 = await ctx.como(A.adao).put(caminho(CAL.dia(49))).send([isabel.matricula, joaquim.matricula]);
     expect(r3.body).toHaveLength(2);
   });
 
   it('datas fora dos trimestres ou no futuro → 422', async () => {
-    expect((await ctx.como(A.adao).put(caminho('2026-08-15')).send([isabel.matricula])).status).toBe(422);
+    expect((await ctx.como(A.adao).put(caminho(CAL.dia(-17))).send([isabel.matricula])).status).toBe(422);
     expect((await ctx.como(A.adao).put(caminho('2099-10-20')).send([isabel.matricula])).status).toBe(422);
   });
 
   it('só o director de turma justifica, e o motivo é obrigatório', async () => {
-    const f = await ctx.um(`SELECT id FROM faltas WHERE matricula_id = $1 AND data = '2026-10-20'`, [isabel.matricula]);
+    const f = await ctx.um(`SELECT id FROM faltas WHERE matricula_id = $1 AND data = '${CAL.dia(49)}'`, [isabel.matricula]);
     expect((await ctx.como(A.lurdes).post(`/faltas/${f.id}/justificar`).send({ motivo: 'Doença' })).status).toBe(403);
     expect((await ctx.como(A.adao).post(`/faltas/${f.id}/justificar`).send({})).status).toBe(400);
     const r = await ctx.como(A.adao).post(`/faltas/${f.id}/justificar`).send({ motivo: 'Doença, com atestado' });

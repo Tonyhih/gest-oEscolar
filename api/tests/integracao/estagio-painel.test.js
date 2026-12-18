@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, alunoPorNome, CAL } from './contexto.js';
 
 let ctx, t13, zacarias, albertina, quintino;
 beforeAll(async () => {
@@ -21,10 +21,10 @@ describe('Estágio e TFC (RF40–RF43)', () => {
   });
 
   it('só há estágio na 13.ª classe, e um por matrícula', async () => {
-    const r = await ctx.como(B.secretaria).post('/estagios').send({ matricula: quintino.matricula, entidade: 'Empresa X', inicio: '2026-10-01' });
+    const r = await ctx.como(B.secretaria).post('/estagios').send({ matricula: quintino.matricula, entidade: 'Empresa X', inicio: CAL.dia(30) });
     expect(r.status).toBe(422);
     const z = await alunoPorNome(ctx, 'Zacarias Mbumba');
-    expect((await ctx.como(B.secretaria).post('/estagios').send({ matricula: z.matricula, entidade: 'Outra', inicio: '2026-10-01' })).status).toBe(409);
+    expect((await ctx.como(B.secretaria).post('/estagios').send({ matricula: z.matricula, entidade: 'Outra', inicio: CAL.dia(30) })).status).toBe(409);
   });
 
   it('a secretaria regista o estágio de um aluno novo da 13.ª', async () => {
@@ -32,18 +32,18 @@ describe('Estágio e TFC (RF40–RF43)', () => {
     const m = await ctx.como(B.secretaria).post('/matriculas').send({ aluno: aluno.body.id, turma: t13 });
     expect(m.status).toBe(201);
     const fimAntes = await ctx.como(B.secretaria).post('/estagios')
-      .send({ matricula: m.body.id, entidade: 'Empresa Fictícia, Lda.', inicio: '2026-10-01', fim: '2026-09-01' });
+      .send({ matricula: m.body.id, entidade: 'Empresa Fictícia, Lda.', inicio: CAL.dia(30), fim: CAL.dia(0) });
     expect(fimAntes.status).toBe(422);
-    const r = await ctx.como(B.secretaria).post('/estagios').send({ matricula: m.body.id, entidade: 'Empresa Fictícia, Lda.', inicio: '2026-10-01' });
+    const r = await ctx.como(B.secretaria).post('/estagios').send({ matricula: m.body.id, entidade: 'Empresa Fictícia, Lda.', inicio: CAL.dia(30) });
     expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ estado: 'a_decorrer', nota: null, cursoConcluido: false, inicio: '2026-10-01' });
+    expect(r.body).toMatchObject({ estado: 'a_decorrer', nota: null, cursoConcluido: false, inicio: CAL.dia(30) });
   });
 
   it('a nota do estágio é da coordenação; a secretaria não a lança', async () => {
     expect((await ctx.como(B.secretaria).patch(`/estagios/${albertina.id}`).send({ nota: 12 })).status).toBe(403);
-    const r = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}`).send({ nota: 9, estado: 'concluido', fim: '2027-03-30' });
+    const r = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}`).send({ nota: 9, estado: 'concluido', fim: CAL.dia(55) });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ nota: 9, estado: 'concluido', fim: '2027-03-30' });
+    expect(r.body).toMatchObject({ nota: 9, estado: 'concluido', fim: CAL.dia(55) });
   });
 
   it('RF43: a nota do TFC exige a data da defesa; o curso só fica concluído com os dois ≥ 10', async () => {
@@ -51,8 +51,8 @@ describe('Estágio e TFC (RF40–RF43)', () => {
     expect(semData.status).toBe(422);
     // O pedido recusado não grava nada (nem o tema)
     expect((await ctx.como(B.coordenador).get('/estagios')).body.find((e) => e.id === albertina.id).tfc.tema).toBeNull();
-    const r = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}/tfc`).send({ tema: 'Rede escolar', dataDefesa: '2027-06-21', nota: 15 });
-    expect(r.body).toMatchObject({ nota: 9, cursoConcluido: false, tfc: { nota: 15, dataDefesa: '2027-06-21', tema: 'Rede escolar' } });
+    const r = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}/tfc`).send({ tema: 'Rede escolar', dataDefesa: CAL.dia3(60), nota: 15 });
+    expect(r.body).toMatchObject({ nota: 9, cursoConcluido: false, tfc: { nota: 15, dataDefesa: CAL.dia3(60), tema: 'Rede escolar' } });
     const ok = await ctx.como(B.coordenador).patch(`/estagios/${albertina.id}`).send({ nota: 11 });
     expect(ok.body.cursoConcluido).toBe(true);
     expect((await ctx.como(B.secretaria).patch(`/estagios/${albertina.id}/tfc`).send({ nota: 12 })).status).toBe(403);
@@ -68,7 +68,7 @@ describe('Painel do director (RF38)', () => {
   it('mostra os totais e a transição por classe, com as mesmas regras da pauta', async () => {
     const r = await ctx.como(A.director).get('/painel');
     expect(r.status).toBe(200);
-    expect(r.body.anoLectivo.designacao).toBe('2026/2027');
+    expect(r.body.anoLectivo.designacao).toBe(CAL.designacao);
     expect(r.body.totais).toMatchObject({ alunos: 15, turmas: 4, professores: 2 });
     const porClasse = Object.fromEntries(r.body.aprovacaoPorClasse.map((c) => [c.classe, c]));
     expect(porClasse['7.ª classe']).toMatchObject({ total: 5, transitam: 3, naoTransitam: 2, pendentes: 0, percentagem: 60 });
