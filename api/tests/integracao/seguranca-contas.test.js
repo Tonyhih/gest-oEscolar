@@ -147,6 +147,12 @@ describe('Palavras-passe fracas', { timeout: 60000 }, () => {
     expect(problemaPalavraPasse(p)).toBeNull();
   });
 
+  it('mais de 72 bytes é recusado (o bcrypt ignoraria o resto); os acentos contam 2 bytes', () => {
+    expect(problemaPalavraPasse(`Kianda#${'x'.repeat(65)}`)).toBeNull(); // 72
+    expect(problemaPalavraPasse(`Kianda#${'x'.repeat(66)}`)).toMatch(/máximo 72/);
+    expect(problemaPalavraPasse(`Kianda#${'ã'.repeat(33)}`)).toMatch(/máximo 72/); // 73 bytes, 40 letras
+  });
+
   it('a API recusa-as com o motivo', async () => {
     const r = await ctx.como(B.marta).post('/auth/palavra-passe').send({ actual: PALAVRA_PASSE, nova: '12345678' });
     expect(r.status).toBe(400);
