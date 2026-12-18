@@ -39,7 +39,8 @@ export function configurarCliente({ token, sessaoInvalida }) {
 }
 
 function montarUrl(caminho, query) {
-  const url = new URL(`${BASE}${caminho}`);
+  // Na VPS, BASE é relativo (/api/v1, no mesmo endereço do site): resolve-se a partir da página
+  const url = new URL(`${BASE}${caminho}`, globalThis.location?.href);
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
   }

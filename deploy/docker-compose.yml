@@ -1,0 +1,46 @@
+# PJschool na VPS (docs/10-vps-hostinger.md). Publicado pelo workflow "VPS — imagens e publicação"
+# através do Docker Manager da Hostinger. As imagens são construídas pelo GitHub Actions (GHCR).
+# Os valores ${...} vêm do ambiente do projecto (os segredos ficam nos Secrets do GitHub).
+name: pjschool
+
+x-registos: &registos
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  api:
+    image: ghcr.io/tonyhih/pjschool-api:${VERSAO:-main}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL}
+      DATABASE_URL_MIGRACOES: ${DATABASE_URL_MIGRACOES:-}
+      JWT_EXPIRA: ${JWT_EXPIRA:-7d}
+      CORS_ORIGENS: ${CORS_ORIGENS:?falta CORS_ORIGENS}
+      BD_POOL_MAX: ${BD_POOL_MAX:-10}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_NOME: ${ADMIN_NOME:-}
+    volumes:
+      - api-dados:/dados
+    <<: *registos
+
+  web:
+    image: ghcr.io/tonyhih/pjschool-web:${VERSAO:-main}
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIOS: ${DOMINIOS:?falta DOMINIOS}
+    volumes:
+      - caddy-dados:/data
+      - caddy-config:/config
+    <<: *registos
+
+volumes:
+  api-dados:
+  caddy-dados:
+  caddy-config:

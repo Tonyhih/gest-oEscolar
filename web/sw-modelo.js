@@ -23,8 +23,9 @@ self.addEventListener('message', (e) => { if (e.data === 'ACTUALIZAR') self.skip
 self.addEventListener('fetch', (e) => {
   const pedido = e.request;
   const url = new URL(pedido.url);
-  // Só os ficheiros da própria aplicação; a API (outro domínio) não passa pelo service worker
-  if (pedido.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Só os ficheiros da própria aplicação: a API (noutro domínio, ou em /api/ no mesmo, na VPS) não passa
+  // pelo service worker
+  if (pedido.method !== 'GET' || url.origin !== self.location.origin || /\/api\/v\d+\//.test(url.pathname)) return;
   if (pedido.mode === 'navigate') {
     // A página é sempre a desta versão (as rotas usam #, por isso é sempre o index.html)
     e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(new URL('./', BASE), { ignoreVary: true })) ?? fetch(pedido)));
