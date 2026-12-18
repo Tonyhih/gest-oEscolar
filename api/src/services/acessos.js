@@ -14,6 +14,12 @@ import { carregarUtilizador, gastarTempo, gerarHash, iniciarSessao } from './aut
 import { chaveEntrada, comBloqueio } from './tentativas.js';
 
 const VALIDADE_DIAS = 30;
+// Revisão de segurança, etapa 17: para quem já tem conta, o código repõe a palavra-passe. Vale pouco tempo
+// e anula os anteriores por usar: um papel perdido não abre a conta durante um mês.
+const VALIDADE_REPOSICAO_HORAS = 72;
+
+/** Validade do código: 30 dias na primeira activação, 72 horas quando a conta já existe. */
+const validade = (temConta) => (temConta ? `${VALIDADE_REPOSICAO_HORAS} hours` : `${VALIDADE_DIAS} days`);
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I, O, 0 e 1 (confundem-se)
 
 /** Código legível em grupos de 4: «K7PQ-4XZM». */
@@ -46,16 +52,22 @@ export async function procurarPorTelefone(bd, u, { telefone }) {
 // ----------------------------------------------------------------------------- Códigos de activação
 
 /**
- * Gera um código de activação para o encarregado (dentro de uma transacção). Os códigos anteriores
- * continuam válidos até caducarem: o papel e o WhatsApp podem ter códigos diferentes.
- * Para quem já tem conta, o código serve para escolher uma palavra-passe nova.
+ * Gera um código de activação para o encarregado (dentro de uma transacção). Na primeira activação, os
+ * códigos anteriores continuam válidos até caducarem: o papel e o WhatsApp podem ter códigos diferentes.
+ * Para quem já tem conta, o código serve para escolher uma palavra-passe nova: vale 72 horas e anula
+ * os códigos anteriores por usar (de todas as fichas ligadas à mesma conta).
  */
 async function novoCodigo(c, u, chave, encarregado) {
+  const temConta = Boolean(encarregado.utilizador_id);
+  if (temConta) {
+    await c.query(`UPDATE codigos_acesso SET usado_em = now() WHERE usado_em IS NULL
+      AND encarregado_id IN (SELECT id FROM encarregados WHERE utilizador_id = $1)`, [encarregado.utilizador_id]);
+  }
   const codigo = gerarCodigo(2);
   const r = (await c.query(`
     INSERT INTO codigos_acesso (escola_id, encarregado_id, codigo_hash, criado_por, expira_em)
-    VALUES ($1, $2, $3, $4, now() + ($5 || ' days')::interval) RETURNING expira_em`,
-  [u.escolaId, encarregado.id, hmac(chave, codigo), u.id, String(VALIDADE_DIAS)])).rows[0];
+    VALUES ($1, $2, $3, $4, now() + $5::interval) RETURNING expira_em`,
+  [u.escolaId, encarregado.id, hmac(chave, codigo), u.id, validade(temConta)])).rows[0];
   await registar(c, u, { entidade: 'encarregado', entidadeId: encarregado.id, accao: 'codigo_acesso_portal' });
   return { codigo, expiraEm: r.expira_em };
 }
@@ -349,13 +361,18 @@ async function alunoDosAcessos(bd, u, alunoId) {
   return a;
 }
 
-/** Código de activação do aluno (os anteriores continuam válidos até caducarem). */
+/**
+ * Código de activação do aluno. Na primeira activação, os anteriores continuam válidos até caducarem;
+ * se o aluno já tem conta (repor a palavra-passe), vale 72 horas e anula os anteriores por usar.
+ */
 async function novoCodigoAluno(c, u, chave, aluno) {
+  const temConta = Boolean(aluno.utilizador_id);
+  if (temConta) await c.query('UPDATE codigos_acesso SET usado_em = now() WHERE usado_em IS NULL AND aluno_id = $1', [aluno.id]);
   const codigo = gerarCodigo(2);
   const r = (await c.query(`
     INSERT INTO codigos_acesso (escola_id, aluno_id, codigo_hash, criado_por, expira_em)
-    VALUES ($1, $2, $3, $4, now() + ($5 || ' days')::interval) RETURNING expira_em`,
-  [u.escolaId, aluno.id, hmac(chave, codigo), u.id, String(VALIDADE_DIAS)])).rows[0];
+    VALUES ($1, $2, $3, $4, now() + $5::interval) RETURNING expira_em`,
+  [u.escolaId, aluno.id, hmac(chave, codigo), u.id, validade(temConta)])).rows[0];
   await registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'codigo_acesso_portal' });
   return {
     codigo, expiraEm: r.expira_em,

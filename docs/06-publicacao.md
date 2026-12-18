@@ -65,6 +65,7 @@ Abra https://github.com/Tonyhih/gest-oEscolar/pull/1, confirme que os testes est
    O `CORS_ORIGENS` (`https://tonyhih.github.io`) e o `JWT_SECRET` já estão tratados.
 4. Carregue em **Apply** e espere pelo deploy (alguns minutos).
 5. Abra **Logs** e procure **"Administrador da plataforma criado"**. **Anote a palavra-passe provisória** que aparece nessa linha, porque só aparece uma vez.
+   Enquanto não a trocar, cada arranque escreve nos Logs o aviso «Segurança: o administrador da plataforma ainda usa a palavra-passe provisória…».
 6. Abra `https://gestao-escolar-api.onrender.com/api/v1/saude`. A resposta tem de ser `{"estado":"ok"}`.
    Se o Render tiver dado outro nome ao serviço (por exemplo, com um sufixo), crie no GitHub a variável `VITE_API_URL` com o endereço certo: **Settings → Secrets and variables → Actions → Variables**. Por exemplo, `https://gestao-escolar-api-xyz.onrender.com/api/v1`.
 

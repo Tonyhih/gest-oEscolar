@@ -14,3 +14,14 @@ export async function criarAdministrador(cliente, { nome, email }) {
      VALUES ($1, $2, 'admin_plataforma', $3, true)`, [nome, email.toLowerCase(), await gerarHash(palavraPasse)]);
   return { email: email.toLowerCase(), palavraPasse };
 }
+
+/**
+ * Revisão de segurança, etapa 20: quantos administradores da plataforma (activos) ainda têm a palavra-passe
+ * provisória, a que foi escrita nos Logs do Render no primeiro arranque. Enquanto não for trocada, quem vir
+ * os Logs consegue entrar como administrador.
+ */
+export async function administradoresPorTrocar(cliente) {
+  const { rows } = await cliente.query(`SELECT count(*)::int AS n FROM utilizadores
+    WHERE perfil = 'admin_plataforma' AND estado = 'activo' AND trocar_palavra_passe`);
+  return rows[0].n;
+}

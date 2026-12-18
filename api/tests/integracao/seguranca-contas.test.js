@@ -255,3 +255,14 @@ describe('A API usa um papel da base de dados só para os dados (revisão de seg
     await expect(concederPermissoes(ctx.bd, 'x; DROP TABLE alunos')).rejects.toThrow(/inválido/);
   });
 });
+
+describe('Palavra-passe provisória do administrador (etapa 20)', { timeout: 60000 }, () => {
+  it('conta o administrador enquanto a provisória não for trocada, e deixa de contar depois', async () => {
+    const { administradoresPorTrocar } = await import('../../src/bd/admin.js');
+    expect(await administradoresPorTrocar(ctx.bd)).toBe(0); // o administrador dos dados de teste já tem palavra-passe própria
+    const { rows } = await ctx.bd.query(`UPDATE utilizadores SET trocar_palavra_passe = true WHERE perfil = 'admin_plataforma' RETURNING id`);
+    expect(await administradoresPorTrocar(ctx.bd)).toBe(rows.length);
+    await ctx.bd.query(`UPDATE utilizadores SET trocar_palavra_passe = false WHERE perfil = 'admin_plataforma'`);
+    expect(await administradoresPorTrocar(ctx.bd)).toBe(0);
+  });
+});

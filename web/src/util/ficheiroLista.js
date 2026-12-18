@@ -93,11 +93,25 @@ function primeiraFolha(ficheiros) {
   return Object.keys(ficheiros).filter((f) => /^xl\/worksheets\/[^/]+\.xml$/.test(f)).sort()[0];
 }
 
+// Um .xlsx é um zip: 5 MB comprimidos podem dar gigabytes e bloquear o separador (revisão de segurança, etapa 18).
+// Uma lista de alunos real descomprimida fica muito abaixo disto.
+export const DESCOMPRIMIDO_MAXIMO = 50 * 1024 * 1024;
+
 export function lerXlsx(bytes) {
   let ficheiros;
+  let total = 0;
+  let grandeDemais = false;
   try {
-    ficheiros = unzipSync(bytes, { filter: (f) => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(f.name) });
+    ficheiros = unzipSync(bytes, {
+      filter: (f) => {
+        if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(f.name)) return false;
+        total += f.originalSize;
+        if (total > DESCOMPRIMIDO_MAXIMO) { grandeDemais = true; throw new Error('grande demais'); }
+        return true;
+      },
+    });
   } catch {
+    if (grandeDemais) throw new ErroFicheiro('O ficheiro Excel é demasiado grande depois de aberto. Guarde só a folha com a lista de alunos e tente de novo.');
     throw new ErroFicheiro('Não foi possível abrir o ficheiro Excel. Confirme que é um ficheiro .xlsx.');
   }
   const caminho = primeiraFolha(ficheiros);
