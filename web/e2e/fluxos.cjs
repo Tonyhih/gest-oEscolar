@@ -463,8 +463,10 @@ let processoKiala = '';
     await p.locator('#f-classe').selectOption({ label: '7.ª classe' });
     await p.locator('#f-disciplina').selectOption({ label: 'Física' });
     await p.locator('[data-datas-provas]').waitFor();
+    // Uma data futura (ou hoje) dentro do 1.º trimestre dos dados de teste (termina a 18/12/2026)
     const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    await p.locator('[data-prova="npp"]').fill(amanha);
+    const dataProva = amanha <= '2026-12-18' ? amanha : new Date().toISOString().slice(0, 10);
+    await p.locator('[data-prova="npp"]').fill(dataProva);
     await p.locator('[data-prova="npp"]').dispatchEvent('change');
     await p.locator('[data-datas-provas]').getByText('Data gravada').waitFor();
     await p.screenshot({ path: `${OUT}/15g-datas-provas.png` });
