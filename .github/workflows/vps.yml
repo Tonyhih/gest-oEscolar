@@ -61,10 +61,11 @@ jobs:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_MIGRACOES: ${{ secrets.DATABASE_URL_MIGRACOES }}
-          VPS_ID: ${{ vars.VPS_ID }}
-          DOMINIOS: ${{ vars.DOMINIOS }}
-          CORS_ORIGENS: ${{ vars.CORS_ORIGENS }}
-          JWT_EXPIRA: ${{ vars.JWT_EXPIRA }}
+          # Configuração pública (não secreta). Uma variável do repositório com o mesmo nome sobrepõe-se.
+          VPS_ID: ${{ vars.VPS_ID || '2289872' }}
+          DOMINIOS: ${{ vars.DOMINIOS || 'pjschool.tech, www.pjschool.tech, 69-62-123-181.sslip.io' }}
+          CORS_ORIGENS: ${{ vars.CORS_ORIGENS || 'https://pjschool.tech,https://www.pjschool.tech,https://69-62-123-181.sslip.io' }}
+          JWT_EXPIRA: ${{ vars.JWT_EXPIRA || '7d' }}
           BD_POOL_MAX: ${{ vars.BD_POOL_MAX }}
           VERSAO: sha-${{ github.sha }}
         run: node deploy/publicar.mjs

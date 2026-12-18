@@ -1,5 +1,5 @@
 # Servidor web da VPS. DOMINIOS vem do docker-compose, por exemplo:
-#   "pjschool.net, www.pjschool.net"   (HTTPS automático com Let's Encrypt)
+#   "pjschool.tech, www.pjschool.tech"   (HTTPS automático com Let's Encrypt)
 #   ":80"                              (só HTTP, para testes locais)
 {$DOMINIOS} {
 	encode zstd gzip

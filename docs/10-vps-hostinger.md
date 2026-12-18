@@ -1,6 +1,6 @@
 # 10. Hospedagem na VPS da Hostinger
 
-Este documento descreve como o PJschool passa do Render + GitHub Pages para a VPS da Hostinger, com o domínio `pjschool.net`. A base de dados continua no Neon.
+Este documento descreve como o PJschool passa do Render + GitHub Pages para a VPS da Hostinger, com o domínio `pjschool.tech`. A base de dados continua no Neon.
 
 ## 1. Arquitectura
 
@@ -34,22 +34,19 @@ flowchart LR
 
 ## 2. Configuração única
 
-### 2.1 Domínio `pjschool.net`
-No hPanel, abra **Domínios → Domínio gratuito** e registe `pjschool.net` com os seus dados de contacto (WHOIS). O registo exige dados pessoais verdadeiros, por isso este passo é seu.
+### 2.1 Domínio `pjschool.tech`
+O domínio gratuito da VPS foi registado no hPanel (**Domínios**) em 18/12/2026. A Hostinger criou a zona DNS já a apontar para a VPS:
 
-Depois, na zona DNS do domínio:
-
-| Tipo | Nome | Valor | TTL |
-|---|---|---|---|
-| A | `@` | `69.62.123.181` | 300 |
-| A | `www` | `69.62.123.181` | 300 |
-| AAAA | `@` | `2a02:4780:f:2207::1` | 300 |
-| AAAA | `www` | `2a02:4780:f:2207::1` | 300 |
+| Tipo | Nome | Valor |
+|---|---|---|
+| A | `@` | `69.62.123.181` |
+| AAAA | `@` | `2a02:4780:f:2207::1` |
+| CNAME | `www` | `pjschool.tech.` |
 
 Antes de o domínio estar activo, o site funciona em `https://69-62-123-181.sslip.io`. O serviço sslip.io resolve esse nome para o IP da VPS, e o Caddy obtém um certificado para ele.
 
 ### 2.2 Firewall da VPS
-No hPanel, abra **VPS → Firewall** e crie um grupo com estas regras. Tudo o resto fica bloqueado.
+O grupo `pjschool-web` está activo na VPS (hPanel → **VPS → Firewall**) com estas regras. Tudo o resto fica bloqueado.
 
 | Protocolo | Porta | Origem | Para quê |
 |---|---|---|---|
@@ -70,13 +67,13 @@ Não cole o token em conversas, ficheiros ou commits. Enquanto o segredo não ex
 |---|---|---|
 | Secret | `DATABASE_URL` | Ligação do papel `pjschool_app`, a mesma que o Render usa |
 | Secret | `DATABASE_URL_MIGRACOES` | Ligação do dono da base, a mesma que o Render usa |
-| Variable | `VPS_ID` | `2289872` |
-| Variable | `DOMINIOS` | `pjschool.net, www.pjschool.net, 69-62-123-181.sslip.io` |
-| Variable | `CORS_ORIGENS` | `https://pjschool.net,https://www.pjschool.net,https://69-62-123-181.sslip.io` |
+| Variable (opcional) | `VPS_ID` | `2289872` |
+| Variable (opcional) | `DOMINIOS` | `pjschool.tech, www.pjschool.tech, 69-62-123-181.sslip.io` |
+| Variable (opcional) | `CORS_ORIGENS` | `https://pjschool.tech,https://www.pjschool.tech,https://69-62-123-181.sslip.io` |
 | Variable | `JWT_EXPIRA` | `7d` (opcional) |
 | Variable | `BD_POOL_MAX` | `10` (opcional) |
 
-Os segredos podem ser copiados do Render para o GitHub sem aparecerem no ecrã: `curl` lê-os da API do Render, `jq` extrai o valor e `gh secret set` grava-o.
+As variáveis são opcionais: o workflow já traz estes valores por omissão, e uma variável do repositório com o mesmo nome sobrepõe-se. Os dois segredos copiam-se do Render (**gestao-escolar-api → Environment**, botão de mostrar o valor) para o GitHub (**Settings → Secrets and variables → Actions → New repository secret**).
 
 ### 2.5 Pacotes públicos no ghcr.io
 Na primeira execução, o workflow cria os pacotes `pjschool-api` e `pjschool-web`, que nascem **privados**. Em cada pacote, abra **Package settings → Change visibility → Public**. Sem isto, a VPS não consegue descarregar as imagens.
@@ -91,11 +88,11 @@ As imagens não contêm segredos: as ligações e o JWT entram só pelo `.env` d
 
 ### Verificação
 ```bash
-curl -sI https://pjschool.net | head -5
+curl -sI https://pjschool.tech | head -5
 ```
 
 ```bash
-curl -s https://pjschool.net/api/v1/saude
+curl -s https://pjschool.tech/api/v1/saude
 ```
 
 No hPanel, **Docker Manager → pjschool → Registos** mostra o arranque da API:
@@ -105,7 +102,7 @@ No hPanel, **Docker Manager → pjschool → Registos** mostra o arranque da API
 
 ## 4. Passagem do Render para a VPS
 1. Publicar na VPS e testar em `https://69-62-123-181.sslip.io`, com o Render e o Pages ainda ligados.
-2. Apontar o DNS do `pjschool.net` e confirmar o HTTPS.
+2. Confirmar o HTTPS em `https://pjschool.tech` (o DNS já aponta para a VPS).
 3. Avisar os utilizadores do novo endereço. As sessões abertas no Render têm de entrar de novo.
 4. Depois de alguns dias sem problemas, suspender o serviço no Render e desligar a publicação no Pages: apagar o job `publicar` de `web.yml`, ou mudar o Pages para uma página que redireccione para o novo endereço.
 
