@@ -92,19 +92,34 @@ Teste de intrusão à API local, com os dados de teste (sem tocar na produção)
 
 ### Utilizadores gerados e acesso mestre (migração 020)
 
-A pedido da direcção, as palavras-passe das contas da equipa passaram a ser **geradas e fixas**, e o director tem a lista
-de todas em PDF. É uma troca consciente: o director pode entrar em qualquer conta da escola, e a lista impressa é um risco
-se se perder. As medidas que a acompanham:
-- A palavra-passe é guardada duas vezes: em **hash bcrypt** (o login só usa este) e **cifrada com AES-256-GCM**, com uma
-  chave derivada do segredo da API (HMAC `pjschool:senhas`). Uma cópia da base de dados sem o segredo não revela as
-  palavras-passe; mudar o segredo torna-as «Indisponível» e o director gera novas.
-- A lista em PDF é só do director (403 para todos os outros, incluindo os subdirectores), não inclui a conta do próprio
-  director, vai com `Cache-Control: no-store` e cada exportação fica na auditoria (`exportar_credenciais`).
+A pedido da direcção, as palavras-passe das contas da equipa passaram a ser **geradas e fixas**. Até à revisão de
+segurança (migração 023), havia também uma cópia cifrada para a lista em PDF do director; foi retirada (ver abaixo).
+- A palavra-passe é guardada só em **hash bcrypt** (custo 12). É devolvida uma única vez, na resposta que a cria.
+- A lista de acessos em PDF é só do director (403 para todos os outros, incluindo os subdirectores), não tem
+  palavras-passe, não inclui a conta do próprio director, vai com `Cache-Control: no-store` e cada exportação fica na
+  auditoria (`exportar_credenciais`).
 - O nome de utilizador (PJ + 6) não é segredo; o bloqueio por identificador (10 falhas) e o limite por IP aplicam-se a ele
   como ao email, com a mesma mensagem genérica («Utilizador ou palavra-passe incorrectos»).
 - **Acesso mestre:** só o perfil director (os subdirectores não). Com o trimestre aberto, lança como o professor; fechado ou
   publicado, exige justificação; tudo fica na auditoria (`lancar_director`, `lancar_exame_director`,
   `lancar_descritivas_director`), com o autor, as notas e a justificação.
+
+### Revisão de segurança, fase 1 (etapas 01–05)
+
+Checklist no [README](../README.md#revisão-de-segurança-appsec-27-etapas).
+
+| Etapa | Gravidade | Achado | Correcção | Ficheiros |
+|---|---|---|---|---|
+| 05 | Alta | As palavras-passe geradas tinham uma cópia cifrada (AES) para a lista do director: quem tivesse a base de dados e o segredo da API lia todas, e o director podia entrar como qualquer pessoa da equipa | Só o hash bcrypt; a palavra-passe aparece uma vez, com a folha de acesso para imprimir; a lista em PDF fica sem palavras-passe; a coluna `senha_cifrada` é apagada | `migrations/023_sem_senhas_legiveis.sql`, `services/utilizadores.js`, `pdf/documentos.js`, `UtilizadoresView.vue`, `FolhaAcessoEquipa.vue` |
+| 01 | Alta | «Sair» só apagava o token no telemóvel; no servidor valia até 7 dias | Cada token tem um `jti`; `POST /auth/sair` guarda-o em `sessoes_terminadas` até expirar; sem rede, o telemóvel guarda só o `jti` e envia-o a `POST /auth/sair-pendente` | `migrations/022_sessoes_terminadas.sql`, `services/autenticacao.js`, `middleware/autenticacao.js`, `web/src/api/cliente.js` |
+| 03 | Média | A API ligava-se à base de dados com o dono das tabelas | Papel `pjschool_app` só com permissões sobre os dados (sem alterar a auditoria nem as tabelas); as migrações usam `DATABASE_URL_MIGRACOES`; os testes de integração correm com o papel | `bd/permissoes.js`, `scripts/migrar.js`, `servidor.js`, `render.yaml`, `docs/06-publicacao.md` |
+| 05 | Baixa | Aceitavam-se palavras-passe até 200 caracteres, mas o bcrypt só compara 72 bytes | Máximo de 72 bytes, na API e no front-end | `validacao/palavraPasse.js`, `web/src/util/palavraPasse.js` |
+| 01 | Média (aceite) | Sessão de 7 dias | Mantida para o modo sem internet (RF99); compensada pelo «Sair» no servidor | — |
+| 01 | Média (aceite) | Token no `localStorage` | Um cookie HttpOnly não funciona entre github.io e onrender.com; a protecção contra XSS e a CSP são revistas nas etapas 07 e 14 | — |
+| 03 | Baixa (aceite) | Sem restrição de IP no Neon | O Render gratuito não tem IP fixo; a restrição de IP do Neon é paga | — |
+
+Sem achados: 02 (nenhuma chave no front-end nem no bundle, sem source maps) e 04 (HTTPS obrigatório no Render e no
+github.io, HSTS na API).
 
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
