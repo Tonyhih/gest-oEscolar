@@ -7,6 +7,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { ligacaoWhatsApp, mensagemDevedor, nomeDoMes, textoVariacao } from '@/util/direccao.js';
@@ -95,6 +96,10 @@ async function gerar(r) {
 }
 async function alternar(r) {
   if (await accao.correr(() => api.patch(`/financas/rubricas/${r.id}`, { activa: !r.activa }))) rubricas.executar();
+}
+async function apagarRubrica(r) {
+  await accao.correr(() => api.delete(`/financas/rubricas/${r.id}`), `Rubrica «${r.nome}» apagada.`);
+  rubricas.executar();
 }
 async function mudarValor(r) {
   const t = prompt(`Novo valor de "${r.nome}" (só para as cobranças futuras):`, String(Number(r.valor)).replace('.', ','));
@@ -255,7 +260,9 @@ function mudar(s) {
               <td v-if="ehDirector" class="text-end text-nowrap">
                 <button v-if="r.tipo === 'propina' && r.activa" type="button" class="btn btn-sm btn-success me-1" :disabled="accao.ocupado.value" @click="gerar(r)">Gerar propinas</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="mudarValor(r)">Valor</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @click="alternar(r)">{{ r.activa ? 'Desactivar' : 'Activar' }}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="alternar(r)">{{ r.activa ? 'Desactivar' : 'Activar' }}</button>
+                <BotaoApagar :nome="`a rubrica ${r.nome}`" aviso="Só é possível se ainda não tiver cobranças geradas. Se já tiver, desactive-a."
+                             :desactivado="accao.ocupado.value" @apagar="apagarRubrica(r)" />
               </td>
             </tr>
           </tbody>

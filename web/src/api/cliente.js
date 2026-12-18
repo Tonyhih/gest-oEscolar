@@ -167,8 +167,14 @@ export async function pedido(caminho, opcoes = {}) {
   return resposta.json();
 }
 
+let ultimoCriadoEm = 0;
+
 /** Guarda um registo na fila (um registo igual ainda por enviar não se repete). */
 async function porNaFila(uid, { metodo, caminho, query: q, corpo: c }) {
+  // A fila é enviada por ordem de «criadoEm»: dois registos no mesmo milissegundo (a matrícula e logo o
+  // pagamento) não podem empatar, senão o pagamento podia seguir antes da matrícula
+  const criadoEm = Math.max(Date.now(), ultimoCriadoEm + 1);
+  ultimoCriadoEm = criadoEm;
   // Cópia simples: os dados dos formulários são objectos reactivos do Vue, que o IndexedDB não guarda
   const query = q == null ? null : JSON.parse(JSON.stringify(q));
   const corpo = c == null ? null : JSON.parse(JSON.stringify(c));
@@ -177,7 +183,7 @@ async function porNaFila(uid, { metodo, caminho, query: q, corpo: c }) {
   if (!fila.some((i) => i.assinatura === assinatura && i.estado !== 'erro')) {
     await armazem.porNaFila({
       id: novaChave(), uid, metodo, caminho, query: query ?? null, corpo: corpo ?? null, assinatura,
-      descricao: descreverEnvio(metodo, caminho), criadoEm: Date.now(), estado: 'pendente', erro: null,
+      descricao: descreverEnvio(metodo, caminho), criadoEm, estado: 'pendente', erro: null,
     }).catch(() => { throw new ErroApi('Sem internet e não foi possível guardar no telemóvel. Tente de novo com ligação.', 0, 'SEM_LIGACAO'); });
   }
   window.dispatchEvent(new Event('pjschool:fila'));
@@ -202,4 +208,6 @@ export const api = {
   post: (c, corpo, query, opcoes) => pedido(c, { ...opcoes, metodo: 'POST', corpo: corpo ?? {}, query }),
   put: (c, corpo, query, opcoes) => pedido(c, { ...opcoes, metodo: 'PUT', corpo, query }),
   patch: (c, corpo, opcoes) => pedido(c, { ...opcoes, metodo: 'PATCH', corpo }),
+  // Apagar nunca fica na fila sem rede: quem apaga precisa de saber já se foi apagado ou porque não foi
+  delete: (c, opcoes) => pedido(c, { fila: false, ...opcoes, metodo: 'DELETE' }),
 };

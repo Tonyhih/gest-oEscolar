@@ -6,6 +6,7 @@ import { data as fData } from '@/util/formatar.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
 const accao = useAccao();
@@ -30,6 +31,10 @@ async function activar(a) {
   await accao.correr(() => api.post(`/anos-lectivos/${a.id}/activar`), `${a.designacao} é agora o ano lectivo activo.`);
   executar();
 }
+async function apagar(a) {
+  await accao.correr(() => api.delete(`/anos-lectivos/${a.id}`), `${a.designacao} apagado.`);
+  executar();
+}
 /** Abrir ou fechar um trimestre para o lançamento de notas. */
 async function alternarTrimestre(a, t) {
   const trimestres = a.trimestres.map((x) => (x.numero === t.numero ? { ...x, aberto: !x.aberto } : x));
@@ -46,7 +51,11 @@ async function alternarTrimestre(a, t) {
       <div class="card-header d-flex justify-content-between align-items-center">
         <strong>{{ a.designacao }}</strong>
         <span v-if="a.activo" class="badge text-bg-success">Activo</span>
-        <button v-else-if="podeActivar" type="button" class="btn btn-sm btn-outline-success" @click="activar(a)">Tornar activo</button>
+        <span v-else class="d-flex gap-2">
+          <button v-if="podeActivar" type="button" class="btn btn-sm btn-outline-success" @click="activar(a)">Tornar activo</button>
+          <BotaoApagar :nome="`o ano lectivo ${a.designacao}`" aviso="Os trimestres deste ano também são apagados. Só é possível se ainda não tiver turmas."
+                       :desactivado="accao.ocupado.value" @apagar="apagar(a)" />
+        </span>
       </div>
       <ul class="list-group list-group-flush">
         <li v-for="t in a.trimestres" :key="t.numero" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">

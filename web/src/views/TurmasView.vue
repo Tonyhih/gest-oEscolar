@@ -5,6 +5,7 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import BotaoApagar from '@/components/BotaoApagar.vue';
 
 const auth = useAutenticacao();
 const gere = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
@@ -29,6 +30,11 @@ async function criar() {
   if (classeNova.value?.ciclo !== 'ii_ciclo') delete corpo.curso;
   await accao.correr(() => api.post('/turmas', corpo), 'Turma criada.');
   if (!accao.erro.value) { mostrarForm.value = false; turmas.executar(); }
+}
+
+async function apagar(t) {
+  await accao.correr(() => api.delete(`/turmas/${t.id}`), `Turma ${t.designacao} apagada.`);
+  turmas.executar();
 }
 
 // Agrupar por classe
@@ -89,11 +95,18 @@ const grupos = computed(() => {
     <section v-for="[classe, lista] in grupos" :key="classe" class="mb-3">
       <h2 class="h6 text-body-secondary">{{ classe }}</h2>
       <div class="list-group shadow-sm">
-        <RouterLink v-for="t in lista" :key="t.id" :to="{ name: 'turma', params: { id: t.id } }"
-                    class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between gap-2">
-          <span>{{ t.designacao }}<span v-if="auth.dirige(t.id)" class="badge text-bg-success ms-2">Director(a) de turma</span></span>
-          <span class="small text-body-secondary">{{ t.sala ?? '' }} · {{ t.totalAlunos }}/{{ t.capacidade }} alunos</span>
-        </RouterLink>
+        <div v-for="t in lista" :key="t.id"
+             class="list-group-item list-group-item-action position-relative d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <RouterLink :to="{ name: 'turma', params: { id: t.id } }" class="stretched-link text-reset text-decoration-none">
+            {{ t.designacao }}<span v-if="auth.dirige(t.id)" class="badge text-bg-success ms-2">Director(a) de turma</span>
+          </RouterLink>
+          <span class="d-flex align-items-center gap-2">
+            <span class="small text-body-secondary">{{ t.sala ?? '' }} · {{ t.totalAlunos }}/{{ t.capacidade }} alunos</span>
+            <!-- Só turmas sem alunos se podem apagar; o botão fica por cima da ligação -->
+            <BotaoApagar v-if="gere && !t.totalAlunos" class="position-relative z-2" :nome="`a turma ${t.designacao}`"
+                         aviso="As atribuições, o horário e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagar(t)" />
+          </span>
+        </div>
       </div>
     </section>
   </EstadoPedido>

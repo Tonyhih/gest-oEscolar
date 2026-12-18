@@ -81,10 +81,12 @@ describe('registos sem internet (fila)', () => {
     expect((await contarFila())[0].corpo).toEqual({ cobrancas: ['c9'], metodo: 'numerario' });
   });
 
-  it('o login e as páginas com rascunho próprio não vão para a fila', async () => {
+  it('o login, apagar e as páginas com rascunho próprio não vão para a fila', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
     await expect(api.post('/auth/login', {})).rejects.toMatchObject({ codigo: 'SEM_LIGACAO' });
     await expect(api.put('/turmas/t/disciplinas/d/notas', [], { trimestre: 1 }, { fila: false })).rejects.toMatchObject({ codigo: 'SEM_LIGACAO' });
+    // Apagar precisa de resposta já (pode ser recusado com o motivo): nunca fica à espera
+    await expect(api.delete('/turmas/t9')).rejects.toMatchObject({ codigo: 'SEM_LIGACAO' });
     expect(await contarFila()).toHaveLength(0);
   });
 
@@ -123,6 +125,13 @@ describe('registos sem internet (fila)', () => {
     f.mockReset().mockResolvedValue(resposta({ mensagem: 'Erro' }, 503));
     expect(await sincronizar()).toBe(0);
     expect((await contarFila())[0].estado).toBe('pendente');
+  });
+
+  it('registos feitos no mesmo milissegundo seguem pela ordem em que foram feitos', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_900_000_000_000);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
+    for (const a of ['a1', 'a2', 'a3', 'a4']) await api.post(`/alunos/${a}/pagamentos`, pagamento).catch(() => {});
+    expect((await contarFila()).map((i) => i.caminho)).toEqual(['a1', 'a2', 'a3', 'a4'].map((a) => `/alunos/${a}/pagamentos`));
   });
 
   it('dá nomes claros aos registos', () => {

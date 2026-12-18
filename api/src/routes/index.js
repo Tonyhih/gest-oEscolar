@@ -61,6 +61,7 @@ export function criarRotas(config) {
   r.get('/utilizadores/credenciais/pdf', auth, perfil(...DIR), C.utilizadoresCtrl.credenciaisPdf);
   r.post('/utilizadores', auth, perfil(...DIR), v({ body: E.novoUtilizador }), C.utilizadoresCtrl.criar);
   r.patch('/utilizadores/:id', auth, perfil(...DIR), v({ params: paramsId, body: E.actualizarUtilizador }), C.utilizadoresCtrl.actualizar);
+  r.delete('/utilizadores/:id', auth, perfil(...DIR), v({ params: paramsId }), C.apagarCtrl.utilizador);
   r.post('/utilizadores/:id/repor-palavra-passe', auth, perfil(...DIR), v({ params: paramsId }), C.utilizadoresCtrl.reporPalavraPasse);
 
   // ---------------------------------------------------------- Estrutura de ensino
@@ -69,20 +70,25 @@ export function criarRotas(config) {
   r.get('/anos-lectivos', ...escola, S.listarAnos);
   r.post('/anos-lectivos', auth, perfil(...PED), v({ body: E.anoLectivo }), S.criarAno);
   r.patch('/anos-lectivos/:id', auth, perfil(...PED), v({ params: paramsId, body: E.actualizarAno }), S.actualizarAno);
+  r.delete('/anos-lectivos/:id', auth, perfil(...PED), v({ params: paramsId }), C.apagarCtrl.ano);
   r.post('/anos-lectivos/:id/activar', auth, perfil(...DIR), v({ params: paramsId }), S.activarAno);
   r.get('/catalogo/classes', ...escola, S.catalogo);
   r.get('/classes', ...escola, S.listarClasses);
   r.post('/classes', auth, perfil(...PED), v({ body: E.classe }), S.criarClasse);
   r.patch('/classes/:id', auth, perfil(...PED), v({ params: paramsId, body: E.configClasse }), S.actualizarClasse);
+  r.delete('/classes/:id', auth, perfil(...PED), v({ params: paramsId }), C.apagarCtrl.classe);
   r.get('/cursos', ...escola, S.listarCursos);
   r.post('/cursos', auth, perfil(...EST), v({ body: E.curso }), S.criarCurso);
   r.patch('/cursos/:id', auth, perfil(...EST), v({ params: paramsId, body: E.actualizarCurso }), S.actualizarCurso);
+  r.delete('/cursos/:id', auth, perfil(...EST), v({ params: paramsId }), C.apagarCtrl.curso);
   r.get('/disciplinas', ...escola, S.listarDisciplinas);
   r.post('/disciplinas', auth, perfil(...EST), v({ body: E.disciplina }), S.criarDisciplina);
   r.patch('/disciplinas/:id', auth, perfil(...EST), v({ params: paramsId, body: E.actualizarDisciplina }), S.actualizarDisciplina);
+  r.delete('/disciplinas/:id', auth, perfil(...EST), v({ params: paramsId }), C.apagarCtrl.disciplina);
   r.get('/planos-curriculares', ...escola, v({ query: E.filtroPlanos }), S.listarPlanos);
   r.post('/planos-curriculares', auth, perfil(...EST), v({ body: E.plano }), S.criarPlano);
   r.put('/planos-curriculares/:id', auth, perfil(...EST), v({ params: paramsId, body: E.substituirPlano }), S.substituirPlano);
+  r.delete('/planos-curriculares/:id', auth, perfil(...EST), v({ params: paramsId }), C.apagarCtrl.plano);
 
   // ---------------------------------------------------------- Pessoas
   const P = C.pessoasCtrl;
@@ -105,6 +111,7 @@ export function criarRotas(config) {
   r.post('/turmas', auth, perfil(...GESTAO, SP, SA), v({ body: E.turma }), T.criar);
   r.get('/turmas/:id', ...escola, v({ params: paramsId }), T.obter);
   r.patch('/turmas/:id', auth, perfil(...GESTAO, SP, SA), v({ params: paramsId, body: E.actualizarTurma }), T.actualizar);
+  r.delete('/turmas/:id', auth, perfil(...GESTAO, SP, SA), v({ params: paramsId }), C.apagarCtrl.turma);
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
@@ -213,6 +220,7 @@ export function criarRotas(config) {
   r.get('/financas/rubricas', auth, perfil(...FIN), v({ query: E.filtroAno }), P2.rubricas);
   r.post('/financas/rubricas', auth, perfil(...ADM), v({ body: E.rubrica }), P2.criarRubrica);
   r.patch('/financas/rubricas/:id', auth, perfil(...ADM), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
+  r.delete('/financas/rubricas/:id', auth, perfil(...ADM), v({ params: paramsId }), C.apagarCtrl.rubrica);
   r.post('/financas/rubricas/:id/gerar', auth, perfil(...ADM), v({ params: paramsId }), P2.gerar);
   r.get('/financas/dividas', auth, perfil(...FIN), v({ query: E.filtroDividas }), P2.dividas);
   r.get('/financas/dividas/pdf', auth, perfil(...FIN), v({ query: E.filtroDividas }), P2.dividasPdf);
