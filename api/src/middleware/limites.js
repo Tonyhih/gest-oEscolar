@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { ErroAplicacao } from './erros.js';
 import { registarEvento } from '../util/eventosSeguranca.js';
 
@@ -49,7 +49,8 @@ export const limitarGeral = ({ limite, janelaMs }) =>
     skip: (req) => req.path === '/saude',
     keyGenerator: (req) => {
       const [tipo, token] = (req.get('authorization') ?? '').split(' ');
-      return tipo === 'Bearer' && token ? `sessao:${resumo(token)}` : `ip:${req.ip}`;
+      // ipKeyGenerator junta os endereços IPv6 da mesma rede (/56): mudar de endereço dentro dela não reinicia a contagem
+      return tipo === 'Bearer' && token ? `sessao:${resumo(token)}` : `ip:${ipKeyGenerator(req.ip)}`;
     },
     handler: (req, res) => {
       registarEvento(req, 'limite_geral');
