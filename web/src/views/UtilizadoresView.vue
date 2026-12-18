@@ -6,9 +6,11 @@ import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import FolhaAcessoEquipa from '@/components/FolhaAcessoEquipa.vue';
 
 // Contas da equipa da escola: o sistema gera o utilizador (PJ + 6 letras e números) e a palavra-passe,
-// que é fixa e fica na lista confidencial em PDF do director.
+// que é fixa. A palavra-passe só aparece uma vez (o sistema guarda apenas o hash): entrega-se ou imprime-se
+// nesse momento; se se perder, gera-se uma nova.
 const auth = useAutenticacao();
 const filtro = ref('');
 const { dados, carregando, erro, executar } = usePedido(
@@ -41,7 +43,11 @@ async function alternar(u) {
   executar();
 }
 
-const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais/pdf', 'utilizadores-e-palavras-passe.pdf'));
+const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais/pdf', 'lista-de-acessos.pdf'));
+
+const folha = ref(null);
+const imprimirFolha = () => folha.value.imprimir({ ...credenciais.value, escola: auth.utilizador.escola?.nome ?? '',
+  endereco: `${location.origin}${location.pathname}` });
 </script>
 
 <template>
@@ -56,14 +62,17 @@ const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais
   </div>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
   <div v-if="credenciais" class="alert alert-success" role="alert">
-    <strong>Acesso de {{ credenciais.nome }}</strong>. Entregue estes dados à pessoa. A palavra-passe é fixa e fica também na
-    «Lista de acessos (PDF)».
+    <strong>Acesso de {{ credenciais.nome }}</strong>. Entregue estes dados à pessoa ou imprima a folha agora:
+    <strong>a palavra-passe só aparece esta vez</strong> (o sistema não a guarda de forma legível). Se se perder, gere uma nova.
     <dl class="credenciais mt-2 mb-2">
       <dt>Utilizador</dt><dd id="novo-utilizador" class="font-monospace">{{ credenciais.utilizador }}</dd>
       <dt>Palavra-passe</dt><dd id="nova-palavra-passe" class="font-monospace">{{ credenciais.palavraPasse }}</dd>
       <template v-if="credenciais.email"><dt>Ou entre com o email</dt><dd>{{ credenciais.email }}</dd></template>
     </dl>
-    <button type="button" class="btn btn-sm btn-outline-dark" @click="credenciais = null">Já entreguei</button>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-outline-dark" @click="imprimirFolha">Imprimir folha de acesso</button>
+      <button type="button" class="btn btn-sm btn-outline-dark" @click="credenciais = null">Já entreguei</button>
+    </div>
   </div>
 
   <form class="card card-body shadow-sm mb-3" @submit.prevent="criar">
@@ -103,8 +112,8 @@ const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais
             <td class="font-monospace">{{ u.nomeUtilizador ?? '—' }}</td>
             <td class="small">{{ u.email ?? '—' }}</td><td>{{ NOMES_PERFIL[u.perfil] }}</td>
             <td class="small">
-              <span v-if="u.senhaGerida" class="badge text-bg-primary-subtle text-primary-emphasis" title="Gerada pelo sistema: está na lista em PDF">Na lista</span>
-              <span v-else class="text-body-secondary" title="Escolhida pelo próprio: gere uma nova para a pôr na lista">Própria</span>
+              <span v-if="u.senhaGerida" class="badge text-bg-primary-subtle text-primary-emphasis" title="Gerada pelo sistema e entregue à pessoa">Gerada</span>
+              <span v-else class="text-body-secondary" title="Escolhida pelo próprio">Própria</span>
             </td>
             <td><span class="badge" :class="u.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ u.estado }}</span></td>
             <td class="text-end text-nowrap">
@@ -119,6 +128,7 @@ const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais
       </table>
     </div>
   </EstadoPedido>
+  <FolhaAcessoEquipa ref="folha" />
 </template>
 
 <style scoped>

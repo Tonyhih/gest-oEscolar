@@ -856,9 +856,15 @@ let processoKiala = '';
     if (!/^PJ[A-HJ-NP-Z2-9]{6}$/.test(pj)) throw new Error(`Utilizador gerado inválido: ${pj}`);
     await p.screenshot({ path: `${OUT}/29-utilizador-gerado.png` });
     const [listaAcessos] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Lista de acessos (PDF)' }).click()]);
-    if (listaAcessos.suggestedFilename() !== 'utilizadores-e-palavras-passe.pdf') throw new Error('Lista de acessos: nome do ficheiro');
+    if (listaAcessos.suggestedFilename() !== 'lista-de-acessos.pdf') throw new Error('Lista de acessos: nome do ficheiro');
     await listaAcessos.saveAs(`${OUT}/lista-acessos.pdf`);
-    ok('director cria uma conta sem email: utilizador PJ e palavra-passe gerados, e a lista de acessos em PDF');
+    // A palavra-passe só aparece agora: a folha para imprimir leva-a (window.print substituído no teste)
+    await p.evaluate(() => { window.print = () => { window.__imprimiu = true; }; });
+    await p.getByRole('button', { name: 'Imprimir folha de acesso' }).click();
+    await p.waitForFunction(() => window.__imprimiu === true);
+    const folhaTexto = await p.locator('.folha-acesso-equipa').textContent();
+    if (!folhaTexto.includes(senhaGerada) || !folhaTexto.includes(pj)) throw new Error('A folha de acesso não tem o utilizador e a palavra-passe');
+    ok('director cria uma conta sem email: utilizador PJ e palavra-passe mostrados uma vez, folha para imprimir e lista de acessos sem palavras-passe');
     await p.getByRole('link', { name: 'Acesso mestre' }).first().click();
     await p.locator('#mestre-activo').check();
     await p.locator('#menu').getByText('Activo').waitFor();

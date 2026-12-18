@@ -915,12 +915,12 @@ export function listaDevedores(d) {
 
 /** Lista confidencial dos utilizadores da escola e das palavras-passe geradas (painel do director). */
 export function listaCredenciais(d) {
-  const doc = novoDocumento({ titulo: 'Utilizadores e palavras-passe', margem: 30 });
+  const doc = novoDocumento({ titulo: 'Lista de acessos', margem: 30 });
   const esq = doc.page.margins.left;
   const util = doc.page.width - esq - doc.page.margins.right;
   cabecalhoEscola(doc, d.escola);
-  doc.font('Times-Bold').fontSize(13).text('UTILIZADORES E PALAVRAS-PASSE', { align: 'center' });
-  doc.font('Times-Bold').fontSize(9).fillColor(VERMELHO).text('CONFIDENCIAL · uso exclusivo do director', { align: 'center' });
+  doc.font('Times-Bold').fontSize(13).text('LISTA DE ACESSOS DA EQUIPA', { align: 'center' });
+  doc.font('Times-Bold').fontSize(9).fillColor(VERMELHO).text('USO INTERNO · director', { align: 'center' });
   doc.fillColor('#000').moveDown(0.4);
   linhaInfo(doc, [['Data', dataCurta(d.hoje)], ['Contas', String(d.linhas.length)], ['Emitida por', d.director]], doc.y);
   const larguras = [22, 138, 112, 66, 80];
@@ -933,16 +933,16 @@ export function listaCredenciais(d) {
       { titulo: 'Email', largura: util - larguras.reduce((a, b) => a + b, 0), alinhar: 'left' },
     ],
     linhas: d.linhas.map((l, i) => [i + 1, l.activo ? l.nome : `${l.nome} (inactiva)`, l.perfil, l.utilizador, l.senha, l.email ?? '—']),
-    destacar: (li, ci) => (ci === 3 || ci === 4) && d.linhas[li].gerida,
+    destacar: (li, ci) => ci === 3,
     cor: (li, ci) => (ci === 4 && !d.linhas[li].gerida ? '#666' : undefined),
   });
   doc.font('Times-Roman').fontSize(8.5).text(
-    'Entra-se com o utilizador (PJ…) ou com o email, e a palavra-passe. As palavras-passe geradas são fixas: só o director gera '
-    + 'uma nova, em Utilizadores › Nova palavra-passe. «Própria»: a conta usa uma palavra-passe que o próprio escolheu; para a '
-    + 'incluir nesta lista, gere uma nova. «Indisponível»: já não se pode ler (o segredo do sistema mudou); gere uma nova. '
-    + 'Guarde este documento em local seguro e destrua as cópias impressas que já não usar.',
+    'Entra-se com o utilizador (PJ…) ou com o email, e a palavra-passe. Por segurança, o sistema não guarda as palavras-passe '
+    + 'de forma legível: cada uma é mostrada uma só vez, ao criar a conta ou ao gerar uma nova, para ser entregue à pessoa. '
+    + '«Gerada»: palavra-passe gerada pelo sistema (fixa). «Própria»: escolhida pelo próprio. Se alguém perder a sua, '
+    + 'gere uma nova em Utilizadores › Nova palavra-passe.',
     esq, doc.y, { width: util });
-  rodape(doc, `${emitidoEm(d)} Documento confidencial.`);
+  rodape(doc, `${emitidoEm(d)} Uso interno.`);
   return paraBuffer(doc);
 }
 
