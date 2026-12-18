@@ -77,9 +77,9 @@ Depois da vista, o maior custo (64 % do tempo da base de dados) eram os 40 `INSE
 |---|---|---|---|---|
 | 1 | Margem de só 1,2× sobre a carga pedida, numa máquina de 4 núcleos | O pico do fim do trimestre (estimado em 10×) não cabe numa só máquina | Os patamares do documento 08 (D3): mais CPU, 2 instâncias da API e base de dados maior, medidos com este teste antes de cada passo | 5+ |
 | 2 | Os PDF correm na mesma linha de execução do Node | Muitos PDF ao mesmo tempo atrasam as gravações | *Worker threads* para os PDF | 3 |
-| 3 | O tamanho do *pool* de ligações está fixo em 10 | Com mais CPU, 10 ligações podem passar a ser o limite | Tornar configurável quando houver máquina maior | 5+ |
+| 3 | ~~O tamanho do *pool* de ligações está fixo em 10~~ | Com mais CPU, 10 ligações podem passar a ser o limite | Feito na fase 1: `BD_POOL_MAX` | ✅ |
 | 4 | Cada gravação guarda as 40 linhas completas na auditoria | 4 % do tempo hoje; cresce com a tabela | Manter (é a prova de quem lançou o quê); partir a auditoria por ano lectivo | 3 |
-| 5 | A vista sem filtro ficou mais lenta (ver 3.1) | Uma consulta nova sem turma seria lenta | Regra acima e, na fase 1, o `RepositorioBase` | 1 |
+| 5 | A vista sem filtro ficou mais lenta (ver 3.1) | Uma consulta nova sem turma seria lenta | Regra acima; a fase 1 trouxe o `RepositorioBase` e as consultas à vista passaram a filtrar a turma dentro de uma CTE | ✅ |
 
 **Ainda não medido** (fica para os próximos testes): a "volta da rede" (500 telemóveis a enviar a fila sem internet ao mesmo tempo), as métricas por escola (*noisy neighbour*) e os boletins em PDF.
 
@@ -125,3 +125,31 @@ O `JWT_SECRET` é um valor aleatório só desta máquina; a API e o `preparar-to
 ```
 
 `RITMO` é o número de gravações por segundo (100 = 3000 professores) e `PDFS` o número de pautas em PDF por minuto. O k6 termina com erro se algum SLO falhar.
+
+---
+
+## 7. Fase 1: o custo da RLS
+
+**Pergunta:** a RLS (doc 08, D1) torna o lançamento de notas mais lento? Repetiu-se o teste da secção 2 com a migração 025 e a API a mudar de escola em cada pedido. Mesma máquina, mesmos dados, `RITMO=100`.
+
+| Versão | Ritmo pedido | Ritmo servido | Gravar p95 | Abrir p95 | PDF p95 | SLO |
+|---|---|---|---|---|---|---|
+| Primeira versão com RLS | 100/s | ~10/s | ~49 s | — | — | ❌ |
+| + CTE na grelha, política com `(SELECT …)`, painel em duas consultas | 70/s | 70/s | 32 ms | — | — | ✅ |
+| Igual | 85/s | 85/s | 59 ms | — | — | ✅ |
+| Igual | 100/s | ~90/s | 3,2 s | — | — | ❌ |
+| **+ instruções preparadas (versão final)** | **100/s** | **95/s (todos)** | **27 ms** | **18 ms** | **41 ms** | ✅ |
+| Versão final | 130/s | 120/s | 36 ms | 23 ms | 47 ms | ✅ |
+| Versão final | 160/s | 147/s | 48 ms | 30 ms | 62 ms | ✅ |
+
+**Resultado:** com RLS o sistema serve **pelo menos 147 gravações por segundo** dentro dos SLO, mais do que os ~120/s da fase 0 sem RLS, sem erros.
+
+**O que foi encontrado e corrigido:**
+1. **A grelha recalculava a vista por aluno.** Com a RLS o planeador deixou de levar o filtro da turma para dentro da vista e passou a executá-la 40 vezes por grelha (425 ms). A vista agora é filtrada numa CTE `MATERIALIZED` pela turma e disciplina e junta-se depois às matrículas (o mesmo no conselho de turma).
+2. **A política era avaliada linha a linha.** `escola_id = escola_do_pedido()` chamava a função para cada linha; `escola_id = (SELECT escola_do_pedido())` calcula-a uma vez por consulta.
+3. **O painel do director demorava minutos** porque o planeador errava as estimativas com a RLS. Passou a duas consultas simples (as linhas e os resultados finais da vista filtrados pelas turmas do ano), juntas em JavaScript.
+4. **O planeamento custava mais do que a execução.** Com a RLS, planear a consulta da grelha passou de 1,6 ms para 1,75 ms e executá-la de 1,1 ms para 1,9 ms; a 100/s isso esgotava a CPU. As consultas mais frequentes passaram a instruções preparadas com nome (`consultaPreparada`): o PostgreSQL guarda o plano por ligação e o planeamento desce para 0,03 ms. O plano depende do papel, e o PostgreSQL volta a planear quando a ligação muda de papel.
+
+Comparação feita para descartar outras causas: a mesma versão ligada como dono das tabelas (sem RLS) dava 68 ms a 100/s antes das instruções preparadas, e mudar de papel (`SET ROLE`) custa menos de 0,1 ms. Todas as rotas GET do director demoram o mesmo com e sem RLS (painel ~200 ms, acompanhamento ~280 ms, as restantes abaixo de 60 ms).
+
+**Testes de isolamento:** [rls.test.js](../api/tests/integracao/rls.test.js) (PGlite) e [ligacao-postgres.test.js](../api/tests/bd/ligacao-postgres.test.js), que no CI correm num PostgreSQL 16 real com um dono sem super-utilizador, como o Neon.

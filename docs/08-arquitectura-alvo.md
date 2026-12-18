@@ -67,15 +67,19 @@
 
 | Barreira | Onde | O que impede | Estado |
 |---|---|---|---|
-| `ContextoEscola` obrigatório em todos os repositórios | Código (orientação a objectos) | Escrever uma consulta sem dizer de que escola é | **Novo** |
+| `ContextoEscola` obrigatório em todos os repositórios | Código (orientação a objectos) | Escrever uma consulta sem dizer de que escola é | ✅ Fase 1 |
 | Chaves estrangeiras compostas `(escola_id, id)` | Base de dados | Misturar dados de duas escolas na mesma relação | Já existe |
-| **RLS** em todas as tabelas com `escola_id` | Base de dados | Que um erro numa consulta devolva linhas de outra escola | **Novo** |
+| **RLS** em todas as tabelas com `escola_id` | Base de dados | Que um erro numa consulta devolva linhas de outra escola | ✅ Fase 1 |
 
-**Como funciona a RLS:**
-- No início de cada transacção, a API define a escola do pedido com `SELECT set_config('app.escola_id', $1, true)`. Como é local à transacção, funciona com o *connection pooling*.
-- Cada tabela tem uma política `USING (escola_id = current_setting('app.escola_id')::uuid)`.
-- O papel `pjschool_app` fica sujeito à RLS e nunca tem `BYPASSRLS`.
-- As **acções da plataforma e os relatórios entre escolas** usam um papel próprio, `pjschool_plataforma`. Só é usado nas rotas do administrador da plataforma, e cada uso fica na auditoria.
+**Como funciona a RLS (implementada na fase 1, migração 025):**
+- Cada pedido HTTP recebe uma **ligação própria** (`req.bd`, classe `LigacaoBase`). A autenticação diz-lhe de que escola é o pedido com um `ContextoEscola`; a ligação aplica-o na sessão do PostgreSQL com `set_config('app.escola_id', …, false)` e repõe tudo (`RESET ROLE` e escola vazia) antes de devolver o cliente ao *pool*. Assim mantém-se o comportamento de sempre (cada instrução confirma sozinha, ou `bd.transaccao` para várias). Nos testes com PGlite cada operação é uma transacção com `SET LOCAL`.
+- Há quatro contextos: **escola** (os utilizadores de uma escola), **plataforma** (o administrador da plataforma), **sistema** (rotas públicas: entrar, activar conta, recuperar palavra-passe, e a leitura do utilizador durante a autenticação) e **nenhum**, o valor por omissão, que **não vê nenhuma linha**. Uma consulta esquecida sem contexto devolve vazio, nunca dados de outra escola.
+- Cada tabela com `escola_id` tem a política `escola_do_pedido`: `USING (escola_id = (SELECT escola_do_pedido())) WITH CHECK (…)`. O `(SELECT …)` faz o PostgreSQL calcular a escola uma vez por consulta e não uma vez por linha. `escolas` usa o `id`; `avisos_lidos` e `pedidos_idempotentes` herdam a escola do aviso e do utilizador.
+- O papel `pjschool_app` fica sujeito à RLS, nunca tem `BYPASSRLS` e é `NOINHERIT`. É membro do papel `pjschool_plataforma` (sem login), cuja política vê todas as escolas, mas só o usa quando a ligação faz `SET ROLE pjschool_plataforma` nos contextos plataforma e sistema.
+- A vista `v_resultados_disciplina` tem `security_invoker = true`, para obedecer à RLS de quem a consulta.
+- Ficam sem RLS só as tabelas sem dados de escola: `classes_catalogo`, `migracoes`, `sessoes_terminadas` e `tentativas_entrada`. O teste [rls.test.js](../api/tests/integracao/rls.test.js) falha se aparecer outra.
+- `RepositorioBase` (em `api/src/repositorios/`) é a base dos repositórios das próximas fases: não se cria sem um `ContextoEscola` de escola, plataforma ou sistema, e recusa consultas se a ligação estiver noutra escola.
+- As consultas mais frequentes (grelha de notas, turma acessível, utilizador autenticado) usam instruções preparadas com nome, para não planear a consulta a cada pedido (ver [doc 09, secção 7](09-teste-de-carga.md#7-fase-1-o-custo-da-rls)). O tamanho do *pool* passou a ser configurável com `BD_POOL_MAX` (por omissão 10).
 
 **Alternativas rejeitadas:**
 
@@ -184,7 +188,7 @@ Referência: 1000 escolas a ~250 USD por mês são **~3 USD por escola por ano**
 |---|---|
 | Reescrever demasiado de uma vez e partir o que funciona | Strangler Fig, um módulo de cada vez, com os testes actuais como rede de segurança |
 | Esquecer a RLS numa tabela nova | Um teste automático lista as tabelas com `escola_id` e falha se alguma não tiver política |
-| A RLS mal aplicada com *connection pooling* | `set_config(..., true)` local à transacção; teste que alterna escolas na mesma ligação |
+| A RLS mal aplicada com *connection pooling* | Um cliente do *pool* por pedido, reposto ao devolver; testes num PostgreSQL real que alternam escolas na mesma ligação e correm 12 pedidos em paralelo com 2 ligações |
 | O pico do fim de trimestre (fila sem internet) | *Backoff* com *jitter* no cliente; a `Idempotency-Key` já evita duplicados |
 | O orçamento não acompanhar o crescimento | D4: custo ligado ao número de escolas; patamares medidos |
 | Relatórios nacionais lentos na base principal | Réplica de leitura (patamar 4) e vistas materializadas actualizadas fora das horas de ponta |
@@ -196,7 +200,7 @@ Referência: 1000 escolas a ~250 USD por mês são **~3 USD por escola por ano**
 | Fase | Entrega | Critério de conclusão |
 |---|---|---|
 | **0** ✅ | Teste de carga k6 sobre o sistema actual e relatório de pontos fracos ([doc 09](09-teste-de-carga.md)) | Números reais para os SLO |
-| **1** | `ContextoEscola`, `RepositorioBase` e RLS em todas as tabelas com `escola_id`, com testes de isolamento | Nenhuma consulta sem escola; teste de RLS no CI |
+| **1** ✅ | `ContextoEscola`, `RepositorioBase` e RLS em todas as tabelas com `escola_id`, com testes de isolamento | Nenhuma consulta sem escola; teste de RLS no CI |
 | **2** | Módulo de notas e pautas em MVC com orientação a objectos (domínio, casos de uso, controller, apresentador) | Os mesmos testes de integração verdes, mais os testes unitários do domínio |
 | **3** | PDFs em *worker threads*; partição por ano lectivo | SLO dos PDFs cumprido no teste de carga |
 | **4** | Matrículas e pagamentos em MVC (padrão State) | Testes verdes |

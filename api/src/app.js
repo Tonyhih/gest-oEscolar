@@ -28,7 +28,23 @@ export function criarApp({ bd, config }) {
   app.use(express.json({ limit: '100kb' }));
   // Chave dos códigos de activação e de recuperação (HMAC), derivada do segredo da API
   const chaveCodigos = createHmac('sha256', config.jwt.segredo).update('pjschool:codigos-acesso').digest();
-  app.use((req, res, next) => { req.bd = bd; req.chaveCodigos = chaveCodigos; next(); });
+  // Cada pedido tem a sua ligação à base de dados, sem escola até a autenticação dizer qual é
+  // (ContextoEscola, docs/08-arquitectura-alvo.md). É devolvida quando a resposta termina, depois das
+  // últimas gravações (a idempotência guarda o estado das respostas sem JSON no evento «finish»).
+  app.use((req, res, next) => {
+    const ligacao = bd.ligacao();
+    req.bd = ligacao;
+    req.chaveCodigos = chaveCodigos;
+    let devolvida = false;
+    const devolver = () => {
+      if (devolvida) return;
+      devolvida = true;
+      setImmediate(() => ligacao.libertar().catch(() => {}));
+    };
+    res.on('finish', devolver);
+    res.on('close', devolver);
+    next();
+  });
 
   app.use('/api/v1', criarRotas(config));
   app.use((req, res, next) => next(new ErroAplicacao('Rota não encontrada.', 404)));

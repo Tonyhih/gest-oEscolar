@@ -6,13 +6,14 @@ import { decidirTransicao } from './avaliacao.js';
 import * as avisos from './avisos.js';
 import { disciplinasDaTurma, exigirProfessorDaDisciplina, obterTurmaAcessivel } from './turmas.js';
 import { soMac } from '../util/regimes.js';
+import { consultaPreparada } from '../infra/ligacao.js';
 
 // ======================================================================
 // Verificações comuns
 // ======================================================================
 
 async function estadoTrimestre(bd, turma, trimestre) {
-  const { rows } = await bd.query(`
+  const { rows } = await consultaPreparada(bd, 'notas.estado-trimestre', `
     SELECT t.aberto, EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = $2 AND p.trimestre = $3) AS publicado
     FROM trimestres t WHERE t.ano_lectivo_id = $1 AND t.numero = $3`, [turma.ano_lectivo_id, turma.id, trimestre]);
   return rows[0] ?? { aberto: false, publicado: false };
@@ -83,7 +84,11 @@ export function exigirLeituraDisciplina(u, turma, disciplinaId) {
 
 async function grelhaNotas(bd, turma, disciplinaId, trimestre) {
   const { publicado } = await estadoTrimestre(bd, turma, trimestre);
-  const { rows } = await bd.query(`
+  // Os resultados da turma calculam-se uma vez (CTE): ligados aluno a aluno à vista, o PostgreSQL
+  // recalculava-a para cada aluno quando a RLS está ligada (teste de carga, docs/09). Fica preparada.
+  const { rows } = await consultaPreparada(bd, 'notas.grelha', `
+    WITH v AS MATERIALIZED (
+      SELECT matricula_id, mfd, cf, nota_final, votos FROM v_resultados_disciplina WHERE turma_id = $1 AND disciplina_id = $2)
     SELECT n.id, m.id AS matricula,
            json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno,
            $3::int AS trimestre, json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) AS ac,
@@ -98,8 +103,7 @@ async function grelhaNotas(bd, turma, disciplinaId, trimestre) {
     JOIN alunos a ON a.id = m.aluno_id
     LEFT JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = $3
     LEFT JOIN exames e ON e.matricula_id = m.id AND e.disciplina_id = $2
-    -- v.turma_id = $1 deixa o planeador ler só as matrículas da turma (sem isto lê as de todas as escolas)
-    LEFT JOIN v_resultados_disciplina v ON v.matricula_id = m.id AND v.disciplina_id = $2 AND v.turma_id = $1
+    LEFT JOIN v ON v.matricula_id = m.id
     WHERE m.turma_id = $1 AND m.estado = 'activa'
     ORDER BY a.nome`, [turma.id, disciplinaId, trimestre]);
   return camel(rows).map((r) => ({ ...r, publicada: publicado }));

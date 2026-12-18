@@ -6,6 +6,7 @@ import { registar } from './auditoria.js';
 import { normalizarTelefone } from '../util/telefone.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
 import { problemaPalavraPasse } from '../validacao/palavraPasse.js';
+import { consultaPreparada } from '../infra/ligacao.js';
 
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
@@ -156,7 +157,7 @@ export function verificarToken(config, token) {
  * Devolve undefined se não existir.
  */
 export async function carregarUtilizador(bd, id) {
-  const { rows } = await bd.query(
+  const { rows } = await consultaPreparada(bd, 'auth.utilizador',
     `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe, u.sessao_versao,
             u.nome_utilizador, u.senha_gerida,
             e.nome AS escola_nome, e.estado AS escola_estado, p.id AS professor_id,
@@ -207,7 +208,7 @@ export async function alterarPalavraPasse(bd, config, u, { actual, nova }) {
 /** O token já foi terminado com «Sair»? */
 export async function sessaoTerminada(bd, jti) {
   if (!jti) return false;
-  const { rows } = await bd.query(`SELECT 1 FROM sessoes_terminadas WHERE jti = $1`, [jti]);
+  const { rows } = await consultaPreparada(bd, 'auth.sessao-terminada', `SELECT 1 FROM sessoes_terminadas WHERE jti = $1`, [jti]);
   return rows.length > 0;
 }
 

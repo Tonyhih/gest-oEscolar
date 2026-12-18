@@ -3,6 +3,8 @@ import { criarBdPostgres } from './config/bd.js';
 import { criarApp } from './app.js';
 import { quemSouEu } from './bd/permissoes.js';
 import { administradoresPorTrocar } from './bd/admin.js';
+import { comContexto } from './infra/ligacao.js';
+import { ContextoEscola } from './infra/contexto-escola.js';
 
 const config = lerAmbiente();
 const bd = criarBdPostgres(config);
@@ -19,7 +21,7 @@ quemSouEu(bd).then(({ utilizador, dono }) => {
 }).catch(() => {});
 
 // A palavra-passe provisória do administrador ficou nos Logs: avisa enquanto não for trocada (sem a mostrar)
-administradoresPorTrocar(bd).then((n) => {
+comContexto(bd, ContextoEscola.sistema(), administradoresPorTrocar).then((n) => {
   if (n) console.warn('Segurança: o administrador da plataforma ainda usa a palavra-passe provisória escrita nos Logs. Entre e troque-a já.');
 }).catch(() => {});
 

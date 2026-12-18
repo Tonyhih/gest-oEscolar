@@ -164,7 +164,11 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
   exigirLeituraDisciplina(u, turma, disciplinaId);
   const disciplina = (await disciplinasDaTurma(bd, turma)).find((d) => d.id === disciplinaId);
   if (!disciplina) throw naoEncontrado('Disciplina da turma');
+  // Resultados da turma calculados uma vez (ver grelhaNotas em services/notas.js)
   const { rows } = await bd.query(`
+    WITH r AS MATERIALIZED (
+      SELECT matricula_id, mfd, exame, cf, nota_calculada, votos, nota_final FROM v_resultados_disciplina
+      WHERE turma_id = $1 AND disciplina_id = $2)
     SELECT m.id AS matricula, json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome, 'sexo', a.sexo) AS aluno,
            json_build_array(
              (SELECT mt FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
@@ -178,7 +182,7 @@ export async function miniPautaAnual(bd, u, turmaId, disciplinaId) {
            r.mfd, r.exame, r.cf, r.nota_calculada, coalesce(r.votos, 0) AS votos, r.nota_final
     FROM matriculas m
     JOIN alunos a ON a.id = m.aluno_id
-    LEFT JOIN v_resultados_disciplina r ON r.matricula_id = m.id AND r.disciplina_id = $2 AND r.turma_id = $1
+    LEFT JOIN r ON r.matricula_id = m.id
     WHERE m.turma_id = $1 AND m.estado = ANY($3::text[])
     ORDER BY a.nome`, [turmaId, disciplinaId, ESTADOS_AVALIADOS]);
   return {
