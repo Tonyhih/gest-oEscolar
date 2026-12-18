@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, alunoPorNome, CAL, mesLectivo } from './contexto.js';
 import { trimestreCorrente } from '../../src/services/acompanhamento.js';
 import { mesAnterior, nomeMes, resumirDescricoes } from '../../src/services/financas.js';
 
@@ -38,7 +38,7 @@ describe('Acompanhamento pedagógico da escola', () => {
     const r = await ctx.como(A.subPedagogico).get('/acompanhamento?trimestre=1');
     expect(r.body.trimestre).toBe(1);
     const l = r.body.lancamento;
-    expect(l).toMatchObject({ prazo: '2026-12-18', aberto: true, turmasPublicadas: 0 });
+    expect(l).toMatchObject({ prazo: CAL.trimestres[0][1], aberto: true, turmasPublicadas: 0 });
     const mat7 = l.linhas.find((x) => x.turma.id === t7 && x.disciplina.sigla === 'MAT');
     expect(mat7).toMatchObject({ alunos: 5, comMedia: 5, emFalta: 0, publicado: false,
       professor: { nome: expect.stringMatching(/Adão/), telefoneNormalizado: '244923100102' } });
@@ -89,12 +89,12 @@ describe('Finanças: devedores e relatório do mês', () => {
   beforeAll(async () => {
     classe7 = (await ctx.um('SELECT classe_id FROM turmas WHERE id = $1', [t7])).classe_id;
     propina = (await ctx.como(A.subAdministrativo).post('/financas/rubricas').send({
-      nome: 'Propina 7.ª classe', tipo: 'propina', valor: 5000, classe: classe7, meses: [9, 10], diaVencimento: 10,
+      nome: 'Propina 7.ª classe', tipo: 'propina', valor: 5000, classe: classe7, meses: [CAL.mes(0).numero, CAL.mes(1).numero], diaVencimento: 10,
     })).body;
     await ctx.como(A.subAdministrativo).post(`/financas/rubricas/${propina.id}/gerar`);
     const cobrancas = (await ctx.como(A.secretaria).get(`/alunos/${graca.id}/financas`)).body.cobrancas;
-    const [set, out] = ['Setembro', 'Outubro'].map((m) => cobrancas.find((c) => c.descricao.includes(m)));
-    // Setembro pago hoje em numerário; Outubro pago no mês anterior por transferência
+    const [set, out] = [0, 1].map((k) => cobrancas.find((c) => c.descricao.endsWith(mesLectivo(k))));
+    // O 1.º mês pago hoje em numerário; o 2.º pago no mês anterior por transferência
     const anterior = `${mesAnterior(hoje.slice(0, 7))}-05`;
     await ctx.como(A.secretaria).post(`/alunos/${graca.id}/pagamentos`).send({ cobrancas: [set.id], metodo: 'numerario', dataPagamento: hoje });
     await ctx.como(A.secretaria).post(`/alunos/${graca.id}/pagamentos`).send({ cobrancas: [out.id], metodo: 'transferencia', dataPagamento: anterior });
@@ -104,7 +104,7 @@ describe('Finanças: devedores e relatório do mês', () => {
     const r = await ctx.como(A.subAdministrativo).get(`/financas/dividas?turma=${t7}`);
     expect(r.status).toBe(200);
     const j = r.body.find((x) => x.nome === 'Joaquim Muteka');
-    expect(j).toMatchObject({ cobrancas: 2, total: 10000, descricoes: 'Propina 7.ª classe: Set, Out 2026' });
+    expect(j).toMatchObject({ cobrancas: 2, total: 10000, descricoes: resumirDescricoes([0, 1].map((k) => `Propina 7.ª classe – ${mesLectivo(k)}`)) });
     expect(j.encarregado).toMatchObject({ nome: expect.any(String), telefone: expect.any(String), telefoneNormalizado: expect.stringMatching(/^2449\d{8}$/) });
     expect(r.body.some((x) => x.nome === 'Graça Lukeny')).toBe(false);
     const p = await lerPdf(ctx.como(A.secretaria).get(`/financas/dividas/pdf?turma=${t7}`));

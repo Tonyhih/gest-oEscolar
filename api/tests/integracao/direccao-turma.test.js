@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome, CAL } from './contexto.js';
 import { motivosDeRisco } from '../../src/services/direccaoTurma.js';
 
 // Painel do director de turma. 7.ª A (Escola A), dirigida pelo Adão; MT iguais nos 3 trimestres:
@@ -52,13 +52,13 @@ describe('Painel da direcção de turma', () => {
     expect(r.body.faltas).toEqual({ porJustificar: 1, justificadas: 1, disciplinares: 0, limite: 3 });
     // Mais duas faltas injustificadas da Graça a LP no 1.º trimestre → chega ao limite (3)
     const lp = await disciplinaDe(ctx, 'LDA-101', 'LP');
-    for (const data of ['2026-10-12', '2026-10-13']) {
+    for (const data of [CAL.dia(41), CAL.dia(42)]) {
       await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por)
         SELECT m.escola_id, m.id, $2, $3, 1, (SELECT id FROM utilizadores WHERE email = $4) FROM matriculas m WHERE m.id = $1`,
       [graca.matricula, lp, data, A.lurdes]);
     }
     await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, tipo, ocorrencia)
-      SELECT m.escola_id, m.id, $2, '2026-10-14', 1, (SELECT id FROM utilizadores WHERE email = $3), 'disciplinar', 'Indisciplina na aula'
+      SELECT m.escola_id, m.id, $2, '${CAL.dia(43)}', 1, (SELECT id FROM utilizadores WHERE email = $3), 'disciplinar', 'Indisciplina na aula'
       FROM matriculas m WHERE m.id = $1`, [joaquim.matricula, mat, A.adao]);
     r = await painel(A.adao);
     expect(r.body.faltas).toEqual({ porJustificar: 3, justificadas: 1, disciplinares: 1, limite: 3 });

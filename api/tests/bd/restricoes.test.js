@@ -28,7 +28,8 @@ describe('Isolamento entre escolas (RNF01)', () => {
     );
   });
   it('não deixa a matrícula apontar para um ano lectivo diferente do da turma', async () => {
-    const outroAno = await um(`INSERT INTO anos_lectivos (escola_id, designacao) VALUES ($1, '2027/2028') RETURNING *`, [escolaA.id]);
+    // Um ano lectivo que nunca é o do seed (o do seed muda com a data de hoje)
+    const outroAno = await um(`INSERT INTO anos_lectivos (escola_id, designacao) VALUES ($1, '2099/2100') RETURNING *`, [escolaA.id]);
     const novoAluno = await um(`INSERT INTO alunos (escola_id, numero_processo, nome, data_nascimento, sexo)
                                 VALUES ($1, 'TESTE-ANO', 'Aluno Teste', '2013-01-01', 'M') RETURNING *`, [escolaA.id]);
     await esperarErro(

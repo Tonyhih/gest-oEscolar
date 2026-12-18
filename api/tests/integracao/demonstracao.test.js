@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, turmaDe, disciplinaDe } from './contexto.js';
+import { criarContexto, turmaDe, disciplinaDe, CAL } from './contexto.js';
 
 // Escola de demonstração (só na API em memória e no seed de desenvolvimento):
 // 7.ª A com 40 alunos e 12 disciplinas, cada uma com o seu professor.
@@ -45,7 +45,7 @@ describe('Escola de demonstração', () => {
     const eu = (await ctx.como('prof.mat@dem301.test').get('/professores/eu')).body;
     expect(eu.pendentes).toEqual([{
       turma: { id: t7, designacao: '7.ª A – Manhã' }, disciplina: { id: mat, sigla: 'MAT', nome: 'Matemática' },
-      trimestre: 1, fecha: '2026-12-18', alunos: 40, comMedia: 1, emFalta: 39,
+      trimestre: 1, fecha: CAL.trimestres[0][1], alunos: 40, comMedia: 1, emFalta: 39,
     }]);
   });
 

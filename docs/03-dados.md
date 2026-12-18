@@ -198,6 +198,18 @@ Cada aluno representa um caso de teste:
 
 Na escala 0–10 (6.ª classe), os valores são metade dos da tabela.
 
+**Datas relativas a hoje.** O ano lectivo do seed não tem datas fixas: calcula-se a partir do dia em que o seed corre ([api/src/bd/calendario-demo.js](../api/src/bd/calendario-demo.js)). Assim os dados não envelhecem: o 1.º trimestre é o único aberto e contém sempre o dia de hoje.
+
+| | Datas |
+|---|---|
+| 1.º trimestre (aberto) | Do dia 1 do mês de há dois meses até daqui a 30 dias |
+| 2.º trimestre | Começa 15 dias depois do fim do 1.º e dura 90 dias |
+| 3.º trimestre | Começa 10 dias depois do fim do 2.º e dura 90 dias |
+| Ano lectivo | `AAAA/AAAA+1`, com o ano em que começa o 1.º trimestre (por exemplo, 2026/2027 em Dezembro de 2026) |
+| Histórico da demonstração | Os dois anos lectivos anteriores |
+
+As faltas, os estágios e o TFC do seed também usam datas deste calendário. Os testes usam o mesmo calendário (`CAL` e `mesLectivo` em `api/tests/integracao/contexto.js`), por isso passam em qualquer dia do ano.
+
 ---
 
 ## 6. Testes

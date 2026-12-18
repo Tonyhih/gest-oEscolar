@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { criarContexto, A, alunoPorNome } from './contexto.js';
+import { criarContexto, A, alunoPorNome, CAL } from './contexto.js';
 
 let ctx, graca, cobrancas;
 beforeAll(async () => {
   ctx = await criarContexto();
   graca = await alunoPorNome(ctx, 'Graça Lukeny');
-  const rub = await ctx.como(A.director).post('/financas/rubricas').send({ nome: 'Propina', tipo: 'propina', valor: 3000, meses: [9, 10, 11] });
+  const rub = await ctx.como(A.director).post('/financas/rubricas').send({ nome: 'Propina', tipo: 'propina', valor: 3000, meses: [0, 1, 2].map((k) => CAL.mes(k).numero) });
   await ctx.como(A.director).post(`/financas/rubricas/${rub.body.id}/gerar`);
   cobrancas = (await ctx.como(A.secretaria).get(`/alunos/${graca.id}/financas`)).body.cobrancas;
 });
@@ -16,7 +16,7 @@ const pagar = (chave, corpo) => ctx.como(A.secretaria).post(`/alunos/${graca.id}
 describe('Envios do modo sem internet (Idempotency-Key)', { timeout: 60000 }, () => {
   it('o mesmo pagamento enviado duas vezes fica registado uma só vez, com a mesma resposta', async () => {
     const chave = randomUUID();
-    const corpo = { cobrancas: [cobrancas[0].id], metodo: 'numerario', dataPagamento: '2026-10-05' };
+    const corpo = { cobrancas: [cobrancas[0].id], metodo: 'numerario', dataPagamento: CAL.dia(34) };
     const r1 = await pagar(chave, corpo);
     expect(r1.status).toBe(201);
     const r2 = await pagar(chave, corpo);

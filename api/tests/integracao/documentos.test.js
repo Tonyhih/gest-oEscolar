@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome, CAL } from './contexto.js';
 import { criarHistoricoICiclo } from './historico.js';
 import { porExtenso } from '../../src/util/extenso.js';
 
@@ -84,10 +84,10 @@ describe('Certificados (modelos do MED)', () => {
 
   it('prévia completa: notas da 7.ª, 8.ª e 9.ª e médias arredondadas', async () => {
     const r = await ctx.como(A.secretaria).get(`/alunos/${manuel}/certificados/previa?ciclo=i_ciclo`);
-    expect(r.body).toMatchObject({ completo: true, mediaGeral: 12, anoConclusao: '2026/2027', emFalta: [], dadosEmFalta: [] });
+    expect(r.body).toMatchObject({ completo: true, mediaGeral: 12, anoConclusao: CAL.designacao, emFalta: [], dadosEmFalta: [] });
     // 7.ª: 12 · 8.ª: 13 · 9.ª: CF 10 (MFD 12 e exame 9) → (12 + 13 + 10) / 3 = 11,67 → 12
     expect(r.body.disciplinas[0]).toMatchObject({ notas: [12, 13, 10], media: 12 });
-    expect(r.body.classes.map((c) => c.ano)).toEqual(['2024/2025', '2025/2026', '2026/2027']);
+    expect(r.body.classes.map((c) => c.ano)).toEqual([CAL.anteriores[0], CAL.anteriores[1], CAL.designacao]);
   });
 
   it('emite com numeração seguida por ano, e reimprime o mesmo documento', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome, CAL } from './contexto.js';
 
 // Conselho de notas da 7.ª A (Escola A), dirigida pelo Adão. Notas finais do seed:
 //   Graça 14 em tudo (transita) · Hélder FIS 9, GEO 8 (transita) · Isabel FIS 7 (não transita: negativa ≤ 7)
@@ -25,7 +25,7 @@ describe('Abrir o conselho de notas', () => {
     const r = await ctx.como(A.adao).get(base());
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ estado: 'por_abrir', terceiroTrimestrePublicado: false, podeGerir: true });
-    const abrir = await ctx.como(A.adao).post(base()).send({ data: '2027-07-10' });
+    const abrir = await ctx.como(A.adao).post(base()).send({ data: CAL.dia3(80) });
     expect(abrir.status).toBe(422);
     expect(abrir.body.mensagem).toMatch(/3\.º trimestre/);
 
@@ -34,17 +34,17 @@ describe('Abrir o conselho de notas', () => {
   });
 
   it('só o director de turma (ou o director) abre; os presentes são professores da turma', async () => {
-    expect((await ctx.como(A.lurdes).post(base()).send({ data: '2027-07-10' })).status).toBe(403);
-    expect((await ctx.como(A.secretaria).post(base()).send({ data: '2027-07-10' })).status).toBe(403);
+    expect((await ctx.como(A.lurdes).post(base()).send({ data: CAL.dia3(80) })).status).toBe(403);
+    expect((await ctx.como(A.secretaria).post(base()).send({ data: CAL.dia3(80) })).status).toBe(403);
     const intruso = (await ctx.um(`SELECT p.id FROM professores p JOIN utilizadores u ON u.id = p.utilizador_id
                                    WHERE u.email = 'rui@hbo201.test'`)).id;
-    expect((await ctx.como(A.adao).post(base()).send({ data: '2027-07-10', presentes: [intruso] })).status).toBe(422);
+    expect((await ctx.como(A.adao).post(base()).send({ data: CAL.dia3(80), presentes: [intruso] })).status).toBe(422);
 
-    const r = await ctx.como(A.adao).post(base()).send({ data: '2027-07-10', presentes: [profAdao, profLurdes] });
+    const r = await ctx.como(A.adao).post(base()).send({ data: CAL.dia3(80), presentes: [profAdao, profLurdes] });
     expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ estado: 'aberto', conselho: { data: '2027-07-10', presentes: [profAdao, profLurdes] } });
+    expect(r.body).toMatchObject({ estado: 'aberto', conselho: { data: CAL.dia3(80), presentes: [profAdao, profLurdes] } });
     expect(r.body.professores.map((p) => p.id)).toEqual(expect.arrayContaining([profAdao, profLurdes]));
-    expect((await ctx.como(A.adao).post(base()).send({ data: '2027-07-10' })).status).toBe(409);
+    expect((await ctx.como(A.adao).post(base()).send({ data: CAL.dia3(80) })).status).toBe(409);
   });
 
   it('os professores da turma e a secretaria vêem o conselho; outra escola não', async () => {

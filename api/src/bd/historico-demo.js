@@ -1,5 +1,7 @@
+import { calendarioDemo } from './calendario-demo.js';
+
 // Dados de DEMONSTRAÇÃO (fictícios). Cria, para um aluno da 9.ª classe do seed, o percurso completo do I Ciclo:
-// 7.ª em 2024/2025 e 8.ª em 2025/2026 (com notas nos três trimestres), além da 9.ª actual.
+// 7.ª e 8.ª nos dois anos lectivos anteriores ao actual (com notas nos três trimestres), além da 9.ª actual.
 // Também preenche os dados pessoais pedidos pelo certificado.
 
 /** @param {{ um: Function, todos: Function }} ctx consultas que devolvem a primeira linha / todas as linhas */
@@ -10,7 +12,8 @@ export async function criarHistoricoICiclo(ctx, nomeAluno, notaBase = 12) {
                                   WHERE p.classe_id = $1`, [t9.classe_id]);
   const lancador = (await ctx.um(`SELECT id FROM utilizadores WHERE escola_id = $1 AND perfil = 'secretaria'`, [a.escola_id])).id;
 
-  for (const [codigo, designacao, delta] of [['7', '2024/2025', 0], ['8', '2025/2026', 1]]) {
+  const [anterior2, anterior1] = calendarioDemo().anteriores;
+  for (const [codigo, designacao, delta] of [['7', anterior2, 0], ['8', anterior1, 1]]) {
     const ano = await ctx.um(`INSERT INTO anos_lectivos (escola_id, designacao) VALUES ($1, $2)
                               ON CONFLICT (escola_id, designacao) DO UPDATE SET designacao = EXCLUDED.designacao RETURNING id`,
     [a.escola_id, designacao]);
