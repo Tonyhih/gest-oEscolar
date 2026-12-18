@@ -179,6 +179,84 @@ real e os 5 MB; o servidor valida cada aluno, no máximo 100 de cada vez), 19 (o
 multa é calculada no servidor; as cobranças ficam bloqueadas durante o pagamento; não há fornecedor externo nem
 webhooks) e 20 (`NODE_ENV=production`, erros internos genéricos, sem source maps, o seed recusa correr em produção).
 
+### Revisão de segurança, fase 5 (etapas 21–27)
+
+| Etapa | Gravidade | Achado | Correcção | Ficheiros |
+|---|---|---|---|---|
+| 21 | Média | Produção sem vulnerabilidades, mas as ferramentas de desenvolvimento e testes tinham 6 avisos (API) e 12 (web), 3 críticos: `vitest` 2 (execução de código pelo `tinypool`, leitura de ficheiros pela interface) e `vite` 6.4.5 (leitura de ficheiros pelo servidor de desenvolvimento). Afectavam o computador de quem programa e o CI, não o site | `vitest` 5.1.2 (API e web), `vite` 6.4.6, `@vue/test-utils` 2.6.0, `ws` corrigido; `glob` e `minimatch` forçados para versões corrigidas (`overrides`). `npm audit`: 0 na API e 0 na web, incluindo desenvolvimento | `api/package.json`, `web/package.json`, `web/tests/sair.test.js` |
+| 27 | Baixa | Não havia teste automático de XSS guardado | No e2e, um aluno e um encarregado com nomes `<img onerror>` e `<svg onload>`: aparecem como texto na matrícula, na lista e na ficha, e o código nunca corre | `web/e2e/fluxos.cjs` |
+| 24 | Baixa | O repositório é público e nada impedia enviar um segredo por engano | CI «Segurança»: gitleaks em todo o histórico em cada envio (versão fixa, soma verificada, valores ocultos) e `npm audit --omit=dev --audit-level=high` | `.github/workflows/seguranca.yml`, `.gitleaksignore` |
+
+Sem achados: 22 (todos os pacotes são usados), 23 (o GitHub Pages publica só `web/dist`, sem `.env`, `.git`, `.map`
+nem cópias; a API não serve ficheiros; o único ficheiro de dados no repositório é a lista de teste com nomes «(teste)»),
+24 (gitleaks em 127 commits e procuras próprias por `npg_`, ligações à base de dados com palavra-passe, chaves do Render
+e do GitHub e chaves privadas: só o exemplo do `.env.example` e valores inventados nos testes; os 3 BI no histórico são
+fictícios; os PDFs-modelo com dados reais nunca foram enviados), 25 (nenhuma chave real apareceu, nada a revogar) e 26
+(ver o relatório final).
+
+### Relatório final da revisão de segurança (etapa 27)
+
+Revisão em 5 fases (Dezembro de 2026), com plano aprovado antes de cada alteração. Publicada nos PRs #65 a #69.
+
+| Gravidade | Achados | Corrigidos | Aceites (com justificação) | Em aberto |
+|---|---|---|---|---|
+| Crítica | 0 | 0 | 0 | 0 |
+| Alta | 2 | 2 | 0 | 0 |
+| Média | 7 | 5 | 2 | 0 |
+| Baixa | 14 | 10 | 4 | 0 |
+| **Total** | **23** | **17** | **6** | **0** |
+
+**Corrigidos** (detalhes nas tabelas de cada fase):
+
+| Fase | Etapa | Gravidade | Achado | Ficheiros alterados |
+|---|---|---|---|---|
+| 1 | 05 | Alta | Cópia cifrada das palavras-passe geradas | `migrations/023_sem_senhas_legiveis.sql`, `services/utilizadores.js`, `pdf/documentos.js`, `UtilizadoresView.vue`, `FolhaAcessoEquipa.vue` |
+| 1 | 01 | Alta | «Sair» não terminava a sessão no servidor | `migrations/022_sessoes_terminadas.sql`, `services/autenticacao.js`, `middleware/autenticacao.js`, `web/src/api/cliente.js` |
+| 1 | 03 | Média | API ligada à base de dados como dono das tabelas | `bd/permissoes.js`, `scripts/migrar.js`, `servidor.js`, `render.yaml` (e o papel `pjschool_app` criado no Neon) |
+| 1 | 05 | Baixa | Palavras-passe acima dos 72 bytes do bcrypt | `validacao/palavraPasse.js`, `web/src/util/palavraPasse.js` |
+| 2 | 08 | Média | Tentativas falhadas e bloqueios sem registo | `util/eventosSeguranca.js`, `middleware/erros.js`, `middleware/limites.js`, `services/tentativas.js` |
+| 2 | 06 | Baixa | Datas impossíveis davam erro 500 | `validacao/comum.js` |
+| 2 | 07 | Baixa | QR com `v-html` | `web/src/util/qr.js` e 3 componentes |
+| 2 | 10 | Baixa | `%` na pesquisa de encarregados | `services/pessoas.js` |
+| 3 | 12 | Média | Sem limite geral nem limite para PDFs e importações | `middleware/limites.js`, `routes/index.js`, `config/ambiente.js` |
+| 3 | 14 | Baixa | Página podia ser mostrada dentro de outro site | `web/index.html`, `app.js` |
+| 3 | 11 | Baixa | Produção aceitaria o segredo de exemplo ou CORS inseguro | `config/ambiente.js` |
+| 4 | 17 | Média | Código de reposição válido 30 dias, vários em simultâneo | `services/acessos.js` |
+| 4 | 18 | Baixa | Bomba zip na importação | `web/src/util/ficheiroLista.js` |
+| 4 | 20 | Baixa | Palavra-passe provisória do administrador nos Logs sem aviso | `bd/admin.js`, `servidor.js` |
+| 5 | 21 | Média | Ferramentas de desenvolvimento vulneráveis | `api/package.json`, `web/package.json` |
+| 5 | 27 | Baixa | Sem teste de XSS guardado | `web/e2e/fluxos.cjs` |
+| 5 | 24 | Baixa | Nada impedia enviar segredos para o repositório público | `.github/workflows/seguranca.yml` |
+
+**Aceites** (riscos conhecidos, mantidos por uma razão):
+
+| Etapa | Gravidade | Risco | Justificação |
+|---|---|---|---|
+| 01 | Média | Sessão de 7 dias | Necessária para o modo sem internet (RF99); compensada pelo «Sair» no servidor, pela versão da sessão (mudar a palavra-passe termina as outras) e pelos limites |
+| 01 | Média | Token no `localStorage` | Um cookie HttpOnly não funciona entre github.io e onrender.com; compensado pela CSP, pela ausência de `v-html`/`innerHTML` (com teste) e pelo teste de XSS guardado |
+| 03 | Baixa | Sem restrição de IP no Neon | O Render gratuito não tem IP fixo e a restrição de IP do Neon é paga; compensado pelo papel com permissões mínimas e pela ligação com certificado verificado |
+| 06 | Baixa | Campos desconhecidos descartados em vez de recusados | Só passam os campos de cada esquema (sem atribuição em massa); recusar faria falhar pedidos da fila sem internet |
+| 14 | Baixa | `'unsafe-inline'` nos estilos da CSP | O Bootstrap e o Vue usam estilos em linha; os scripts continuam restritos (só os da aplicação e um hash) |
+| 17 | Baixa | Código de recuperação pessoal sem prazo | Como os códigos de reserva da autenticação em dois passos: só a pessoa o tem, serve uma vez e muda a cada uso |
+
+**Testes automáticos dos pontos críticos:**
+
+| Ponto | Onde |
+|---|---|
+| Permissões (por perfil, por escola, por turma) | `api/tests/integracao/*.test.js` (todas as suites correm com o papel `pjschool_app`), `seguranca.test.js` |
+| Sessões e contas | `seguranca-contas.test.js`, `codigos-reposicao.test.js` |
+| Limite de pedidos e bloqueios | `limites.test.js`, `seguranca-contas.test.js`, `eventos-seguranca.test.js` |
+| Ficheiros (tipo, tamanho, bomba zip) | `web/tests/ficheiroLista.test.js` |
+| Injecção SQL | `seguranca.test.js` (pesquisa), `eventos-seguranca.test.js` (`%` e `_`) |
+| XSS | `web/tests/xss.test.js` (sem HTML injectado no código), e2e «XSS guardado» |
+| Clickjacking e cabeçalhos | `seguranca.test.js`, e2e «moldura de outro site» |
+| Configuração de produção | `api/tests/unit/ambiente.test.js` |
+| Segredos e dependências | CI «Segurança» (gitleaks e `npm audit`) |
+
+**Para manter:** o CI «Segurança» corre em cada envio; os eventos de segurança estão nos Logs do Render (procurar
+`seguranca`, guia em `docs/06-publicacao.md`); repetir esta revisão quando houver um fornecedor de pagamentos, envio de
+ficheiros para o servidor ou cookies.
+
 **Lei n.º 22/11 (protecção de dados):** um professor (director de turma) só vê os alunos das turmas que dirige, e não recebe a morada, o documento, o telefone nem a naturalidade do aluno. O administrador da plataforma só vê totais agregados.
 
 ---

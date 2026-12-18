@@ -1,0 +1,6 @@
+# Achados do gitleaks já analisados na revisão de segurança (fase 5, etapa 24): não são segredos reais.
+# Segredo de exemplo do .env.example (o .env verdadeiro nunca vai para o repositório)
+37430a96eecb05dfc437e223bba566c7b2c74178:api/.env.example:generic-api-key:6
+# Valores inventados no teste que confirma que a API recusa o segredo de exemplo em produção
+6a793147681d1731a4ec43d9ba012adb3bf9a792:api/tests/unit/ambiente.test.js:generic-api-key:5
+6a793147681d1731a4ec43d9ba012adb3bf9a792:api/tests/unit/ambiente.test.js:generic-api-key:23

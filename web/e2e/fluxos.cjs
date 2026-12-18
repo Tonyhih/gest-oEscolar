@@ -1045,6 +1045,35 @@ let processoKiala = '';
     if (await p.getByRole('button', { name: /^Apagar a turma 7\.ª A/ }).count()) throw new Error('A 7.ª A tem alunos e não devia mostrar «Apagar»');
     ok('turmas: uma turma vazia apaga-se; as que têm alunos não mostram «Apagar»');
     await p.close();
+
+    // XSS guardado (revisão de segurança, etapa 27): nomes com código ficam texto em todo o lado
+    p = await novaPagina(browser);
+    await entrar(p, 'secretaria@lda101.test');
+    const NOME_XSS = '<img src=x onerror="window.__xss=1">Teste XSS';
+    const EE_XSS = '<svg onload="window.__xss=2">Encarregado XSS';
+    await p.getByRole('link', { name: 'Matrículas' }).first().click();
+    await p.getByLabel('Nome completo').fill(NOME_XSS);
+    await p.getByLabel('Data de nascimento').fill('2013-05-05');
+    await p.locator('#m-ee-nome').fill(EE_XSS);
+    await p.locator('#m-ee-tel').fill('+244 923 999 777');
+    await p.locator('#m-turma').selectOption(await p.locator('#m-turma option', { hasText: '7.ª A' }).getAttribute('value'));
+    await p.getByRole('button', { name: 'Matricular' }).click();
+    await p.getByRole('status').filter({ hasText: 'matriculado(a)' }).waitFor();
+    const semCodigo = async (onde) => {
+      const xss = await p.evaluate(() => window.__xss);
+      const injectado = await p.locator('img[src="x"], svg[onload]').count();
+      if (xss !== undefined || injectado) throw new Error(`XSS executado ou HTML injectado (${onde})`);
+    };
+    await semCodigo('mensagem da matrícula');
+    await p.getByRole('link', { name: 'Alunos', exact: true }).click();
+    await p.locator('#pesquisa').fill('Teste XSS');
+    await p.getByText(NOME_XSS, { exact: true }).first().waitFor();
+    await semCodigo('lista de alunos');
+    await p.getByText(NOME_XSS, { exact: true }).first().click();
+    await p.getByText(EE_XSS, { exact: true }).first().waitFor();
+    await semCodigo('ficha do aluno');
+    ok('XSS guardado: nomes com <img onerror> e <svg onload> aparecem como texto e o código nunca corre');
+    await p.close();
   } catch (e) {
     erros.push(`[teste] ${e.message}`);
     console.log('FALHOU:', e.message);

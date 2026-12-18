@@ -95,7 +95,7 @@ Instruções para auditar e corrigir a segurança do PJschool. A referência é 
 | 2 | 06–10 | Validação, XSS, monitorização, rotas de administração, consultas parametrizadas | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-2-etapas-0610)) |
 | 3 | 11–15 | Variáveis de ambiente, limite de pedidos, CORS, cabeçalhos, cookies | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-3-etapas-1115)) |
 | 4 | 16–20 | CSRF, recuperação de acesso, uploads, pagamentos, modo de produção | Corrigida ([relatório](docs/04-backend.md#revisão-de-segurança-fase-4-etapas-1620)) |
-| 5 | 21–27 | Dependências, pacotes, ficheiros expostos, histórico do Git, chaves, revisão por áreas, testes e relatório | Por fazer |
+| 5 | 21–27 | Dependências, pacotes, ficheiros expostos, histórico do Git, chaves, revisão por áreas, testes e relatório | Corrigida ([relatório final](docs/04-backend.md#relatório-final-da-revisão-de-segurança-etapa-27)) |
 
 ### Checklist
 

@@ -24,6 +24,7 @@ describe('«Sair»', () => {
     const guardado = localStorage.getItem('pjschool.saidas-pendentes');
     expect(JSON.parse(guardado)).toEqual([JTI]);
     expect(guardado).not.toContain('assinatura');
+    vi.restoreAllMocks(); // o vitest 3+ reaproveita o mesmo espião: sem isto, a chamada anterior ficaria em mock.calls
     const f = vi.spyOn(globalThis, 'fetch').mockImplementation(ok);
     await enviarSaidasPendentes();
     expect(String(f.mock.calls[0][0])).toMatch(/\/auth\/sair-pendente$/);
