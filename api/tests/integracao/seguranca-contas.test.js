@@ -225,3 +225,33 @@ describe('«Sair» termina a sessão no servidor (revisão de segurança, etapa 
     expect((await ctx.anonimo().post('/api/v1/auth/sair')).status).toBe(401);
   });
 });
+
+describe('A API usa um papel da base de dados só para os dados (revisão de segurança, etapa 03)', { timeout: 60000 }, () => {
+  const recusa = (sql) => expect(ctx.bd.query(sql)).rejects.toThrow(/permission denied|must be owner/);
+
+  it('os testes correm como pjschool_app, que não é o dono das tabelas', async () => {
+    const { quemSouEu } = await import('../../src/bd/permissoes.js');
+    expect(await quemSouEu(ctx.bd)).toEqual({ utilizador: 'pjschool_app', dono: false });
+  });
+
+  it('não altera nem apaga a auditoria, nem lhe desliga o gatilho', async () => {
+    await recusa(`DELETE FROM auditoria`);
+    await recusa(`UPDATE auditoria SET accao = 'x'`);
+    await recusa(`TRUNCATE auditoria`);
+    await recusa(`ALTER TABLE auditoria DISABLE TRIGGER ALL`);
+  });
+
+  it('não cria, altera nem apaga tabelas, nem mexe no registo das migrações', async () => {
+    await recusa(`CREATE TABLE intrusa (x int)`);
+    await recusa(`DROP TABLE alunos`);
+    await recusa(`ALTER TABLE utilizadores ADD COLUMN x int`);
+    await recusa(`DELETE FROM migracoes`);
+    await recusa(`CREATE ROLE intruso`);
+  });
+
+  it('sem o papel criado, as permissões não fazem nada (a API continua com a ligação de sempre)', async () => {
+    const { concederPermissoes } = await import('../../src/bd/permissoes.js');
+    expect(await concederPermissoes(ctx.bd, 'papel_que_nao_existe')).toBe(false);
+    await expect(concederPermissoes(ctx.bd, 'x; DROP TABLE alunos')).rejects.toThrow(/inválido/);
+  });
+});

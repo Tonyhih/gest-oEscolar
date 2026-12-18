@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 import { semear, semearDemonstracao } from '../../src/bd/seed.js';
 import { criarApp } from '../../src/app.js';
+import { concederPermissoes, PAPEL_APP } from '../../src/bd/permissoes.js';
 
 export const PALAVRA_PASSE = 'Teste#2026';
 
@@ -25,6 +26,10 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false }
   await semear(pglite, { palavraPasse: PALAVRA_PASSE });
   if (demonstracao) await semearDemonstracao(pglite, { palavraPasse: PALAVRA_PASSE });
   await pglite.query('COMMIT');
+  // A API corre como em produção: com o papel que só lê e escreve dados (revisão de segurança, etapa 03)
+  await pglite.query(`CREATE ROLE ${PAPEL_APP}`);
+  await concederPermissoes(pglite);
+  await pglite.query(`SET ROLE ${PAPEL_APP}`);
 
   const bd = adaptar(pglite);
   const config = {

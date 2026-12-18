@@ -1,6 +1,7 @@
 import { lerAmbiente } from './config/ambiente.js';
 import { criarBdPostgres } from './config/bd.js';
 import { criarApp } from './app.js';
+import { quemSouEu } from './bd/permissoes.js';
 
 const config = lerAmbiente();
 const bd = criarBdPostgres(config);
@@ -9,6 +10,12 @@ const app = criarApp({ bd, config });
 const servidor = app.listen(config.porta, () => {
   console.log(`API à escuta em http://localhost:${config.porta}/api/v1`);
 });
+
+// Com que utilizador a API está ligada à base de dados (sem mostrar a ligação nem a palavra-passe)
+quemSouEu(bd).then(({ utilizador, dono }) => {
+  if (dono) console.warn(`Base de dados: a API está ligada como ${utilizador}, o dono das tabelas. Use o papel pjschool_app (docs/06-publicacao.md).`);
+  else if (utilizador) console.log(`Base de dados: a API está ligada como ${utilizador}, só com permissões sobre os dados.`);
+}).catch(() => {});
 
 // Encerramento limpo (o Render envia SIGTERM ao reiniciar)
 for (const sinal of ['SIGTERM', 'SIGINT']) {
