@@ -21,7 +21,7 @@ const menu = computed(() => {
   if (p === 'admin_plataforma') return [{ nome: 'escolas', texto: 'Escolas' }];
   if (p === 'encarregado' || p === 'aluno') return [{ nome: 'portal', texto: p === 'aluno' ? 'O meu portal' : 'Os meus educandos' }];
   const itens = [{ nome: 'turmas', texto: p === 'professor' ? 'As minhas turmas' : 'Turmas' }];
-  if (p === 'professor') itens.push({ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }, { nome: 'meu-horario', texto: 'O meu horário' }, { nome: 'perfil', texto: 'Perfil' });
+  if (p === 'professor') itens.push({ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }, { nome: 'perfil', texto: 'Perfil' });
   if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
   const SP = 'subdirector_pedagogico';
   const SA = 'subdirector_administrativo';

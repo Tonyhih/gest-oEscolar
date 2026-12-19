@@ -6,10 +6,10 @@ export const PERFIS_ENTRADA = {
     nome: 'Aluno',
     rotulo: 'Aluno(a)',
     icone: 'portal',
-    resumo: 'Notas, faltas e horário',
+    resumo: 'Notas, faltas e provas',
     titulo: 'Aluno',
-    texto: 'Acompanha as tuas notas, faltas, provas e horário, onde estiveres.',
-    vantagens: ['As tuas notas e quanto precisas para passar', 'Faltas e próximas provas', 'Horário da turma e boletim em PDF'],
+    texto: 'Acompanha as tuas notas, faltas e provas, onde estiveres.',
+    vantagens: ['As tuas notas e quanto precisas para passar', 'Faltas e próximas provas', 'Boletim em PDF'],
     passos: [
       'Pede o teu código de acesso à secretaria ou ao teu director de turma.',
       'Abre «Tenho um código da escola», escreve o teu n.º de processo e o código, e escolhe a tua palavra-passe.',

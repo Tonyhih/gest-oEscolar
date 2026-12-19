@@ -1,6 +1,5 @@
 // Contas do portal do encarregado e do aluno (sem dependências do Vue, para os testes).
 
-const DIAS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 /** Média das MT e negativas de cada trimestre publicado (só disciplinas com nota). */
@@ -10,32 +9,6 @@ export function resumoTrimestres(disciplinas, publicados, notaMinima) {
     const media = notas.length ? Math.round((10 * notas.reduce((a, b) => a + Number(b), 0)) / notas.length) / 10 : null;
     return { trimestre: t, media, negativas: notas.filter((v) => v < notaMinima).length, disciplinas: notas.length };
   });
-}
-
-/**
- * Os dois próximos dias com aulas a mostrar: hoje e amanhã nos dias úteis;
- * ao fim-de-semana (ou sem aulas), os próximos dias com aulas.
- * @returns {{ dia: number, rotulo: string }[]} dia: 1 = segunda … 6 = sábado
- */
-export function proximosDias(aulas, agora = new Date()) {
-  const comAulas = new Set(aulas.map((a) => a.dia));
-  const res = [];
-  for (let i = 0; i < 8 && res.length < 2; i++) {
-    const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
-    const dia = d.getDay();
-    if (!comAulas.has(dia)) continue;
-    res.push({ dia, rotulo: i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : DIAS[dia] });
-  }
-  return res;
-}
-
-export const nomeDia = (dia) => DIAS[dia % 7];
-
-/** Aulas de um dia, por ordem, com as horas do tempo. */
-export function aulasDoDia(horario, dia) {
-  const tempos = new Map((horario?.tempos ?? []).map((t) => [t.numero, t]));
-  return (horario?.aulas ?? []).filter((a) => a.dia === dia).sort((a, b) => a.tempo - b.tempo)
-    .map((a) => ({ ...a, inicio: tempos.get(a.tempo)?.inicio ?? '', fim: tempos.get(a.tempo)?.fim ?? '' }));
 }
 
 /** Propinas por pagar: as em atraso, a próxima a vencer e as restantes (futuras). */

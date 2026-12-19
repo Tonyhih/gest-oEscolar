@@ -2,7 +2,6 @@ import { actualizar, camel, colunas, inserir } from '../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
-import { sincronizarAtribuicoes } from './horarios.js';
 import { consultaPreparada } from '../infra/ligacao.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
@@ -173,7 +172,7 @@ export async function definirAtribuicoes(bd, u, turmaId, lista) {
     for (const a of lista) {
       await inserir(c, 'atribuicoes', { escola_id: u.escolaId, turma_id: turmaId, disciplina_id: a.disciplina, professor_id: a.professor });
     }
-    await sincronizarAtribuicoes(c, turmaId); // as aulas do horário seguem o novo professor
+    await sincronizarAulas(c, turmaId); // aulas antigas (do horário que já não existe) seguem o novo professor
     await registar(c, u, { entidade: 'turma', entidadeId: turmaId, accao: 'definir_atribuicoes', antes: { antes }, depois: { lista } });
   });
   return listarAtribuicoes(bd, u, turmaId);
@@ -305,4 +304,16 @@ export async function ranking(bd, u, turmaId, { trimestre } = {}) {
     trimestre: n, trimestresComNotas: comNotas, totalAlunos: t.total_alunos,
     minimaAprovacao: t.nota_minima_aprovacao, escalaMaxima: t.escala_maxima, alunos,
   };
+}
+
+/**
+ * Depois de mudar as atribuições de uma turma: as aulas gravadas (do antigo horário, que já não se edita) passam
+ * para o novo professor e as de disciplinas sem professor saem. Mantém a tabela coerente com as atribuições.
+ */
+async function sincronizarAulas(c, turmaId) {
+  await c.query(`DELETE FROM aulas a WHERE a.turma_id = $1
+                 AND NOT EXISTS (SELECT 1 FROM atribuicoes t WHERE t.turma_id = a.turma_id AND t.disciplina_id = a.disciplina_id)`, [turmaId]);
+  await c.query(`UPDATE aulas a SET professor_id = t.professor_id FROM atribuicoes t
+                 WHERE a.turma_id = $1 AND t.turma_id = a.turma_id AND t.disciplina_id = a.disciplina_id AND a.professor_id <> t.professor_id`,
+  [turmaId]);
 }

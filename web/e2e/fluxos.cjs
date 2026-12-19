@@ -549,34 +549,22 @@ let processoKiala = '';
     ok(`aluno vê as notas na primeira pessoa, a evolução e descarrega o boletim (${boletim.suggestedFilename()})`);
     await p.close();
 
-    // 5f. Horários: o director marca aulas na 7.ª A; o conflito na 9.ª A é recusado; o professor vê o seu horário
+    // 5f. Carga horária: o director muda as horas por semana de uma disciplina da 7.ª classe
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
-    await p.getByRole('link', { name: /7\.ª A/ }).click();
-    await p.getByRole('link', { name: 'Horário' }).click();
-    await p.getByRole('button', { name: 'Editar horário' }).click();
-    await p.getByLabel('Dia 1, 1.º tempo').selectOption({ label: 'MAT' });
-    await p.getByLabel('Dia 1, 2.º tempo').selectOption({ label: 'LP' });
-    await p.getByRole('button', { name: 'Gravar horário' }).click();
-    await p.getByText('Horário gravado.').waitFor();
-    ok('director monta o horário da 7.ª A');
-    await p.screenshot({ path: `${OUT}/16-horario.png`, fullPage: true });
-    await p.goBack(); await p.goBack();
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
-    await p.getByRole('link', { name: /9\.ª A/ }).click();
-    await p.getByRole('link', { name: 'Horário' }).click();
-    await p.getByRole('button', { name: 'Editar horário' }).click();
-    await p.getByLabel('Dia 1, 1.º tempo').selectOption({ label: 'MAT' });
-    await p.getByRole('button', { name: 'Gravar horário' }).click();
-    await p.getByText('Adão Ngola (fictício) já tem aula na 7.ª A.').waitFor();
-    ok('o conflito de professor é recusado com uma mensagem clara');
+    await p.getByRole('link', { name: 'Configuração', exact: true }).click();
+    await p.getByRole('button', { name: 'Carga horária', exact: true }).click();
+    await p.getByLabel('Classe').selectOption({ label: '7.ª classe' });
+    const horasMat = p.getByLabel('Carga horária de Matemática');
+    await horasMat.fill('6');
+    await p.getByRole('button', { name: 'Gravar carga horária' }).click();
+    await p.getByText('Carga horária gravada.').waitFor();
+    if ((await horasMat.inputValue()) !== '6') throw new Error('A carga horária de Matemática não ficou gravada');
+    ok(`director grava a carga horária da 7.ª classe (total ${await p.locator('[data-total]').innerText()})`);
+    await p.screenshot({ path: `${OUT}/16-carga-horaria.png`, fullPage: true });
     await p.close();
     p = await novaPagina(browser);
     await entrar(p, 'adao@lda101.test');
-    await p.getByRole('link', { name: 'O meu horário', exact: true }).click();
-    await p.getByText('1 tempos por semana.').waitFor();
-    ok('professor vê o seu horário');
     // 5f'. Área do professor: início com a ficha e as disciplinas, mapa geral e perfil
     await p.goto(URL);
     await p.getByRole('heading', { name: 'As minhas disciplinas' }).waitFor();
@@ -1138,5 +1126,5 @@ let processoKiala = '';
     console.log(`\n${passos.length} passos OK`);
     console.log(erros.length ? `ERROS:\n${erros.join('\n')}` : 'Sem erros na consola.');
   }
-// 401 (login errado), 403 (conta de outro perfil), 409 (conflito de horário) e a falta de rede são provocados de propósito
+// 401 (login errado), 403 (conta de outro perfil), 409 (conflito) e a falta de rede são provocados de propósito
 })().then(() => { if (erros.some((e) => !/status of 40[139]|ERR_INTERNET_DISCONNECTED/.test(e))) process.exitCode = 1; });

@@ -6,17 +6,17 @@ import ClassesEscola from './ClassesEscola.vue';
 import CursosDisciplinas from './CursosDisciplinas.vue';
 import PlanosCurriculares from './PlanosCurriculares.vue';
 import DadosEscola from './DadosEscola.vue';
-import TemposLectivos from './TemposLectivos.vue';
+import CargaHoraria from './CargaHoraria.vue';
 
 const auth = useAutenticacao();
-// Direcção pedagógica: ano, avaliação, plano de estudos e tempos; coordenação: cursos e planos;
+// Direcção pedagógica: ano, avaliação, plano de estudos e carga horária; coordenação: cursos e planos;
 // direcção administrativa: dados da escola (os que saem nos documentos).
 const estrutura = computed(() => auth.pedagogica || auth.perfil === 'coordenador');
 const separadores = computed(() => [
   ...(auth.pedagogica ? [{ id: 'anos', texto: 'Ano lectivo', comp: AnosLectivos }, { id: 'classes', texto: 'Classes e avaliação', comp: ClassesEscola }] : []),
   ...(estrutura.value ? [{ id: 'cursos', texto: 'Cursos e disciplinas', comp: CursosDisciplinas },
-    { id: 'planos', texto: 'Planos curriculares', comp: PlanosCurriculares }] : []),
-  ...(auth.pedagogica ? [{ id: 'tempos', texto: 'Tempos lectivos', comp: TemposLectivos }] : []),
+    { id: 'planos', texto: 'Planos curriculares', comp: PlanosCurriculares },
+    { id: 'carga', texto: 'Carga horária', comp: CargaHoraria }] : []),
   ...(auth.administrativa ? [{ id: 'escola', texto: 'Dados da escola', comp: DadosEscola }] : []),
 ]);
 const activo = ref(separadores.value[0].id);

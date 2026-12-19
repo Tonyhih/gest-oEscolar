@@ -120,7 +120,7 @@ const SECCOES = [
 ];
 const FAIXA_1 = ['Avaliação contínua AV1–AV5', 'MAC calculado', 'Prova do professor', 'Prova trimestral', 'Mini-pautas em PDF',
   'Conselho de notas', 'Ranking da turma', 'Mapa geral'];
-const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas vermelhas', 'Horários sem conflitos',
+const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas vermelhas', 'Carga horária',
   'Declarações e certificados', 'Portal do encarregado', 'Auditoria'];
 const FUNCIONALIDADES = [
   { icone: 'notas', titulo: 'Avaliação contínua', texto: 'Cinco AV por trimestre, MAC ponderado, provas e MT calculadas pelo sistema.' },
@@ -129,8 +129,8 @@ const FUNCIONALIDADES = [
   { icone: 'presencas', titulo: 'Faltas e avisos', texto: 'Faltas por aula e faltas vermelhas, com aviso ao encarregado no portal.' },
   { icone: 'matriculas', titulo: 'Matrículas', texto: 'Ficha do aluno novo, confirmação no ano seguinte e importação de listas.' },
   { icone: 'pagamentos', titulo: 'Propinas e recibos', texto: 'Preçário, mensalidades, dívidas por turma e recibos com número.' },
-  { icone: 'meu-horario', titulo: 'Horários', texto: 'Horário da turma e do professor, sem sobreposições de sala ou professor.' },
-  { icone: 'portal', titulo: 'Portal da família', texto: 'Notas publicadas, faltas, horário e propinas para alunos e encarregados.' },
+  { icone: 'carga-horaria', titulo: 'Carga horária', texto: 'Horas por semana de cada disciplina, por classe e curso, e a distribuição dos professores.' },
+  { icone: 'portal', titulo: 'Portal da família', texto: 'Notas publicadas, faltas, provas e propinas para alunos e encarregados.' },
 ];
 const PASSOS = [
   { titulo: 'A direcção prepara o ano', texto: 'Ano lectivo, trimestres, classes, turmas e professores de cada disciplina.' },

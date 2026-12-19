@@ -8,7 +8,6 @@ import { dadosEscola } from './documentos.js';
 import * as pdf from '../pdf/gerador.js';
 import { disciplinasDaTurma } from './turmas.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
-import { horarioDaTurma } from './horarios.js';
 import { fichaFinanceira } from './financas.js';
 
 // Portal do encarregado de educação e do aluno (RF50, RF51).
@@ -165,7 +164,7 @@ export async function boletimPdf(bd, u, alunoId, { trimestre } = {}) {
 
 /**
  * Dados académicos de uma matrícula, só com o que já foi publicado: turma, MT dos trimestres publicados,
- * notas finais e situação com o 3.º trimestre publicado, faltas e horário. Usado pelo portal e pelas declarações.
+ * notas finais e situação com o 3.º trimestre publicado e faltas. Usado pelo portal e pelas declarações.
  * @param {{ id: string, turma_id: string, ano: string }} m
  */
 export async function resumoMatricula(bd, u, aluno, m) {
@@ -186,7 +185,6 @@ export async function resumoMatricula(bd, u, aluno, m) {
       escalaMaxima: turma.escala_maxima, notaMinimaAprovacao: Number(turma.nota_minima_aprovacao),
     },
     trimestresPublicados: publicados,
-    horario: await horarioDaTurma(bd, u, turma.id, { verificarAcesso: false }),
   };
 
   // Faltas registadas (não dependem da publicação)

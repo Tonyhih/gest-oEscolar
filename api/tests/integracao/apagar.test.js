@@ -13,7 +13,7 @@ const auditado = async (entidade, id) => (await ctx.um(
   `SELECT count(*)::int AS n FROM auditoria WHERE entidade = $1 AND entidade_id = $2 AND accao = 'apagar'`, [entidade, id])).n;
 
 describe('Apagar o que se criou no painel do director', { timeout: 60000 }, () => {
-  it('turma sem alunos: apaga-se com as atribuições e o horário; fica na auditoria', async () => {
+  it('turma sem alunos: apaga-se com as atribuições; fica na auditoria', async () => {
     const t = (await dir().post('/turmas').send({ anoLectivo: base.ano_lectivo_id, classe: base.classe_id, nome: 'APG', turno: 'noite', capacidade: 30 })).body;
     const mat = await disciplinaDe(ctx, 'LDA-101', 'MAT');
     const prof = await ctx.um(`SELECT p.id FROM professores p JOIN utilizadores u ON u.id = p.utilizador_id WHERE u.email = $1`, [A.adao]);

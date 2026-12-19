@@ -104,7 +104,7 @@ const grupos = computed(() => {
             <span class="small text-body-secondary">{{ t.sala ?? '' }} · {{ t.totalAlunos }}/{{ t.capacidade }} alunos</span>
             <!-- Só turmas sem alunos se podem apagar; o botão fica por cima da ligação -->
             <BotaoApagar v-if="gere && !t.totalAlunos" class="position-relative z-2" :nome="`a turma ${t.designacao}`"
-                         aviso="As atribuições, o horário e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagar(t)" />
+                         aviso="As atribuições e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagar(t)" />
           </span>
         </div>
       </div>

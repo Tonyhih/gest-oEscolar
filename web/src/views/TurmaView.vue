@@ -127,11 +127,10 @@ async function mudar() {
           <RouterLink v-if="verPautas" class="btn btn-primary" :to="{ name: 'pautas', params: { id } }">Pautas</RouterLink>
           <RouterLink v-if="verPautas && !qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'mapa-turma', params: { id } }">Mapa geral</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'conselho', params: { id } }">Conselho de notas</RouterLink>
-          <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'horario', params: { id } }">Horário</RouterLink>
           <RouterLink v-if="ehDT || auth.pedagogica" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
           <RouterLink v-if="qualitativa && auth.perfil === 'professor'" class="btn btn-outline-primary" :to="{ name: 'descritiva', params: { id } }">Avaliação descritiva</RouterLink>
           <BotaoApagar v-if="podeApagar && !t.totalAlunos" texto :nome="`a turma ${t.designacao}`"
-                       aviso="As atribuições, o horário e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagarTurma" />
+                       aviso="As atribuições e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagarTurma" />
         </div>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />

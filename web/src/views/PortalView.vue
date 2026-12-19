@@ -7,15 +7,14 @@ import { usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, kz, nota1, SITUACOES, TURNOS } from '@/util/formatar.js';
 import {
-  aulasDoDia, disciplinasPorPerigo, dividirPropinas, evolucaoDisciplinas, faltasPorMes, nomeDia, pontosEvolucao, proximosDias,
+  disciplinasPorPerigo, dividirPropinas, evolucaoDisciplinas, faltasPorMes, pontosEvolucao,
   quandoE, resumoTrimestres, textoAlertaFaltas, textoAlvo,
 } from '@/util/portal.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
-import GrelhaHorario from '@/components/GrelhaHorario.vue';
 import AvisosPortal from '@/components/AvisosPortal.vue';
 
 // Portal do encarregado de educação e do aluno: só o que a escola já publicou.
-// Em separadores: Resumo · Notas · Faltas · Horário · Propinas · Escola. O aluno lê tudo na primeira pessoa
+// Em separadores: Resumo · Notas · Faltas · Propinas · Escola. O aluno lê tudo na primeira pessoa
 // («As minhas notas», «Fala com o teu director de turma»); o encarregado lê sobre o educando.
 const auth = useAutenticacao();
 const route = useRoute();
@@ -47,7 +46,6 @@ const separadores = computed(() => {
     { id: 'resumo', texto: 'Resumo' },
     { id: 'notas', texto: x.tipo === 'notas' ? 'Notas' : x.tipo === 'descritiva' ? 'Avaliação' : 'Estágio' },
     { id: 'faltas', texto: 'Faltas' },
-    ...(x.horario?.aulas.length ? [{ id: 'horario', texto: 'Horário' }] : []),
     ...(x.financas ? [{ id: 'propinas', texto: 'Propinas' }] : []),
     { id: 'escola', texto: 'Escola' },
   ];
@@ -111,13 +109,6 @@ const totalFaltas = computed(() => faltas.value.reduce((t, f) => ({
 }), { injustificadas: 0, justificadas: 0, disciplinares: 0 }));
 const meses = computed(() => faltasPorMes(r.value?.faltasLista ?? []));
 const ESTADO_FALTA = { injustificada: { texto: 'injustificada', classe: 'text-bg-warning' }, justificada: { texto: 'justificada', classe: 'text-bg-light border' } };
-
-// ---------------------------------------------------------------- Horário
-const dias = computed(() => proximosDias(r.value?.horario?.aulas ?? []));
-const diaMovel = ref(0); // no telemóvel, um dia de cada vez
-watch(() => r.value?.horario, (h) => { diaMovel.value = proximosDias(h?.aulas ?? [])[0]?.dia ?? 1; }, { immediate: true });
-const diasDaSemana = computed(() => [...new Set((r.value?.horario?.aulas ?? []).map((a) => a.dia))].sort());
-const DIA_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 // ---------------------------------------------------------------- Propinas
 const propinas = computed(() => dividirPropinas(r.value?.financas?.pendentes ?? []));
@@ -204,10 +195,10 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
                 </button>
               </div>
               <div class="col-6 col-lg-3">
-                <button type="button" class="indicador" @click="abrir(dias.length ? 'horario' : 'escola')">
-                  <span class="rotulo">{{ dias[0]?.rotulo ?? 'Aulas' }}</span>
-                  <span class="valor">{{ dias.length ? aulasDoDia(r.horario, dias[0].dia).length : '—' }}</span>
-                  <span class="detalhe">{{ dias.length ? (aulasDoDia(r.horario, dias[0].dia).length === 1 ? 'tempo de aula' : 'tempos de aula') : 'Horário por publicar' }}</span>
+                <button type="button" class="indicador" data-indicador="prova" @click="abrir('notas')">
+                  <span class="rotulo">Próxima prova</span>
+                  <span class="valor">{{ r.proximasProvas?.length ? fData(r.proximasProvas[0].data).slice(0, 5) : '—' }}</span>
+                  <span class="detalhe">{{ r.proximasProvas?.length ? r.proximasProvas[0].disciplina : 'Sem provas marcadas' }}</span>
                 </button>
               </div>
             </div>
@@ -234,7 +225,7 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
                 </section>
                 <AvisosPortal :aluno="r.aluno.id" @abrir="abrir" />
               </div>
-              <!-- No telemóvel, as aulas de hoje vêm antes dos avisos -->
+              <!-- No telemóvel, as próximas provas vêm antes dos avisos -->
               <div class="col-lg-5 order-first order-lg-last vstack gap-3">
                 <section v-if="r.proximasProvas?.length" class="card shadow-sm" aria-labelledby="t-provas" data-proximas-provas>
                   <div class="card-header"><h3 id="t-provas" class="h6 mb-0">Próximas provas</h3></div>
@@ -246,18 +237,6 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
                     </li>
                   </ul>
                 </section>
-                <section v-for="d in dias" :key="d.dia" class="card shadow-sm" :aria-label="`Aulas: ${d.rotulo}`">
-                  <div class="card-header d-flex justify-content-between">
-                    <h3 class="h6 mb-0">{{ d.rotulo }}</h3>
-                    <span v-if="d.rotulo !== nomeDia(d.dia)" class="small text-body-secondary">{{ nomeDia(d.dia) }}</span>
-                  </div>
-                  <ul class="list-group list-group-flush small">
-                    <li v-for="a in aulasDoDia(r.horario, d.dia)" :key="a.tempo" class="list-group-item d-flex gap-3">
-                      <span class="hora">{{ a.inicio }}</span><span><strong>{{ a.disciplina.nome }}</strong><br /><span class="text-body-secondary">{{ a.professor.nome }}</span></span>
-                    </li>
-                  </ul>
-                </section>
-                <p v-if="!dias.length" class="small text-body-secondary mb-0">O horário da turma ainda não foi publicado.</p>
               </div>
             </div>
           </div>
@@ -418,31 +397,6 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
                   As faltas vermelhas (disciplinares) não se justificam.
                 </div>
               </div>
-            </section>
-          </div>
-
-          <!-- ============================================================ Horário -->
-          <div v-if="activo === 'horario' && r.horario" id="painel-horario" role="tabpanel" aria-labelledby="sep-horario">
-            <!-- Telemóvel: um dia de cada vez -->
-            <section class="card shadow-sm d-md-none" aria-label="Horário por dia">
-              <div class="card-header">
-                <div class="btn-group w-100" role="group" aria-label="Dia da semana">
-                  <button v-for="d in diasDaSemana" :key="d" type="button" class="btn btn-sm"
-                          :class="diaMovel === d ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="diaMovel === d" @click="diaMovel = d">
-                    {{ DIA_CURTO[d] }}</button>
-                </div>
-              </div>
-              <ul class="list-group list-group-flush small">
-                <li v-for="a in aulasDoDia(r.horario, diaMovel)" :key="a.tempo" class="list-group-item d-flex gap-3">
-                  <span class="hora">{{ a.inicio }}<br /><span class="text-body-secondary">{{ a.fim }}</span></span>
-                  <span><strong>{{ a.disciplina.nome }}</strong><br /><span class="text-body-secondary">{{ a.professor.nome }}<template v-if="a.sala"> · {{ a.sala }}</template></span></span>
-                </li>
-              </ul>
-            </section>
-            <!-- Ecrãs maiores: a semana inteira -->
-            <section class="card shadow-sm d-none d-md-block" aria-labelledby="t-horario">
-              <div class="card-header"><h3 id="t-horario" class="h6 mb-0">Horário da turma</h3></div>
-              <GrelhaHorario :tempos="r.horario.tempos" :aulas="r.horario.aulas" />
             </section>
           </div>
 

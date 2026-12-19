@@ -5,7 +5,7 @@
  */
 const props = defineProps({
   nome: { type: String, required: true },      // o que se apaga, para a pergunta e o rótulo («a turma 7.ª A»)
-  aviso: { type: String, default: '' },        // o que vai junto («as atribuições e o horário também são apagados»)
+  aviso: { type: String, default: '' },        // o que vai junto («as atribuições também são apagadas»)
   desactivado: { type: Boolean, default: false },
   texto: { type: Boolean, default: false },    // mostrar a palavra «Apagar» ao lado do ícone
 });
