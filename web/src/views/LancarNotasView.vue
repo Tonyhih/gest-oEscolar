@@ -12,11 +12,14 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import DatasProvas from '@/components/DatasProvas.vue';
+import { ACEITES_MINI_PAUTA, ErroFicheiro, aplicarMiniPauta, conferirMiniPauta, lerFicheiroMiniPauta, modeloMiniPauta, nomeModelo }
+  from '@/util/miniPautaExcel.js';
 
 // Lançar notas: o professor escolhe classe, turma, disciplina e trimestre no filtro e preenche a grelha.
 // Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Ctrl+S grava.
 // O que ainda não foi gravado fica guardado neste aparelho e é enviado quando a rede voltar.
 // Colar uma coluna (ou várias, de uma folha de cálculo) preenche os alunos seguintes.
+// A mini-pauta em Excel: descarregar o modelo (já com as notas) e carregá-lo preenchido, para rever e gravar.
 const route = useRoute();
 const auth = useAutenticacao();
 const router = useRouter();
@@ -270,6 +273,55 @@ function colar(e, linha, coluna) {
   limparColagem = setTimeout(() => { colagem.value = ''; }, 6000);
 }
 
+// ---------------------------------------------------------------- Mini-pauta em Excel
+const anoLectivo = computed(() => (anos.dados.value.find((a) => a.id === detalhe.dados.value?.anoLectivoId)
+  ?? anos.dados.value.find((a) => a.activo))?.designacao ?? '');
+const excel = ref({ ocupado: false, erro: '', resumo: '' });
+const ficheiroExcel = ref(null);
+/** Descarrega o modelo da mini-pauta desta turma, disciplina e trimestre, com as notas que estão na grelha. */
+function descarregarModelo() {
+  const bytes = modeloMiniPauta({
+    escola: area.dados.value?.escola?.nome, turma: turma.value?.designacao, disciplina: disciplina.value?.nome,
+    trimestre: sel.value.trimestre, anoLectivo: anoLectivo.value, professor: area.dados.value?.nome,
+    colunas: COLUNAS.value, linhas: linhas.value, escala: escala.value, minima: minima.value, pesos: pesos.value,
+    soMac: soMac.value, tecnico: Boolean(av.value?.tecnico),
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = nomeModelo(disciplina.value?.sigla, turma.value?.designacao, sel.value.trimestre);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+/** Lê a mini-pauta preenchida e põe as notas na grelha, por gravar. */
+async function carregarExcel(e) {
+  const f = e.target.files?.[0];
+  e.target.value = ''; // o mesmo ficheiro pode voltar a ser escolhido
+  if (!f) return;
+  excel.value = { ocupado: true, erro: '', resumo: '' };
+  try {
+    const dados = await lerFicheiroMiniPauta(f);
+    const errado = conferirMiniPauta(dados.meta, { disciplina: disciplina.value?.nome, turma: turma.value?.designacao, trimestre: sel.value.trimestre });
+    if (errado) throw new ErroFicheiro(errado);
+    if (!dados.alunos.length) throw new ErroFicheiro('O ficheiro não tem alunos na tabela da mini-pauta.');
+    const r = aplicarMiniPauta(dados, linhas.value, COLUNAS.value, editavel);
+    const partes = [r.notas
+      ? `${r.notas} ${r.notas === 1 ? 'nota carregada' : 'notas carregadas'} de ${r.alunos} ${r.alunos === 1 ? 'aluno' : 'alunos'}. Reveja e carregue em «Gravar».`
+      : 'O ficheiro não traz notas novas: a grelha já tem estas notas.'];
+    if (r.naoEncontrados.length) {
+      const nomes = r.naoEncontrados.slice(0, 3).join(', ') + (r.naoEncontrados.length > 3 ? '…' : '');
+      partes.push(`${r.naoEncontrados.length} ${r.naoEncontrados.length === 1 ? 'aluno não está' : 'alunos não estão'} nesta turma: ${nomes}.`);
+    }
+    if (r.bloqueadas) partes.push(`${r.bloqueadas} ${r.bloqueadas === 1 ? 'nota ficou' : 'notas ficaram'} de fora (coluna fechada).`);
+    if (r.semColuna.length) partes.push(`Colunas que não são deste trimestre, ignoradas: ${r.semColuna.map((c) => c.replace(/^ac/, 'AV').toUpperCase()).join(', ')}.`);
+    excel.value = { ocupado: false, erro: '', resumo: partes.join(' ') };
+  } catch (err) {
+    excel.value = { ocupado: false, erro: err instanceof ErroFicheiro ? err.message : 'Não foi possível ler o ficheiro. Escolha a mini-pauta em Excel (.xlsx).', resumo: '' };
+  }
+}
+watch(() => [sel.value.turma, sel.value.disciplina, sel.value.trimestre].join(), () => { excel.value = { ocupado: false, erro: '', resumo: '' }; });
+
 // ---------------------------------------------------------------- Teclado
 const tabela = ref(null);
 function focar(linha, coluna) {
@@ -365,6 +417,23 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
     <!-- Grelha -->
     <EstadoPedido :carregando="grelha.carregando.value && !linhas.length" :erro="grelha.erro.value"
                   :vazio="!grelha.carregando.value && linhas.length === 0" texto-vazio="A turma não tem alunos." @repetir="grelha.executar()">
+      <section class="excel" aria-label="Mini-pauta em Excel">
+        <span class="excel-titulo"><IconeMenu nome="mapa-geral" :tamanho="16" />Mini-pauta em Excel</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" @click="descarregarModelo">Descarregar modelo</button>
+        <template v-if="podeEditar || podePF">
+          <button type="button" class="btn btn-sm btn-outline-primary" :disabled="excel.ocupado" @click="ficheiroExcel.click()">
+            {{ excel.ocupado ? 'A ler…' : 'Carregar do Excel' }}
+          </button>
+          <input ref="ficheiroExcel" type="file" class="d-none" :accept="ACEITES_MINI_PAUTA" aria-label="Ficheiro da mini-pauta em Excel"
+                 @change="carregarExcel" />
+        </template>
+        <span class="excel-ajuda">Preencha o modelo no Excel e carregue-o aqui: as notas entram na grelha para rever e gravar.</span>
+      </section>
+      <div v-if="excel.erro" class="alert alert-danger py-2 small" role="alert">{{ excel.erro }}</div>
+      <div v-else-if="excel.resumo" class="excel-resumo" role="status">
+        <span>{{ excel.resumo }}</span>
+        <button type="button" class="btn-close btn-sm ms-auto" aria-label="Fechar" @click="excel.resumo = ''" />
+      </div>
       <form class="card shadow-sm grelha-cartao" :aria-label="`Notas de ${disciplina?.nome ?? ''}`" @submit.prevent="gravar">
         <div ref="tabela" class="grelha-rolar">
           <table class="table table-sm mb-0 grelha">
@@ -497,6 +566,16 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.75rem; padding: 0.6rem 0.9rem;
   border-radius: 0.75rem; font-size: 0.875rem;
   background: #fff4dc; color: #6b4600; border: 1px solid #f6d48f;
+}
+.excel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin-bottom: 0.75rem; }
+.excel-titulo {
+  display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 0.25rem;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bs-secondary-color);
+}
+.excel-ajuda { flex-basis: 100%; font-size: 0.8125rem; color: var(--bs-secondary-color); }
+.excel-resumo {
+  display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; padding: 0.6rem 0.9rem; border-radius: 0.75rem;
+  font-size: 0.875rem; background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); border: 1px solid var(--bs-primary-border-subtle);
 }
 /* Telemóvel: nome mais estreito, para caberem mais notas */
 @media (max-width: 575.98px) {
