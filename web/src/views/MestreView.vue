@@ -82,7 +82,7 @@ async function abrir(t) {
           <div v-else-if="!disciplinas[t.id]" class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">A carregar</span></div>
           <div v-else class="d-flex flex-wrap gap-2" role="group" :aria-label="`Disciplinas de ${t.designacao}`">
             <RouterLink v-for="d in disciplinas[t.id]" :key="d.id" class="btn btn-sm btn-outline-primary"
-                        :title="d.nome" :to="{ name: 'notas', params: { id: t.id, disciplina: d.id }, query: { sigla: d.sigla } }">
+                        :title="d.nome" :to="{ name: 'notas', params: { id: t.id, disciplina: d.id }, query: { sigla: d.sigla, nome: d.nome } }">
               {{ d.sigla }}
             </RouterLink>
           </div>
