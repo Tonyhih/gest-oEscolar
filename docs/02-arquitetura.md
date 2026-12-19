@@ -115,9 +115,10 @@ sequenceDiagram
 
 | Aspeto | Decisão |
 |---|---|
-| Token | JWT `HS256`, validade de 8 h (um dia de aulas), `issuer` e `audience` fixos |
+| Token | JWT `HS256`, `issuer` e `audience` fixos. A sessão dura no máximo **7 dias desde a última entrada com a palavra-passe** (ou um código de activação ou recuperação): `auth_time` no token, e `/auth/renovar` troca o token sem passar desse limite |
 | Conteúdo do token | `sub` (id do utilizador) e `sv` (versão da sessão). O perfil e a escola são lidos da BD em cada pedido; se a versão não coincidir, a sessão termina |
-| Guardar no browser | `localStorage` (sessão até 7 dias, para abrir sem internet; «Sair» apaga-a), IndexedDB (dados consultados e registos por enviar, por utilizador) e store Pinia. Um service worker guarda os ficheiros da aplicação. O site publicado tem uma política de segurança de conteúdo (CSP): só corre os seus scripts e só fala com a API |
+| Bloqueio do aparelho | A sessão guardada não basta para usar a aplicação: logo depois de entrar define-se um **PIN de 6 algarismos** (e, se o aparelho tiver, a impressão digital ou o rosto, por WebAuthn). O PIN é pedido ao abrir e depois de **5 minutos sem uso**; o ecrã de bloqueio cobre tudo e a página por baixo fica `inert` (não perde o que se escrevia). Ao fim de **5 PIN errados** a sessão termina (também no servidor) e é preciso a palavra-passe. O PIN não fica guardado: só um verificador PBKDF2-SHA256 com sal (`web/src/util/bloqueio.js`). É um bloqueio do ecrã: protege de quem pega no aparelho desbloqueado, não de quem já controla o aparelho |
+| Guardar no browser | `localStorage` (sessão até 7 dias desde a palavra-passe, para abrir sem internet; «Sair» apaga-a, com o PIN), IndexedDB (dados consultados e registos por enviar, por utilizador) e store Pinia. Um service worker guarda os ficheiros da aplicação. O site publicado tem uma política de segurança de conteúdo (CSP): só corre os seus scripts e só fala com a API |
 | Palavra-passe | bcrypt, custo 12, mínimo de 8 caracteres, sem sequências nem as mais usadas; troca obrigatória no primeiro acesso. Mudar a palavra-passe (troca, reposição, activação, recuperação) muda a versão da sessão: as sessões abertas noutros aparelhos terminam |
 | Login | 20 tentativas falhadas por 15 min por IP, num só contador para login, activação e recuperação (escolas e redes móveis partilham IPs); 10 falhas com o mesmo email, telemóvel ou n.º de processo bloqueiam esse identificador 15 min, exista ou não a conta; mensagem genérica "Email ou palavra-passe incorrectos." |
 
@@ -414,7 +415,7 @@ Cada rota tem `meta: { perfis: [...] }`, e a guarda `beforeEach` redirecciona pa
 | `NODE_ENV` | Render | `production` |
 | `DATABASE_URL` | Render | (segredo, cadeia de ligação do Neon, com `sslmode=require`) |
 | `JWT_SECRET` | Render | (segredo, ≥ 32 caracteres) |
-| `JWT_EXPIRA` | Render | `7d` (sessão guardada no telemóvel 7 dias; renovada enquanto há rede) |
+| `JWT_EXPIRA` | Render | `7d` (validade de cada token; a sessão nunca passa de 7 dias desde a palavra-passe, mesmo renovada) |
 | `CORS_ORIGENS` | Render | `https://<utilizador>.github.io` (só a origem) |
 | `VITE_API_URL` | GitHub Actions (vars) | `https://<servico>.onrender.com/api/v1` |
 
@@ -427,7 +428,7 @@ Cada rota tem `meta: { perfis: [...] }`, e a guarda `beforeEach` redirecciona pa
 | PostgreSQL | MongoDB | Domínio muito relacional: chaves estrangeiras, restrições, `JOIN` nas pautas e cálculo exacto em `numeric` (ver 03-dados.md) |
 | Uma base de dados com `escola_id` em cada tabela | Uma base de dados por escola | Mais simples no plano gratuito; o isolamento é garantido pelas chaves compostas e testado |
 | SQL escrito à mão com `pg` | ORM (Prisma, Drizzle) | O esquema usa índices parciais, `CHECK`, colunas geradas e uma vista, que se escrevem melhor em SQL; mostra o desenho da BD na defesa |
-| JWT em `localStorage` (7 dias, renovado com rede) | Cookie `httpOnly` | A SPA e a API estão em domínios diferentes (GitHub Pages e Render); os cookies entre domínios complicam o CORS. O risco de XSS mitiga-se com o Vue, que escapa o HTML, e com uma CSP |
+| JWT em `localStorage` (até 7 dias desde a palavra-passe, com bloqueio por PIN) | Cookie `httpOnly` | A SPA e a API estão em domínios diferentes (GitHub Pages e Render); os cookies entre domínios complicam o CORS. O risco de XSS mitiga-se com o Vue, que escapa o HTML, e com uma CSP |
 | Notas calculadas e guardadas na API | Cálculo no front-end | Uma só fonte da verdade, e as pautas carregam mais depressa |
 | Lançamento de notas em lote (`PUT` da turma inteira) | Um pedido por aluno | Menos pedidos com ligações fracas (RNF06) |
 | Render gratuito | Plano pago | Projecto académico; o atraso no primeiro pedido fica documentado |

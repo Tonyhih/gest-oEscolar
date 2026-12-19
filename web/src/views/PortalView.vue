@@ -1,4 +1,5 @@
 <script setup>
+import BloqueioAparelho from '@/components/BloqueioAparelho.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, descarregar } from '@/api/cliente.js';
@@ -520,6 +521,7 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
                 </li>
               </ul>
             </section>
+            <div class="mt-3"><BloqueioAparelho /></div>
           </div>
         </template>
       </template>

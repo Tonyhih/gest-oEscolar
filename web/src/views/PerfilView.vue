@@ -6,6 +6,7 @@ import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import { corDisciplina, iniciais } from '@/util/disciplinas.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import BloqueioAparelho from '@/components/BloqueioAparelho.vue';
 
 // Perfil do utilizador. O professor vê também a sua ficha (n.º de agente, habilitações) e o que lecciona.
 const auth = useAutenticacao();
@@ -91,6 +92,7 @@ const a = computed(() => area.dados.value);
           </template>
         </div>
       </section>
+      <BloqueioAparelho />
       <div class="nota small text-body-secondary">
         Os seus dados são geridos pela direcção da escola. Se algo estiver errado (nome, email, n.º de agente ou disciplinas),
         peça a correcção à direcção.

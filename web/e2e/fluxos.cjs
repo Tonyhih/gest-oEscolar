@@ -7,6 +7,7 @@ const OUT = process.env.CAPTURAS ?? require('path').join(__dirname, 'capturas');
 require('fs').mkdirSync(OUT, { recursive: true });
 const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
 const PW = 'Teste#2026';
+const PIN = '470918';
 const erros = [];
 const passos = [];
 const ok = (m) => { passos.push('OK  ' + m); console.log('OK  ' + m); };
@@ -16,6 +17,15 @@ async function novaPagina(browser, opcoes = {}) {
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()}`); });
   page.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
+  // Depois de cada entrada, a aplicação pede o PIN deste aparelho: cria-o sozinho (o bloqueio testa-se à parte)
+  await page.addLocatorHandler(page.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' }), async () => {
+    await page.locator('#pin-novo').fill(PIN);
+    await page.locator('#pin-confirmar').fill(PIN);
+    await page.getByRole('button', { name: 'Guardar o PIN' }).click();
+  });
+  await page.addLocatorHandler(page.getByRole('heading', { name: 'Usar a impressão digital ou o rosto?' }), async () => {
+    await page.getByRole('button', { name: 'Agora não, só o PIN' }).click();
+  });
   return page;
 }
 // Opção do ecrã de entrada de cada conta de teste: a API recusa contas de outro perfil
@@ -104,6 +114,18 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
     ok('secretaria entra');
+
+    // Bloqueio do aparelho: 5 minutos sem uso (simulados) e a aplicação pede o PIN; o errado conta as tentativas
+    await p.evaluate(() => localStorage.setItem('pjschool.actividade', String(Date.now() - 6 * 60 * 1000)));
+    await p.reload();
+    await p.getByRole('heading', { name: 'Aplicação bloqueada' }).waitFor();
+    if (await p.getByRole('heading', { name: /Olá/ }).count()) throw new Error('A página por baixo do bloqueio devia estar escondida');
+    await p.screenshot({ path: `${OUT}/01c-bloqueio-pin.png` });
+    await p.locator('#pin').fill('000001');
+    await p.getByText('PIN errado. Restam 4 tentativas').waitFor();
+    await p.locator('#pin').fill(PIN);
+    await p.getByRole('heading', { name: /Olá/ }).waitFor();
+    ok('5 minutos sem uso: a aplicação bloqueia e só abre com o PIN (o errado conta as tentativas)');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
     await p.locator('#pesquisa').fill('Graça');
     await p.getByText('Graça Lukeny').waitFor();
@@ -454,7 +476,9 @@ let processoKiala = '';
     await acessos.getByText(/com acesso activo/).waitFor();
     await acessos.getByRole('button', { name: 'Folhas de acesso dos encarregados' }).click();
     await acessos.getByText(/folhas? com código novo/).waitFor();
-    if (!(await p.locator('.folhas-impressao .folha').count())) throw new Error('Sem folhas de acesso para imprimir');
+    // As folhas aparecem depois de gerados os QR (o resumo vem antes)
+    await p.locator('.folhas-impressao .folha').first().waitFor({ state: 'attached', timeout: 10000 })
+      .catch(() => { throw new Error('Sem folhas de acesso para imprimir'); });
     await p.screenshot({ path: `${OUT}/15e-acessos-turma.png`, fullPage: true });
     ok('turma mostra quem já tem acesso e prepara as folhas com QR para a reunião de pais');
     await p.close();

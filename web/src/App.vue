@@ -7,6 +7,7 @@ import { vOnda } from '@/directivas/onda.js';
 import Notificacoes from '@/components/Notificacoes.vue';
 import PesquisaRapida from '@/components/PesquisaRapida.vue';
 import EstadoLigacao from '@/components/EstadoLigacao.vue';
+import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import { contarFila } from '@/offline/fila.js';
 
 const auth = useAutenticacao();
@@ -70,7 +71,11 @@ async function sair() {
 <template>
   <a class="visually-hidden-focusable position-absolute p-2 bg-body z-3" href="#conteudo">Saltar para o conteúdo</a>
 
-  <div v-if="auth.autenticado" class="disposicao">
+  <!-- Bloqueio do aparelho: por cima de tudo, e a aplicação por baixo fica inactiva (não perde o que se escrevia) -->
+  <EcraBloqueio v-if="auth.ecraBloqueio" :key="auth.ecraBloqueio" :modo="auth.ecraBloqueio" />
+
+  <div v-if="auth.autenticado" class="disposicao" :inert="auth.ecraBloqueio ? true : undefined"
+       :aria-hidden="auth.ecraBloqueio ? 'true' : undefined">
     <aside class="lateral" :class="{ aberta: menuAberto }" data-bs-theme="dark">
       <div class="lateral-topo">
         <!-- O botão do menu fica à esquerda, antes da marca -->
