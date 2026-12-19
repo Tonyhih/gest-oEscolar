@@ -43,17 +43,18 @@ O domínio gratuito da VPS foi registado no hPanel (**Domínios**) em 18/12/2026
 | AAAA | `@` | `2a02:4780:f:2207::1` |
 | CNAME | `www` | `pjschool.tech.` |
 
-Antes de o domínio estar activo, o site funciona em `https://69-62-123-181.sslip.io`. O serviço sslip.io resolve esse nome para o IP da VPS, e o Caddy obtém um certificado para ele.
+Durante a passagem, o site funcionou também em `https://69-62-123-181.sslip.io`, um nome que resolve directamente para o IP da VPS. Esse endereço foi retirado quando a VPS passou a aceitar só a Cloudflare (secção 4-A).
 
 ### 2.2 Firewall da VPS
-O grupo `pjschool-web` está activo na VPS (hPanel → **VPS → Firewall**) com estas regras. Tudo o resto fica bloqueado.
+O grupo `pjschool-web` está activo na VPS (hPanel → **VPS → Firewall**). Tudo o que não está nesta lista fica bloqueado.
 
 | Protocolo | Porta | Origem | Para quê |
 |---|---|---|---|
-| TCP | 22 | qualquer (ou só o seu IP) | SSH |
-| TCP | 80 | qualquer | Validação do Let's Encrypt e redirecção para HTTPS |
-| TCP | 443 | qualquer | HTTPS |
-| UDP | 443 | qualquer | HTTP/3 |
+| TCP | 22 | qualquer | SSH |
+| TCP | 80 | só os 15 blocos IPv4 da Cloudflare | Renovação do Let's Encrypt (HTTP-01) e redirecção para HTTPS |
+| TCP | 443 | só os 15 blocos IPv4 da Cloudflare | HTTPS |
+
+A lista de blocos é a mesma de `trusted_proxies` no `web/Caddyfile`, ou seja, a parte IPv4 de https://www.cloudflare.com/ips/. Se o job `cloudflare-ips` avisar que a lista mudou, é preciso actualizar o Caddyfile e as regras da firewall.
 
 ### 2.3 Token da API da Hostinger
 1. No hPanel, abra a página **API** e o separador dos tokens. Carregue em **Novo token**, dê-lhe um nome e uma validade e copie-o logo, porque só é mostrado uma vez.
@@ -68,8 +69,8 @@ Não cole o token em conversas, ficheiros ou commits. Enquanto o segredo não ex
 | Secret | `DATABASE_URL` | Ligação do papel `pjschool_app`, a mesma que o Render usa |
 | Secret | `DATABASE_URL_MIGRACOES` | Ligação do dono da base, a mesma que o Render usa |
 | Variable (opcional) | `VPS_ID` | `2289872` |
-| Variable (opcional) | `DOMINIOS` | `pjschool.tech, www.pjschool.tech, 69-62-123-181.sslip.io` |
-| Variable (opcional) | `CORS_ORIGENS` | `https://pjschool.tech,https://www.pjschool.tech,https://69-62-123-181.sslip.io` |
+| Variable (opcional) | `DOMINIOS` | `pjschool.tech, www.pjschool.tech` |
+| Variable (opcional) | `CORS_ORIGENS` | `https://pjschool.tech,https://www.pjschool.tech` |
 | Variable | `JWT_EXPIRA` | `7d` (opcional) |
 | Variable | `BD_POOL_MAX` | `10` (opcional) |
 
@@ -124,12 +125,15 @@ A Cloudflare fica entre os utilizadores e a VPS, com o DNS em modo *proxied* (nu
 - **Certificados:** o Caddy continua a renovar os certificados Let's Encrypt pela porta 80 (desafio HTTP-01, que passa pela Cloudflare). Na Cloudflare, o modo SSL/TLS deve ser **Full (strict)**.
 - **IPv6:** o registo AAAA da VPS sai do DNS. A Cloudflare atende os utilizadores em IPv6 e liga-se à VPS por IPv4. Assim o Docker não esconde o IP real dos pedidos IPv6.
 
-### Passos
+### Passos (feitos a 19/12/2026; a zona ficou activa às 01:09 UTC)
 1. Criar uma conta gratuita em https://dash.cloudflare.com, adicionar `pjschool.tech` e escolher o plano **Free**.
 2. Confirmar que a Cloudflare importou os registos `A @` e `CNAME www`, ambos com a nuvem laranja.
-3. Mudar os nameservers do domínio no hPanel para os dois indicados pela Cloudflare.
+3. Mudar os nameservers do domínio no hPanel para `amy.ns.cloudflare.com` e `cory.ns.cloudflare.com`.
 4. Na Cloudflare, abrir **SSL/TLS → Overview** e escolher **Full (strict)**.
-5. Depois de tudo funcionar, limitar as portas 80 e 443 da firewall da VPS aos endereços da Cloudflare e tirar `69-62-123-181.sslip.io` de `DOMINIOS`.
+5. Limitar as portas 80 e 443 da firewall da VPS aos endereços da Cloudflare (secção 2.2) e tirar `69-62-123-181.sslip.io` de `DOMINIOS`.
+6. Desligar o Web Analytics automático da Cloudflare. O script que injecta é bloqueado pela CSP do site.
+
+**Voltar atrás:** repor os nameservers da Hostinger (`aurora.dns-parking.com` e `nebula.dns-parking.com`) e, na firewall, voltar a abrir 80 e 443 a qualquer origem.
 
 ## 5. Notas
 - **Latência:** a VPS fica em Manchester e o Neon em Frankfurt. Cada consulta à base acrescenta cerca de 15 a 20 ms de ida e volta. Um pedido típico faz poucas consultas, por isso o efeito é pequeno. Se for preciso, a base pode passar mais tarde para uma região mais próxima.
