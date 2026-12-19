@@ -1,8 +1,9 @@
 // Mini-pauta em Excel, na página «Lançar notas»: o modelo (.xlsx) para preencher fora da aplicação e a leitura
 // desse ficheiro de volta para a grelha. Tudo no browser: o ficheiro não vai ao servidor, só as notas gravadas.
-// O modelo tem o cabeçalho da mini-pauta, um aluno por linha (n.º de processo e nome), as colunas do trimestre
+// O modelo tem o cabeçalho da mini-pauta, um aluno por linha (n.º e nome), as colunas do trimestre
 // (AV1–AV5, NPP e NPT ou CP1 e CP2, PF) e as fórmulas de MAC e MT. Ao carregar, cada linha encontra o aluno pelo
-// n.º de processo (ou pelo nome) e as notas vão para a grelha, por gravar: o professor revê e grava.
+// nome (com dois alunos com o mesmo nome, desempata o n.º da linha; um ficheiro antigo com o n.º de processo
+// também serve) e as notas vão para a grelha, por gravar: o professor revê e grava.
 import { strToU8, zipSync } from 'fflate';
 import { ErroFicheiro, TAMANHO_MAXIMO, descodificar, lerCsv, lerXlsx } from './ficheiroLista.js';
 import { macPonderada, mtDe } from './avaliacao.js';
@@ -12,7 +13,7 @@ export const ACEITES_MINI_PAUTA = ['.xlsx', '.csv', 'application/vnd.openxmlform
 
 const ROMANOS = ['I', 'II', 'III'];
 const LINHA_TITULOS = 11; // linha (1-based) dos títulos da tabela
-const COL_NOTAS = 3;      // índice (0-based) da primeira coluna de notas: A N.º, B N.º de processo, C Nome
+const COL_NOTAS = 2;      // índice (0-based) da primeira coluna de notas: A N.º, B Nome
 
 // ---------------------------------------------------------------- Escrita do .xlsx
 
@@ -92,7 +93,7 @@ const arred = (v) => (v === null || v === undefined || Number.isNaN(v) ? null : 
  * @param {string} d.escola, d.turma, d.classe, d.disciplina, d.anoLectivo, d.professor
  * @param {number} d.trimestre
  * @param {{nome: string, campo: string, titulo: string}[]} d.colunas  as colunas da grelha (AV1…, provas, PF)
- * @param {{aluno: {numeroProcesso: string, nome: string}, ed: string[]}[]} d.linhas
+ * @param {{aluno: {nome: string}, ed: string[]}[]} d.linhas
  * @param {number} d.escala, d.minima
  * @param {number[]} d.pesos  pesos das AC (%)
  * @param {boolean} d.soMac   MT = MAC (3.º trimestre da classe de exame, ensino geral)
@@ -102,9 +103,9 @@ const arred = (v) => (v === null || v === undefined || Number.isNaN(v) ? null : 
 export function modeloMiniPauta(d) {
   const notas = d.colunas.filter((c) => c.campo !== 'exame');
   const pf = d.colunas.find((c) => c.campo === 'exame');
-  // Colunas da folha: N.º, N.º de processo, Nome, AV1–AV5, MAC, [provas], MT, [PF]
+  // Colunas da folha: N.º, Nome, AV1–AV5, MAC, [provas], MT, [PF]
   const folha = [
-    { titulo: 'N.º', largura: 5 }, { titulo: 'N.º de processo', largura: 16 }, { titulo: 'Nome do aluno', largura: 34 },
+    { titulo: 'N.º', largura: 5 }, { titulo: 'Nome do aluno', largura: 34 },
     ...notas.slice(0, 5).map((c) => ({ titulo: c.nome, campo: c.campo, largura: 7 })),
     { titulo: 'MAC', calc: 'mac', largura: 8 },
     ...notas.slice(5).map((c) => ({ titulo: c.nome, campo: c.campo, largura: 7 })),
@@ -144,8 +145,7 @@ export function modeloMiniPauta(d) {
     linha(n, folha.map((c, k) => {
       const ref = `${letra(k)}${n}`;
       if (k === 0) return celula(ref, i + 1, S.numero);
-      if (k === 1) return celula(ref, l.aluno?.numeroProcesso ?? '', S.texto);
-      if (k === 2) return celula(ref, l.aluno?.nome ?? '', S.texto);
+      if (k === 1) return celula(ref, l.aluno?.nome ?? '', S.texto);
       if (c.calc === 'mac') return celula(ref, { f: fMac, v: macV }, S.calc);
       if (c.calc === 'mt') return celula(ref, { f: fMt, v: mtV }, S.calc);
       const v = valores[c.campo];
@@ -164,7 +164,7 @@ export function modeloMiniPauta(d) {
     iguais ? 'MAC = média das avaliações contínuas lançadas.' : `MAC = média ponderada das avaliações contínuas (pesos ${pesos.join(', ')}%).`,
   ].join(' ');
   linha(nRegra, [celula(`A${nRegra}`, `Preencha só as colunas das notas (0 a ${d.escala}; com vírgula ou ponto). ${regra} `
-    + 'MAC e MT são calculadas. Não altere o N.º de processo nem o nome. As células vazias não apagam notas. '
+    + 'MAC e MT são calculadas. Não altere o N.º nem o nome do aluno. As células vazias não apagam notas. '
     + 'Depois, em «Lançar notas», escolha a mesma turma, disciplina e trimestre e use «Carregar do Excel».', S.nota_rodape)], 48);
 
   const entradas = folha.map((c, k) => (c.campo ? `${letra(k)}${primeira}:${letra(k)}${fimDados}` : null)).filter(Boolean).join(' ');
@@ -172,7 +172,7 @@ export function modeloMiniPauta(d) {
   const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <dimension ref="A1:${ultima}${nRegra}"/>
-<sheetViews><sheetView workbookViewId="0"><pane xSplit="3" ySplit="${LINHA_TITULOS}" topLeftCell="${letra(COL_NOTAS)}${primeira}" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="${letra(COL_NOTAS)}${primeira}" sqref="${letra(COL_NOTAS)}${primeira}"/></sheetView></sheetViews>
+<sheetViews><sheetView workbookViewId="0"><pane xSplit="${COL_NOTAS}" ySplit="${LINHA_TITULOS}" topLeftCell="${letra(COL_NOTAS)}${primeira}" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="${letra(COL_NOTAS)}${primeira}" sqref="${letra(COL_NOTAS)}${primeira}"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="15"/>
 <cols>${folha.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.largura}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${linhasXml.join('')}</sheetData>
@@ -221,6 +221,7 @@ export function campoDoTitulo(titulo) {
   if (compacto === 'PF' || compacto === 'EXAME' || t.startsWith('prova final')) return 'exame';
   if (t.includes('processo')) return 'processo';
   if (t.startsWith('nome') || t === 'aluno') return 'nome';
+  if (['N', 'NO', 'NUM', 'NUMERO', 'ORDEM'].includes(compacto)) return 'numero';
   return null;
 }
 
@@ -233,15 +234,17 @@ function valorDaCelula(v) {
   return String(Math.round(n * 100) / 100).replace('.', ',');
 }
 
+const FIXAS = new Set(['numero', 'nome', 'processo']);
+
 /**
  * Lê as linhas de uma folha (matriz de células) com a mini-pauta.
- * @returns {{ meta: {disciplina?: string, turma?: string, trimestre?: number}, campos: string[], alunos: {processo: string, nome: string, notas: Record<string, string>}[] }}
+ * @returns {{ meta: {disciplina?: string, turma?: string, trimestre?: number}, campos: string[], alunos: {numero: number|null, processo: string, nome: string, notas: Record<string, string>}[] }}
  */
 export function lerLinhasMiniPauta(linhas) {
   const meta = {};
   const iTitulos = linhas.findIndex((l) => {
     const campos = l.map(campoDoTitulo);
-    return (campos.includes('nome') || campos.includes('processo')) && campos.some((c) => c && c !== 'nome' && c !== 'processo');
+    return (campos.includes('nome') || campos.includes('processo')) && campos.some((c) => c && !FIXAS.has(c));
   });
   if (iTitulos < 0) {
     throw new ErroFicheiro('Não encontrámos a tabela da mini-pauta no ficheiro: falta a linha com «Nome do aluno» e as colunas das notas (AV1, NPP…). '
@@ -258,6 +261,7 @@ export function lerLinhasMiniPauta(linhas) {
   const campos = linhas[iTitulos].map(campoDoTitulo);
   const iProcesso = campos.indexOf('processo');
   const iNome = campos.indexOf('nome');
+  const iNumero = campos.indexOf('numero');
   const alunos = [];
   for (const l of linhas.slice(iTitulos + 1)) {
     const processo = iProcesso >= 0 ? String(l[iProcesso] ?? '').trim() : '';
@@ -265,11 +269,12 @@ export function lerLinhasMiniPauta(linhas) {
     if (!processo && !nome) continue; // linha vazia ou a nota do rodapé
     const notas = {};
     campos.forEach((c, i) => {
-      if (!c || c === 'nome' || c === 'processo') return;
+      if (!c || FIXAS.has(c)) return;
       const v = valorDaCelula(l[i]);
       if (v !== null) notas[c] = v;
     });
-    alunos.push({ processo, nome, notas });
+    const numero = iNumero >= 0 ? Number.parseInt(String(l[iNumero] ?? ''), 10) : NaN;
+    alunos.push({ numero: Number.isInteger(numero) ? numero : null, processo, nome, notas });
   }
   return { meta, campos: campos.filter(Boolean), alunos };
 }
@@ -308,8 +313,9 @@ export function conferirMiniPauta(meta, { disciplina, sigla, turma, trimestre })
 }
 
 /**
- * Põe na grelha as notas lidas: cada aluno do ficheiro encontra a sua linha pelo n.º de processo (ou, sem ele,
- * pelo nome). Só mexe nas colunas que se podem editar e não grava: as notas ficam por gravar.
+ * Põe na grelha as notas lidas: cada aluno do ficheiro encontra a sua linha pelo nome; com dois alunos com o
+ * mesmo nome, desempata o n.º (a posição na grelha). Um ficheiro antigo com o n.º de processo encontra-o por ele.
+ * Só mexe nas colunas que se podem editar e não grava: as notas ficam por gravar.
  * @param {ReturnType<typeof lerLinhasMiniPauta>} dados
  * @param {{aluno: {numeroProcesso: string, nome: string}, ed: string[]}[]} linhas  a grelha (alterada aqui)
  * @param {{campo: string}[]} colunas
@@ -320,15 +326,22 @@ export function conferirMiniPauta(meta, { disciplina, sigla, turma, trimestre })
 export function aplicarMiniPauta(dados, linhas, colunas, editavel, {
   ler = (l, k) => l.ed[k], escrever = (l, k, v) => { l.ed[k] = v; },
 } = {}) {
-  const porProcesso = new Map(linhas.map((l) => [chaveProcesso(l.aluno?.numeroProcesso), l]));
-  const porNome = new Map();
-  linhas.forEach((l) => {
+  const porProcesso = new Map(linhas.filter((l) => l.aluno?.numeroProcesso).map((l) => [chaveProcesso(l.aluno.numeroProcesso), l]));
+  const porNome = new Map(); // nome → [{ linha, numero }]
+  linhas.forEach((l, i) => {
     const k = semAcentos(l.aluno?.nome);
-    porNome.set(k, porNome.has(k) ? null : l); // dois alunos com o mesmo nome: só pelo processo
+    porNome.set(k, [...(porNome.get(k) ?? []), { linha: l, numero: i + 1 }]);
   });
+  const encontrar = (a) => {
+    if (a.processo && porProcesso.has(chaveProcesso(a.processo))) return porProcesso.get(chaveProcesso(a.processo));
+    const mesmos = a.nome ? porNome.get(semAcentos(a.nome)) ?? [] : [];
+    if (mesmos.length === 1) return mesmos[0].linha;
+    // Dois alunos com o mesmo nome: o n.º da linha do modelo diz qual é
+    return mesmos.find((m) => m.numero === a.numero)?.linha ?? null;
+  };
   const r = { notas: 0, alunos: 0, naoEncontrados: [], bloqueadas: 0, semColuna: new Set() };
   for (const a of dados.alunos) {
-    const l = (a.processo && porProcesso.get(chaveProcesso(a.processo))) || (a.nome && porNome.get(semAcentos(a.nome))) || null;
+    const l = encontrar(a);
     if (!l) { r.naoEncontrados.push(a.nome || a.processo); continue; }
     let mudou = false;
     for (const [campo, v] of Object.entries(a.notas)) {
