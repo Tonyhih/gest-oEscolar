@@ -56,8 +56,8 @@ O grupo `pjschool-web` está activo na VPS (hPanel → **VPS → Firewall**) com
 | UDP | 443 | qualquer | HTTP/3 |
 
 ### 2.3 Token da API da Hostinger
-1. No hPanel, abra **Perfil → API** e crie um token.
-2. No GitHub, abra **Settings → Secrets and variables → Actions → Secrets** e crie `HOSTINGER_API_TOKEN` com esse valor.
+1. No hPanel, abra a página **API** e o separador dos tokens. Carregue em **Novo token**, dê-lhe um nome e uma validade e copie-o logo, porque só é mostrado uma vez.
+2. No GitHub, abra **Settings → Secrets and variables → Actions → Repository secrets** e crie `HOSTINGER_API_TOKEN`. O campo *Secret* leva só o token, numa linha, sem o nome antes.
 
 Não cole o token em conversas, ficheiros ou commits. Enquanto o segredo não existir, o workflow constrói as imagens e salta a publicação.
 
@@ -100,11 +100,13 @@ No hPanel, **Docker Manager → pjschool → Registos** mostra o arranque da API
 - «Permissões do papel pjschool_app actualizadas»
 - «API à escuta»
 
-## 4. Passagem do Render para a VPS
-1. Publicar na VPS e testar em `https://69-62-123-181.sslip.io`, com o Render e o Pages ainda ligados.
-2. Confirmar o HTTPS em `https://pjschool.tech` (o DNS já aponta para a VPS).
-3. Avisar os utilizadores do novo endereço. As sessões abertas no Render têm de entrar de novo.
-4. Depois de alguns dias sem problemas, suspender o serviço no Render e desligar a publicação no Pages: apagar o job `publicar` de `web.yml`, ou mudar o Pages para uma página que redireccione para o novo endereço.
+## 4. Passagem do Render para a VPS (feita a 19/12/2026)
+1. Primeira publicação na VPS: os certificados HTTPS foram emitidos para `pjschool.tech`, `www.pjschool.tech` e `69-62-123-181.sslip.io`, e a API ligou-se ao Neon como `pjschool_app`.
+2. O serviço `gestao-escolar-api` foi **suspenso** no Render. Não foi apagado: para o reactivar, abra **Render → gestao-escolar-api → Resume Service**.
+3. O GitHub Pages deixou de publicar o site. Agora publica `deploy/pages-redireccao/`:
+   - uma página que reencaminha `tonyhih.github.io/gest-oEscolar/#/…` para `pjschool.tech/#/…`, mantendo a rota;
+   - um `sw.js` que apaga a versão antiga guardada nos aparelhos.
+4. As sessões abertas no endereço antigo têm de entrar de novo em `pjschool.tech`.
 
 ## 5. Notas
 - **Latência:** a VPS fica em Manchester e o Neon em Frankfurt. Cada consulta à base acrescenta cerca de 15 a 20 ms de ida e volta. Um pedido típico faz poucas consultas, por isso o efeito é pequeno. Se for preciso, a base pode passar mais tarde para uma região mais próxima.
