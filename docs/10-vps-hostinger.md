@@ -131,7 +131,7 @@ A Cloudflare fica entre os utilizadores e a VPS, com o DNS em modo *proxied* (nu
 3. Mudar os nameservers do domínio no hPanel para `amy.ns.cloudflare.com` e `cory.ns.cloudflare.com`.
 4. Na Cloudflare, abrir **SSL/TLS → Overview** e escolher **Full (strict)**.
 5. Limitar as portas 80 e 443 da firewall da VPS aos endereços da Cloudflare (secção 2.2) e tirar `69-62-123-181.sslip.io` de `DOMINIOS`.
-6. Desligar o Web Analytics automático da Cloudflare. O script que injecta é bloqueado pela CSP do site.
+6. Impedir que a Cloudflare injecte o script do Web Analytics, que a CSP do site bloquearia: o Caddy envia `Cache-Control: no-cache, no-transform` na página inicial, e a Cloudflare não altera respostas com `no-transform`.
 
 **Voltar atrás:** repor os nameservers da Hostinger (`aurora.dns-parking.com` e `nebula.dns-parking.com`) e, na firewall, voltar a abrir 80 e 443 a qualquer origem.
 
