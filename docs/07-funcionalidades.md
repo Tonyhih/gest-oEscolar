@@ -2,7 +2,7 @@
 
 **Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Data:** 2026-11-10
-**Aplicação:** https://tonyhih.github.io/gest-oEscolar/ · **API:** https://gestao-escolar-api-8xji.onrender.com/api/v1
+**Aplicação:** https://pjschool.tech · **API:** https://pjschool.tech/api/v1
 
 É uma plataforma web para **várias escolas angolanas**, já publicada e a funcionar, no computador e no telemóvel.
 
@@ -266,7 +266,7 @@ Capturas: `docs/capturas/certificados/`.
 Os testes correm sozinhos no GitHub Actions a cada alteração.
 
 **Tecnologia:**
-- **Front-end:** Vue 3 e Bootstrap, publicado no GitHub Pages.
+- **Front-end:** Vue 3 e Bootstrap, servido pelo Caddy na VPS da Hostinger.
 - **API:** Node.js 24 e Express 5, no Render.
 - **Base de dados:** PostgreSQL, no Neon.
 

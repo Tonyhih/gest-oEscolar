@@ -136,12 +136,12 @@ Exemplo (escala 0–20): MT = 12, 13 e 11 → MFD = 12; exame = 9 → CF = 12 ×
 
 | Camada | Tecnologia | Alojamento |
 |---|---|---|
-| Front-end | Vue 3, Vite, Vue Router, Pinia, Bootstrap | GitHub Pages |
-| API | Node.js 24, Express 5, Zod, JWT | Render (plano gratuito) |
+| Front-end | Vue 3, Vite, Vue Router, Pinia, Bootstrap | VPS da Hostinger (Caddy) |
+| API | Node.js 24, Express 5, Zod, JWT | VPS da Hostinger (Docker) |
 | Base de dados | PostgreSQL 16, SQL com o driver `pg` | Neon (plano gratuito) ⚠️ confirmar as condições actuais |
 | Testes | Vitest, Supertest | GitHub Actions |
 
-**Compromisso conhecido:** no plano gratuito do Render a API fica suspensa ao fim de algum tempo sem pedidos, e o primeiro pedido seguinte demora. Para um projeto académico é aceitável e fica documentado.
+**Compromisso conhecido (na publicação anterior, no Render):** no plano gratuito do Render a API fica suspensa ao fim de algum tempo sem pedidos, e o primeiro pedido seguinte demora. Para um projeto académico é aceitável e fica documentado.
 
 ---
 
