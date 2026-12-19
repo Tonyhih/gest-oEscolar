@@ -1,8 +1,10 @@
-name: Front-end (testes e GitHub Pages)
+name: Front-end (testes)
+
+# Testa e constrói o site. A publicação é feita pelo workflow vps.yml (imagem Docker na VPS da Hostinger).
 
 on:
   push:
-    paths: ['web/**', 'deploy/pages-redireccao/**', '.github/workflows/web.yml']
+    paths: ['web/**', '.github/workflows/web.yml']
   pull_request:
     paths: ['web/**']
   workflow_dispatch:
@@ -23,25 +25,3 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-
-  # O PJschool está em https://pjschool.tech (VPS da Hostinger, docs/10-vps-hostinger.md).
-  # O GitHub Pages só publica uma página que reencaminha os endereços antigos para lá
-  # e um service worker que remove a versão antiga guardada nos aparelhos.
-  publicar:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: testes
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: deploy/pages-redireccao
-      - id: deploy
-        uses: actions/deploy-pages@v5

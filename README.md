@@ -13,8 +13,8 @@ Projecto final de Desenvolvimento Web Avançado. É uma plataforma web para **v�
 
 | Camada | Tecnologia | Alojamento |
 |---|---|---|
-| Front-end | Vue 3, Vite, Vue Router, Pinia, Bootstrap | GitHub Pages |
-| API | Node.js 24, Express 5, Zod, JWT | Render |
+| Front-end | Vue 3, Vite, Vue Router, Pinia, Bootstrap | VPS da Hostinger (Caddy), atrás da Cloudflare |
+| API | Node.js 24, Express 5, Zod, JWT | VPS da Hostinger (Docker) |
 | Base de dados | PostgreSQL 16 | Neon |
 
 ## Documentação
@@ -69,7 +69,7 @@ Os dados de teste são fictícios.
 
 ## Publicação
 
-API no Render, base de dados no Neon e front-end no GitHub Pages. O passo a passo está em [docs/06-publicacao.md](docs/06-publicacao.md).
+Em https://pjschool.tech: site e API em contentores Docker na VPS da Hostinger, atrás da Cloudflare, e base de dados no Neon. Cada merge no `main` publica pelo workflow `vps.yml`. O passo a passo está em [docs/10-vps-hostinger.md](docs/10-vps-hostinger.md); a publicação anterior (Render e GitHub Pages) está em [docs/06-publicacao.md](docs/06-publicacao.md).
 
 ## Revisão de segurança (AppSec, 27 etapas)
 
@@ -78,7 +78,7 @@ Instruções para auditar e corrigir a segurança do PJschool. A referência é 
 ### Contexto
 
 - **Stack:** Vue 3 (Vite, Pinia) + Node.js 24 / Express 5 + PostgreSQL 16 (Neon).
-- **Alojamento:** front-end no GitHub Pages; API no Render; base de dados no Neon.
+- **Alojamento:** site e API na VPS da Hostinger (Docker, Caddy), atrás da Cloudflare; base de dados no Neon.
 - **Dados sensíveis:** contas da equipa da escola, dos encarregados e dos alunos; dados pessoais dos alunos (Lei n.º 22/11); notas; pagamentos e propinas.
 
 ### Regras de trabalho

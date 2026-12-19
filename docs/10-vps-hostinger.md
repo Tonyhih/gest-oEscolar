@@ -107,9 +107,8 @@ No hPanel, **Docker Manager → pjschool → Registos** mostra o arranque da API
 ## 4. Passagem do Render para a VPS (feita a 19/12/2026)
 1. Primeira publicação na VPS: os certificados HTTPS foram emitidos para `pjschool.tech`, `www.pjschool.tech` e `69-62-123-181.sslip.io`, e a API ligou-se ao Neon como `pjschool_app`.
 2. O serviço `gestao-escolar-api` foi **suspenso** no Render. Não foi apagado: para o reactivar, abra **Render → gestao-escolar-api → Resume Service**.
-3. O GitHub Pages deixou de publicar o site. Agora publica `deploy/pages-redireccao/`:
-   - uma página que reencaminha `tonyhih.github.io/gest-oEscolar/#/…` para `pjschool.tech/#/…`, mantendo a rota;
-   - um `sw.js` que apaga a versão antiga guardada nos aparelhos.
+3. O GitHub Pages deixou de publicar o site. Durante a passagem publicou uma página que reencaminhava `tonyhih.github.io/gest-oEscolar/#/…` para `pjschool.tech/#/…` e um `sw.js` que apagava a versão antiga guardada nos aparelhos.
+   A 19/12/2026 o GitHub Pages foi desligado (o repositório passa a privado): o job saiu de `web.yml`, que agora só testa e constrói o site, e o endereço antigo deixa de responder.
 4. As sessões abertas no endereço antigo têm de entrar de novo em `pjschool.tech`.
 
 ## 4-A. Cloudflare à frente da VPS
