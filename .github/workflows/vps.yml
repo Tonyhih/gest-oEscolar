@@ -83,5 +83,8 @@ jobs:
           CORS_ORIGENS: ${{ vars.CORS_ORIGENS || 'https://pjschool.tech,https://www.pjschool.tech' }}
           JWT_EXPIRA: ${{ vars.JWT_EXPIRA || '7d' }}
           BD_POOL_MAX: ${{ vars.BD_POOL_MAX }}
+          PDF_TRABALHADORES: ${{ vars.PDF_TRABALHADORES }}
+          PDF_FILA_MAX: ${{ vars.PDF_FILA_MAX }}
+          PDF_TEMPO_MAX_MS: ${{ vars.PDF_TEMPO_MAX_MS }}
           VERSAO: sha-${{ github.sha }}
         run: node deploy/publicar.mjs

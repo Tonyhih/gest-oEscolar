@@ -128,8 +128,8 @@ describe('O que o aluno vê no portal', () => {
     const datas = (await ctx.bd.query(`SELECT to_char(inicio + 20, 'YYYY-MM-DD') AS a, to_char(inicio + 21, 'YYYY-MM-DD') AS b
       FROM trimestres tr JOIN turmas tu ON tu.ano_lectivo_id = tr.ano_lectivo_id WHERE tu.id = $1 AND tr.numero = $2`, [turmaA7, t])).rows[0];
     for (const data of [datas.a, datas.b]) {
-      await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por)
-        SELECT m.escola_id, m.id, $2, $3, $4, (SELECT id FROM utilizadores WHERE email = $5) FROM matriculas m WHERE m.id = $1`,
+      await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, ano)
+        SELECT m.escola_id, m.id, $2, $3, $4, (SELECT id FROM utilizadores WHERE email = $5), m.ano FROM matriculas m WHERE m.id = $1`,
       [helder.matricula, mat, data, t, A.adao]);
     }
     const r = await resumo();

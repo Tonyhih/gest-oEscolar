@@ -5,7 +5,7 @@ import { anoActivo } from './estrutura.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import * as avisos from './avisos.js';
 import { dadosEscola } from './documentos.js';
-import * as pdf from '../pdf/documentos.js';
+import * as pdf from '../pdf/gerador.js';
 
 // Pagamentos e propinas (RF57–RF62). Valores em Kwanzas; cobranças e pagamentos nunca se apagam.
 

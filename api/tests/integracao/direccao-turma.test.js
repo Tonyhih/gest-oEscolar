@@ -53,12 +53,12 @@ describe('Painel da direcção de turma', () => {
     // Mais duas faltas injustificadas da Graça a LP no 1.º trimestre → chega ao limite (3)
     const lp = await disciplinaDe(ctx, 'LDA-101', 'LP');
     for (const data of [CAL.dia(41), CAL.dia(42)]) {
-      await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por)
-        SELECT m.escola_id, m.id, $2, $3, 1, (SELECT id FROM utilizadores WHERE email = $4) FROM matriculas m WHERE m.id = $1`,
+      await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, ano)
+        SELECT m.escola_id, m.id, $2, $3, 1, (SELECT id FROM utilizadores WHERE email = $4), m.ano FROM matriculas m WHERE m.id = $1`,
       [graca.matricula, lp, data, A.lurdes]);
     }
-    await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, tipo, ocorrencia)
-      SELECT m.escola_id, m.id, $2, '${CAL.dia(43)}', 1, (SELECT id FROM utilizadores WHERE email = $3), 'disciplinar', 'Indisciplina na aula'
+    await ctx.bd.query(`INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, tipo, ocorrencia, ano)
+      SELECT m.escola_id, m.id, $2, '${CAL.dia(43)}', 1, (SELECT id FROM utilizadores WHERE email = $3), 'disciplinar', 'Indisciplina na aula', m.ano
       FROM matriculas m WHERE m.id = $1`, [joaquim.matricula, mat, A.adao]);
     r = await painel(A.adao);
     expect(r.body.faltas).toEqual({ porJustificar: 3, justificadas: 1, disciplinares: 1, limite: 3 });

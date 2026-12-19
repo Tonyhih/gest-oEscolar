@@ -51,6 +51,11 @@ export async function criarAno(bd, u, { designacao, trimestres }) {
 export async function actualizarAno(bd, u, id, { designacao, trimestres }) {
   const ano = await obterAno(bd, u, id);
   const ts = trimestres ? validarTrimestres(trimestres) : null;
+  // As notas e as faltas estão partidas pelo ano (migração 026): com matrículas, o ano não muda
+  if (designacao && designacao.slice(0, 4) !== ano.designacao.slice(0, 4)
+      && (await bd.query('SELECT 1 FROM matriculas WHERE ano_lectivo_id = $1 LIMIT 1', [id])).rows.length) {
+    throw regra(`O ano lectivo ${ano.designacao} já tem matrículas: só se pode corrigir a designação sem mudar o ano.`);
+  }
   await bd.transaccao(async (c) => {
     if (designacao) await c.query('UPDATE anos_lectivos SET designacao = $2 WHERE id = $1', [id, designacao]);
     for (const t of ts ?? []) {

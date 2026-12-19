@@ -119,6 +119,26 @@ describe.skipIf(!URL_ADMIN)('Ligação por pedido no PostgreSQL (RLS)', { timeou
     expect(await contar()).toBe(antes + 1);
   });
 
+  it('pausar devolve o cliente ao pool; a operação seguinte pede outro, com o mesmo contexto (fase 3)', async () => {
+    const l1 = bd.ligacao().usar(ContextoEscola.daEscola(escolaA));
+    const l2 = bd.ligacao().usar(ContextoEscola.daEscola(escolaB));
+    const l3 = bd.ligacao().usar(ContextoEscola.daEscola(escolaB));
+    try {
+      await l1.query('SELECT 1');
+      await l2.query('SELECT 1'); // os 2 clientes do pool estão presos
+      await l1.pausar();          // como um pedido à espera de um PDF
+      const r = await Promise.race([l3.query('SELECT 1 AS ok'), new Promise((_, f) => setTimeout(() => f(new Error('sem cliente livre')), 2000))]);
+      expect(r.rows[0].ok).toBe(1);
+      await l3.libertar();
+      expect(await ver(l1)).toEqual({ papel: 'pjschool_app', escola: escolaA });
+      // Dentro de uma transacção não faz nada (não espera por si própria)
+      const n = await l1.transaccao(async (c) => { await l1.pausar(); return (await c.query('SELECT count(*)::int AS n FROM turmas')).rows[0].n; });
+      expect(n).toBeGreaterThan(0);
+    } finally {
+      await Promise.all([l1.libertar(), l2.libertar(), l3.libertar()]);
+    }
+  });
+
   it('os scripts ligados como a API passam para o papel da plataforma', async () => {
     await comCliente(urlCom('pjschool_app', BASE), async (c) => {
       await usarPapelPlataforma(c);

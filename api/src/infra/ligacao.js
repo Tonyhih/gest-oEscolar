@@ -12,6 +12,7 @@ export class LigacaoBase {
   #contexto = ContextoEscola.nenhum();
   #fila = Promise.resolve();
   #terminada = false;
+  #pendentes = 0;
 
   /** Muda o contexto das operações seguintes. */
   usar(contexto) {
@@ -38,6 +39,17 @@ export class LigacaoBase {
     return this.#emSerie((contexto) => this.executarTransaccao(contexto, fn));
   }
 
+  /**
+   * Devolve já o cliente ao pool, se nenhuma operação estiver em curso ou à espera; a operação seguinte
+   * (se houver) pede outro e volta a aplicar o contexto. Usa-se antes de esperas longas sem a base de
+   * dados, como a fila dos PDFs (fase 3): sem isto, 10 pedidos de PDF à espera prendiam as 10 ligações
+   * e as notas ficavam paradas. Dentro de uma transacção não faz nada.
+   */
+  pausar() {
+    if (this.#terminada || this.#pendentes > 0) return Promise.resolve();
+    return this.suspender();
+  }
+
   /** Espera pelas operações em curso e devolve a ligação. As operações pedidas depois falham. */
   async libertar() {
     let ultima;
@@ -53,11 +65,13 @@ export class LigacaoBase {
     const anterior = this.#fila;
     let liberta;
     this.#fila = new Promise((r) => { liberta = r; });
-    await anterior;
+    this.#pendentes += 1;
     try {
+      await anterior;
       if (this.#terminada) throw new Error('A ligação deste pedido já foi devolvida.');
       return await fn(contexto);
     } finally {
+      this.#pendentes -= 1;
       liberta();
     }
   }
@@ -81,6 +95,9 @@ export class LigacaoBase {
   }
 
   async devolver() {}
+
+  /** Devolve o cliente ao pool sem terminar a ligação (ver pausar). */
+  async suspender() {}
 }
 
 /** Corre fn com uma ligação no contexto dado e devolve-a no fim (scripts, arranque e testes). */

@@ -6,7 +6,7 @@ import { casosDeUsoNotas } from '../aplicacao/notas/index.js';
 import { ApresentadorPauta } from '../vistas/notas/ApresentadorPauta.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { obterAluno, SQL_DESIGNACAO_TURMA } from './pessoas.js';
-import * as pdf from '../pdf/documentos.js';
+import * as pdf from '../pdf/gerador.js';
 import { notasDaClasse } from './historico.js';
 import { miniPautaModeloPdf } from './conselho.js';
 

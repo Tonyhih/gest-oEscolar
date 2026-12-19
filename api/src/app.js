@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { criarRotas } from './routes/index.js';
+import { comLigacaoDoPedido } from './infra/pedido-actual.js';
 import { ErroAplicacao, tratarErros } from './middleware/erros.js';
 
 /**
@@ -43,7 +44,7 @@ export function criarApp({ bd, config }) {
     };
     res.on('finish', devolver);
     res.on('close', devolver);
-    next();
+    comLigacaoDoPedido(ligacao, next);
   });
 
   app.use('/api/v1', criarRotas(config));

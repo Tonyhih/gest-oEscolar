@@ -4,7 +4,7 @@ import { gerarHash, gerarSenha } from './autenticacao.js';
 import { registar } from './auditoria.js';
 import { publico } from './plataforma.js';
 import { dadosEscola } from './documentos.js';
-import * as pdf from '../pdf/documentos.js';
+import * as pdf from '../pdf/gerador.js';
 
 /** RF07: a equipa da escola, com o nome de utilizador gerado (PJ…). */
 export function listar(bd, u, { perfil, pagina, limite }) {

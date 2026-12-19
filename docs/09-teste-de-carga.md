@@ -76,7 +76,7 @@ Depois da vista, o maior custo (64 % do tempo da base de dados) eram os 40 `INSE
 | # | Ponto fraco | Efeito | Proposta | Fase |
 |---|---|---|---|---|
 | 1 | Margem de só 1,2× sobre a carga pedida, numa máquina de 4 núcleos | O pico do fim do trimestre (estimado em 10×) não cabe numa só máquina | Os patamares do documento 08 (D3): mais CPU, 2 instâncias da API e base de dados maior, medidos com este teste antes de cada passo | 5+ |
-| 2 | Os PDF correm na mesma linha de execução do Node | Muitos PDF ao mesmo tempo atrasam as gravações | *Worker threads* para os PDF | 3 |
+| 2 | ~~Os PDF correm na mesma linha de execução do Node~~ | Muitos PDF ao mesmo tempo atrasam as gravações | Feito na fase 3: *worker threads*, fila limitada e ligação devolvida durante a espera (secção 9) | ✅ |
 | 3 | ~~O tamanho do *pool* de ligações está fixo em 10~~ | Com mais CPU, 10 ligações podem passar a ser o limite | Feito na fase 1: `BD_POOL_MAX` | ✅ |
 | 4 | Cada gravação guarda as 40 linhas completas na auditoria | 4 % do tempo hoje; cresce com a tabela | Manter (é a prova de quem lançou o quê); partir a auditoria por ano lectivo | 3 |
 | 5 | A vista sem filtro ficou mais lenta (ver 3.1) | Uma consulta nova sem turma seria lenta | Regra acima; a fase 1 trouxe o `RepositorioBase` e as consultas à vista passaram a filtrar a turma dentro de uma CTE | ✅ |
@@ -169,3 +169,50 @@ Comparação feita para descartar outras causas: a mesma versão ligada como don
 | 130/s (perto do limite desta máquina, ~123/s servidos) | gravar p95 384 ms | gravar p95 1,48 s |
 
 **Leitura:** as consultas são iguais. A CPU das duas versões sobrepõe-se de uma corrida para a outra (até ~5 % a mais na nova, dentro da variação entre corridas da mesma versão). Perto da saturação, pequenas diferenças de CPU dão grandes diferenças de latência, e a 130/s as duas versões ficam fora dos SLO nesta máquina. Abaixo do limite, os SLO cumprem-se com folga. A passagem para classes não mudou a capacidade de forma mensurável; a próxima subida de capacidade vem da fase 3 (PDF em *worker threads*) e dos patamares de infra-estrutura.
+
+---
+
+## 9. Fase 3: PDFs em *worker threads* e partição por ano lectivo
+
+**Pergunta:** o SLO dos PDFs (doc 08, secção 4) cumpre-se? Isto é, um PDF nunca atrasa os outros pedidos, e 95 % dos PDFs ficam prontos em menos de 5 s.
+
+**Como:** igual à secção 6, com uma diferença. A API correu presa a **um só núcleo** (`taskset -c 0`), como a VPS de produção (KVM 1, 1 vCPU), e o PostgreSQL correu nos outros núcleos, como o Neon. Os dados foram os mesmos: 50 escolas, 100 000 alunos e 600 000 notas, com as notas e as faltas já partidas por ano (migração 026). Cada corrida durou 1 a 2 minutos com 50 gravações por segundo (`RITMO=50`). `PDF_TRABALHADORES=0` gera os PDFs na thread principal, como antes da fase 3.
+
+| Cenário (1 vCPU, 50 gravações/s) | Versão | Gravar p95 | Abrir p95 | PDF p95 | Erros |
+|---|---|---|---|---|---|
+| 10 pautas em PDF por segundo | antes (thread principal) | 32 ms | 20 ms | 35 ms | 0 |
+| 10 pautas em PDF por segundo | **fase 3** | **19 ms** | **9 ms** | 39 ms | 0 |
+| 10 visões únicas por segundo (PDF ~2× mais pesado) | antes | 69 ms | 47 ms | 87 ms | 0 |
+| 10 visões únicas por segundo | **fase 3** | **27 ms** | **16 ms** | 120 ms | 0 |
+| 30 visões únicas por segundo (mais do que 1 vCPU aguenta) | fase 3, primeira versão | 5,4 s | 5,4 s | 5,9 s | 0 |
+| 30 visões únicas por segundo | **fase 3, versão final** | **20 ms** | **11 ms** | **3,4 s** (aceites) | 8 % de 503 (só PDFs) |
+
+**Resultado:** o SLO dos PDFs cumpre-se. Com PDFs, as gravações ficam 2 a 3 vezes mais rápidas no p95 do que antes. Os PDFs ficam um pouco mais lentos (o trabalhador partilha o único núcleo), mas muito abaixo dos 5 s. Na sobrecarga, as notas não se atrasam. Os PDFs aceites ficam abaixo dos 5 s e os pedidos a mais recebem logo **503** com `Retry-After: 5`, em vez de esperar sem fim. O site mostra a mensagem «Estão a ser gerados muitos documentos. Tente de novo dentro de alguns segundos.».
+
+**O que foi feito:**
+1. **`PoolPdf`** ([api/src/pdf/PoolPdf.js](../api/src/pdf/PoolPdf.js)):
+   - os PDFs são gerados em *worker threads* e os bytes voltam por transferência, sem segunda cópia;
+   - por omissão há 1 trabalhador por núcleo livre, no máximo 2 (na VPS, 1);
+   - a fila está limitada a 50 pedidos (`PDF_FILA_MAX`) e cada documento a 30 s (`PDF_TEMPO_MAX_MS`); um trabalhador preso ou que falhe é substituído;
+   - os serviços importam de `pdf/gerador.js`, com as mesmas funções de antes, agora assíncronas.
+2. **Prioridade baixa no trabalhador** (*nice* 10): com um só núcleo, o sistema operativo dá o processador primeiro à thread principal.
+3. **A ligação à base de dados volta ao *pool* durante a espera** (`LigacaoBase.pausar`). Este foi o problema da linha «primeira versão» da tabela.
+   - Cada pedido prende uma ligação do princípio ao fim (fase 1).
+   - Com 30 PDFs por segundo, os pedidos à espera do trabalhador prendiam as 10 ligações, e as gravações esperavam por uma ligação livre. O processador estava a 52 % e não era o limite.
+   - Agora o gerador devolve a ligação do pedido antes de entrar na fila. O gerador encontra-a com `AsyncLocalStorage`, sem a passar de função em função.
+   - Dentro de uma transacção, `pausar` não faz nada.
+4. **Partição por ano lectivo** (migração 026):
+   - `notas` e `faltas` passaram a tabelas partidas por intervalo do campo `ano` (o primeiro ano da designação: 2026/2027 dá 2026);
+   - há uma partição por ano (`notas_2026`, `faltas_2026`) e uma `*_outros` por omissão, para que nenhuma escrita falhe;
+   - a matrícula guarda o ano, e a chave estrangeira `(escola_id, matricula_id, ano)` garante que cada nota e cada falta ficam no ano da sua matrícula;
+   - a vista dos resultados liga `n.ano = m.ano`, por isso o PostgreSQL só lê a partição do ano da matrícula (poda em tempo de execução, verificada num teste com `EXPLAIN ANALYZE`);
+   - a migração de 240 000 notas e 80 000 faltas demorou ~2,5 s num PostgreSQL 16 local; na produção as tabelas estão vazias;
+   - cada publicação (`scripts/migrar.js`) cria as partições do ano anterior, do actual e dos dois seguintes que faltem.
+
+**Testes:**
+- [pool-pdf.test.js](../api/tests/unit/pool-pdf.test.js): fila, 503, tempo máximo, falhas, *event loop* livre e um documento real;
+- [particao.test.js](../api/tests/integracao/particao.test.js): partições, anos certos, chave estrangeira, RLS de uma partição lida directamente, poda;
+- [ligacao-postgres.test.js](../api/tests/bd/ligacao-postgres.test.js), num PostgreSQL 16 real: `pausar` liberta o cliente para outro pedido e mantém o contexto da escola.
+
+**Como repetir a sobrecarga:** como na secção 6, com a API presa a um núcleo e `-e DOCUMENTO=visao -e PDFS=1800`. O limite de rotas caras (60 por utilizador em 10 minutos) chega para 1 minuto com os 50 directores da base de carga.
+

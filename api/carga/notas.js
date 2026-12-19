@@ -7,7 +7,8 @@
 // Modelo por ritmo de chegada: 3000 professores, cada um a gravar uma grelha a cada ~30 s, são
 // RITMO=100 gravações por segundo (o pico do fim do trimestre é ~10×: RITMO=1000). Cada iteração é um
 // professor ao acaso que abre a grelha de uma das suas turmas e grava as 40 notas de uma vez (como o
-// ecrã «Lançar notas»). Em paralelo, os directores pedem a pauta do trimestre em PDF.
+// ecrã «Lançar notas»). Em paralelo, os directores pedem a pauta do trimestre em PDF
+// (DOCUMENTO=visao: a visão única da turma, um PDF ~2× mais pesado).
 import http from 'k6/http';
 import { check } from 'k6';
 import { SharedArray } from 'k6/data';
@@ -16,6 +17,7 @@ const API = __ENV.API ?? 'http://127.0.0.1:3000/api/v1';
 const RITMO = Number(__ENV.RITMO ?? 100);       // gravações por segundo
 const PDFS = Number(__ENV.PDFS ?? 120);         // pautas em PDF por minuto
 const DURACAO = __ENV.DURACAO ?? '3m';
+const DOCUMENTO = __ENV.DOCUMENTO ?? 'pauta';    // pauta | visao
 
 const professores = new SharedArray('professores', () => JSON.parse(open(__ENV.DADOS)).professores);
 const directores = new SharedArray('directores', () => JSON.parse(open(__ENV.DADOS)).directores);
@@ -58,7 +60,8 @@ export function professor() {
 
 export function director() {
   const d = aoAcaso(directores);
-  const r = http.get(`${API}/turmas/${d.turma}/pautas/trimestres/1?formato=pdf`,
+  const caminho = DOCUMENTO === 'visao' ? 'visao-unica/pdf' : 'pautas/trimestres/1?formato=pdf';
+  const r = http.get(`${API}/turmas/${d.turma}/${caminho}`,
     { headers: { Authorization: `Bearer ${d.token}` }, tags: { nome: 'pauta_pdf' }, responseType: 'none' });
   check(r, { 'pdf 200': (x) => x.status === 200 });
 }

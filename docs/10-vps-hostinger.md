@@ -22,7 +22,7 @@ flowchart LR
   - `ghcr.io/tonyhih/pjschool-api`
   - `ghcr.io/tonyhih/pjschool-web`
 - **JWT_SECRET gerado na própria VPS.** No primeiro arranque, `api/docker-arranque.sh` gera um segredo aleatório em `/dados/jwt_secret`, no volume `api-dados`. O segredo nunca passa pelo GitHub nem por esta conversa. Quem tinha sessão aberta no Render tem de entrar de novo.
-- **Migrações no arranque.** O contentor da API aplica as migrações e cria o primeiro administrador se ainda não existir, tal como no Render.
+- **Migrações no arranque.** O contentor da API aplica as migrações e cria o primeiro administrador se ainda não existir, tal como no Render. Também cria as partições de `notas` e `faltas` que faltem, para o ano anterior, o actual e os dois seguintes (migração 026, [doc 09, secção 9](09-teste-de-carga.md#9-fase-3-pdfs-em-worker-threads-e-partição-por-ano-lectivo)): basta publicar pelo menos uma vez por ano.
 
 | Ficheiro | Para que serve |
 |---|---|
@@ -73,6 +73,9 @@ Não cole o token em conversas, ficheiros ou commits. Enquanto o segredo não ex
 | Variable (opcional) | `CORS_ORIGENS` | `https://pjschool.tech,https://www.pjschool.tech` |
 | Variable | `JWT_EXPIRA` | `7d` (opcional) |
 | Variable | `BD_POOL_MAX` | `10` (opcional) |
+| Variable | `PDF_TRABALHADORES` | `1` (opcional; por omissão 1 por núcleo livre, no máximo 2; `0` gera na thread principal) |
+| Variable | `PDF_FILA_MAX` | `50` (opcional; PDFs à espera antes de responder 503) |
+| Variable | `PDF_TEMPO_MAX_MS` | `30000` (opcional; tempo máximo de um PDF) |
 
 As variáveis são opcionais: o workflow já traz estes valores por omissão, e uma variável do repositório com o mesmo nome sobrepõe-se. Os dois segredos copiam-se do Render (**gestao-escolar-api → Environment**, botão de mostrar o valor) para o GitHub (**Settings → Secrets and variables → Actions → New repository secret**).
 

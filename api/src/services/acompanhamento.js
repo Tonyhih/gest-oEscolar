@@ -6,7 +6,7 @@ import { normalizarTelefone } from '../util/telefone.js';
 import { motivosDeRisco } from './direccaoTurma.js';
 import { dadosEscola } from './documentos.js';
 import { registar } from './auditoria.js';
-import * as pdf from '../pdf/documentos.js';
+import * as pdf from '../pdf/gerador.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 const hoje = () => new Date().toISOString().slice(0, 10);

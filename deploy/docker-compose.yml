@@ -19,6 +19,10 @@ services:
       JWT_EXPIRA: ${JWT_EXPIRA:-7d}
       CORS_ORIGENS: ${CORS_ORIGENS:?falta CORS_ORIGENS}
       BD_POOL_MAX: ${BD_POOL_MAX:-10}
+      # PDFs em worker threads (fase 3): vazio = valores por omissão da API
+      PDF_TRABALHADORES: ${PDF_TRABALHADORES:-}
+      PDF_FILA_MAX: ${PDF_FILA_MAX:-}
+      PDF_TEMPO_MAX_MS: ${PDF_TEMPO_MAX_MS:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_NOME: ${ADMIN_NOME:-}
     volumes:

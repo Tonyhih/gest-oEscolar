@@ -44,10 +44,14 @@ class LigacaoPostgres extends LigacaoBase {
     return nome ? c.query({ name: nome, text: sql, values: parametros }) : c.query(sql, parametros);
   }
 
+  // Entre pedidos e em pausa: o cliente sai já da ligação (uma operação nova pede outro ao pool)
+  suspender() { return this.devolver(); }
+
   async devolver() {
     const cliente = this.#cliente;
     if (!cliente) return;
     this.#cliente = null;
+    this.#aplicado = null;
     try {
       // Nunca volta ao pool com o papel da plataforma ou com a escola deste pedido
       await cliente.query(`${(await this.#trocarPapeis()) ? 'RESET ROLE; ' : ''}SELECT set_config('app.escola_id', '', false)`);

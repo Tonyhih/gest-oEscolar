@@ -46,9 +46,9 @@ export async function marcar(bd, u, turmaId, disciplinaId, data, matriculas) {
         AND NOT (matricula_id = ANY($4::uuid[]))`, [turmaId, disciplinaId, data, unicas]);
     for (const m of unicas) {
       await c.query(`
-        INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (matricula_id, disciplina_id, data)
+        INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, ano)
+        VALUES ($1, $2, $3, $4, $5, $6, (SELECT ano FROM matriculas WHERE id = $2))
+        ON CONFLICT (matricula_id, disciplina_id, data, ano)
         DO UPDATE SET estado = CASE WHEN faltas.estado = 'anulada' THEN 'injustificada' ELSE faltas.estado END`,
         [u.escolaId, m, disciplinaId, data, trimestre, u.id]);
     }
@@ -130,9 +130,9 @@ export async function marcarDisciplinar(bd, u, turmaId, disciplinaId, { matricul
       [matricula, disciplinaId, data])).rows[0];
     if (existente?.tipo === 'disciplinar' && existente.estado !== 'anulada') throw conflito('O aluno já tem falta vermelha nesta aula.');
     const { rows } = await c.query(`
-      INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, tipo, ocorrencia)
-      VALUES ($1, $2, $3, $4, $5, $6, 'disciplinar', $7)
-      ON CONFLICT (matricula_id, disciplina_id, data)
+      INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, tipo, ocorrencia, ano)
+      VALUES ($1, $2, $3, $4, $5, $6, 'disciplinar', $7, (SELECT ano FROM matriculas WHERE id = $2))
+      ON CONFLICT (matricula_id, disciplina_id, data, ano)
       DO UPDATE SET tipo = 'disciplinar', ocorrencia = $7, estado = 'injustificada', motivo = NULL, justificada_por = NULL, registada_por = $6
       RETURNING id`, [u.escolaId, matricula, disciplinaId, data, trimestre, u.id, ocorrencia]);
     const disc = (await c.query('SELECT nome FROM disciplinas WHERE id = $1', [disciplinaId])).rows[0];

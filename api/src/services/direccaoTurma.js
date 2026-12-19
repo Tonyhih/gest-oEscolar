@@ -9,7 +9,7 @@ import { obterTurmaAcessivel } from './turmas.js';
 import { SQL_ESTADO_ACESSO } from './pessoas.js';
 import { contexto } from './documentos.js';
 import { registar } from './auditoria.js';
-import * as pdf from '../pdf/documentos.js';
+import * as pdf from '../pdf/gerador.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 const designacao = (t) => [t.designacao_curta, t.curso_sigla, TURNOS[t.turno]].filter(Boolean).join(' – ');

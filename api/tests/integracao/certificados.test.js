@@ -128,8 +128,8 @@ describe('II Ciclo geral: área, Formação Geral / Específica / Opção', () =
     const lancador = await ctx.um(`SELECT id FROM utilizadores WHERE escola_id = $1 AND perfil = 'secretaria'`, [e.id]);
     for (const [s, v] of [['LP', 16], ['ING', 13], ['MAT', 16], ['TIC', 17]]) {
       for (const t of [1, 2, 3]) {
-        await ctx.um(`INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por)
-                      VALUES ($1, $2, $3, $4, $5, $5, $5, $6)`, [e.id, m.id, d[s], t, v, lancador.id]);
+        await ctx.um(`INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por, ano)
+                      VALUES ($1, $2, $3, $4, $5, $5, $5, $6, (SELECT ano FROM matriculas WHERE id = $2))`, [e.id, m.id, d[s], t, v, lancador.id]);
       }
     }
     for (const [classe, anoH, notas] of [['10', '2024/2025', { LP: 14, ING: 13, MAT: 12, EF: 16 }], ['11', '2025/2026', { LP: 15, ING: 13, MAT: 14, EF: 15 }]]) {
