@@ -26,30 +26,31 @@ describe('Modelo da mini-pauta em Excel', () => {
     const partes = unzipSync(bytes);
     expect(Object.keys(partes)).toEqual(expect.arrayContaining(['[Content_Types].xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml', 'xl/styles.xml']));
     const folha = strFromU8(partes['xl/worksheets/sheet1.xml']).replace(/&quot;/g, '"');
-    expect(folha).toContain('AVERAGE(D12:H12)');
-    expect(folha).toContain('(I12+J12+K12)/3');
+    expect(folha).toContain('AVERAGE(C12:G12)');
+    expect(folha).toContain('(H12+I12+J12)/3');
     expect(folha).toContain('<formula2>20</formula2>');
     const linhas = lerXlsx(bytes);
     expect(linhas[0][0]).toBe('REPÚBLICA DE ANGOLA');
     const t = linhas.findIndex((l) => l[0] === 'N.º');
-    expect(linhas[t]).toEqual(['N.º', 'N.º de processo', 'Nome do aluno', 'AV1', 'AV2', 'AV3', 'AV4', 'AV5', 'MAC', 'NPP', 'NPT', 'MT']);
-    expect(linhas[t + 1].slice(0, 4)).toEqual(['1', 'LDA-101-0001', 'Ana Fictícia Lopes', '12']);
+    expect(linhas[t]).toEqual(['N.º', 'Nome do aluno', 'AV1', 'AV2', 'AV3', 'AV4', 'AV5', 'MAC', 'NPP', 'NPT', 'MT']);
+    expect(strFromU8(partes['xl/worksheets/sheet1.xml'])).not.toContain('LDA-101-0001'); // sem o n.º de processo
+    expect(linhas[t + 1].slice(0, 3)).toEqual(['1', 'Ana Fictícia Lopes', '12']);
     // MAC e MT já calculados no ficheiro (para quem o abre sem recalcular)
-    expect(linhas[t + 3].slice(8)).toEqual(['10', '10', '9.5', '9.833333']);
+    expect(linhas[t + 3].slice(7)).toEqual(['10', '10', '9.5', '9.833333']);
   });
 
   it('usa a média ponderada quando os pesos das AC são diferentes, e MT = MAC no 3.º trimestre da classe de exame', () => {
     const folha = strFromU8(unzipSync(modelo({ pesos: [10, 10, 20, 30, 30], soMac: true, colunas: COLUNAS_GERAL.slice(0, 5) }))['xl/worksheets/sheet1.xml'])
       .replace(/&quot;/g, '"');
-    expect(folha).toContain('SUMPRODUCT(D12:H12,{10,10,20,30,30})');
-    expect(folha).toContain('IF(I12="","",I12)');
+    expect(folha).toContain('SUMPRODUCT(C12:G12,{10,10,20,30,30})');
+    expect(folha).toContain('IF(H12="","",H12)');
   });
 
   it('nomes de ficheiro e colunas', () => {
     expect(nomeModelo('MAT', '7.ª A – Manhã', 2)).toBe('mini-pauta-MAT-7A-2T.xlsx');
     expect([letra(0), letra(25), letra(26), letra(27)]).toEqual(['A', 'Z', 'AA', 'AB']);
-    expect(['AV1', 'ac5', 'NPP', 'CP2', 'PF', 'Exame', 'N.º de processo', 'Nome do aluno', 'MAC', 'MT'].map(campoDoTitulo))
-      .toEqual(['ac1', 'ac5', 'npp', 'npt', 'exame', 'exame', 'processo', 'nome', null, null]);
+    expect(['AV1', 'ac5', 'NPP', 'CP2', 'PF', 'Exame', 'N.º de processo', 'Nome do aluno', 'N.º', 'MAC', 'MT'].map(campoDoTitulo))
+      .toEqual(['ac1', 'ac5', 'npp', 'npt', 'exame', 'exame', 'processo', 'nome', 'numero', null, null]);
   });
 });
 
@@ -58,11 +59,11 @@ describe('Carregar a mini-pauta preenchida', () => {
     const dados = await lerFicheiroMiniPauta(ficheiro(modelo()));
     expect(dados.meta).toEqual({ disciplina: 'Matemática', turma: '7.ª A – Manhã', trimestre: 1 });
     expect(dados.alunos).toHaveLength(3);
-    expect(dados.alunos[2]).toEqual({ processo: 'LDA-101-0003', nome: 'Celeste Fictícia Tchipa',
+    expect(dados.alunos[2]).toEqual({ numero: 3, processo: '', nome: 'Celeste Fictícia Tchipa',
       notas: { ac1: '8', ac2: '9', ac3: '10', ac4: '11', ac5: '12', npp: '10', npt: '9,5' } });
   });
 
-  it('põe as notas na linha de cada aluno pelo n.º de processo (ou pelo nome) e só nas colunas editáveis', () => {
+  it('põe as notas na linha de cada aluno pelo nome (ou pelo n.º de processo de um ficheiro antigo) e só nas colunas editáveis', () => {
     const linhas = grelha();
     const dados = lerLinhasMiniPauta([
       ['Disciplina:', '', 'Matemática'],
@@ -85,7 +86,26 @@ describe('Carregar a mini-pauta preenchida', () => {
   it('lê também CSV com ponto e vírgula', async () => {
     const csv = strToU8('\uFEFFN.º de processo;Nome do aluno;AV1;NPT\r\nLDA-101-0002;Bruno;11,5;9\r\n');
     const dados = await lerFicheiroMiniPauta(ficheiro(csv, 'notas.csv'));
-    expect(dados.alunos[0]).toEqual({ processo: 'LDA-101-0002', nome: 'Bruno', notas: { ac1: '11,5', npt: '9' } });
+    expect(dados.alunos[0]).toEqual({ numero: null, processo: 'LDA-101-0002', nome: 'Bruno', notas: { ac1: '11,5', npt: '9' } });
+  });
+
+  it('dois alunos com o mesmo nome: o n.º da linha diz qual é; sem n.º, nenhum recebe a nota', () => {
+    const linhas = [
+      { aluno: { nome: 'Ana Fictícia' }, ed: ['', '', '', '', '', '', ''] },
+      { aluno: { nome: 'Bruno Fictício' }, ed: ['', '', '', '', '', '', ''] },
+      { aluno: { nome: 'Ana Fictícia' }, ed: ['', '', '', '', '', '', ''] },
+    ];
+    const dados = lerLinhasMiniPauta([
+      ['N.º', 'Nome do aluno', 'AV1'],
+      ['3', 'Ana Fictícia', '17'],
+      ['2', 'bruno ficticio', '11'],
+      ['1', 'Ana Fictícia', '9'],
+    ]);
+    const r = aplicarMiniPauta(dados, linhas, COLUNAS_GERAL, () => true);
+    expect(linhas.map((l) => l.ed[0])).toEqual(['9', '11', '17']);
+    expect(r).toMatchObject({ notas: 3, alunos: 3, naoEncontrados: [] });
+    const semNumero = lerLinhasMiniPauta([['Nome do aluno', 'AV1'], ['Ana Fictícia', '5']]);
+    expect(aplicarMiniPauta(semNumero, linhas, COLUNAS_GERAL, () => true).naoEncontrados).toEqual(['Ana Fictícia']);
   });
 
   it('recusa um ficheiro de outra disciplina, turma ou trimestre, e um ficheiro sem a tabela', async () => {

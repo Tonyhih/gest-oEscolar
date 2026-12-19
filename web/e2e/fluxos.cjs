@@ -889,8 +889,9 @@ let processoKiala = '';
     const partes = unzipSync(require('fs').readFileSync(`${OUT}/mini-pauta-modelo.xlsx`));
     let folhaXml = strFromU8(partes['xl/worksheets/sheet1.xml']);
     if (!folhaXml.includes('<v>14.5</v>')) throw new Error('O modelo devia trazer as notas já lançadas');
-    // O professor escreve AV2 = 16,5 no 2.º aluno e AV1 = 18 no 4.º
-    for (const [ref, v] of [['E13', '16.5'], ['D15', '18']]) {
+    // O professor escreve AV2 = 16,5 no 2.º aluno e AV1 = 18 no 4.º (A N.º, B Nome, C AV1, D AV2)
+    if (folhaXml.includes('N.º de processo')) throw new Error('O modelo já não tem o n.º de processo');
+    for (const [ref, v] of [['D13', '16.5'], ['C15', '18']]) {
       folhaXml = folhaXml.replace(new RegExp(`<c r="${ref}" s="6"(/>|>.*?</c>)`), `<c r="${ref}" s="6"><v>${v}</v></c>`);
     }
     partes['xl/worksheets/sheet1.xml'] = strToU8(folhaXml);
@@ -965,8 +966,8 @@ let processoKiala = '';
       const { unzipSync, zipSync, strFromU8, strToU8 } = require('fflate');
       const partes = unzipSync(require('fs').readFileSync(await modeloMestre.path()));
       let xml = strFromU8(partes['xl/worksheets/sheet1.xml']);
-      const nome = xml.match(/<c r="C12"[^>]*><is><t[^>]*>(.*?)<\/t>/)[1];
-      xml = xml.replace(/<c r="D12" s="(\d+)"(\/>|>.*?<\/c>)/, '<c r="D12" s="$1"><v>13</v></c>');
+      const nome = xml.match(/<c r="B12"[^>]*><is><t[^>]*>(.*?)<\/t>/)[1];
+      xml = xml.replace(/<c r="C12" s="(\d+)"(\/>|>.*?<\/c>)/, '<c r="C12" s="$1"><v>13</v></c>');
       partes['xl/worksheets/sheet1.xml'] = strToU8(xml);
       await p.getByLabel('Ficheiro da mini-pauta em Excel').setInputFiles({
         name: 'mini-pauta-fis.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(zipSync(partes)),
