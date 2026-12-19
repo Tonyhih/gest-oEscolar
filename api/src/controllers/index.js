@@ -7,7 +7,6 @@ import * as utilizadores from '../services/utilizadores.js';
 import * as estrutura from '../services/estrutura.js';
 import * as pessoas from '../services/pessoas.js';
 import * as turmas from '../services/turmas.js';
-import * as matriculas from '../services/matriculas.js';
 import * as faltas from '../services/faltas.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
@@ -150,16 +149,7 @@ export const turmasCtrl = {
   definirAtribuicoes: acao((req, d, u) => turmas.definirAtribuicoes(req.bd, u, d.params.id, d.body)),
 };
 
-export const matriculasCtrl = {
-  listar: acao((req, d, u) => matriculas.listar(req.bd, u, d.query)),
-  matricular: acao((req, d, u) => matriculas.matricular(req.bd, u, d.body), 201),
-  matricularNovo: acao((req, d, u) => matriculas.matricularNovo(req.bd, u, req.chaveCodigos, d.body), 201),
-  importar: acao((req, d, u) => matriculas.importar(req.bd, u, d.body), 201),
-  confirmar: acao((req, d, u) => matriculas.confirmar(req.bd, u, d.body), 201),
-  mudarTurma: acao((req, d, u) => matriculas.mudarTurma(req.bd, u, d.params.id, d.body)),
-  anular: acao((req, d, u) => matriculas.anular(req.bd, u, d.params.id, d.body)),
-  desistir: acao((req, d, u) => matriculas.desistir(req.bd, u, d.params.id, d.body)),
-};
+// Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
 
 export const conselhoCtrl = {
   obter: acao((req, d, u) => conselho.obter(req.bd, u, d.params.id)),
@@ -278,7 +268,6 @@ export const financasCtrl = {
   rubricas: acao((req, d, u) => financas.listarRubricas(req.bd, u, d.query)),
   criarRubrica: acao((req, d, u) => financas.criarRubrica(req.bd, u, d.body), 201),
   actualizarRubrica: acao((req, d, u) => financas.actualizarRubrica(req.bd, u, d.params.id, d.body)),
-  gerar: acao((req, d, u) => financas.gerarPropinas(req.bd, u, d.params.id)),
   dividas: acao((req, d, u) => financas.dividas(req.bd, u, d.query)),
   resumo: acao((req, d, u) => financas.resumo(req.bd, u, d.query)),
   relatorio: acao((req, d, u) => financas.relatorio(req.bd, u, d.query)),
@@ -289,11 +278,6 @@ export const financasCtrl = {
   async dividasPdf(req, res) {
     enviarPdf(res, 'propinas-em-atraso.pdf', await financas.dividasPdf(req.bd, req.utilizador, req.dados.query));
   },
-  ficha: acao((req, d, u) => financas.fichaFinanceira(req.bd, u, d.params.id)),
-  cobrar: acao((req, d, u) => financas.criarCobranca(req.bd, u, d.params.id, d.body), 201),
-  pagar: acao((req, d, u) => financas.registarPagamento(req.bd, u, d.params.id, d.body), 201),
-  anularPagamento: acao((req, d, u) => financas.anularPagamento(req.bd, u, d.params.id, d.body)),
-  anularCobranca: acao((req, d, u) => financas.anularCobranca(req.bd, u, d.params.id, d.body)),
   recibo: (req, res) => enviarRecibo(req, res),
   async reciboPortal(req, res) {
     await portal.exigirPropinasVisiveis(req.bd, req.utilizador);

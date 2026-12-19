@@ -110,7 +110,7 @@ No front-end, o Vue já segue **MVVM** (a variante do MVC para o browser). Não 
 | Padrão | Aplicação |
 |---|---|
 | **Polimorfismo (Strategy)** | Regimes de avaliação: `RegimeAvaliacaoContinua`, `RegimeSoMac`, `RegimeComExame` e `RegimeDescritivo` implementam `calcularResultado()`. Substitui os `if` espalhados |
-| **State** | Estados da matrícula (activa, concluída, transferida) e da cobrança (pendente, paga, anulada): impossível chegar a um estado inválido |
+| **State** | Estados da matrícula (activa, concluída, anulada, desistente, transferida), da cobrança (pendente, paga, anulada) e do pagamento (válido, anulado): impossível chegar a um estado inválido |
 | **Value Objects** | `Nota` (escala 0–10 ou 0–20, arredondamento), `AnoLectivo`, `Dinheiro` (cêntimos, sem erros de vírgula flutuante) |
 | **Repository** e **Unit of Work** | Acesso aos dados sempre com `ContextoEscola`; uma transacção por caso de uso, que é também onde se define `app.escola_id` para a RLS |
 | **Injecção de dependências** | Continua manual (*factory* `criarApp`), sem framework |
@@ -140,10 +140,24 @@ api/src/
 
 As rotas e o JSON não mudaram: os 463 testes que já existiam passam sem alterações. As médias continuam na vista `v_resultados_disciplina` (em `numeric`), para não haver duas fórmulas; o domínio decide com as notas finais. `src/util/regimes.js`, `decidirTransicao` e `exigirProfessorDaDisciplina` ficaram como atalhos para o domínio, para os módulos ainda não migrados (conselho, documentos, faltas).
 
+**Como ficaram as matrículas e os pagamentos (fase 4):**
+
+| Camada | Ficheiros | O que faz |
+|---|---|---|
+| Domínio | `src/dominio/matriculas/` | `EstadoMatricula` (State: só a activa muda de turma, é anulada, desiste ou fica concluída; as outras são finais); `Matricula` (mudar de turma no mesmo ano, confirmar no ano seguinte sem descer de classe); `LugaresTurma` (RN07, vagas); `AcessoMatriculas` |
+| | `src/dominio/financas/` | `EstadoCobranca` (pendente → paga ou anulada; paga → pendente quando o pagamento é anulado) e `EstadoPagamento` (válido → anulado), ambos State; `Cobranca` (atraso e multa numa data); `Pagamento` (paga por inteiro as cobranças pendentes, com a multa calculada antes de as marcar pagas); `Dinheiro` (Value Object em cêntimos); `CalendarioPropinas` (o mês e o ano civil de cada propina) |
+| Repositórios | `src/repositorios/RepositorioMatriculas.js`, `RepositorioFinancas.js` | Estendem `RepositorioBase`. As escritas fazem-se numa unidade de trabalho que bloqueia a turma, a matrícula, as cobranças ou o pagamento (`FOR UPDATE`) enquanto o domínio decide; o número do recibo continua a ser a sequência da escola no ano |
+| Casos de uso | `src/aplicacao/matriculas/`, `src/aplicacao/financas/` | Matricular, MatricularNovo, Importar, Confirmar, MudarTurma, Anular, Desistir; ObterFicha, GerarPropinas, CriarCobranca, RegistarPagamento, AnularPagamento, AnularCobranca |
+| Vistas | `src/vistas/matriculas/`, `src/vistas/financas/` | JSON igual ao de antes (valores em Kz) |
+| Controllers | `MatriculasController`, `FinancasController` | Lêem `req.dados`, chamam o caso de uso e devolvem a vista |
+| Base de dados | `migrations/027_transicoes_estado.sql` | Gatilhos com as mesmas transições: um `UPDATE` fora dos casos de uso (um script, uma correcção à mão) não grava um estado que o domínio recusaria |
+
+As rotas, as mensagens e os códigos HTTP não mudaram: os testes de integração que já existiam passam sem alterações. O preçário (rubricas), os relatórios, as dívidas e os recibos em PDF ficaram em `services/financas.js`, porque são leitura ou CRUD simples sem estados; a ficha financeira continua aí exportada para o portal, que a monta através do caso de uso.
+
 **Ordem de migração:**
 
-1. **Notas e pautas.** É onde há mais regras (MT, MFD, CF, transição, exames, conselho de notas) e onde a orientação a objectos rende mais.
-2. **Matrículas e pagamentos** (padrão State).
+1. **Notas e pautas.** ✅ É onde há mais regras (MT, MFD, CF, transição, exames, conselho de notas) e onde a orientação a objectos rende mais.
+2. **Matrículas e pagamentos** (padrão State). ✅
 3. **Restantes módulos**, quando forem alterados por outro motivo.
 
 Cada módulo migrado mantém os testes de integração actuais. Ganha testes unitários do domínio, que são rápidos e não precisam de base de dados.
@@ -215,7 +229,7 @@ Referência: 1000 escolas a ~250 USD por mês são **~3 USD por escola por ano**
 | **1** ✅ | `ContextoEscola`, `RepositorioBase` e RLS em todas as tabelas com `escola_id`, com testes de isolamento | Nenhuma consulta sem escola; teste de RLS no CI |
 | **2** ✅ | Módulo de notas e pautas em MVC com orientação a objectos (domínio, casos de uso, controller, apresentador) | Os mesmos testes de integração verdes, mais os testes unitários do domínio |
 | **3** ✅ | PDFs em *worker threads*; partição por ano lectivo ([doc 09, secção 9](09-teste-de-carga.md#9-fase-3-pdfs-em-worker-threads-e-partição-por-ano-lectivo)) | SLO dos PDFs cumprido no teste de carga, com 1 vCPU |
-| **4** | Matrículas e pagamentos em MVC (padrão State) | Testes verdes |
+| **4** ✅ | Matrículas e pagamentos em MVC (padrão State), com as transições também guardadas na base de dados (migração 027) | Os mesmos testes de integração verdes, mais os testes unitários do domínio e dos casos de uso |
 | **5+** | Patamares 3 e 4 de infra-estrutura, quando as métricas o pedirem | SLO cumpridos com o número de escolas desse patamar |
 
 ---

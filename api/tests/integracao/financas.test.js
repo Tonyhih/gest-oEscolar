@@ -170,3 +170,31 @@ describe('Portal', () => {
     expect((await ctx.anonimo().get(`/api/v1/pagamentos/${pago.body.id}/recibo`).set(auth)).status).toBe(403);
   });
 });
+
+describe('Guarda das transições na base de dados (migração 027)', () => {
+  const recusa = (sql, p) => expect(ctx.um(sql, p)).rejects.toThrow(/Transição de estado inválida/);
+
+  it('uma cobrança anulada não volta, uma paga não se anula, uma pendente não passa a anulada→paga', async () => {
+    const anulada = await ctx.um(`SELECT id FROM cobrancas WHERE estado = 'anulada' LIMIT 1`);
+    const paga = await ctx.um(`SELECT id FROM cobrancas WHERE estado = 'paga' LIMIT 1`);
+    expect(anulada && paga).toBeTruthy();
+    await recusa(`UPDATE cobrancas SET estado = 'pendente' WHERE id = $1`, [anulada.id]);
+    await recusa(`UPDATE cobrancas SET estado = 'paga' WHERE id = $1`, [anulada.id]);
+    await recusa(`UPDATE cobrancas SET estado = 'anulada' WHERE id = $1`, [paga.id]);
+    // Mudar para o mesmo estado, ou outras colunas, continua permitido
+    await ctx.um(`UPDATE cobrancas SET estado = 'paga', descricao = descricao WHERE id = $1`, [paga.id]);
+  });
+
+  it('um pagamento anulado não volta a válido', async () => {
+    const anulado = await ctx.um(`SELECT id FROM pagamentos WHERE estado = 'anulado' LIMIT 1`);
+    expect(anulado).toBeTruthy();
+    await recusa(`UPDATE pagamentos SET estado = 'valido' WHERE id = $1`, [anulado.id]);
+  });
+
+  it('só a matrícula activa muda de estado', async () => {
+    const m = await ctx.um(`SELECT id FROM matriculas WHERE estado = 'activa' LIMIT 1`);
+    await ctx.um(`UPDATE matriculas SET estado = 'desistente' WHERE id = $1`, [m.id]);
+    await recusa(`UPDATE matriculas SET estado = 'activa' WHERE id = $1`, [m.id]);
+    await recusa(`UPDATE matriculas SET estado = 'concluida' WHERE id = $1`, [m.id]);
+  });
+});

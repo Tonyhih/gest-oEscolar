@@ -1,9 +1,10 @@
 import { camel } from '../util/sql.js';
-import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { anoActivo } from './estrutura.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
-import * as avisos from './avisos.js';
+import { casosDeUsoFinancas } from '../aplicacao/financas/index.js';
+import { ApresentadorFinancas } from '../vistas/financas/ApresentadorFinancas.js';
 import { dadosEscola } from './documentos.js';
 import * as pdf from '../pdf/gerador.js';
 
@@ -13,7 +14,6 @@ const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julh
 const hoje = () => new Date().toISOString().slice(0, 10);
 const centimos = (v) => Math.round(Number(v) * 100);
 const kz = (c) => c / 100;
-const iso = (a, m, d) => `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 // ======================================================================
 // Preçário (rubricas)
@@ -56,179 +56,12 @@ export async function actualizarRubrica(bd, u, id, d) {
   return camel((await bd.query(`${SQL_RUBRICA} WHERE r.id = $1`, [id])).rows[0]);
 }
 
-/**
- * Gera as propinas de uma rubrica para todos os alunos com matrícula activa no ano (e na classe, se indicada).
- * Pode ser repetida sem duplicar (por exemplo, depois de novas matrículas).
- */
-export async function gerarPropinas(bd, u, rubricaId) {
-  const r = (await bd.query(`SELECT r.*, al.designacao FROM rubricas r JOIN anos_lectivos al ON al.id = r.ano_lectivo_id
-                             WHERE r.id = $1 AND r.escola_id = $2`, [rubricaId, u.escolaId])).rows[0];
-  if (!r) throw naoEncontrado('Rubrica');
-  if (r.tipo !== 'propina') throw regra('Só as propinas se geram por mês; os emolumentos cobram-se a cada aluno.');
-  if (!r.activa) throw regra('A rubrica está inactiva.');
-  // O ano lectivo começa no mês do 1.º trimestre: os meses a partir dele são do 1.º ano civil, os outros do 2.º
-  const [a1, a2] = r.designacao.split('/').map(Number);
-  const inicio = (await bd.query('SELECT inicio FROM trimestres WHERE ano_lectivo_id = $1 AND numero = 1', [r.ano_lectivo_id])).rows[0];
-  const mesInicio = inicio ? Number(String(inicio.inicio).slice(5, 7)) : 9;
+// As propinas, as cobranças, a ficha do aluno e os pagamentos estão em src/aplicacao/financas (fase 4, com
+// os estados no domínio). A ficha continua aqui para o portal, que a monta dentro do seu próprio serviço.
 
-  return bd.transaccao(async (c) => {
-    const matriculas = (await c.query(`
-      SELECT m.id, m.aluno_id FROM matriculas m JOIN turmas t ON t.id = m.turma_id
-      WHERE m.escola_id = $1 AND m.ano_lectivo_id = $2 AND m.estado = 'activa' AND ($3::uuid IS NULL OR t.classe_id = $3)`,
-    [u.escolaId, r.ano_lectivo_id, r.classe_id])).rows;
-    let criadas = 0;
-    for (const m of matriculas) {
-      for (const mes of r.meses) {
-        const ano = mes >= mesInicio ? a1 : a2;
-        const { rows } = await c.query(`
-          INSERT INTO cobrancas (escola_id, aluno_id, matricula_id, rubrica_id, descricao, mes_referencia, valor, vencimento, criado_por)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-          ON CONFLICT (matricula_id, rubrica_id, mes_referencia) WHERE mes_referencia IS NOT NULL DO NOTHING RETURNING id`,
-        [u.escolaId, m.aluno_id, m.id, r.id, `${r.nome} – ${MESES[mes - 1]} ${ano}`, iso(ano, mes, 1), r.valor,
-          iso(ano, mes, r.dia_vencimento), u.id]);
-        criadas += rows.length;
-      }
-    }
-    await registar(c, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'gerar_propinas', depois: { rubrica: r.nome, criadas } });
-    return { alunos: matriculas.length, criadas, jaExistiam: matriculas.length * r.meses.length - criadas };
-  });
-}
-
-// ======================================================================
-// Cobranças e ficha financeira do aluno
-// ======================================================================
-
-async function exigirAluno(bd, u, alunoId) {
-  const a = (await bd.query('SELECT id, nome, numero_processo FROM alunos WHERE id = $1 AND escola_id = $2', [alunoId, u.escolaId])).rows[0];
-  if (!a) throw naoEncontrado('Aluno');
-  return a;
-}
-
-/** Cobra um emolumento (declaração, certificado…) ou outra rubrica a um aluno. */
-export async function criarCobranca(bd, u, alunoId, { rubrica, descricao, vencimento }) {
-  await exigirAluno(bd, u, alunoId);
-  const r = (await bd.query('SELECT * FROM rubricas WHERE id = $1 AND escola_id = $2', [rubrica, u.escolaId])).rows[0];
-  if (!r) throw naoEncontrado('Rubrica');
-  if (r.tipo === 'propina') throw regra('As propinas geram-se no preçário (Gerar propinas).');
-  if (!r.activa) throw regra('A rubrica está inactiva.');
-  const m = (await bd.query(`SELECT id FROM matriculas WHERE aluno_id = $1 AND estado = 'activa' ORDER BY criado_em DESC LIMIT 1`, [alunoId])).rows[0];
-  const { rows } = await bd.query(`
-    INSERT INTO cobrancas (escola_id, aluno_id, matricula_id, rubrica_id, descricao, valor, vencimento, criado_por)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-  [u.escolaId, alunoId, m?.id ?? null, r.id, descricao ?? r.nome, r.valor, vencimento ?? hoje(), u.id]);
-  await registar(bd, u, { entidade: 'aluno', entidadeId: alunoId, accao: 'criar_cobranca', depois: { cobranca: rows[0].id, rubrica: r.nome } });
-  return rows[0];
-}
-
-/** Multa de uma cobrança paga (ou a pagar) numa data: percentagem da rubrica se passou o vencimento. */
-const multaDe = (c, data) => (data > String(c.vencimento).slice(0, 10)
-  ? Math.round(centimos(c.valor) * Number(c.multa_percentagem) / 100) : 0);
-
+/** A ficha financeira do aluno (cobranças, pagamentos e totais), no JSON da API. */
 export async function fichaFinanceira(bd, u, alunoId) {
-  const aluno = camel(await exigirAluno(bd, u, alunoId));
-  const dia = hoje();
-  const cobrancas = (await bd.query(`
-    SELECT c.id, c.descricao, c.valor, c.vencimento, c.estado, c.anulada_motivo, c.mes_referencia, r.tipo, r.multa_percentagem
-    FROM cobrancas c JOIN rubricas r ON r.id = c.rubrica_id
-    WHERE c.aluno_id = $1 AND c.escola_id = $2 ORDER BY c.vencimento, c.descricao`, [alunoId, u.escolaId])).rows
-    .map((c) => ({
-      id: c.id, descricao: c.descricao, tipo: c.tipo, valor: Number(c.valor), vencimento: c.vencimento, estado: c.estado,
-      anuladaMotivo: c.anulada_motivo, emAtraso: c.estado === 'pendente' && c.vencimento < dia,
-      multaPrevista: c.estado === 'pendente' ? kz(multaDe(c, dia)) : 0,
-    }));
-  const pagamentos = await listarPagamentos(bd, u, alunoId);
-  const soma = (l) => kz(l.reduce((s, c) => s + centimos(c.valor) + centimos(c.multaPrevista ?? 0), 0));
-  const pendentes = cobrancas.filter((c) => c.estado === 'pendente');
-  return {
-    aluno, cobrancas, pagamentos,
-    totais: {
-      pendente: soma(pendentes),
-      emAtraso: soma(pendentes.filter((c) => c.emAtraso)),
-      pago: kz(pagamentos.filter((p) => p.estado === 'valido').reduce((s, p) => s + centimos(p.valorTotal), 0)),
-    },
-  };
-}
-
-async function listarPagamentos(bd, u, alunoId) {
-  const { rows } = await bd.query(`
-    SELECT p.id, p.numero, p.ano, p.valor_total, p.metodo, p.referencia, p.data_pagamento, p.estado, p.anulado_motivo,
-           us.nome AS registado_por,
-           coalesce((SELECT json_agg(json_build_object('descricao', c.descricao, 'valor', i.valor, 'multa', i.multa) ORDER BY c.vencimento)
-                     FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id WHERE i.pagamento_id = p.id), '[]') AS itens
-    FROM pagamentos p JOIN utilizadores us ON us.id = p.registado_por
-    WHERE p.aluno_id = $1 AND p.escola_id = $2 ORDER BY p.data_pagamento DESC, p.numero DESC`, [alunoId, u.escolaId]);
-  return rows.map((p) => ({
-    ...camel(p), valorTotal: Number(p.valor_total), numeroTexto: `${p.numero}/${p.ano}`,
-    itens: p.itens.map((i) => ({ ...i, valor: Number(i.valor), multa: Number(i.multa) })),
-  }));
-}
-
-/**
- * Regista o pagamento de uma ou mais cobranças pendentes do aluno (pagas por inteiro), com a multa de atraso
- * se houver, e atribui o número de recibo seguinte da escola no ano.
- */
-export async function registarPagamento(bd, u, alunoId, { cobrancas, metodo, referencia, dataPagamento }) {
-  await exigirAluno(bd, u, alunoId);
-  const data = dataPagamento ?? hoje();
-  if (data > hoje()) throw regra('A data do pagamento não pode ser futura.');
-  const ids = [...new Set(cobrancas)];
-  const id = await bd.transaccao(async (c) => {
-    const linhas = (await c.query(`
-      SELECT c.*, r.multa_percentagem FROM cobrancas c JOIN rubricas r ON r.id = c.rubrica_id
-      WHERE c.id = ANY($1::uuid[]) AND c.aluno_id = $2 AND c.escola_id = $3 FOR UPDATE OF c`, [ids, alunoId, u.escolaId])).rows;
-    if (linhas.length !== ids.length) throw naoEncontrado('Cobrança');
-    const naoPendentes = linhas.filter((l) => l.estado !== 'pendente');
-    if (naoPendentes.length) throw conflito(`Já não está pendente: ${naoPendentes.map((l) => l.descricao).join(', ')}.`);
-
-    const itens = linhas.map((l) => ({ id: l.id, valor: centimos(l.valor), multa: multaDe(l, data) }));
-    const total = itens.reduce((s, i) => s + i.valor + i.multa, 0);
-    const ano = Number(data.slice(0, 4));
-    await c.query('SELECT id FROM escolas WHERE id = $1 FOR UPDATE', [u.escolaId]); // numeração sem repetições
-    const numero = (await c.query('SELECT coalesce(max(numero), 0) + 1 AS n FROM pagamentos WHERE escola_id = $1 AND ano = $2',
-      [u.escolaId, ano])).rows[0].n;
-    const p = (await c.query(`
-      INSERT INTO pagamentos (escola_id, aluno_id, numero, ano, valor_total, metodo, referencia, data_pagamento, registado_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-    [u.escolaId, alunoId, numero, ano, kz(total), metodo, referencia ?? null, data, u.id])).rows[0];
-    for (const i of itens) {
-      await c.query('INSERT INTO pagamento_itens (escola_id, pagamento_id, cobranca_id, valor, multa) VALUES ($1, $2, $3, $4, $5)',
-        [u.escolaId, p.id, i.id, kz(i.valor), kz(i.multa)]);
-      await c.query(`UPDATE cobrancas SET estado = 'paga' WHERE id = $1`, [i.id]);
-    }
-    await registar(c, u, { entidade: 'aluno', entidadeId: alunoId, accao: 'registar_pagamento',
-                           depois: { recibo: `${numero}/${ano}`, total: kz(total), metodo } });
-    await avisos.recibo(c, u.escolaId, { alunoId, pagamentoId: p.id, numeroTexto: `${numero}/${ano}`, total: kz(total) });
-    return p.id;
-  });
-  return (await listarPagamentos(bd, u, alunoId)).find((p) => p.id === id);
-}
-
-/** Anula um pagamento (só o director): as cobranças voltam a pendentes; o recibo fica marcado como anulado. */
-export async function anularPagamento(bd, u, id, { motivo }) {
-  return bd.transaccao(async (c) => {
-    const p = (await c.query('SELECT * FROM pagamentos WHERE id = $1 AND escola_id = $2 FOR UPDATE', [id, u.escolaId])).rows[0];
-    if (!p) throw naoEncontrado('Pagamento');
-    if (p.estado === 'anulado') throw conflito('O pagamento já está anulado.');
-    await c.query(`UPDATE pagamentos SET estado = 'anulado', anulado_motivo = $2, anulado_por = $3 WHERE id = $1`, [id, motivo, u.id]);
-    await c.query(`UPDATE cobrancas SET estado = 'pendente' WHERE id IN (SELECT cobranca_id FROM pagamento_itens WHERE pagamento_id = $1)`, [id]);
-    await registar(c, u, { entidade: 'aluno', entidadeId: p.aluno_id, accao: 'anular_pagamento',
-                           antes: { recibo: `${p.numero}/${p.ano}`, total: Number(p.valor_total) }, justificacao: motivo });
-    await avisos.recibo(c, u.escolaId, { alunoId: p.aluno_id, pagamentoId: id, numeroTexto: `${p.numero}/${p.ano}`, anulado: true, motivo });
-    return { id, estado: 'anulado' };
-  });
-}
-
-/** Anula uma cobrança pendente (isenção, erro…), só o director. */
-export async function anularCobranca(bd, u, id, { motivo }) {
-  return bd.transaccao(async (c) => {
-    const x = (await c.query('SELECT * FROM cobrancas WHERE id = $1 AND escola_id = $2 FOR UPDATE', [id, u.escolaId])).rows[0];
-    if (!x) throw naoEncontrado('Cobrança');
-    if (x.estado !== 'pendente') throw conflito('Só se anulam cobranças pendentes (anule primeiro o pagamento).');
-    await c.query(`UPDATE cobrancas SET estado = 'anulada', anulada_motivo = $2 WHERE id = $1`, [id, motivo]);
-    await registar(c, u, { entidade: 'aluno', entidadeId: x.aluno_id, accao: 'anular_cobranca',
-                           antes: { descricao: x.descricao, valor: Number(x.valor) }, justificacao: motivo });
-    return { id, estado: 'anulada' };
-  });
+  return ApresentadorFinancas.ficha(await casosDeUsoFinancas(bd).obterFicha.executar(u, { alunoId }));
 }
 
 // ======================================================================
