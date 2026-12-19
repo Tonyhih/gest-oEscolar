@@ -108,6 +108,29 @@ No hPanel, **Docker Manager → pjschool → Registos** mostra o arranque da API
    - um `sw.js` que apaga a versão antiga guardada nos aparelhos.
 4. As sessões abertas no endereço antigo têm de entrar de novo em `pjschool.tech`.
 
+## 4-A. Cloudflare à frente da VPS
+A Cloudflare fica entre os utilizadores e a VPS, com o DNS em modo *proxied* (nuvem laranja). O site e a API continuam na VPS, no mesmo endereço.
+
+- **Ganhos:**
+  - os ficheiros do site (`/assets/*`, com cache imutável) passam a vir do centro de dados da Cloudflare mais próximo, que em Angola é Luanda;
+  - protecção contra ataques de tráfego;
+  - o IP da VPS deixa de aparecer no DNS.
+- **O que não muda:** as chamadas à API continuam a ir à VPS e ao Neon. O Caddy envia `Cache-Control: no-store` em todas as respostas da API, por isso nada da API fica em cache.
+- **IP real do utilizador:**
+  - o Caddy só aceita o cabeçalho `CF-Connecting-IP` quando o pedido vem de um endereço da Cloudflare (`trusted_proxies` no `web/Caddyfile`);
+  - envia à API só esse IP em `X-Forwarded-For`, por isso o limite de tentativas de login continua a ser por utilizador;
+  - um pedido directo à VPS não consegue fingir outro IP;
+  - o job `cloudflare-ips` do workflow `vps.yml` avisa quando a lista oficial da Cloudflare muda.
+- **Certificados:** o Caddy continua a renovar os certificados Let's Encrypt pela porta 80 (desafio HTTP-01, que passa pela Cloudflare). Na Cloudflare, o modo SSL/TLS deve ser **Full (strict)**.
+- **IPv6:** o registo AAAA da VPS sai do DNS. A Cloudflare atende os utilizadores em IPv6 e liga-se à VPS por IPv4. Assim o Docker não esconde o IP real dos pedidos IPv6.
+
+### Passos
+1. Criar uma conta gratuita em https://dash.cloudflare.com, adicionar `pjschool.tech` e escolher o plano **Free**.
+2. Confirmar que a Cloudflare importou os registos `A @` e `CNAME www`, ambos com a nuvem laranja.
+3. Mudar os nameservers do domínio no hPanel para os dois indicados pela Cloudflare.
+4. Na Cloudflare, abrir **SSL/TLS → Overview** e escolher **Full (strict)**.
+5. Depois de tudo funcionar, limitar as portas 80 e 443 da firewall da VPS aos endereços da Cloudflare e tirar `69-62-123-181.sslip.io` de `DOMINIOS`.
+
 ## 5. Notas
 - **Latência:** a VPS fica em Manchester e o Neon em Frankfurt. Cada consulta à base acrescenta cerca de 15 a 20 ms de ida e volta. Um pedido típico faz poucas consultas, por isso o efeito é pequeno. Se for preciso, a base pode passar mais tarde para uma região mais próxima.
 - **Recursos:** o plano KVM 1 tem 1 vCPU e 4 GB. A API e o Caddy usam menos de 300 MB em repouso, e `BD_POOL_MAX` limita as ligações ao Neon.
