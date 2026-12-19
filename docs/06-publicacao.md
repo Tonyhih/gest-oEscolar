@@ -4,7 +4,7 @@
 **Estado:** pronto a publicar (faltam 5 passos no browser, nas contas do autor)
 **Data:** 2026-11-08
 
-> **Novo destino:** a VPS da Hostinger com o domínio `pjschool.tech` está descrita em [10-vps-hostinger.md](10-vps-hostinger.md). O Render e o GitHub Pages continuam a funcionar até à passagem.
+> **Histórico.** Desde 19/12/2026, o PJschool está em https://pjschool.tech, na VPS da Hostinger: ver [10-vps-hostinger.md](10-vps-hostinger.md). O serviço no Render está suspenso, e o GitHub Pages só reencaminha para o novo endereço. Este documento descreve a publicação anterior.
 
 ```mermaid
 flowchart LR
