@@ -16,7 +16,20 @@ watch(() => anos.dados.value, (lista) => { if (!anoId.value) anoId.value = lista
 const turmas = usePedido(() => (anoId.value ? api.get('/turmas', { anoLectivo: anoId.value }) : Promise.resolve([])), { inicial: [], imediato: false });
 watch(anoId, () => turmas.executar());
 
-// Criação de turmas (director e secretaria)
+// Os subdirectores criam turmas só se o director os autorizar (ligado por omissão); o director muda aqui
+const escola = usePedido(() => (gere.value ? api.get('/escola') : Promise.resolve(null)), { inicial: null });
+const COLUNA_AUTORIZACAO = { subdirector_pedagogico: 'subpedagogicoCriaTurmas', subdirector_administrativo: 'subadministrativoCriaTurmas' };
+const podeCriar = computed(() => gere.value && (!COLUNA_AUTORIZACAO[auth.perfil] || escola.dados.value?.[COLUNA_AUTORIZACAO[auth.perfil]] !== false));
+const semAutorizacao = computed(() => gere.value && !podeCriar.value);
+const autorizacao = useAccao();
+async function autorizar(chave, valor) {
+  const r = await autorizacao.correr(() => api.put('/escola/autorizacao-turmas', { [chave]: valor }),
+    `${chave === 'pedagogico' ? 'Subdirector pedagógico' : 'Subdirector administrativo'}: ${valor ? 'pode' : 'já não pode'} criar turmas.`);
+  if (r) escola.dados.value = { ...escola.dados.value, subpedagogicoCriaTurmas: r.pedagogico, subadministrativoCriaTurmas: r.administrativo };
+  else escola.executar();
+}
+
+// Criação de turmas (direcção e secretaria)
 const classes = usePedido(() => (gere.value ? api.get('/classes') : Promise.resolve([])), { inicial: [] });
 const cursos = usePedido(() => (gere.value ? api.get('/cursos') : Promise.resolve([])), { inicial: [] });
 const professores = usePedido(() => (gere.value ? api.get('/professores') : Promise.resolve([])), { inicial: [] });
@@ -57,10 +70,29 @@ const grupos = computed(() => {
       <select id="ano" v-model="anoId" class="form-select form-select-sm w-auto">
         <option v-for="a in anos.dados.value" :key="a.id" :value="a.id">{{ a.designacao }}{{ a.activo ? ' (activo)' : '' }}</option>
       </select>
-      <button v-if="gere" type="button" class="btn btn-primary btn-sm" @click="mostrarForm = !mostrarForm">{{ mostrarForm ? 'Cancelar' : 'Nova turma' }}</button>
+      <button v-if="podeCriar" type="button" class="btn btn-primary btn-sm" @click="mostrarForm = !mostrarForm">{{ mostrarForm ? 'Cancelar' : 'Nova turma' }}</button>
     </div>
   </div>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+  <p v-if="semAutorizacao" class="alert alert-secondary small" role="note">O director não autorizou o seu perfil a criar turmas.
+    Peça-lhe a autorização ou que crie a turma.</p>
+
+  <section v-if="auth.perfil === 'director' && escola.dados.value" class="card card-body shadow-sm mb-3 py-2" aria-labelledby="t-autorizacao" data-autorizacao-turmas>
+    <MensagemAccao :erro="autorizacao.erro.value" :sucesso="autorizacao.sucesso.value" />
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <h2 id="t-autorizacao" class="h6 mb-0">Quem pode criar turmas, além de si</h2>
+      <div class="form-check form-switch mb-0">
+        <input id="aut-ped" class="form-check-input" type="checkbox" role="switch" :checked="escola.dados.value.subpedagogicoCriaTurmas"
+               :disabled="autorizacao.ocupado.value" @change="autorizar('pedagogico', $event.target.checked)" />
+        <label class="form-check-label" for="aut-ped">Subdirector pedagógico</label>
+      </div>
+      <div class="form-check form-switch mb-0">
+        <input id="aut-adm" class="form-check-input" type="checkbox" role="switch" :checked="escola.dados.value.subadministrativoCriaTurmas"
+               :disabled="autorizacao.ocupado.value" @change="autorizar('administrativo', $event.target.checked)" />
+        <label class="form-check-label" for="aut-adm">Subdirector administrativo</label>
+      </div>
+    </div>
+  </section>
 
   <form v-if="mostrarForm" class="card card-body shadow-sm mb-3" @submit.prevent="criar">
     <div class="row g-2">

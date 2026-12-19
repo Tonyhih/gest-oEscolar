@@ -8,6 +8,7 @@ const CAMINHOS = {
   painel: ['M3 3h7v9H3z', 'M14 3h7v5h-7z', 'M14 12h7v9h-7z', 'M3 16h7v5H3z'],
   turmas: ['M3 21V8l9-5 9 5v13', 'M9 21v-6h6v6'],
   'direccao-turma': ['M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z', 'm9 12 2 2 4-4'],
+  distribuicao: ['M3 4h18v16H3z', 'M3 10h18', 'M9 10v10', 'M14 14a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0', 'M12.5 19c.4-1.5 1.5-2.2 3-2.2s2.6.7 3 2.2'],
   'carga-horaria': ['M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Z', 'M12 7v5l3 2'],
   matriculas: ['M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z', 'M14 3v6h6', 'M12 12v6', 'M9 15h6'],
   pagamentos: ['M2 6h20v12H2z', 'M2 10h20', 'M6 15h4'],

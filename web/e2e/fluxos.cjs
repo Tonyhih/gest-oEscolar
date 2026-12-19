@@ -553,7 +553,7 @@ let processoKiala = '';
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
     await p.getByRole('link', { name: 'Configuração', exact: true }).click();
-    await p.getByRole('button', { name: 'Carga horária', exact: true }).click();
+    await p.getByRole('tab', { name: 'Carga horária', exact: true }).click();
     await p.getByLabel('Classe').selectOption({ label: '7.ª classe' });
     const horasMat = p.getByLabel('Carga horária de Matemática');
     await horasMat.fill('6');
@@ -955,6 +955,93 @@ let processoKiala = '';
     await p.getByText('Correcção pedida pelo conselho pedagógico').waitFor();
     await p.getByText('Alteração pelo acesso mestre').first().waitFor();
     ok('a alteração pelo acesso mestre fica na auditoria com a justificação');
+
+    // Acesso mestre: a mesma mini-pauta em Excel (modelo e carregar) nas notas do director
+    await p.goBack();
+    await p.getByText('Acesso mestre activo.').waitFor();
+    const [modeloMestre] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Descarregar modelo' }).click()]);
+    if (!/^mini-pauta-FIS-7A-1T\.xlsx$/.test(modeloMestre.suggestedFilename())) throw new Error(`Modelo do acesso mestre: ${modeloMestre.suggestedFilename()}`);
+    {
+      const { unzipSync, zipSync, strFromU8, strToU8 } = require('fflate');
+      const partes = unzipSync(require('fs').readFileSync(await modeloMestre.path()));
+      let xml = strFromU8(partes['xl/worksheets/sheet1.xml']);
+      const nome = xml.match(/<c r="C12"[^>]*><is><t[^>]*>(.*?)<\/t>/)[1];
+      xml = xml.replace(/<c r="D12" s="(\d+)"(\/>|>.*?<\/c>)/, '<c r="D12" s="$1"><v>13</v></c>');
+      partes['xl/worksheets/sheet1.xml'] = strToU8(xml);
+      await p.getByLabel('Ficheiro da mini-pauta em Excel').setInputFiles({
+        name: 'mini-pauta-fis.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(zipSync(partes)),
+      });
+      await p.getByText(/1 nota carregada|notas carregadas/).waitFor();
+      if (await p.getByLabel(`AV1 de ${nome}`).inputValue() !== '13') throw new Error('A nota do Excel devia entrar na grelha do acesso mestre');
+      await p.getByLabel(/Justificação \(obrigatória/).fill('Notas corrigidas a partir da mini-pauta em Excel');
+      await p.screenshot({ path: `${OUT}/31b-acesso-mestre-excel.png`, fullPage: true });
+      await p.getByRole('button', { name: 'Gravar notas' }).click();
+      await p.waitForTimeout(300);
+      await p.getByText('Notas gravadas pelo acesso mestre e registadas na auditoria.').waitFor();
+    }
+    ok('acesso mestre: mini-pauta em Excel (modelo da disciplina e carregar), gravada com justificação');
+
+    // Utilizadores: lista do Excel (nome, n.º de agente, email, perfil) gera as credenciais de várias pessoas
+    await p.getByRole('link', { name: 'Utilizadores', exact: true }).click();
+    const [modeloEquipa] = await Promise.all([p.waitForEvent('download'), p.locator('[data-lista-excel]').getByRole('button', { name: 'Descarregar modelo' }).click()]);
+    if (modeloEquipa.suggestedFilename() !== 'lista-da-equipa.xlsx') throw new Error('Modelo da lista da equipa: nome do ficheiro');
+    await p.getByLabel('Ficheiro da lista da equipa em Excel').setInputFiles({ name: 'equipa.csv', mimeType: 'text/csv', buffer: Buffer.from(
+      'Nome;N.º de agente;Email (opcional);Perfil (opcional)\r\nProfessor Da Lista (fictício);AG-7001;;\r\n'
+      + 'Coordenadora Da Lista (fictícia);;coord.lista@lda101.test;Coordenador\r\nSem Agente Da Lista (fictício);;;\r\n') });
+    await p.getByText('2 pessoas prontas').waitFor();
+    await p.getByText('Falta o n.º de agente.').waitFor();
+    await p.getByRole('button', { name: 'Gerar acessos (2)' }).click();
+    await p.getByText('2 acessos criados.').waitFor();
+    const credLista = p.locator('[data-importados] tbody tr');
+    if (await credLista.count() !== 2) throw new Error('A lista devia mostrar 2 credenciais');
+    if (!/^PJ[A-HJ-NP-Z2-9]{6}$/.test((await credLista.first().locator('td').nth(4).innerText()).trim())) throw new Error('Credencial da lista sem utilizador PJ');
+    await p.screenshot({ path: `${OUT}/29b-utilizadores-lista-excel.png`, fullPage: true });
+    await p.evaluate(() => { window.__imprimiu = false; window.print = () => { window.__imprimiu = true; }; });
+    await p.getByRole('button', { name: 'Imprimir folhas de acesso (2)' }).click();
+    await p.waitForFunction(() => window.__imprimiu === true);
+    if (await p.locator('.folha-acesso-equipa').count() !== 2) throw new Error('Devia haver uma folha de acesso por pessoa');
+    if (!(await p.locator('.folha-acesso-equipa').first().textContent()).includes('AG-7001')) throw new Error('A folha devia ter o n.º de agente');
+    await p.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    ok('utilizadores: lista do Excel com n.º de agente gera 2 acessos (1 linha recusada com o motivo) e uma folha por pessoa');
+
+    // Turmas: o director tira ao subdirector pedagógico a autorização de criar turmas
+    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await p.locator('#aut-ped').uncheck();
+    await p.getByText('Subdirector pedagógico: já não pode criar turmas.').waitFor();
+    await p.screenshot({ path: `${OUT}/32-autorizacao-turmas.png` });
+
+    // Distribuição: painel do menu com as turmas, as disciplinas, a carga horária e a carga de cada professor
+    await p.getByRole('link', { name: 'Distribuição', exact: true }).click();
+    await p.locator('#d-turma').selectOption({ label: await p.locator('#d-turma option', { hasText: '7.ª A' }).first().innerText() });
+    const profMat = p.getByLabel('Professor de Matemática na 7.ª A', { exact: false });
+    const original = await profMat.inputValue();
+    await profMat.selectOption({ label: 'Lurdes Cambuta (fictícia)' });
+    await p.getByText('por gravar', { exact: true }).waitFor();
+    await p.locator('form', { has: profMat }).getByRole('button', { name: /^Gravar/ }).click();
+    await p.getByText(/7\.ª A.*: distribuição gravada\./).waitFor();
+    await p.locator('[data-cargas]').getByText('Lurdes Cambuta (fictícia)').waitFor();
+    await p.screenshot({ path: `${OUT}/33-distribuicao.png`, fullPage: true });
+    await profMat.selectOption(original);
+    await p.locator('form', { has: profMat }).getByRole('button', { name: /^Gravar/ }).click();
+    await p.waitForFunction((v) => document.querySelector('[aria-label^="Professor de Matemática na 7.ª A"]')?.value === v, original);
+    await p.locator('form', { has: profMat }).getByText('por gravar', { exact: true }).waitFor({ state: 'detached' });
+    ok('distribuição: o director muda o professor de uma disciplina da 7.ª A, vê a carga por professor e repõe');
+    await p.close();
+
+    // O subdirector pedagógico sem autorização não vê «Nova turma»; o director volta a autorizar
+    p = await novaPagina(browser);
+    await entrar(p, 'subpedagogico@lda101.test');
+    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await p.getByText('O director não autorizou o seu perfil a criar turmas.').waitFor();
+    if (await p.getByRole('button', { name: 'Nova turma' }).count()) throw new Error('Sem autorização, o subdirector não devia ver «Nova turma»');
+    await p.getByRole('link', { name: 'Distribuição', exact: true }).waitFor();
+    await p.close();
+    p = await novaPagina(browser);
+    await entrar(p, 'director@lda101.test');
+    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await p.locator('#aut-ped').check();
+    await p.getByText('Subdirector pedagógico: pode criar turmas.').waitFor();
+    ok('turmas: sem autorização do director, o subdirector pedagógico não cria turmas; o director volta a autorizar');
     await p.close();
 
     // A professora criada entra com o utilizador PJ (em minúsculas também) e a palavra-passe gerada, sem a trocar

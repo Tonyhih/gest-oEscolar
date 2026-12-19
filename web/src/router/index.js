@@ -38,6 +38,8 @@ export const rotas = [
     meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pedidos de acesso' } },
   { path: '/matriculas', name: 'matriculas', component: () => import('@/views/MatriculasView.vue'),
     meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Matrículas' } },
+  { path: '/distribuicao', name: 'distribuicao', component: () => import('@/views/DistribuicaoView.vue'),
+    meta: { perfis: ['director', 'subdirector_pedagogico', 'coordenador'], titulo: 'Distribuição' } },
   { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { perfis: TODOS, titulo: 'Turmas' } },
   { path: '/turmas/:id', name: 'turma', component: () => import('@/views/TurmaView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Turma' } },

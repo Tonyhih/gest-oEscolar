@@ -383,8 +383,23 @@ export async function documentoPdf(bd, u, id) {
 
 export async function obterEscola(bd, u) {
   return camel((await bd.query(`SELECT id, nome, codigo, provincia, municipio, natureza, ciclos, decreto_criacao, limite_aviso_faltas,
-                                       propinas_no_portal_aluno, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento
+                                       propinas_no_portal_aluno, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento,
+                                       subpedagogico_cria_turmas, subadministrativo_cria_turmas
                                 FROM escolas WHERE id = $1`, [u.escolaId])).rows[0]);
+}
+
+/** Só o director: autoriza (ou não) cada subdirector a criar turmas. */
+export async function autorizarTurmas(bd, u, { pedagogico, administrativo }) {
+  return bd.transaccao(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE escolas SET subpedagogico_cria_turmas = coalesce($2, subpedagogico_cria_turmas),
+                          subadministrativo_cria_turmas = coalesce($3, subadministrativo_cria_turmas)
+       WHERE id = $1 RETURNING subpedagogico_cria_turmas, subadministrativo_cria_turmas`,
+      [u.escolaId, pedagogico ?? null, administrativo ?? null]);
+    const r = { pedagogico: rows[0].subpedagogico_cria_turmas, administrativo: rows[0].subadministrativo_cria_turmas };
+    await registar(c, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'autorizar_turmas', depois: r });
+    return r;
+  });
 }
 
 const CONTACTOS = { telefone: 'telefone', emailContacto: 'email_contacto', morada: 'morada',

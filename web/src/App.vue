@@ -25,6 +25,8 @@ const menu = computed(() => {
   if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
   const SP = 'subdirector_pedagogico';
   const SA = 'subdirector_administrativo';
+  // Distribuição dos professores pelas disciplinas e turmas
+  if (['director', SP, 'coordenador'].includes(p)) itens.push({ nome: 'distribuicao', texto: 'Distribuição' });
   if (['director', SA, 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' });
   if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
   if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });

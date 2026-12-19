@@ -72,7 +72,7 @@ erDiagram
 | M8 Auditoria | `auditoria` |
 | M9 Estágio | `estagios` (inclui o TFC) |
 | Documentos | `documentos` (certificados e declarações numerados, com os dados congelados), `historico_escolar` |
-| Horários | `tempos` (por turno), `aulas` (índices únicos impedem conflitos de professor e de sala) |
+| Horários (retirados) | `tempos` e `aulas` ficam na base de dados, sem uso; a carga horária está em `plano_disciplinas.carga_horaria_semanal` |
 | M10 Pagamentos | `rubricas` (preçário), `cobrancas`, `pagamentos` (recibos numerados por escola e ano), `pagamento_itens` |
 | M11 Portal | `avisos`, `avisos_lidos`; contas ligadas por `encarregados.utilizador_id` e `alunos.utilizador_id` |
 | Secretaria | `pedidos_documentos` (fila pendente → pronto → entregue, com as datas; nunca se apaga) |
@@ -86,7 +86,7 @@ erDiagram
 | `003_documentos.sql` | Documentos emitidos, dados do aluno para os certificados, decreto da escola |
 | `004_historico_escolar.sql` | Notas de anos anteriores |
 | `005_portal.sql` | Perfis encarregado e aluno |
-| `006_horarios.sql` | Tempos lectivos e aulas |
+| `006_horarios.sql` | Tempos lectivos e aulas (sem uso desde a carga horária) |
 | `007_declaracoes.sql` | Declarações de frequência e com notas |
 | `008_pagamentos.sql` | Preçário, cobranças, pagamentos e recibos |
 | `009_avisos.sql` | Faltas vermelhas, avisos do portal, limite de faltas da escola |
@@ -102,6 +102,7 @@ erDiagram
 | `019_seguranca.sql` | `utilizadores.sessao_versao` (muda por gatilho sempre que a palavra-passe muda; os tokens com outra versão deixam de valer) e tabela `tentativas_entrada` (falhas por identificador, guardado como hash, e bloqueio de 15 min) |
 | `020_utilizadores_pj.sql` | `utilizadores.nome_utilizador` (PJ + 6 letras e números, único, gerado por gatilho para a equipa da escola e preenchido nas contas existentes), `senha_gerida` e `senha_cifrada` (palavra-passe gerada, cifrada com AES-256-GCM e chave derivada do segredo da API); uma conta da escola pode não ter email |
 | `021_pedidos_idempotentes.sql` | Tabela `pedidos_idempotentes` (utilizador, chave de envio, método, caminho, estado e resposta): um registo feito sem internet que chegue duas vezes ao servidor é gravado uma só vez; guardada 30 dias |
+| `028_autorizacao_turmas.sql` | `escolas.subpedagogico_cria_turmas` e `subadministrativo_cria_turmas` (por omissão `true`): o director autoriza ou não cada subdirector a criar turmas (RF102) |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

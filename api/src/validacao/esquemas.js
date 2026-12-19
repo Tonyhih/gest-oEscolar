@@ -48,6 +48,14 @@ export const novoUtilizador = z.object({
   nome: texto(3), email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()),
   perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']),
 });
+// Lista em Excel: nome, n.º de agente, email (opcional) e perfil (opcional; sem perfil, é professor)
+export const importarUtilizadores = z.object({
+  linhas: z.array(z.object({
+    nome: texto(3), numeroAgente: z.preprocess((v) => (v === '' || v === null ? undefined : String(v).trim()), texto(1, 30).optional()),
+    email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()),
+    perfil: novoUtilizador.shape.perfil.default('professor'),
+  })).min(1).max(300),
+});
 export const actualizarUtilizador = z.object({ nome: texto(3).optional(), estado: estado.optional() });
 export const filtroUtilizadores = z.object({
   perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']).optional(),
@@ -129,6 +137,8 @@ export const professor = z.object({
 export const actualizarProfessor = professor.omit({ utilizador: true }).partial();
 
 // ---------------------------------------------------------------- Turmas e matrículas
+export const autorizarTurmas = z.object({ pedagogico: z.boolean().optional(), administrativo: z.boolean().optional() })
+  .refine((d) => d.pedagogico !== undefined || d.administrativo !== undefined, 'Indique pelo menos uma autorização.');
 export const turma = z.object({
   anoLectivo: uuid, classe: uuid, curso: uuid.optional(), nome: texto(1, 10), turno,
   sala: texto(1, 30).optional(), capacidade: z.number().int().min(1).max(80), directorTurma: uuid.optional(),
@@ -139,6 +149,7 @@ export const actualizarTurma = z.object({
   estado: estado.optional(),
 });
 export const filtroTurmas = z.object({ anoLectivo: uuid.optional(), classe: uuid.optional(), turno: turno.optional() });
+export const filtroDistribuicao = z.object({ anoLectivo: uuid.optional() });
 export const atribuicoes = z.array(z.object({ disciplina: uuid, professor: uuid }));
 
 export const matricula = z.object({ aluno: uuid, turma: uuid });

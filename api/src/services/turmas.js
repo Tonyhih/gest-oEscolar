@@ -101,7 +101,16 @@ async function validarDirectorTurma(bd, u, professorId) {
   if (p.estado !== 'activo') throw regra('O professor escolhido para director de turma está inactivo.');
 }
 
+/** Os subdirectores criam turmas só se o director os autorizou (por omissão, sim). */
+async function verificarAutorizacaoTurmas(bd, u) {
+  const coluna = { subdirector_pedagogico: 'subpedagogico_cria_turmas', subdirector_administrativo: 'subadministrativo_cria_turmas' }[u.perfil];
+  if (!coluna) return;
+  const { rows } = await bd.query(`SELECT ${coluna} AS sim FROM escolas WHERE id = $1`, [u.escolaId]);
+  if (!rows[0]?.sim) throw proibido('O director não autorizou o seu perfil a criar turmas. Peça-lhe a autorização ou que crie a turma.');
+}
+
 export async function criar(bd, u, d) {
+  await verificarAutorizacaoTurmas(bd, u);
   await validarTurma(bd, u, d);
   await validarDirectorTurma(bd, u, d.directorTurma);
   return bd.transaccao(async (c) => {
@@ -316,4 +325,41 @@ async function sincronizarAulas(c, turmaId) {
   await c.query(`UPDATE aulas a SET professor_id = t.professor_id FROM atribuicoes t
                  WHERE a.turma_id = $1 AND t.turma_id = a.turma_id AND t.disciplina_id = a.disciplina_id AND a.professor_id <> t.professor_id`,
   [turmaId]);
+}
+
+/**
+ * Painel «Distribuição»: as turmas do ano (sem as de avaliação descritiva e de estágio), as disciplinas do
+ * plano de cada uma com a carga horária e o professor atribuído, e os professores da escola com as
+ * disciplinas que leccionam. O coordenador vê só as turmas dos cursos que coordena.
+ * Grava-se turma a turma, com PUT /turmas/:id/atribuicoes.
+ */
+export async function distribuicao(bd, u, { anoLectivo }) {
+  const turmas = (await listar(bd, u, { anoLectivo }))
+    .filter((t) => !t.avaliacao.avaliacaoQualitativa && !t.avaliacao.apenasEstagio);
+  let visiveis = turmas;
+  if (u.perfil === 'coordenador') {
+    const { rows } = await bd.query('SELECT id FROM cursos WHERE escola_id = $1 AND coordenador_id = $2', [u.escolaId, u.id]);
+    const meus = new Set(rows.map((r) => r.id));
+    visiveis = turmas.filter((t) => meus.has(t.cursoId));
+  }
+  const ids = visiveis.map((t) => t.id);
+  const plano = ids.length ? (await bd.query(`
+    SELECT t.id AS turma, d.id, d.sigla, d.nome, pd.chave, pd.carga_horaria_semanal AS carga, a.professor_id AS professor
+    FROM turmas t
+    JOIN planos_curriculares p ON p.classe_id = t.classe_id AND p.curso_id IS NOT DISTINCT FROM t.curso_id
+    JOIN plano_disciplinas pd ON pd.plano_id = p.id
+    JOIN disciplinas d ON d.id = pd.disciplina_id
+    LEFT JOIN atribuicoes a ON a.turma_id = t.id AND a.disciplina_id = d.id
+    WHERE t.id = ANY($1) ORDER BY d.nome`, [ids])).rows : [];
+  const porTurma = new Map(ids.map((id) => [id, []]));
+  for (const r of plano) porTurma.get(r.turma).push({ id: r.id, sigla: r.sigla, nome: r.nome, chave: r.chave, carga: r.carga, professor: r.professor });
+  const professores = (await bd.query(`
+    SELECT p.id, us.nome, us.estado,
+           coalesce((SELECT array_agg(pd.disciplina_id::text) FROM professor_disciplinas pd WHERE pd.professor_id = p.id), '{}') AS disciplinas
+    FROM professores p JOIN utilizadores us ON us.id = p.utilizador_id
+    WHERE p.escola_id = $1 ORDER BY us.nome`, [u.escolaId])).rows;
+  return {
+    turmas: visiveis.map((t) => ({ id: t.id, designacao: t.designacao, classeId: t.classeId, cursoId: t.cursoId, disciplinas: porTurma.get(t.id) })),
+    professores,
+  };
 }

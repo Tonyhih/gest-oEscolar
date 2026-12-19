@@ -8,6 +8,8 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import FolhaAcessoEquipa from '@/components/FolhaAcessoEquipa.vue';
+import { ErroFicheiro } from '@/util/ficheiroLista.js';
+import { ACEITES_LISTA_UTILIZADORES, lerListaUtilizadores, modeloListaUtilizadores } from '@/util/listaUtilizadores.js';
 
 // Contas da equipa da escola: o sistema gera o utilizador (PJ + 6 letras e números) e a palavra-passe,
 // que é fixa. A palavra-passe só aparece uma vez (o sistema guarda apenas o hash): entrega-se ou imprime-se
@@ -53,8 +55,57 @@ async function apagar(u) {
 const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais/pdf', 'lista-de-acessos.pdf'));
 
 const folha = ref(null);
-const imprimirFolha = () => folha.value.imprimir({ ...credenciais.value, escola: auth.utilizador.escola?.nome ?? '',
-  endereco: `${location.origin}${location.pathname}` });
+const extraFolha = () => ({ escola: auth.utilizador.escola?.nome ?? '', endereco: `${location.origin}${location.pathname}` });
+const imprimirFolha = () => folha.value.imprimir({ ...credenciais.value, ...extraFolha() });
+
+// ---------------------------------------------------------------- Lista em Excel
+// Nome, N.º de agente, Email (opcional), Perfil (opcional: sem perfil, é professor). O n.º de agente fica na
+// ficha do professor; o sistema gera o utilizador e a palavra-passe de cada pessoa.
+const ficheiroLista = ref(null);
+const lista = ref(null);        // { nome, linhas, erros } lido do ficheiro, antes de enviar
+const erroLista = ref('');
+const importados = ref(null);   // { criados, recusadas } devolvido pela API
+const NOMES = { professor: 'Professor(a)', coordenador: 'Coordenação', secretaria: 'Secretaria',
+  subdirector_pedagogico: 'Subdir. pedagógico(a)', subdirector_administrativo: 'Subdir. administrativo(a)' };
+
+function descarregarModelo() {
+  const url = URL.createObjectURL(new Blob([modeloListaUtilizadores()],
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'lista-da-equipa.xlsx' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function escolherLista(ev) {
+  const f = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!f) return;
+  erroLista.value = '';
+  lista.value = null;
+  importados.value = null;
+  try {
+    lista.value = { nome: f.name, ...(await lerListaUtilizadores(f)) };
+  } catch (e) {
+    erroLista.value = e instanceof ErroFicheiro ? e.message : 'Não foi possível ler o ficheiro.';
+  }
+}
+async function gerarAcessos() {
+  const enviadas = lista.value.linhas;
+  const r = await accao.correr(() => api.post('/utilizadores/importar', {
+    linhas: enviadas.map(({ nome, numeroAgente, email, perfil }) => ({ nome, numeroAgente, email, perfil })),
+  }));
+  if (!r) return;
+  // As linhas da API contam só as enviadas: volta-se ao número da pessoa no ficheiro
+  const noFicheiro = (i) => enviadas[i - 1];
+  importados.value = {
+    criados: r.criados.map((c) => ({ ...c, n: noFicheiro(c.linha).linha })),
+    recusadas: [...lista.value.erros, ...r.recusadas.map((x) => ({ ...x, linha: noFicheiro(x.linha).linha }))].sort((a, b) => a.linha - b.linha),
+  };
+  lista.value = null;
+  executar();
+}
+const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c) => ({
+  nome: c.utilizador.nome, utilizador: c.utilizador.nomeUtilizador, email: c.utilizador.email, numeroAgente: c.numeroAgente,
+  palavraPasse: c.palavraPasse, ...extraFolha() })));
 </script>
 
 <template>
@@ -101,6 +152,67 @@ const imprimirFolha = () => folha.value.imprimir({ ...credenciais.value, escola:
       <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100" :disabled="accao.ocupado.value">Criar e gerar acesso</button></div>
     </div>
   </form>
+
+  <section class="card card-body shadow-sm mb-3" aria-labelledby="t-lista-excel" data-lista-excel>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 id="t-lista-excel" class="h6 mb-1">Importar uma lista do Excel</h2>
+        <p class="small text-body-secondary mb-0">Colunas: <strong>Nome</strong>, <strong>N.º de agente</strong>, Email (opcional) e Perfil
+          (opcional; em branco é professor). O n.º de agente fica na ficha do professor e o sistema gera o acesso de cada pessoa.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" @click="descarregarModelo">Descarregar modelo</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" :disabled="accao.ocupado.value" @click="ficheiroLista.click()">Carregar lista do Excel</button>
+        <input ref="ficheiroLista" type="file" class="d-none" :accept="ACEITES_LISTA_UTILIZADORES" aria-label="Ficheiro da lista da equipa em Excel" @change="escolherLista" />
+      </div>
+    </div>
+    <div v-if="erroLista" class="alert alert-danger small mt-3 mb-0" role="alert">{{ erroLista }}</div>
+
+    <div v-if="lista" class="mt-3">
+      <p class="small mb-2"><strong>{{ lista.nome }}</strong>: {{ lista.linhas.length }} {{ lista.linhas.length === 1 ? 'pessoa pronta' : 'pessoas prontas' }}<template v-if="lista.erros.length">,
+        <span class="text-danger">{{ lista.erros.length }} com problemas (ficam de fora)</span></template>.</p>
+      <div class="table-responsive border rounded mb-2" style="max-height: 22rem">
+        <table class="table table-sm mb-0 align-middle small">
+          <thead class="sticky-top"><tr><th>N.º</th><th>Nome</th><th>N.º de agente</th><th>Email</th><th>Perfil</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="l in lista.linhas" :key="`ok-${l.linha}`"><td>{{ l.linha }}</td><td>{{ l.nome }}</td><td class="font-monospace">{{ l.numeroAgente || '—' }}</td>
+              <td>{{ l.email || '—' }}</td><td>{{ NOMES[l.perfil] }}</td><td></td></tr>
+            <tr v-for="e in lista.erros" :key="`erro-${e.linha}`" class="table-danger"><td>{{ e.linha }}</td><td>{{ e.nome }}</td><td colspan="4">{{ e.motivo }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value || !lista.linhas.length" @click="gerarAcessos">
+          Gerar acessos ({{ lista.linhas.length }})</button>
+        <button type="button" class="btn btn-outline-secondary" @click="lista = null">Cancelar</button>
+      </div>
+    </div>
+
+    <div v-if="importados" class="mt-3" data-importados>
+      <div class="alert alert-success small mb-2" role="status">
+        <strong>{{ importados.criados.length }} {{ importados.criados.length === 1 ? 'acesso criado' : 'acessos criados' }}.</strong>
+        Imprima as folhas ou entregue os dados agora: <strong>as palavras-passe só aparecem esta vez</strong>.
+      </div>
+      <div v-if="importados.criados.length" class="table-responsive border rounded mb-2" style="max-height: 22rem">
+        <table class="table table-sm mb-0 align-middle small">
+          <thead class="sticky-top"><tr><th>N.º</th><th>Nome</th><th>N.º de agente</th><th>Perfil</th><th>Utilizador</th><th>Palavra-passe</th></tr></thead>
+          <tbody>
+            <tr v-for="c in importados.criados" :key="c.utilizador.id"><td>{{ c.n }}</td><td>{{ c.utilizador.nome }}</td>
+              <td class="font-monospace">{{ c.numeroAgente || '—' }}</td><td>{{ NOMES[c.utilizador.perfil] }}</td>
+              <td class="font-monospace">{{ c.utilizador.nomeUtilizador }}</td><td class="font-monospace">{{ c.palavraPasse }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul v-if="importados.recusadas.length" class="small text-danger mb-2" aria-label="Pessoas que ficaram de fora">
+        <li v-for="x in importados.recusadas" :key="`r-${x.linha}`">N.º {{ x.linha }} — {{ x.nome }}: {{ x.motivo }}</li>
+      </ul>
+      <div class="d-flex flex-wrap gap-2">
+        <button v-if="importados.criados.length" type="button" class="btn btn-sm btn-outline-dark" @click="imprimirTodas">
+          Imprimir folhas de acesso ({{ importados.criados.length }})</button>
+        <button type="button" class="btn btn-sm btn-outline-dark" @click="importados = null">Já entreguei</button>
+      </div>
+    </div>
+  </section>
 
   <div class="d-flex gap-2 align-items-center mb-2">
     <label for="f-perfil" class="small">Perfil</label>

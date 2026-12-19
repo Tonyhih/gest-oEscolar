@@ -62,6 +62,7 @@ export const documentosCtrl = {
   },
   escola: acao((req, d, u) => documentos.obterEscola(req.bd, u)),
   actualizarEscola: acao((req, d, u) => documentos.actualizarEscola(req.bd, u, d.body)),
+  autorizarTurmas: acao((req, d, u) => documentos.autorizarTurmas(req.bd, u, d.body)),
 };
 
 export const sistema = {
@@ -91,6 +92,7 @@ export const escolas = {
 export const utilizadoresCtrl = {
   listar: acao((req, d, u) => utilizadores.listar(req.bd, u, d.query)),
   criar: acao((req, d, u) => utilizadores.criar(req.bd, u, d.body), 201),
+  importar: acao((req, d, u) => utilizadores.importar(req.bd, u, d.body.linhas), 201),
   actualizar: acao((req, d, u) => utilizadores.actualizar(req.bd, u, d.params.id, d.body)),
   reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, d.params.id)),
   async credenciaisPdf(req, res) {
@@ -146,6 +148,7 @@ export const turmasCtrl = {
   actualizar: acao((req, d, u) => turmas.actualizarTurma(req.bd, u, d.params.id, d.body)),
   listarAtribuicoes: acao((req, d, u) => turmas.listarAtribuicoes(req.bd, u, d.params.id)),
   definirAtribuicoes: acao((req, d, u) => turmas.definirAtribuicoes(req.bd, u, d.params.id, d.body)),
+  distribuicao: acao((req, d, u) => turmas.distribuicao(req.bd, u, d.query)),
 };
 
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
