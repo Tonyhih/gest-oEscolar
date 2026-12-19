@@ -9,6 +9,8 @@ import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { MatriculasController } from '../controladores/MatriculasController.js';
+import { FinancasController } from '../controladores/FinancasController.js';
 
 /**
  * Todas as rotas da API (montadas em /api/v1). A ordem dos middlewares é sempre:
@@ -129,7 +131,7 @@ export function criarRotas(config) {
   r.get('/turmas/:id/encarregados', auth, perfil(...CONTACTOS), v({ params: paramsId }), T.encarregados);
   r.get('/turmas/:id/encarregados/pdf', auth, perfil(...CONTACTOS), v({ params: paramsId }), caro, T.listaReuniao);
 
-  const M = C.matriculasCtrl;
+  const M = new MatriculasController();
   // As rotas fixas vêm antes das que têm parâmetros
   r.post('/matriculas/confirmacoes', auth, perfil(...SEC), v({ body: E.confirmacao }), M.confirmar);
   r.post('/matriculas/novas', auth, perfil(...SEC), v({ body: E.novaMatricula }), M.matricularNovo);
@@ -224,12 +226,13 @@ export function criarRotas(config) {
 
   // Pagamentos e propinas
   const P2 = C.financasCtrl;
+  const FC = new FinancasController();
   const FIN = ['director', SA, 'secretaria'];
   r.get('/financas/rubricas', auth, perfil(...FIN), v({ query: E.filtroAno }), P2.rubricas);
   r.post('/financas/rubricas', auth, perfil(...ADM), v({ body: E.rubrica }), P2.criarRubrica);
   r.patch('/financas/rubricas/:id', auth, perfil(...ADM), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
   r.delete('/financas/rubricas/:id', auth, perfil(...ADM), v({ params: paramsId }), C.apagarCtrl.rubrica);
-  r.post('/financas/rubricas/:id/gerar', auth, perfil(...ADM), v({ params: paramsId }), P2.gerar);
+  r.post('/financas/rubricas/:id/gerar', auth, perfil(...ADM), v({ params: paramsId }), FC.gerar);
   r.get('/financas/dividas', auth, perfil(...FIN), v({ query: E.filtroDividas }), P2.dividas);
   r.get('/financas/dividas/pdf', auth, perfil(...FIN), v({ query: E.filtroDividas }), caro, P2.dividasPdf);
   r.get('/financas/resumo', auth, perfil(...FIN), v({ query: E.queryMes }), P2.resumo);
@@ -241,12 +244,12 @@ export function criarRotas(config) {
   r.get('/pedidos-documentos', auth, perfil(...SECRETARIA_DIRECCAO), v({ query: E.filtroPedidosDocumentos }), PD.listar);
   r.post('/pedidos-documentos', auth, perfil(...SECRETARIA_DIRECCAO), v({ body: E.pedidoDocumento }), PD.criar);
   r.patch('/pedidos-documentos/:id', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.estadoPedidoDocumento }), PD.mudarEstado);
-  r.get('/alunos/:id/financas', auth, perfil(...FIN), v({ params: paramsId }), P2.ficha);
-  r.post('/alunos/:id/cobrancas', auth, perfil(...FIN), v({ params: paramsId, body: E.cobranca }), P2.cobrar);
-  r.post('/alunos/:id/pagamentos', auth, perfil(...FIN), v({ params: paramsId, body: E.pagamento }), P2.pagar);
+  r.get('/alunos/:id/financas', auth, perfil(...FIN), v({ params: paramsId }), FC.ficha);
+  r.post('/alunos/:id/cobrancas', auth, perfil(...FIN), v({ params: paramsId, body: E.cobranca }), FC.cobrar);
+  r.post('/alunos/:id/pagamentos', auth, perfil(...FIN), v({ params: paramsId, body: E.pagamento }), FC.pagar);
   r.get('/pagamentos/:id/recibo', auth, perfil(...FIN), v({ params: paramsId }), caro, P2.recibo);
-  r.post('/pagamentos/:id/anular', auth, perfil(...ADM), v({ params: paramsId, body: E.motivo }), P2.anularPagamento);
-  r.post('/cobrancas/:id/anular', auth, perfil(...ADM), v({ params: paramsId, body: E.motivo }), P2.anularCobranca);
+  r.post('/pagamentos/:id/anular', auth, perfil(...ADM), v({ params: paramsId, body: E.motivo }), FC.anularPagamento);
+  r.post('/cobrancas/:id/anular', auth, perfil(...ADM), v({ params: paramsId, body: E.motivo }), FC.anularCobranca);
 
   // Portal do encarregado e do aluno
   const PORTAL = ['encarregado', 'aluno'];
