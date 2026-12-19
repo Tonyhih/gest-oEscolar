@@ -18,6 +18,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Avisa se a lista de endereços da Cloudflare no web/Caddyfile ficou desactualizada.
+  cloudflare-ips:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Comparar com a lista oficial
+        run: |
+          oficial=$(curl -fsS https://api.cloudflare.com/client/v4/ips | jq -r '.result.ipv4_cidrs[], .result.ipv6_cidrs[]' | sort)
+          nossa=$(grep -m1 'trusted_proxies static' web/Caddyfile | sed 's/.*static //' | tr ' ' '\n' | sort)
+          if [ "$oficial" != "$nossa" ]; then
+            echo "::warning file=web/Caddyfile::A lista de IPs da Cloudflare mudou. Actualize trusted_proxies."
+            diff <(echo "$nossa") <(echo "$oficial") || true
+          else
+            echo "Lista de IPs da Cloudflare actualizada."
+          fi
+
   imagens:
     runs-on: ubuntu-latest
     permissions:
