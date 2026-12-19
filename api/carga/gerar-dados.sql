@@ -93,9 +93,9 @@ SELECT a.escola_id, a.id, ti.id, ti.ano_lectivo_id, 'matricula'
 FROM alunos a JOIN turma_idx ti ON ti.escola_id = a.escola_id AND ti.t = substr(a.numero_processo, 2, 2)::int;
 
 -- Notas do 1.º trimestre nas disciplinas 1 a 6 (as outras 6 ficam para o teste lançar)
-INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por)
+INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por, ano)
 SELECT m.escola_id, m.id, at.disciplina_id, 1, 8 + (abs(hashtext(m.id::text)) % 12), 8 + (abs(hashtext(m.id::text || 'p')) % 12),
-  8 + (abs(hashtext(m.id::text || 't')) % 12), p.utilizador_id
+  8 + (abs(hashtext(m.id::text || 't')) % 12), p.utilizador_id, m.ano
 FROM matriculas m JOIN atribuicoes at ON at.turma_id = m.turma_id
 JOIN disciplinas d ON d.id = at.disciplina_id JOIN disc_cfg dc ON dc.sigla = d.sigla AND dc.ordem <= 6
 JOIN professores p ON p.id = at.professor_id;

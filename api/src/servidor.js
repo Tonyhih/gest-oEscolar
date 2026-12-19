@@ -5,6 +5,7 @@ import { quemSouEu } from './bd/permissoes.js';
 import { administradoresPorTrocar } from './bd/admin.js';
 import { comContexto } from './infra/ligacao.js';
 import { ContextoEscola } from './infra/contexto-escola.js';
+import { fecharPoolPdf } from './pdf/PoolPdf.js';
 
 const config = lerAmbiente();
 const bd = criarBdPostgres(config);
@@ -25,7 +26,7 @@ comContexto(bd, ContextoEscola.sistema(), administradoresPorTrocar).then((n) => 
   if (n) console.warn('Segurança: o administrador da plataforma ainda usa a palavra-passe provisória escrita nos Logs. Entre e troque-a já.');
 }).catch(() => {});
 
-// Encerramento limpo (o Render envia SIGTERM ao reiniciar)
+// Encerramento limpo (o Docker envia SIGTERM ao reiniciar): acaba os pedidos, os PDFs e a base de dados
 for (const sinal of ['SIGTERM', 'SIGINT']) {
-  process.on(sinal, () => servidor.close(() => bd.fechar().then(() => process.exit(0))));
+  process.on(sinal, () => servidor.close(() => fecharPoolPdf().then(() => bd.fechar()).then(() => process.exit(0))));
 }

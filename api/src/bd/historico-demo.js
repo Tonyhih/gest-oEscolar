@@ -39,8 +39,8 @@ export async function criarHistoricoICiclo(ctx, nomeAluno, notaBase = 12) {
     for (const pd of plano9) {
       for (const t of [1, 2, 3]) {
         const v = notaBase + delta;
-        await ctx.um(`INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por)
-                      VALUES ($1, $2, $3, $4, $5, $5, $5, $6)`, [a.escola_id, m.id, pd.disciplina_id, t, v, lancador]);
+        await ctx.um(`INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, mac, npp, npt, lancada_por, ano)
+                      VALUES ($1, $2, $3, $4, $5, $5, $5, $6, (SELECT ano FROM matriculas WHERE id = $2))`, [a.escola_id, m.id, pd.disciplina_id, t, v, lancador]);
       }
     }
   }

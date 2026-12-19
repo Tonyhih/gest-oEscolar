@@ -188,7 +188,7 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
         for (const [i, [mac, npp, npt]] of trimestres.entries()) {
           await inserir('notas', {
             escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[sigla].id, trimestre: i + 1,
-            mac, npp, npt, lancada_por: prof[t.atribuicoes[sigla]].utilizador_id,
+            mac, npp, npt, lancada_por: prof[t.atribuicoes[sigla]].utilizador_id, ano: matricula.ano,
           });
         }
       }
@@ -207,7 +207,7 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
       for (const f of a.faltas ?? []) {
         await inserir('faltas', {
           escola_id: escola.id, matricula_id: matricula.id, disciplina_id: disc[f.disciplina].id, data: f.data,
-          trimestre: 1, registada_por: prof[t.atribuicoes[f.disciplina]].utilizador_id,
+          trimestre: 1, registada_por: prof[t.atribuicoes[f.disciplina]].utilizador_id, ano: matricula.ano,
           ...(f.motivo ? { estado: 'justificada', motivo: f.motivo, justificada_por: prof[t.director].utilizador_id } : {}),
         });
       }

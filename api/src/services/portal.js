@@ -5,7 +5,7 @@ import { registar } from './auditoria.js';
 import { decidirTransicao, notaNecessaria } from './avaliacao.js';
 import { proximas as proximasProvas } from './provas.js';
 import { dadosEscola } from './documentos.js';
-import * as pdf from '../pdf/documentos.js';
+import * as pdf from '../pdf/gerador.js';
 import { disciplinasDaTurma } from './turmas.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import { horarioDaTurma } from './horarios.js';

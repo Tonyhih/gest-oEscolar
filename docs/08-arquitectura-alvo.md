@@ -154,8 +154,8 @@ Cada módulo migrado mantém os testes de integração actuais. Ganha testes uni
 
 | Patamar | Escolas | O que muda | Custo/mês aprox.* |
 |---|---|---|---|
-| **1 (agora)** | até ~50 | Render Starter (sem adormecer), Neon pequeno, RLS, `ContextoEscola` | dentro dos ~33 USD |
-| **2** | ~50 a 200 | PDFs e importações em ***worker threads*** (fora da thread principal, sem custo); **partição** de `notas` e `faltas` por ano lectivo; métricas por escola | ~30 a 50 USD |
+| **1 (agora)** | até ~50 | VPS Hostinger KVM 1 com Docker, atrás da Cloudflare ([doc 10](10-vps-hostinger.md)); Neon pequeno; RLS e `ContextoEscola`; PDFs em *worker threads* e partição por ano (fase 3) | dentro dos ~33 USD |
+| **2** | ~50 a 200 | Importações em ***worker threads***; métricas por escola; VPS com mais vCPU se as métricas o pedirem (os PDFs e a partição já vieram na fase 3) | ~30 a 50 USD |
 | **3** | ~200 a 500 | **2 ou mais instâncias da API** (sem estado); limites de pedidos e fila de PDFs num armazenamento partilhado (PostgreSQL ou Redis gratuito) | ~60 a 100 USD |
 | **4** | ~500 a 1000 | Base de dados maior; **réplica de leitura** para relatórios e pautas | ~100 a 250 USD |
 | **5 (se for preciso)** | escolas muito grandes ou com contrato especial | **Células**: grupos de escolas com a sua base e as suas instâncias, mais um encaminhador escola → célula | a orçamentar |
@@ -214,7 +214,7 @@ Referência: 1000 escolas a ~250 USD por mês são **~3 USD por escola por ano**
 | **0** ✅ | Teste de carga k6 sobre o sistema actual e relatório de pontos fracos ([doc 09](09-teste-de-carga.md)) | Números reais para os SLO |
 | **1** ✅ | `ContextoEscola`, `RepositorioBase` e RLS em todas as tabelas com `escola_id`, com testes de isolamento | Nenhuma consulta sem escola; teste de RLS no CI |
 | **2** ✅ | Módulo de notas e pautas em MVC com orientação a objectos (domínio, casos de uso, controller, apresentador) | Os mesmos testes de integração verdes, mais os testes unitários do domínio |
-| **3** | PDFs em *worker threads*; partição por ano lectivo | SLO dos PDFs cumprido no teste de carga |
+| **3** ✅ | PDFs em *worker threads*; partição por ano lectivo ([doc 09, secção 9](09-teste-de-carga.md#9-fase-3-pdfs-em-worker-threads-e-partição-por-ano-lectivo)) | SLO dos PDFs cumprido no teste de carga, com 1 vCPU |
 | **4** | Matrículas e pagamentos em MVC (padrão State) | Testes verdes |
 | **5+** | Patamares 3 e 4 de infra-estrutura, quando as métricas o pedirem | SLO cumpridos com o número de escolas desse patamar |
 

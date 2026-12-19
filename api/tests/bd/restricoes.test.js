@@ -99,8 +99,8 @@ describe('Notas', () => {
   it('não há duas notas para o mesmo aluno, disciplina e trimestre', async () => {
     const n = await um(`SELECT * FROM notas WHERE id <> $1 LIMIT 1`, [notaQualquer.id]);
     await esperarErro(
-      bd.query(`INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, lancada_por)
-                VALUES ($1, $2, $3, $4, $5)`, [n.escola_id, n.matricula_id, n.disciplina_id, n.trimestre, n.lancada_por]),
+      bd.query(`INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, lancada_por, ano)
+                VALUES ($1, $2, $3, $4, $5, $6)`, [n.escola_id, n.matricula_id, n.disciplina_id, n.trimestre, n.lancada_por, n.ano]),
       'duplicate key',
     );
   });

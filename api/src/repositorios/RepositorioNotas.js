@@ -159,12 +159,14 @@ export class UnidadeTrabalhoNotas {
    */
   async gravarNotas({ disciplinaId, trimestre, pesosAc, lancadaPor, colunas }) {
     await this.#c.query(`
-      INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por)
+      INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por, ano)
       SELECT $1, x.matricula, $2, $3, x.ac1, x.ac2, x.ac3, x.ac4, x.ac5,
-             mac_ponderada(ARRAY[x.ac1, x.ac2, x.ac3, x.ac4, x.ac5], $4::smallint[]), x.npp, x.npt, $5
+             mac_ponderada(ARRAY[x.ac1, x.ac2, x.ac3, x.ac4, x.ac5], $4::smallint[]), x.npp, x.npt, $5, m.ano
       FROM unnest($6::uuid[], $7::numeric[], $8::numeric[], $9::numeric[], $10::numeric[], $11::numeric[],
                   $12::numeric[], $13::numeric[]) AS x(matricula, ac1, ac2, ac3, ac4, ac5, npp, npt)
-      ON CONFLICT (matricula_id, disciplina_id, trimestre)
+      -- O ano da matrícula escolhe a partição (migração 026); uma matrícula de outra escola não aparece (RLS)
+      LEFT JOIN matriculas m ON m.id = x.matricula
+      ON CONFLICT (matricula_id, disciplina_id, trimestre, ano)
       DO UPDATE SET ac1 = EXCLUDED.ac1, ac2 = EXCLUDED.ac2, ac3 = EXCLUDED.ac3, ac4 = EXCLUDED.ac4, ac5 = EXCLUDED.ac5,
                     mac = CASE WHEN num_nonnulls(EXCLUDED.ac1, EXCLUDED.ac2, EXCLUDED.ac3, EXCLUDED.ac4, EXCLUDED.ac5) = 0
                                 AND num_nonnulls(notas.ac1, notas.ac2, notas.ac3, notas.ac4, notas.ac5) = 0

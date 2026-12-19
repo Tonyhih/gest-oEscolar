@@ -27,7 +27,7 @@ import * as acompanhamento from '../services/acompanhamento.js';
 import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
 import * as provas from '../services/provas.js';
 import * as apagar from '../services/apagar.js';
-import { recibo as reciboPdf } from '../pdf/documentos.js';
+import { recibo as reciboPdf } from '../pdf/gerador.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
 const acao = (fn, estado = 200) => async (req, res) => {
