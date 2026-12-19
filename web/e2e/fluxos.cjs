@@ -30,7 +30,10 @@ async function novaPagina(browser, opcoes = {}) {
 }
 // Opção do ecrã de entrada de cada conta de teste: a API recusa contas de outro perfil
 function perfilDe(email) {
-  if (/^(director|coordenador|subpedagogico|subadministrativo)@|^admin@/.test(email)) return 'director';
+  if (/^(director|admin)@/.test(email)) return 'director';
+  if (email.startsWith('subpedagogico@')) return 'subdirector_pedagogico';
+  if (email.startsWith('subadministrativo@')) return 'subdirector_administrativo';
+  if (email.startsWith('coordenador@')) return 'coordenador';
   if (email.startsWith('secretaria@')) return 'secretaria';
   if (email.endsWith('@familia.test')) return 'encarregado';
   return 'professor';
@@ -62,6 +65,9 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Iniciar sessão' }).first().click();
     const escolha = p.getByRole('dialog', { name: 'Aceder à sua conta como:' });
     await escolha.waitFor();
+    // Uma opção por conta: o director, cada conta que ele cria, o aluno e o encarregado
+    for (const nome of ['Director', 'Subdirector pedagógico', 'Subdirector administrativo', 'Coordenador', 'Professor', 'Secretária', 'Aluno', 'Encarregado'])
+      await escolha.getByRole('button', { name: new RegExp(`^${nome}`) }).first().waitFor();
     await p.screenshot({ path: `${OUT}/00-escolher-perfil.png` });
     await escolha.getByRole('button', { name: /^Secretária/ }).click();
     await escolha.waitFor({ state: 'detached' });

@@ -54,15 +54,63 @@ export const PERFIS_ENTRADA = {
     nome: 'Director',
     rotulo: 'Director(a)',
     icone: 'painel',
-    resumo: 'Direcção, subdirecção e coordenação',
+    resumo: 'Direcção da escola',
     titulo: 'Director',
     texto: 'Acompanhe a escola em tempo real: painel de indicadores, turmas, pautas, publicação de notas e auditoria.',
     vantagens: ['Painel com a transição por classe', 'Publicação e correcção de notas', 'Utilizadores e auditoria'],
     passos: [
       'A conta do director é criada pela administração da plataforma.',
       'Recebe o email de acesso e uma palavra-passe provisória; no primeiro acesso, escolha uma só sua.',
-      'O director cria as contas dos subdirectores, da secretaria, da coordenação e dos professores: o sistema gera o utilizador PJ e a palavra-passe.',
-      'Subdirectores e coordenação entram também por esta opção, com o utilizador PJ que o director lhes entregou.',
+      'O director cria as contas dos subdirectores, da coordenação, da secretaria e dos professores: o sistema gera o utilizador PJ e a palavra-passe.',
+      'Cada conta criada pelo director tem a sua opção neste ecrã (Subdirector pedagógico, Subdirector administrativo, Coordenador, Professor, Secretária).',
+    ],
+  },
+  subdirector_pedagogico: {
+    area: 'Área do subdirector pedagógico',
+    nome: 'Subdirector pedagógico',
+    rotulo: 'Subdirector(a) pedagógico(a)',
+    icone: 'acompanhamento',
+    resumo: 'Notas, pautas e acompanhamento',
+    titulo: 'Subdirector pedagógico',
+    texto: 'Acompanhe o lançamento das notas, o aproveitamento e os alunos em risco; gira turmas, pautas e o plano de estudos.',
+    vantagens: ['Lançamento de notas por turma', 'Aproveitamento e alunos em risco', 'Turmas, pautas e plano de estudos'],
+    passos: [
+      'A conta é criada pelo director da escola.',
+      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Escolha a opção «Subdirector pedagógico» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+    ],
+  },
+  subdirector_administrativo: {
+    area: 'Área do subdirector administrativo',
+    nome: 'Subdirector administrativo',
+    rotulo: 'Subdirector(a) administrativo(a)',
+    icone: 'pagamentos',
+    resumo: 'Finanças, matrículas e secretaria',
+    titulo: 'Subdirector administrativo',
+    texto: 'Acompanhe a receita, as propinas em atraso e as matrículas, e o trabalho da secretaria.',
+    vantagens: ['Receita do mês e devedores', 'Matrículas e preçário', 'Relatório mensal em PDF'],
+    passos: [
+      'A conta é criada pelo director da escola.',
+      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Escolha a opção «Subdirector administrativo» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+    ],
+  },
+  coordenador: {
+    area: 'Área da coordenação',
+    nome: 'Coordenador',
+    rotulo: 'Coordenador(a)',
+    icone: 'conselho',
+    resumo: 'Cursos, turmas e estágios',
+    titulo: 'Coordenador',
+    texto: 'Organize os cursos e os planos, atribua os professores às turmas e acompanhe os estágios.',
+    vantagens: ['Cursos e disciplinas-chave', 'Professores por turma', 'Estágios e TFC'],
+    passos: [
+      'A conta é criada pelo director da escola.',
+      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Escolha a opção «Coordenador» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
   secretaria: {
@@ -83,7 +131,11 @@ export const PERFIS_ENTRADA = {
   },
 };
 
+/** Os perfis da apresentação (carrossel e cartões). */
 export const ORDEM_PERFIS = ['director', 'professor', 'secretaria', 'aluno', 'encarregado'];
+/** As opções de «Aceder à sua conta como»: o director, cada conta que ele cria, o aluno e o encarregado. */
+export const ORDEM_ENTRADA = ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador',
+  'professor', 'secretaria', 'aluno', 'encarregado'];
 
 const CHAVE = 'ge-perfil-entrada';
 /** O perfil escolhido da última vez neste aparelho (ou null). */
