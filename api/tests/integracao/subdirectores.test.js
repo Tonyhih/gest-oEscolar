@@ -31,13 +31,16 @@ describe('Contas de subdirector', () => {
     }
   });
 
-  it('entram pela opção «Director» do ecrã de entrada e não por outra', async () => {
+  it('cada um entra pela sua opção do ecrã de entrada e não por outra', async () => {
     const entrar = (email, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse: PALAVRA_PASSE, perfil });
-    expect((await entrar(A.subPedagogico, 'director')).status).toBe(200);
-    expect((await entrar(A.subAdministrativo, 'director')).status).toBe(200);
+    expect((await entrar(A.subPedagogico, 'subdirector_pedagogico')).status).toBe(200);
+    expect((await entrar(A.subAdministrativo, 'subdirector_administrativo')).status).toBe(200);
     const r = await entrar(A.subAdministrativo, 'secretaria');
     expect(r.status).toBe(403);
-    expect(r.body.mensagem).toContain('«Director»');
+    expect(r.body.mensagem).toContain('«Subdirector administrativo»');
+    // A opção «Director» já não serve aos subdirectores: cada um tem a sua
+    expect((await entrar(A.subPedagogico, 'director')).body.mensagem).toContain('«Subdirector pedagógico»');
+    expect((await entrar(A.subAdministrativo, 'subdirector_pedagogico')).status).toBe(403);
   });
 });
 

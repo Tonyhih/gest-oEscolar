@@ -77,11 +77,15 @@ async function contasDoIdentificador(bd, identificador) {
 }
 
 /**
- * Opções do ecrã de entrada e os perfis de conta que cada uma aceita. A direcção inclui os
- * subdirectores, a coordenação e a administração da plataforma.
+ * Opções do ecrã de entrada e os perfis de conta que cada uma aceita: uma por cada conta que o director
+ * cria (subdirectores, coordenação, secretaria, professores), mais o director, o aluno e o encarregado.
+ * A administração da plataforma entra pela opção «Director».
  */
 export const ENTRADAS = {
-  director: { opcao: 'Director', de: 'da direcção', perfis: ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'admin_plataforma'] },
+  director: { opcao: 'Director', de: 'do director', perfis: ['director', 'admin_plataforma'] },
+  subdirector_pedagogico: { opcao: 'Subdirector pedagógico', de: 'do subdirector pedagógico', perfis: ['subdirector_pedagogico'] },
+  subdirector_administrativo: { opcao: 'Subdirector administrativo', de: 'do subdirector administrativo', perfis: ['subdirector_administrativo'] },
+  coordenador: { opcao: 'Coordenador', de: 'da coordenação', perfis: ['coordenador'] },
   professor: { opcao: 'Professor', de: 'de um professor', perfis: ['professor'] },
   secretaria: { opcao: 'Secretária', de: 'da secretaria', perfis: ['secretaria'] },
   aluno: { opcao: 'Aluno', de: 'de um aluno', perfis: ['aluno'] },

@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao } from '@/composables/usePedido.js';
-import { PERFIS_ENTRADA, ORDEM_PERFIS, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
+import { PERFIS_ENTRADA, ORDEM_PERFIS, ORDEM_ENTRADA, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import JanelaModal from '@/components/JanelaModal.vue';
@@ -174,7 +174,7 @@ const FACTOS = [
         </nav>
         <p class="menu-rotulo">Entrar como</p>
         <div class="menu-perfis">
-          <button v-for="chave in ORDEM_PERFIS" :key="chave" type="button" @click="entrarComo(chave)">
+          <button v-for="chave in ORDEM_ENTRADA" :key="chave" type="button" @click="entrarComo(chave)">
             <IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="18" />{{ PERFIS_ENTRADA[chave].nome }}
           </button>
         </div>
@@ -333,7 +333,7 @@ const FACTOS = [
     <!-- Escolha do perfil -->
     <JanelaModal :aberta="escolher" titulo="Aceder à sua conta como:" @fechar="escolher = false">
       <div class="opcoes">
-        <button v-for="chave in ORDEM_PERFIS" :key="chave" type="button" class="opcao" :class="{ escolhida: perfil === chave }"
+        <button v-for="chave in ORDEM_ENTRADA" :key="chave" type="button" class="opcao" :class="{ escolhida: perfil === chave }"
                 :aria-pressed="perfil === chave" @click="entrarComo(chave)">
           <span class="opcao-icone"><IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="22" /></span>
           <span class="opcao-nome">{{ PERFIS_ENTRADA[chave].nome }}</span>
@@ -529,15 +529,16 @@ const FACTOS = [
 .opcao.escolhida .opcao-icone { background: var(--ge-amarelo); color: #16305a; }
 .opcao-nome { font-weight: 700; font-size: 1.05rem; }
 .opcao-resumo { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
-/* Telemóvel: uma linha por perfil, para os 5 caberem no ecrã sem scroll */
+/* Telemóvel: uma linha por perfil, compacta, para as 8 opções caberem no ecrã */
 @media (max-width: 575.98px) {
   .opcoes { grid-template-columns: 1fr; gap: 0.5rem; }
   .opcao {
     display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 0.85rem; row-gap: 0;
-    align-items: center; padding: 0.6rem 0.85rem; min-height: 3.75rem;
+    align-items: center; padding: 0.45rem 0.8rem; min-height: 3.25rem; border-radius: 0.85rem;
   }
-  .opcao-icone { grid-row: 1 / 3; width: 2.4rem; height: 2.4rem; margin: 0; }
-  .opcao-nome { align-self: end; font-size: 1rem; }
+  .opcao-icone { grid-row: 1 / 3; width: 2.2rem; height: 2.2rem; margin: 0; border-radius: 0.65rem; }
+  .opcao-nome { align-self: end; font-size: 0.975rem; }
+  .opcao-resumo { font-size: 0.78rem; }
   .opcao-resumo { align-self: start; }
 }
 .passos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.75rem; }

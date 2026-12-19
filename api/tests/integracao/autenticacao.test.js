@@ -136,8 +136,8 @@ describe('Login com a opção escolhida no ecrã de entrada', () => {
     expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'professor')).status).toBe(200);
     expect((await entrarComo(A.secretaria, PALAVRA_PASSE, 'secretaria')).status).toBe(200);
     expect((await entrarComo(A.director, PALAVRA_PASSE, 'director')).status).toBe(200);
-    // A opção «Director» é a da direcção: também serve à coordenação e à administração da plataforma
-    expect((await entrarComo(B.coordenador, PALAVRA_PASSE, 'director')).status).toBe(200);
+    // A coordenação tem a sua opção; a administração da plataforma entra pela opção «Director»
+    expect((await entrarComo(B.coordenador, PALAVRA_PASSE, 'coordenador')).status).toBe(200);
     expect((await entrarComo(ADMIN, PALAVRA_PASSE, 'director')).status).toBe(200);
   });
 
@@ -149,6 +149,9 @@ describe('Login com a opção escolhida no ecrã de entrada', () => {
     expect(s.status).toBe(403);
     expect(s.body.mensagem).toContain('«Secretária»');
     expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'director')).body.mensagem).toContain('«Professor»');
+    const c = await entrarComo(B.coordenador, PALAVRA_PASSE, 'director');
+    expect(c.status).toBe(403);
+    expect(c.body.mensagem).toBe('Esta conta não é do director. Para entrar com ela, escolha a opção «Coordenador».');
   });
 
   it('com a palavra-passe errada a resposta é a mesma de sempre: não revela o perfil da conta', async () => {
