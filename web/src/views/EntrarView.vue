@@ -1,4 +1,5 @@
 <script setup>
+import { TENTATIVAS } from '@/util/bloqueio.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -27,7 +28,7 @@ const p = computed(() => PERFIS_ENTRADA[perfil.value] ?? null);
 
 // Vai directo ao formulário quando há um destino (sessão terminada, ligação directa) ou quando é pedido
 const destino = typeof route.query.r === 'string' && route.query.r.startsWith('/') ? route.query.r : '/';
-const directo = Boolean(pedido || route.query.expirou || route.query.passo === 'formulario' || destino !== '/');
+const directo = Boolean(pedido || route.query.expirou || route.query.bloqueio || route.query.passo === 'formulario' || destino !== '/');
 const passo = ref(directo ? 'formulario' : 'apresentacao');
 // No formulário sem perfil escolhido (ligação directa num aparelho novo), abre-se logo a escolha
 const escolher = ref(directo && !perfil.value);
@@ -277,7 +278,13 @@ const FACTOS = [
           </div>
           <button type="button" class="btn btn-sm btn-outline-primary" @click="escolher = true">Mudar</button>
         </div>
-        <div v-if="route.query.expirou" class="alert alert-warning py-2" role="status">A sessão terminou. Entre de novo.</div>
+        <div v-if="route.query.bloqueio === 'tentativas'" class="alert alert-warning py-2" role="status">
+          O PIN foi errado {{ TENTATIVAS }} vezes e a sessão terminou. Entre com a palavra-passe e escolha um PIN novo.
+        </div>
+        <div v-else-if="route.query.bloqueio" class="alert alert-info py-2" role="status">
+          Entre com a palavra-passe para escolher um PIN novo.
+        </div>
+        <div v-else-if="route.query.expirou" class="alert alert-warning py-2" role="status">A sessão terminou. Entre de novo.</div>
         <form novalidate @submit.prevent="entrar">
           <div class="mb-3">
             <label for="email" class="form-label fw-semibold">{{ rotuloCampo }}</label>

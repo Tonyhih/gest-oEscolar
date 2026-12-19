@@ -1,23 +1,33 @@
 import { defineStore } from 'pinia';
 import { api, configurarCliente, utilizadorDoToken, terminarSessao } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
+import { apagarBloqueio, marcarActividade, semUsoHaMuito, temPin } from '@/util/bloqueio.js';
 
 const CHAVE = 'gestao-escolar.token';
 /** A sessão fica guardada no aparelho até 7 dias (para abrir sem internet); renova-se sempre que há rede. */
 export const DURACAO_SESSAO = 7 * 24 * 60 * 60 * 1000;
 const RENOVAR_APOS = 60 * 60 * 1000;
 
+/** O próprio token já expirou (a API limita-o a 7 dias desde a palavra-passe): conta também sem internet. */
+function tokenExpirado(token) {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return Number.isInteger(exp) && exp * 1000 <= Date.now();
+  } catch { return false; }
+}
+
 // localStorage: { token, em } — «em» é quando foi guardada ou renovada (decisão em 02-arquitetura.md)
 function lerGuardada() {
   try {
     sessionStorage.removeItem(CHAVE); // versões antigas guardavam só no separador
     const g = JSON.parse(localStorage.getItem(CHAVE));
-    if (g?.token && Date.now() - g.em < DURACAO_SESSAO) return g;
+    if (g?.token && Date.now() - g.em < DURACAO_SESSAO && !tokenExpirado(g.token)) return g;
     localStorage.removeItem(CHAVE);
   } catch { /* sem armazenamento */ }
   return null;
 }
 const ler = () => lerGuardada()?.token ?? null;
+const TOKEN_INICIAL = ler();
 const gravar = (t) => {
   try { t ? localStorage.setItem(CHAVE, JSON.stringify({ token: t, em: Date.now() })) : localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
 };
@@ -39,7 +49,12 @@ export const NOMES_PERFIL = {
 };
 
 export const useAutenticacao = defineStore('autenticacao', {
-  state: () => ({ token: ler(), utilizador: null, iniciado: false, acessoMestre: lerMestre() }),
+  state: () => ({
+    token: TOKEN_INICIAL, utilizador: null, iniciado: false, acessoMestre: lerMestre(),
+    // Bloqueio do aparelho (util/bloqueio.js): com a sessão guardada e mais de 5 minutos sem uso, pede o PIN
+    comPin: temPin(utilizadorDoToken(TOKEN_INICIAL)),
+    bloqueado: Boolean(TOKEN_INICIAL) && semUsoHaMuito(),
+  }),
 
   getters: {
     autenticado: (s) => Boolean(s.token && s.utilizador),
@@ -53,6 +68,17 @@ export const useAutenticacao = defineStore('autenticacao', {
     mestre: (s) => s.utilizador?.perfil === 'director' && s.acessoMestre,
     /** Palavra-passe gerada pelo sistema e gerida pelo director (o próprio não a troca) */
     senhaGerida: (s) => Boolean(s.utilizador?.senhaGerida),
+    uid: (s) => utilizadorDoToken(s.token),
+    /**
+     * O ecrã por cima da aplicação: 'desbloquear' (pede o PIN ou a digital), 'criar' (logo depois de entrar,
+     * define o PIN deste aparelho) ou null.
+     */
+    ecraBloqueio: (s) => {
+      if (!s.token || !s.utilizador) return null;
+      if (s.bloqueado && s.comPin) return 'desbloquear';
+      if (!s.comPin && !s.utilizador.trocarPalavraPasse) return 'criar';
+      return null;
+    },
     /** Professor que dirige pelo menos uma turma */
     ehDirectorTurma: (s) => (s.utilizador?.turmasDirigidas?.length ?? 0) > 0,
   },
@@ -70,6 +96,8 @@ export const useAutenticacao = defineStore('autenticacao', {
       if (this.iniciado) return;
       this.iniciado = true;
       if (!this.token) return;
+      // Sessão guardada sem PIN neste aparelho e parada há mais de 5 minutos: é preciso a palavra-passe
+      if (!this.comPin && this.bloqueado) { this.terminarNoAparelho(); return; }
       try {
         // Sem internet, vem do que ficou guardado no aparelho
         this.utilizador = await api.get('/auth/eu');
@@ -105,6 +133,10 @@ export const useAutenticacao = defineStore('autenticacao', {
       this.token = token;
       this.utilizador = utilizador;
       gravar(token);
+      // Acabou de entrar com a palavra-passe (ou um código): desbloqueado; sem PIN neste aparelho, pede-o já
+      marcarActividade();
+      this.bloqueado = false;
+      this.comPin = temPin(utilizadorDoToken(token));
       // Guarda o perfil para abrir sem internet; os dados de outras contas deste aparelho são apagados
       const uid = utilizadorDoToken(token);
       if (uid) {
@@ -133,10 +165,52 @@ export const useAutenticacao = defineStore('autenticacao', {
     async sair() {
       const token = this.token;
       const uid = utilizadorDoToken(token);
+      if (uid) apagarBloqueio(uid);
       this.limpar();
       // O token deixa de valer também no servidor (sem rede, é enviado quando a ligação voltar)
       terminarSessao(token).catch(() => {});
       if (uid) await armazem.apagarUtilizador(uid).catch(() => {});
+    },
+
+    // ------------------------------------------------------------------ Bloqueio do aparelho
+
+    /** A aplicação está a ser usada: conta como actividade (não enquanto está bloqueada). */
+    tocar() {
+      if (this.token && !this.bloqueado) marcarActividade();
+    },
+
+    /**
+     * Ao abrir, ao voltar ao primeiro plano e de 15 em 15 s: mais de 5 minutos sem uso bloqueia.
+     * Sem PIN definido não há como desbloquear: a sessão termina. Devolve 'terminada' nesse caso.
+     */
+    avaliarBloqueio() {
+      if (!this.token || this.bloqueado || !semUsoHaMuito()) return null;
+      if (!this.comPin) { this.terminarNoAparelho(); return 'terminada'; }
+      this.bloqueado = true;
+      return 'bloqueada';
+    },
+
+    desbloquear() {
+      marcarActividade();
+      this.bloqueado = false;
+    },
+
+    pinDefinido() {
+      marcarActividade();
+      this.comPin = true;
+      this.bloqueado = false;
+    },
+
+    /**
+     * PIN esquecido, tentativas esgotadas ou sem PIN: termina a sessão neste aparelho (também no servidor) e
+     * apaga o PIN. Os registos feitos sem internet ficam, para enviar quando a pessoa voltar a entrar.
+     */
+    terminarNoAparelho() {
+      const token = this.token;
+      const uid = utilizadorDoToken(token);
+      if (uid) apagarBloqueio(uid);
+      this.limpar();
+      terminarSessao(token).catch(() => {});
     },
 
     /** Sessão expirada ou inválida: o que está guardado fica, para enviar quando a pessoa voltar a entrar. */
@@ -145,10 +219,40 @@ export const useAutenticacao = defineStore('autenticacao', {
       gravarMestre(false);
       this.token = null;
       this.utilizador = null;
+      this.bloqueado = false;
+      this.comPin = false;
       gravar(null);
     },
   },
 });
+
+/**
+ * Vigia o tempo sem uso (chamado em main.js): toques, teclas e deslizar contam como uso; ao voltar ao
+ * primeiro plano e de 15 em 15 segundos verifica se passaram 5 minutos.
+ */
+export function vigiarBloqueio(store, router) {
+  let ultimo = 0;
+  const tocar = () => {
+    const agora = Date.now();
+    if (agora - ultimo < 5000) return; // no máximo uma escrita a cada 5 s
+    ultimo = agora;
+    store.tocar();
+  };
+  for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll']) {
+    window.addEventListener(ev, tocar, { passive: true, capture: true });
+  }
+  const avaliar = () => {
+    if (store.avaliarBloqueio() === 'terminada') {
+      router.push({ name: 'entrar', query: { expirou: '1', r: router.currentRoute.value.fullPath } });
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') return; // a última actividade já ficou gravada
+    avaliar();
+  });
+  window.addEventListener('pageshow', avaliar);
+  setInterval(avaliar, 15_000);
+}
 
 /** Liga a store ao cliente HTTP e ao router (chamado em main.js). */
 export function ligarSessao(store, router) {

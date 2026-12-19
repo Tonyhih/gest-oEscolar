@@ -76,7 +76,7 @@ export const auth = (config) => ({
   entrar: acao((req, d) => autenticacao.entrar(req.bd, config, d.body)),
   eu: acao((req, d, u) => autenticacao.sessao(u)),
   // Sessão guardada no telemóvel (modo sem internet): troca o token por um novo enquanto ainda vale
-  renovar: acao((req, d, u) => autenticacao.iniciarSessao(config, u)),
+  renovar: acao((req, d, u) => autenticacao.iniciarSessao(config, u, { desde: req.sessao.desde })),
   sair: acao((req, d, u) => autenticacao.terminarSessao(req.bd, u, req.sessao), 204),
   sairPendente: acao((req, d) => autenticacao.terminarSessaoPendente(req.bd, d.body.jti), 204),
   alterarPalavraPasse: acao((req, d, u) => autenticacao.alterarPalavraPasse(req.bd, config, u, d.body)),

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import { criarContexto, A, alunoPorNome, CAL } from './contexto.js';
 
 let ctx, graca, cobrancas;
@@ -66,5 +67,43 @@ describe('Renovar a sessão guardada no telemóvel', () => {
     const eu = await ctx.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${r.body.token}`);
     expect(eu.status).toBe(200);
     expect((await ctx.anonimo().post('/api/v1/auth/renovar')).status).toBe(401);
+  });
+});
+
+describe('Limite da sessão: 7 dias desde a palavra-passe', () => {
+  const DIA = 24 * 60 * 60;
+  /** Token da secretaria como se tivesse entrado há `dias` dias (com o segredo e a versão de sessão de teste). */
+  async function tokenDeHa(dias, { semAuthTime = false } = {}) {
+    const u = await ctx.um('SELECT id, sessao_versao FROM utilizadores WHERE email = $1', [A.secretaria]);
+    const agora = Math.floor(Date.now() / 1000);
+    const desde = agora - Math.round(dias * DIA);
+    const corpo = semAuthTime ? { sv: u.sessao_versao, iat: desde } : { sv: u.sessao_versao, auth_time: desde };
+    return jwt.sign({ ...corpo, exp: agora + 3600 }, ctx.config.jwt.segredo,
+      { algorithm: 'HS256', subject: u.id, issuer: 'gestao-escolar-api', audience: 'gestao-escolar-web', jwtid: randomUUID() });
+  }
+  const renovar = (token) => ctx.anonimo().post('/api/v1/auth/renovar').set('Authorization', `Bearer ${token}`);
+
+  it('o login marca quando a pessoa entrou e o token novo da renovação mantém essa hora', async () => {
+    const login = await ctx.como(A.secretaria).post('/auth/renovar');
+    const { auth_time: inicio } = jwt.decode(login.body.token);
+    expect(Math.abs(inicio - Date.now() / 1000)).toBeLessThan(3700); // o token de teste foi emitido no arranque
+    const r = await renovar(login.body.token);
+    expect(jwt.decode(r.body.token).auth_time).toBe(inicio);
+  });
+
+  it('renovar perto do fim não passa dos 7 dias', async () => {
+    const token = await tokenDeHa(6.99);
+    const r = await renovar(token);
+    expect(r.status).toBe(200);
+    const novo = jwt.decode(r.body.token);
+    expect(novo.exp).toBe(jwt.decode(token).auth_time + 7 * DIA);
+  });
+
+  it('passados 7 dias, renovar é recusado: tem de entrar com a palavra-passe', async () => {
+    const r = await renovar(await tokenDeHa(7.01));
+    expect(r.status).toBe(401);
+    expect(r.body.mensagem).toMatch(/Entre de novo com a palavra-passe/);
+    // Os tokens antigos, sem auth_time, contam desde que foram emitidos
+    expect((await renovar(await tokenDeHa(8, { semAuthTime: true }))).status).toBe(401);
   });
 });

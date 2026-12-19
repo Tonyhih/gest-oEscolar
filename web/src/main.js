@@ -9,7 +9,7 @@ import 'bootstrap/js/dist/collapse';
 import './estilos.css';
 import App from './App.vue';
 import { criarRouter } from './router/index.js';
-import { useAutenticacao, ligarSessao } from './stores/autenticacao.js';
+import { useAutenticacao, ligarSessao, vigiarBloqueio } from './stores/autenticacao.js';
 import { escutarInstalacao } from './composables/useInstalar.js';
 import { ligarSincronizacao } from './offline/fila.js';
 import { prepararSemRede } from './offline/preparar.js';
@@ -25,6 +25,7 @@ app.use(pinia);
 const auth = useAutenticacao(pinia);
 const router = criarRouter(auth);
 ligarSessao(auth, router);
+vigiarBloqueio(auth, router);
 app.use(router);
 
 // O perfil é carregado antes de montar a aplicação (a guarda chama auth.iniciar()).

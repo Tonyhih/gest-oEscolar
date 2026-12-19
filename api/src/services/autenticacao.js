@@ -127,14 +127,31 @@ async function verificarCredenciais(bd, identificador, palavraPasse, como) {
   return carregarUtilizador(bd, u.id);
 }
 
-/** Token e dados da sessão de um utilizador já verificado. */
-export function iniciarSessao(config, utilizador) {
+/**
+ * Uma sessão dura no máximo 7 dias desde a última entrada com a palavra-passe (ou o código de activação ou
+ * de recuperação): renovar troca o token, mas não estende este limite. Fora dele, é preciso entrar de novo.
+ */
+export const SESSAO_MAXIMA_S = 7 * 24 * 60 * 60;
+
+/**
+ * Token e dados da sessão de um utilizador já verificado.
+ * @param {{ desde?: number }} [opcoes] desde: quando a pessoa entrou (segundos), para a renovação manter o limite
+ */
+export function iniciarSessao(config, utilizador, { desde } = {}) {
+  const agora = Math.floor(Date.now() / 1000);
+  const inicio = desde ?? agora;
+  const limite = inicio + SESSAO_MAXIMA_S;
+  if (limite <= agora) throw new ErroAplicacao('A sessão expirou. Entre de novo com a palavra-passe.', 401);
   // sv: versão da sessão; muda com a palavra-passe e invalida os tokens emitidos antes
   // jti: identifica este token, para o «Sair» o poder terminar no servidor (sessoes_terminadas)
-  const token = jwt.sign({ sv: utilizador.sessaoVersao ?? 0 }, config.jwt.segredo, {
-    algorithm: 'HS256', subject: utilizador.id, issuer: EMISSOR, audience: AUDIENCIA, expiresIn: config.jwt.expira,
-    jwtid: randomUUID(),
-  });
+  // auth_time: quando a pessoa entrou (RFC 9068 / OpenID); a renovação mantém-no
+  const assinar = (exp) => jwt.sign({ sv: utilizador.sessaoVersao ?? 0, auth_time: inicio, ...(exp ? { exp } : {}) },
+    config.jwt.segredo, {
+      algorithm: 'HS256', subject: utilizador.id, issuer: EMISSOR, audience: AUDIENCIA, jwtid: randomUUID(),
+      ...(exp ? {} : { expiresIn: config.jwt.expira }),
+    });
+  let token = assinar();
+  if (jwt.decode(token).exp > limite) token = assinar(limite);
   return { token, utilizador: sessao(utilizador) };
 }
 
@@ -146,7 +163,9 @@ export function verificarToken(config, token) {
   try {
     const dados = jwt.verify(token, config.jwt.segredo, { algorithms: ['HS256'], issuer: EMISSOR, audience: AUDIENCIA });
     const jti = typeof dados.jti === 'string' && UUID.test(dados.jti) ? dados.jti : null;
-    return { id: dados.sub, versao: Number.isInteger(dados.sv) ? dados.sv : 0, jti, expira: dados.exp };
+    // Tokens anteriores ao auth_time: conta-se desde que foram emitidos
+    const desde = Number.isInteger(dados.auth_time) ? dados.auth_time : dados.iat;
+    return { id: dados.sub, versao: Number.isInteger(dados.sv) ? dados.sv : 0, jti, expira: dados.exp, desde };
   } catch {
     throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
   }
