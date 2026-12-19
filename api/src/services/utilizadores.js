@@ -42,6 +42,56 @@ export async function criar(bd, u, { nome, email, perfil }) {
   });
 }
 
+/**
+ * Importa uma lista (do Excel) e gera as credenciais de cada pessoa: nome de utilizador PJ… e palavra-passe.
+ * Sem perfil, a pessoa é professor e o n.º de agente fica na sua ficha (obrigatório para os professores).
+ * As linhas com problemas (n.º de agente ou email repetidos no ficheiro ou já registados) ficam de fora,
+ * com o motivo; as outras são criadas numa só transacção. As palavras-passe só são devolvidas agora.
+ */
+export async function importar(bd, u, linhas) {
+  const agentes = new Set((await bd.query(
+    `SELECT lower(numero_agente) AS a FROM professores WHERE escola_id = $1 AND numero_agente IS NOT NULL`, [u.escolaId])).rows.map((r) => r.a));
+  const emails = linhas.map((l) => l.email?.toLowerCase()).filter(Boolean);
+  const usados = new Set(emails.length ? (await bd.query(
+    'SELECT lower(email) AS e FROM utilizadores WHERE lower(email) = ANY($1)', [emails])).rows.map((r) => r.e) : []);
+  const vistosA = new Set();
+  const vistosE = new Set();
+  const aCriar = [];
+  const recusadas = [];
+  linhas.forEach((l, i) => {
+    const a = l.numeroAgente?.toLowerCase();
+    const e = l.email?.toLowerCase();
+    let motivo = null;
+    if (l.perfil === 'professor' && !a) motivo = 'Falta o n.º de agente.';
+    else if (a && agentes.has(a)) motivo = `O n.º de agente ${l.numeroAgente} já está registado.`;
+    else if (a && vistosA.has(a)) motivo = `O n.º de agente ${l.numeroAgente} repete-se no ficheiro.`;
+    else if (e && usados.has(e)) motivo = `O email ${l.email} já tem conta.`;
+    else if (e && vistosE.has(e)) motivo = `O email ${l.email} repete-se no ficheiro.`;
+    if (a) vistosA.add(a);
+    if (e) vistosE.add(e);
+    if (motivo) recusadas.push({ linha: i + 1, nome: l.nome, motivo });
+    else aCriar.push({ ...l, linha: i + 1 });
+  });
+  // Os hashes calculam-se antes (em paralelo), para a transacção ser curta
+  const senhas = await Promise.all(aCriar.map(() => senhaGerida()));
+  const criados = await bd.transaccao(async (c) => {
+    const res = [];
+    for (const [i, l] of aCriar.entries()) {
+      const { palavraPasse, campos } = senhas[i];
+      const novo = await inserir(c, 'utilizadores', { escola_id: u.escolaId, nome: l.nome, email: l.email ?? null, perfil: l.perfil, ...campos });
+      if (l.perfil === 'professor') {
+        await inserir(c, 'professores', { escola_id: u.escolaId, utilizador_id: novo.id, numero_agente: l.numeroAgente });
+      }
+      res.push({ linha: l.linha, utilizador: publico(novo), numeroAgente: l.numeroAgente ?? null, palavraPasse });
+    }
+    if (res.length) {
+      await registar(c, u, { entidade: 'utilizador', accao: 'importar', depois: { contas: res.length, recusadas: recusadas.length } });
+    }
+    return res;
+  });
+  return { criados, recusadas };
+}
+
 /** RF09: alterar o nome ou desactivar. O histórico (notas lançadas) mantém-se. */
 export async function actualizar(bd, u, id, { nome, estado }) {
   if (id === u.id && estado === 'inactivo') throw regra('Não pode desactivar a sua própria conta.');

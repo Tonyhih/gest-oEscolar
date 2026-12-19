@@ -139,7 +139,7 @@ sequenceDiagram
 | Pautas | — | L | L | L¹ | L² | L³ |
 | Faltas | — | L | L | — | L + justificar² | CU³ |
 | Faltas vermelhas | — | L + anular | — | — | L² | C³ |
-| Horários e tempos lectivos | — | CRUD | L | CRU¹ | L² | L³ |
+| Carga horária e distribuição | — | CRU | — | CRU¹ | — | — |
 | Histórico escolar, termos, declarações, certificados | — | CRU | CRU | — | — | — |
 | Preçário e geração de propinas | — | CRUD | L | — | — | — |
 | Pagamentos e recibos | — | CR + anular | CR | — | — | — |
@@ -290,12 +290,12 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/turmas/:id/disciplinas/:disciplinaId/faltas-disciplinares` | PR³ | RF64 | 201, 403, 409, 422 |
 | POST | `/faltas/:id/anular` | DE | RF65 | 200, 422 |
 
-### Horários
+### Distribuição, autorizações e lista da equipa
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
-| GET · PUT | `/tempos?turno=` · `/tempos/:turno` | todos · DE | RF52 | 200, 422 |
-| GET, PUT | `/turmas/:id/horario` | todos² ³ / DE, CO¹ | RF53 | 200, 409 (conflito), 422 |
-| GET | `/horario/professor` | PR | RF54 | 200 |
+| GET | `/distribuicao?anoLectivo=` | DE, SP, CO¹ | RF103 | 200 |
+| PUT | `/escola/autorizacao-turmas` | DE | RF102 | 200, 400 |
+| POST | `/utilizadores/importar` | DE | RF101 | 201 (criados e recusadas), 400 |
 
 ### Documentos e histórico escolar
 | Método | Caminho | Perfis | RF | Respostas |
@@ -402,7 +402,7 @@ decidir(resultados) {
 | `/turmas/:id/horario`, `/horario` | Horário da turma e do professor | todos / PR |
 | `/turmas/:id/pautas` | Pautas trimestrais e final, PDF e CSV | DT, DE, SE, CO, PR |
 | `/estagios` | Estágios e TFC | SE, CO, DE |
-| `/portal` | Notas, faltas, horário, propinas e avisos dos educandos | EE, AL |
+| `/portal` | Notas, faltas, provas, propinas e avisos dos educandos | EE, AL |
 
 Cada rota tem `meta: { perfis: [...] }`, e a guarda `beforeEach` redirecciona para `/` quem não tiver o perfil. A API volta a verificar sempre.
 

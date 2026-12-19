@@ -37,26 +37,8 @@ const minhas = computed(() => (ehProfessor.value
 const verPautas = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador') || ehDT.value);
 
 // ---------------------------------------------------------------- Atribuições (director e coordenador)
+// A distribuição dos professores faz-se no painel «Distribuição» do menu; aqui só se vê e se vai para lá.
 const podeAtribuir = computed(() => (auth.pedagogica || auth.perfil === 'coordenador') && !qualitativa.value && !estagio.value);
-const plano = ref([]);
-const professores = ref([]);
-const escolha = ref({});
-const editarAtrib = ref(false);
-async function abrirAtribuicoes() {
-  const [planos, profs] = await Promise.all([
-    api.get('/planos-curriculares', { classe: t.value.classeId, curso: t.value.cursoId ?? undefined }),
-    api.get('/professores'),
-  ]);
-  plano.value = (planos.find((p) => (p.curso ?? null) === (t.value.cursoId ?? null))?.disciplinas) ?? [];
-  professores.value = profs;
-  escolha.value = Object.fromEntries(atribuicoes.dados.value.map((a) => [a.disciplina, a.professor]));
-  editarAtrib.value = true;
-}
-async function gravarAtribuicoes() {
-  const lista = Object.entries(escolha.value).filter(([, p]) => p).map(([disciplina, professor]) => ({ disciplina, professor }));
-  const r = await accao.correr(() => api.put(`/turmas/${props.id}/atribuicoes`, lista), 'Atribuições gravadas.');
-  if (r) { atribuicoes.dados.value = r; editarAtrib.value = false; }
-}
 
 // ---------------------------------------------------------------- Director de turma (director e secretaria)
 const podeMudarDT = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
@@ -127,11 +109,10 @@ async function mudar() {
           <RouterLink v-if="verPautas" class="btn btn-primary" :to="{ name: 'pautas', params: { id } }">Pautas</RouterLink>
           <RouterLink v-if="verPautas && !qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'mapa-turma', params: { id } }">Mapa geral</RouterLink>
           <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'conselho', params: { id } }">Conselho de notas</RouterLink>
-          <RouterLink v-if="!qualitativa && !estagio" class="btn btn-outline-primary" :to="{ name: 'horario', params: { id } }">Horário</RouterLink>
           <RouterLink v-if="ehDT || auth.pedagogica" class="btn btn-outline-primary" :to="{ name: 'faltas', params: { id } }">Faltas da turma</RouterLink>
           <RouterLink v-if="qualitativa && auth.perfil === 'professor'" class="btn btn-outline-primary" :to="{ name: 'descritiva', params: { id } }">Avaliação descritiva</RouterLink>
           <BotaoApagar v-if="podeApagar && !t.totalAlunos" texto :nome="`a turma ${t.designacao}`"
-                       aviso="As atribuições, o horário e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagarTurma" />
+                       aviso="As atribuições e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagarTurma" />
         </div>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
@@ -227,21 +208,9 @@ async function mudar() {
           <div v-if="!qualitativa && !estagio" class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
               <span>Professores por disciplina</span>
-              <button v-if="podeAtribuir && !editarAtrib" type="button" class="btn btn-sm btn-outline-primary" @click="abrirAtribuicoes">Editar</button>
+              <RouterLink v-if="podeAtribuir" class="btn btn-sm btn-outline-primary" :to="{ name: 'distribuicao', query: { turma: id } }">Distribuir</RouterLink>
             </div>
-            <form v-if="editarAtrib" class="card-body" @submit.prevent="gravarAtribuicoes">
-              <p v-if="!plano.length" class="text-body-secondary small">A classe ainda não tem plano curricular.</p>
-              <div v-for="d in plano" :key="d.disciplina" class="mb-2">
-                <label class="form-label small mb-0" :for="`at-${d.disciplina}`">{{ d.nome }}<span v-if="d.chave" class="badge text-bg-warning ms-1">chave</span></label>
-                <select :id="`at-${d.disciplina}`" v-model="escolha[d.disciplina]" class="form-select form-select-sm">
-                  <option value="">—</option>
-                  <option v-for="p in professores" :key="p.id" :value="p.id">{{ p.nome }}</option>
-                </select>
-              </div>
-              <div class="d-flex gap-2"><button type="submit" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value">Gravar</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" @click="editarAtrib = false">Cancelar</button></div>
-            </form>
-            <ul v-else class="list-group list-group-flush">
+            <ul class="list-group list-group-flush">
               <li v-for="a in atribuicoes.dados.value" :key="a.disciplina" class="list-group-item d-flex justify-content-between">
                 <span>{{ a.sigla }}</span><span class="small">{{ a.professorNome }}</span>
               </li>

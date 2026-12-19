@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agruparAvisos, aulasDoDia, dividirPropinas, faltasPorMes, proximosDias, resumoTrimestres } from '@/util/portal.js';
+import { agruparAvisos, dividirPropinas, faltasPorMes, resumoTrimestres } from '@/util/portal.js';
 
 describe('portal do encarregado', () => {
   it('média e negativas de cada trimestre publicado', () => {
@@ -8,20 +8,6 @@ describe('portal do encarregado', () => {
       { trimestre: 1, media: 11, negativas: 1, disciplinas: 2 },
       { trimestre: 2, media: 10.3, negativas: 1, disciplinas: 3 },
     ]);
-  });
-
-  it('hoje e amanhã nos dias úteis; ao fim-de-semana, os próximos dias com aulas', () => {
-    const aulas = [1, 2, 3, 4, 5].map((dia) => ({ dia, tempo: 1 }));
-    expect(proximosDias(aulas, new Date(2027, 2, 10))).toEqual([{ dia: 3, rotulo: 'Hoje' }, { dia: 4, rotulo: 'Amanhã' }]); // quarta
-    expect(proximosDias(aulas, new Date(2027, 2, 12))).toEqual([{ dia: 5, rotulo: 'Hoje' }, { dia: 1, rotulo: 'Segunda-feira' }]); // sexta
-    expect(proximosDias(aulas, new Date(2027, 2, 13))).toEqual([{ dia: 1, rotulo: 'Segunda-feira' }, { dia: 2, rotulo: 'Terça-feira' }]); // sábado
-    expect(proximosDias([], new Date(2027, 2, 10))).toEqual([]);
-  });
-
-  it('aulas do dia por ordem, com as horas', () => {
-    const h = { tempos: [{ numero: 1, inicio: '07:00', fim: '07:45' }, { numero: 2, inicio: '07:50', fim: '08:35' }],
-      aulas: [{ dia: 1, tempo: 2, disciplina: { sigla: 'LP' } }, { dia: 1, tempo: 1, disciplina: { sigla: 'MAT' } }, { dia: 2, tempo: 1 }] };
-    expect(aulasDoDia(h, 1).map((a) => [a.disciplina.sigla, a.inicio])).toEqual([['MAT', '07:00'], ['LP', '07:50']]);
   });
 
   it('propinas: em atraso, a próxima e as futuras', () => {

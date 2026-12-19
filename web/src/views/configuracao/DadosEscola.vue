@@ -71,7 +71,7 @@ async function gravar() {
             <input id="e-propinas-aluno" v-model="f.propinasAluno" class="form-check-input" type="checkbox" role="switch" aria-describedby="e-propinas-ajuda" />
             <label class="form-check-label" for="e-propinas-aluno">Mostrar as propinas ao aluno</label>
           </div>
-          <div id="e-propinas-ajuda" class="form-text">Desligado, as propinas e os recibos aparecem só ao encarregado. As notas, as faltas e o horário aparecem sempre.</div>
+          <div id="e-propinas-ajuda" class="form-text">Desligado, as propinas e os recibos aparecem só ao encarregado. As notas e as faltas aparecem sempre.</div>
         </div>
       </div>
       <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar</button></div>

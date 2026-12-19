@@ -53,7 +53,7 @@ export const ligacaoActivacaoAluno = (codigo, numeroProcesso) =>
 export function mensagemAcessoAluno(f) {
   const primeiro = f.aluno.nome.split(/\s+/)[0];
   return [
-    `Olá, ${primeiro}. A ${f.escola.nome} criou o teu acesso ao portal PJschool: notas, faltas, provas e horário.`,
+    `Olá, ${primeiro}. A ${f.escola.nome} criou o teu acesso ao portal PJschool: notas, faltas, provas e boletim.`,
     '',
     `1. Abre: ${ligacaoActivacaoAluno(f.codigo, f.aluno.numeroProcesso)}`,
     `2. Confirma o teu n.º de processo (${f.aluno.numeroProcesso}) e o código ${f.codigo}`,

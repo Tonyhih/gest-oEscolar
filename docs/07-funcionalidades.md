@@ -32,8 +32,8 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 |---|---|
 | **Administrador da plataforma** | Regista escolas, activa ou desactiva escolas e cria a conta do director. Não vê dados de alunos. |
 | **Direcção, subdirecção, secretaria e coordenação: o Início** | Cada um abre num **início da escola**:<br>• o ano lectivo, o trimestre em curso e os totais de alunos, turmas e professores;<br>• **«Precisa de atenção»** com o que falta fazer: trimestre por publicar, disciplinas sem professor, turmas sem director de turma, turmas cheias e propinas em atraso, conforme o perfil;<br>• o resumo das propinas do mês (direcção, subdirecção administrativa e secretaria);<br>• atalhos do perfil;<br>• as turmas com a lotação, o director de turma e os trimestres já publicados. |
-| **Director(a)** | Painel de indicadores e configuração da escola: ano lectivo, trimestres, classes, cursos, disciplinas, planos curriculares, dados da escola. Gere utilizadores (incluindo os subdirectores pedagógico e administrativo): o sistema gera o utilizador PJ e a palavra-passe, e o director tem a lista de acessos em PDF. Gere turmas e atribuições; com o **acesso mestre**, altera as notas de qualquer turma e disciplina. Só o director activa o ano lectivo e consulta a auditoria. Publica e corrige notas, gera pautas, emite documentos e consulta a auditoria. |
-| **Subdirector(a) pedagógico(a)** | Criado pelo director. Início próprio com o lançamento das notas, as positivas por classe e os alunos em risco; **Acompanhamento** da escola (lançamento por turma e por professor com lembrete por WhatsApp, aproveitamento por classe e disciplina com relatório em PDF, alunos em risco); botão «Mapa geral» na página da turma. Painel, turmas, director de turma, atribuições, horários, pautas, publicação e correcção de notas, conselho de notas, faltas (resumo e anulação), configuração académica (ano lectivo, trimestres, classes, disciplinas, planos, tempos), estágios e TFC, consulta das fichas dos alunos. |
+| **Director(a)** | Painel de indicadores e configuração da escola: ano lectivo, trimestres, classes, cursos, disciplinas, planos curriculares, dados da escola. Gere utilizadores (incluindo os subdirectores pedagógico e administrativo): o sistema gera o utilizador PJ e a palavra-passe, e o director tem a lista de acessos em PDF; importa a equipa de uma lista em Excel (nome, n.º de agente, email e perfil). Gere turmas (e autoriza ou não os subdirectores a criá-las) e a distribuição dos professores; com o **acesso mestre**, altera as notas de qualquer turma e disciplina. Só o director activa o ano lectivo e consulta a auditoria. Publica e corrige notas, gera pautas, emite documentos e consulta a auditoria. |
+| **Subdirector(a) pedagógico(a)** | Criado pelo director. Início próprio com o lançamento das notas, as positivas por classe e os alunos em risco; **Acompanhamento** da escola (lançamento por turma e por professor com lembrete por WhatsApp, aproveitamento por classe e disciplina com relatório em PDF, alunos em risco); botão «Mapa geral» na página da turma. Painel, turmas, director de turma, atribuições (painel «Distribuição»), pautas, publicação e correcção de notas, conselho de notas, faltas (resumo e anulação), configuração académica (ano lectivo, trimestres, classes, disciplinas, planos, carga horária), estágios e TFC, consulta das fichas dos alunos. |
 | **Subdirector(a) administrativo(a)** | Criado pelo director. Início próprio com a receita do mês, os maiores devedores (WhatsApp) e os pedidos de documentos; devedores com o encarregado e o telefone e lista em PDF; relatório financeiro do mês em PDF; **pedidos de documentos** (pendente → pronto → entregue). Início com as propinas, matrículas, fichas dos alunos e encarregados, documentos, pagamentos (preçário, cobranças, anulação) e dados da escola. Consulta as pautas, mas não lança, publica nem corrige notas. |
 | **Secretaria** | Matrículas (ficha de aluno novo, importação de listas, confirmação no ano seguinte, mudança de turma, anulação), fichas dos alunos e encarregados, notas de exame, estágios, termos e certificados. |
 | **Coordenação** | Cursos, disciplinas, planos curriculares, atribuição de professores, notas do estágio e do TFC. |
@@ -71,11 +71,10 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 
 Os cálculos são feitos na base de dados com números exactos, o que evita o erro de arredondamento do JavaScript.
 
-### Horários
-- **Tempos lectivos** por turno (manhã, tarde e noite), com horas típicas propostas que o director ajusta.
-- **Horário de cada turma** numa grelha de segunda a sexta (ou sábado). O professor vem da atribuição da disciplina.
-- **Conflitos impedidos:** o mesmo professor em duas turmas ao mesmo tempo, ou a mesma sala ocupada duas vezes. A mensagem diz com que turma é o conflito.
-- **"O meu horário"** para o professor, e o horário da turma no portal do encarregado e do aluno.
+### Carga horária e distribuição
+- **Carga horária** (Configuração › Carga horária): as horas por semana de cada disciplina do plano curricular, por classe (e curso no II Ciclo), com o total semanal. Substitui os tempos lectivos: o sistema já não faz horários.
+- **Distribuição** (menu, para o director, o subdirector pedagógico e o coordenador): todas as turmas do ano com as disciplinas, a carga horária e o professor de cada uma; os professores que leccionam a disciplina aparecem primeiro. Grava-se turma a turma. Ao lado, a carga de cada professor (horas por semana, turmas e disciplinas) e quem ainda não tem disciplinas. Filtros: uma turma, ou só as disciplinas sem professor.
+- **Quem cria turmas:** o director autoriza (ou não) cada subdirector a criar turmas, em Turmas. Ligado por omissão.
 
 ### Pagamentos e propinas
 - **Preçário** do ano lectivo, feito pelo director: propinas mensais por classe (meses cobrados, dia de vencimento e multa por atraso) e emolumentos (declarações, certificados…).
@@ -102,10 +101,9 @@ As propinas em atraso de cada aluno aparecem juntas num só aviso («3 propinas 
 
 ### Portal do encarregado e do aluno
 O portal está organizado em separadores, como a ficha do aluno. Com vários educandos, escolhe-se o educando no topo.
-- **Resumo:** média do último trimestre publicado e número de negativas, faltas injustificadas (e vermelhas), propinas em atraso com a próxima data, as aulas de hoje e de amanhã (ao fim-de-semana, as dos próximos dias com aulas) e os avisos. No telemóvel, as aulas aparecem antes dos avisos.
+- **Resumo:** média do último trimestre publicado e número de negativas, faltas injustificadas (e vermelhas), propinas em atraso com a próxima data, a próxima prova e os avisos. No telemóvel, as próximas provas aparecem antes dos avisos.
 - **Notas:** as médias de cada trimestre e as negativas por baixo da tabela; o que é negativa está explicado.
 - **Faltas:** cada falta com a data, agrupada por mês, a disciplina e o estado (justificada com o motivo, injustificada, falta vermelha com a ocorrência), e os totais por disciplina. Diz a quem se pede a justificação (o director de turma, pelo nome).
-- **Horário:** no telemóvel, um dia de cada vez (Seg, Ter, …); no computador, a semana inteira.
 - **Propinas:** primeiro as em atraso («Venceu a …», com a multa), depois só a próxima («Vence a …»); as seguintes ficam escondidas em «Ver as seguintes». Ao lado, **«Como pagar»**, com as instruções da escola e o horário de atendimento, e os recibos em PDF.
 - **Escola:** telefone (toque para ligar), email, morada, horário de atendimento e o director de turma.
 
@@ -145,14 +143,15 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - **Palavra-passe gerada e fixa:** ao criar uma conta (ou em «Nova palavra-passe»), o sistema gera uma palavra-passe de 10 caracteres. O utilizador não a troca; só o director gera uma nova.
 - **Sair:** termina a sessão também no servidor. Mesmo que alguém tenha copiado a sessão do telemóvel, deixa de funcionar.
 - **Lista de acessos (PDF):** em Utilizadores, o director descarrega a lista com o nome, a função, o utilizador (PJ…) e o email de cada conta, e se a palavra-passe é «Gerada» ou «Própria». **As palavras-passe não estão na lista:** o sistema guarda-as só em hash. Cada uma aparece uma única vez, ao criar a conta ou em «Nova palavra-passe», com o botão **Imprimir folha de acesso** para a entregar à pessoa; se se perder, o director gera uma nova.
-- **Acesso mestre:** no menu do director, um interruptor liga o acesso mestre. Abre as notas de todas as turmas e disciplinas (mesmo as que ainda não têm professor) e permite alterá-las, incluindo exames e avaliações descritivas; as mini-pautas, as pautas e o mapa geral acompanham. Nos trimestres fechados ou já publicados, cada gravação pede uma justificação (mínimo de 10 caracteres). Tudo fica na auditoria.
+- **Lista da equipa em Excel:** em Utilizadores, «Descarregar modelo» dá um .xlsx com as colunas Nome, N.º de agente, Email (opcional) e Perfil (opcional, com a lista de perfis); «Carregar lista do Excel» lê o ficheiro preenchido (ou um CSV; as colunas reconhecem-se pelo título). Sem perfil, a pessoa é professor e o n.º de agente fica na sua ficha. Antes de enviar, vê-se quem está pronto e as linhas com problemas (sem nome, sem n.º de agente, perfil desconhecido, email inválido). O sistema gera o utilizador PJ… e a palavra-passe de cada pessoa e deixa de fora, com o motivo, os n.º de agente ou emails repetidos ou já registados. As palavras-passe aparecem só uma vez, com **Imprimir folhas de acesso** (uma folha por pessoa).
+- **Acesso mestre:** no menu do director, um interruptor liga o acesso mestre. Abre as notas de todas as turmas e disciplinas (mesmo as que ainda não têm professor) e permite alterá-las, incluindo exames e avaliações descritivas; as mini-pautas, as pautas e o mapa geral acompanham. Nos trimestres fechados ou já publicados, cada gravação pede uma justificação (mínimo de 10 caracteres). Tudo fica na auditoria. A barra **Mini-pauta em Excel** (como em «Lançar notas» do professor) também aparece aqui: descarregar o modelo da disciplina e carregar as notas preenchidas, que ficam na grelha por gravar.
 - Capturas: `docs/capturas/director-acessos/`.
 
 ### Apagar o que se criou por engano
 - Nas páginas onde se cria (Configuração, Turmas, Utilizadores e o Preçário das Finanças) há um botão **Apagar** (ícone do caixote), que pede confirmação.
 - Só se apaga o que **ainda não tem dados da escola**: uma turma sem alunos, uma conta que ainda não deu aulas nem fez registos, um ano lectivo sem turmas, uma disciplina fora dos planos, uma rubrica sem propinas geradas…
 - Se já tiver dados, o sistema não apaga e diz porquê e o que fazer, por exemplo: «Não é possível apagar a disciplina Língua Portuguesa: faz parte de 3 planos curriculares. Retire-a dos planos curriculares primeiro.» As contas e as rubricas com histórico desactivam-se em vez de se apagarem.
-- O que só existe por causa do registo vai com ele: os professores, o horário e as datas de provas de uma turma; os trimestres de um ano; os planos de uma classe ou de um curso.
+- O que só existe por causa do registo vai com ele: os professores e as datas de provas de uma turma; os trimestres de um ano; os planos de uma classe ou de um curso.
 - Cada eliminação fica na auditoria, com os dados que o registo tinha.
 
 ### Sem internet

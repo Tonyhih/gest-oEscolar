@@ -15,7 +15,6 @@ import * as inicio from '../services/inicio.js';
 import * as documentos from '../services/documentos.js';
 import * as historico from '../services/historico.js';
 import * as portal from '../services/portal.js';
-import * as horarios from '../services/horarios.js';
 import * as declaracoes from '../services/declaracoes.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
@@ -63,6 +62,7 @@ export const documentosCtrl = {
   },
   escola: acao((req, d, u) => documentos.obterEscola(req.bd, u)),
   actualizarEscola: acao((req, d, u) => documentos.actualizarEscola(req.bd, u, d.body)),
+  autorizarTurmas: acao((req, d, u) => documentos.autorizarTurmas(req.bd, u, d.body)),
 };
 
 export const sistema = {
@@ -92,6 +92,7 @@ export const escolas = {
 export const utilizadoresCtrl = {
   listar: acao((req, d, u) => utilizadores.listar(req.bd, u, d.query)),
   criar: acao((req, d, u) => utilizadores.criar(req.bd, u, d.body), 201),
+  importar: acao((req, d, u) => utilizadores.importar(req.bd, u, d.body.linhas), 201),
   actualizar: acao((req, d, u) => utilizadores.actualizar(req.bd, u, d.params.id, d.body)),
   reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, d.params.id)),
   async credenciaisPdf(req, res) {
@@ -147,6 +148,7 @@ export const turmasCtrl = {
   actualizar: acao((req, d, u) => turmas.actualizarTurma(req.bd, u, d.params.id, d.body)),
   listarAtribuicoes: acao((req, d, u) => turmas.listarAtribuicoes(req.bd, u, d.params.id)),
   definirAtribuicoes: acao((req, d, u) => turmas.definirAtribuicoes(req.bd, u, d.params.id, d.body)),
+  distribuicao: acao((req, d, u) => turmas.distribuicao(req.bd, u, d.query)),
 };
 
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
@@ -236,14 +238,6 @@ export const portalCtrl = {
 export const provasCtrl = {
   obter: acao((req, d, u) => provas.obter(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre)),
   definir: acao((req, d, u) => provas.definir(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre, d.body)),
-};
-
-export const horariosCtrl = {
-  tempos: acao((req, d, u) => horarios.obterTempos(req.bd, u.escolaId, d.query.turno)),
-  definirTempos: acao((req, d, u) => horarios.definirTempos(req.bd, u, d.params.turno, d.body)),
-  turma: acao((req, d, u) => horarios.horarioDaTurma(req.bd, u, d.params.id)),
-  definirTurma: acao((req, d, u) => horarios.definirHorario(req.bd, u, d.params.id, d.body)),
-  professor: acao((req, d, u) => horarios.horarioDoProfessor(req.bd, u)),
 };
 
 async function enviarRecibo(req, res, permitidos) {

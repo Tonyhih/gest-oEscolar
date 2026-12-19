@@ -31,7 +31,6 @@ const atalhos = computed(() => [
   { chave: 'notas', titulo: 'Lançar notas', texto: 'Escolher a turma e lançar', cor: 'disc-cor-0', to: { name: 'lancar-notas' } },
   { chave: 'presencas', titulo: 'Presenças', texto: 'Marcar faltas da aula', cor: 'disc-cor-2', accao: irParaDisciplinas },
   { chave: 'mapa-geral', titulo: 'Mapa geral', texto: 'Todas as suas notas numa turma', cor: 'disc-cor-1', to: { name: 'mapa-geral' } },
-  { chave: 'meu-horario', titulo: 'O meu horário', texto: 'Aulas da semana', cor: 'disc-cor-5', to: { name: 'meu-horario' } },
   ...(dirigidas.value.length
     ? [{ chave: 'conselho', titulo: 'Direcção de turma', texto: 'Notas, faltas, alunos e conselho', cor: 'disc-cor-4', to: { name: 'direccao-turma' } }]
     : []),

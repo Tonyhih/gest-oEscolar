@@ -226,6 +226,23 @@ paths:
       responses:
         '200': { description: Actualizada }
         '403': { $ref: '#/components/responses/Proibido' }
+  /escola/autorizacao-turmas:
+    put:
+      tags: [Estrutura de ensino]
+      summary: 'Autorizar (ou não) cada subdirector a criar turmas (RF102) – DE. Ligado por omissão; GET /escola devolve subpedagogicoCriaTurmas e subadministrativoCriaTurmas'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pedagogico: { type: boolean }
+                administrativo: { type: boolean }
+      responses:
+        '200': { description: '{ pedagogico, administrativo }' }
+        '400': { description: Sem nenhuma autorização no pedido }
+        '403': { $ref: '#/components/responses/Proibido' }
   /turmas/{id}/disciplinas/{disciplinaId}/mini-pauta:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -353,68 +370,6 @@ paths:
       responses:
         '201': { description: 'Conta criada; a palavra-passe provisória só aparece nesta resposta' }
         '409': { $ref: '#/components/responses/Conflito' }
-  /tempos:
-    get:
-      tags: [Estrutura de ensino]
-      summary: Tempos lectivos de um turno (RF52)
-      parameters:
-        - { name: turno, in: query, required: true, schema: { $ref: '#/components/schemas/Turno' } }
-      responses:
-        '200': { description: 'Tempos (predefinidos: true se ainda não foram configurados)' }
-  /tempos/{turno}:
-    parameters:
-      - { name: turno, in: path, required: true, schema: { $ref: '#/components/schemas/Turno' } }
-    put:
-      tags: [Estrutura de ensino]
-      summary: Definir os tempos lectivos do turno (RF52) – DE
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: array
-              items: { type: object, required: [inicio, fim], properties: { inicio: { type: string, example: '07:00' }, fim: { type: string, example: '07:45' } } }
-      responses:
-        '200': { description: Tempos gravados }
-        '422': { $ref: '#/components/responses/Regra' }
-  /turmas/{id}/horario:
-    parameters: [{ $ref: '#/components/parameters/Id' }]
-    get:
-      tags: [Turmas e matrículas]
-      summary: Horário semanal da turma (RF53)
-      responses:
-        '200': { description: Tempos e aulas }
-    put:
-      tags: [Turmas e matrículas]
-      summary: Substituir o horário da turma (RF53) – DE, CO
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: array
-              items:
-                type: object
-                required: [dia, tempo, disciplina]
-                properties:
-                  dia: { type: integer, minimum: 1, maximum: 6, description: '1 = segunda … 6 = sábado' }
-                  tempo: { type: integer, minimum: 1, maximum: 10 }
-                  disciplina: { $ref: '#/components/schemas/Uuid' }
-                  sala: { type: string, description: 'Por omissão, a sala da turma' }
-      responses:
-        '200': { description: Horário gravado }
-        '409':
-          description: Conflito de professor ou de sala com outra turma (CONFLITO_HORARIO)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Erro' }
-        '422': { $ref: '#/components/responses/Regra' }
-  /horario/professor:
-    get:
-      tags: [Turmas e matrículas]
-      summary: Horário do professor no ano lectivo activo (RF54) – PR
-      responses:
-        '200': { description: Tempos por turno e aulas }
   /portal/educandos:
     get:
       tags: [Pessoas]
@@ -875,6 +830,33 @@ paths:
                   palavraPasse: { type: string, description: Gerada e fixa; está também na lista em PDF do director }
         '400': { $ref: '#/components/responses/Invalido' }
         '409': { $ref: '#/components/responses/Conflito' }
+  /utilizadores/importar:
+    post:
+      tags: [Utilizadores]
+      summary: Criar contas a partir de uma lista (Excel) e gerar as credenciais (RF101) – DE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [linhas]
+              properties:
+                linhas:
+                  type: array
+                  minItems: 1
+                  maxItems: 300
+                  items:
+                    type: object
+                    required: [nome]
+                    properties:
+                      nome: { type: string }
+                      numeroAgente: { type: string, description: 'Obrigatório para professor; fica na ficha do professor' }
+                      email: { type: string, format: email }
+                      perfil: { type: string, enum: [professor, coordenador, secretaria, subdirector_pedagogico, subdirector_administrativo], default: professor }
+      responses:
+        '201': { description: '{ criados: [{ linha, utilizador, numeroAgente, palavraPasse }], recusadas: [{ linha, nome, motivo }] }. As palavras-passe só aparecem nesta resposta' }
+        '400': { $ref: '#/components/responses/Invalido' }
   /utilizadores/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     delete:
@@ -1548,6 +1530,14 @@ paths:
         '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
+  /distribuicao:
+    get:
+      tags: [Turmas e matrículas]
+      summary: 'Painel «Distribuição»: turmas do ano com as disciplinas do plano, a carga horária e o professor; professores com as disciplinas que leccionam (RF103) – DE, SP, CO'
+      parameters:
+        - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
+      responses:
+        '200': { description: '{ turmas: [{ id, designacao, disciplinas: [{ id, sigla, nome, chave, carga, professor }] }], professores: [{ id, nome, estado, disciplinas }] }. O coordenador vê só as turmas dos cursos que coordena. Grava-se com PUT /turmas/{id}/atribuicoes' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

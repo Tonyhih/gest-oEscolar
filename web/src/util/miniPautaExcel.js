@@ -292,15 +292,17 @@ export async function lerFicheiroMiniPauta(ficheiro) {
  * Confirma que o ficheiro é da grelha aberta (quando o ficheiro o diz): disciplina, turma e trimestre.
  * @returns {string} a mensagem de erro, ou '' se está certo
  */
-export function conferirMiniPauta(meta, { disciplina, turma, trimestre }) {
-  if (meta.disciplina && disciplina && semAcentos(meta.disciplina) !== semAcentos(disciplina)) {
-    return `Este ficheiro é da disciplina «${meta.disciplina}» e a grelha aberta é de «${disciplina}». Escolha a disciplina certa no filtro ou carregue o ficheiro certo.`;
+export function conferirMiniPauta(meta, { disciplina, sigla, turma, trimestre }) {
+  // A disciplina do ficheiro pode vir pelo nome («Matemática») ou pela sigla («MAT»)
+  const nomes = [disciplina, sigla].filter(Boolean).map(semAcentos);
+  if (meta.disciplina && nomes.length && !nomes.includes(semAcentos(meta.disciplina))) {
+    return `Este ficheiro é da disciplina «${meta.disciplina}» e a grelha aberta é de «${disciplina || sigla}». Escolha a disciplina certa ou carregue o ficheiro certo.`;
   }
   if (meta.turma && turma && semAcentos(meta.turma) !== semAcentos(turma)) {
-    return `Este ficheiro é da turma «${meta.turma}» e a grelha aberta é da turma «${turma}». Escolha a turma certa no filtro ou carregue o ficheiro certo.`;
+    return `Este ficheiro é da turma «${meta.turma}» e a grelha aberta é da turma «${turma}». Escolha a turma certa ou carregue o ficheiro certo.`;
   }
   if (meta.trimestre && trimestre && meta.trimestre !== trimestre) {
-    return `Este ficheiro é do ${meta.trimestre}.º trimestre e a grelha aberta é do ${trimestre}.º. Escolha o trimestre certo no filtro.`;
+    return `Este ficheiro é do ${meta.trimestre}.º trimestre e a grelha aberta é do ${trimestre}.º. Escolha o trimestre certo.`;
   }
   return '';
 }
@@ -312,8 +314,12 @@ export function conferirMiniPauta(meta, { disciplina, turma, trimestre }) {
  * @param {{aluno: {numeroProcesso: string, nome: string}, ed: string[]}[]} linhas  a grelha (alterada aqui)
  * @param {{campo: string}[]} colunas
  * @param {(k: number) => boolean} editavel
+ * @param {{ ler?: (l: object, k: number) => string, escrever?: (l: object, k: number, v: string) => void }} [acesso]
+ *   como ler e escrever a célula k de uma linha (por omissão, l.ed[k])
  */
-export function aplicarMiniPauta(dados, linhas, colunas, editavel) {
+export function aplicarMiniPauta(dados, linhas, colunas, editavel, {
+  ler = (l, k) => l.ed[k], escrever = (l, k, v) => { l.ed[k] = v; },
+} = {}) {
   const porProcesso = new Map(linhas.map((l) => [chaveProcesso(l.aluno?.numeroProcesso), l]));
   const porNome = new Map();
   linhas.forEach((l) => {
@@ -329,7 +335,7 @@ export function aplicarMiniPauta(dados, linhas, colunas, editavel) {
       const k = colunas.findIndex((c) => c.campo === campo);
       if (k < 0) { r.semColuna.add(campo); continue; }
       if (!editavel(k)) { r.bloqueadas += 1; continue; }
-      if (l.ed[k] !== v) { l.ed[k] = v; r.notas += 1; mudou = true; }
+      if (ler(l, k) !== v) { escrever(l, k, v); r.notas += 1; mudou = true; }
     }
     if (mudou) r.alunos += 1;
   }

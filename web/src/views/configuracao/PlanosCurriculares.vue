@@ -39,7 +39,7 @@ async function carregar() {
     const noPlano = new Map((plano.value?.disciplinas ?? []).map((d) => [d.disciplina, d]));
     linhas.value = disciplinas.dados.value.map((d) => ({
       id: d.id, nome: d.nome, sigla: d.sigla, incluida: noPlano.has(d.id),
-      chave: noPlano.get(d.id)?.chave ?? false, carga: noPlano.get(d.id)?.cargaHorariaSemanal ?? 4,
+      chave: noPlano.get(d.id)?.chave ?? false, carga: noPlano.get(d.id)?.cargaHorariaSemanal,
       componente: noPlano.get(d.id)?.componente ?? '',
     }));
   } catch (e) {
@@ -52,7 +52,7 @@ watch([classeId, cursoId], () => { if (!precisaCurso.value) cursoId.value = ''; 
 
 async function gravar() {
   const escolhidas = linhas.value.filter((l) => l.incluida)
-    .map((l) => ({ disciplina: l.id, chave: l.chave, cargaHorariaSemanal: Number(l.carga) || undefined,
+    .map((l) => ({ disciplina: l.id, chave: l.chave, cargaHorariaSemanal: l.carga ?? undefined,
                    componente: componentes.value.length ? l.componente || null : undefined }));
   const r = await accao.correr(() => (plano.value
     ? api.put(`/planos-curriculares/${plano.value.id}`, { disciplinas: escolhidas })
@@ -92,13 +92,12 @@ async function apagar() {
         <template v-if="componentes.length"> O <strong>componente de formação</strong> agrupa as disciplinas no certificado.</template></div>
       <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-          <thead><tr><th>Incluir</th><th>Disciplina</th><th>Chave</th><th>Horas/semana</th><th v-if="componentes.length">Componente de formação</th></tr></thead>
+          <thead><tr><th>Incluir</th><th>Disciplina</th><th>Chave</th><th v-if="componentes.length">Componente de formação</th></tr></thead>
           <tbody>
             <tr v-for="l in linhas" :key="l.id">
               <td><input :id="`inc-${l.id}`" v-model="l.incluida" class="form-check-input" type="checkbox" :aria-label="`Incluir ${l.nome}`" /></td>
               <td><label :for="`inc-${l.id}`">{{ l.nome }}</label> <span class="text-body-secondary small">({{ l.sigla }})</span></td>
               <td><input v-model="l.chave" class="form-check-input" type="checkbox" :disabled="!l.incluida" :aria-label="`${l.nome} é disciplina-chave`" /></td>
-              <td><input v-model="l.carga" type="number" min="1" max="20" class="form-control form-control-sm" style="width: 5rem" :disabled="!l.incluida" :aria-label="`Horas de ${l.nome}`" /></td>
               <td v-if="componentes.length">
                 <select v-model="l.componente" class="form-select form-select-sm" :disabled="!l.incluida" :aria-label="`Componente de formação de ${l.nome}`">
                   <option value="">—</option>

@@ -9,6 +9,8 @@ import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import MiniPautaExcel from '@/components/MiniPautaExcel.vue';
+import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
 
 const props = defineProps({ id: { type: String, required: true }, disciplina: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -121,6 +123,39 @@ async function gravarExames() {
 const miniPauta = () => accao.correr(() => descarregar(`/turmas/${props.id}/disciplinas/${props.disciplina}/mini-pauta`,
   `mini-pauta-${sigla.value}-${trimestre.value}-trimestre.pdf`, { trimestre: trimestre.value }));
 
+// ---------------------------------------------------------------- Mini-pauta em Excel
+// A mesma de «Lançar notas»: também para o director no acesso mestre. As notas carregadas ficam na grelha por gravar.
+const exameNoTrimestre = computed(() => Boolean(t.value?.avaliacao.classeDeExame) && trimestre.value === 3);
+const colunasExcel = computed(() => [
+  ...AC.map((k) => ({ nome: `AV${k + 1}`, campo: `ac${k + 1}`, titulo: `Avaliação contínua ${k + 1}` })),
+  ...(semProvas.value ? [] : PROVAS.value),
+  ...(exameNoTrimestre.value ? [{ nome: 'PF', campo: 'exame', titulo: 'Prova final (exame)' }] : []),
+]);
+const celula = (l, campo) => (campo.startsWith('ac') ? l.ed.ac[Number(campo.slice(2)) - 1] : l.ed[campo]);
+const editavelExcel = (k) => (colunasExcel.value[k]?.campo === 'exame' ? Boolean(podeExame.value) : podeEditar.value);
+const nomeDisciplina = computed(() => (typeof route.query.nome === 'string' ? route.query.nome : ''));
+const anoLectivo = computed(() => anos.dados.value.find((a) => a.id === t.value?.anoLectivoId)?.designacao ?? '');
+const dadosModelo = () => ({
+  escola: auth.utilizador?.escola?.nome, turma: t.value?.designacao, disciplina: nomeDisciplina.value || sigla.value,
+  trimestre: trimestre.value, anoLectivo: anoLectivo.value,
+  professor: atribuicao.value?.professorNome ?? (auth.perfil === 'professor' ? auth.utilizador?.nome : ''),
+  colunas: colunasExcel.value, linhas: linhas.value.map((l) => ({ aluno: l.aluno, ed: colunasExcel.value.map((c) => celula(l, c.campo)) })),
+  escala: escala.value, minima: minima.value, pesos: pesos.value, soMac: semProvas.value, tecnico: tecnico.value,
+});
+const aplicarExcel = (dados) => aplicarMiniPauta(dados, linhas.value, colunasExcel.value, editavelExcel, {
+  ler: (l, k) => celula(l, colunasExcel.value[k].campo),
+  escrever: (l, k, v) => {
+    const campo = colunasExcel.value[k].campo;
+    if (campo.startsWith('ac')) l.ed.ac[Number(campo.slice(2)) - 1] = v; else l.ed[campo] = v;
+  },
+});
+const podeCarregarExcel = computed(() => podeEditar.value || (exameNoTrimestre.value && Boolean(podeExame.value)));
+const aSeguirExcel = computed(() => {
+  const gravar = podeEditar.value ? '«Gravar notas»' : '«Gravar exames»';
+  const pf = podeEditar.value && exameNoTrimestre.value && podeExame.value ? ' (e «Gravar exames» para a PF)' : '';
+  return precisaJustificacao.value ? `Reveja, escreva a justificação e carregue em ${gravar}${pf}.` : `Reveja e carregue em ${gravar}${pf}.`;
+});
+
 // ---------------------------------------------------------------- Correcção (director)
 const correcao = ref(null);
 function abrirCorrecao(l) {
@@ -181,6 +216,9 @@ async function corrigir() {
 
       <EstadoPedido :carregando="grelha.carregando.value" :erro="grelha.erro.value" :vazio="linhas.length === 0"
                     texto-vazio="A turma não tem alunos." @repetir="grelha.executar()">
+        <MiniPautaExcel :modelo="dadosModelo" :nome-ficheiro="nomeModelo(sigla, t.designacao, trimestre)"
+                        :conferir="{ disciplina: nomeDisciplina, sigla, turma: t.designacao, trimestre }"
+                        :pode-carregar="podeCarregarExcel" :aplicar="aplicarExcel" :a-seguir="aSeguirExcel" :chave="String(trimestre)" />
         <!-- Uma só grelha por trimestre: as 5 avaliações contínuas (que dão o MAC), as provas do professor
              e trimestral, e a média trimestral -->
         <form class="card shadow-sm" @submit.prevent="gravar">

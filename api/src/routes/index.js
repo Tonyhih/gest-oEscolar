@@ -70,6 +70,7 @@ export function criarRotas(config) {
   r.get('/utilizadores', auth, perfil(...DIR), v({ query: E.filtroUtilizadores.merge(paginacao) }), C.utilizadoresCtrl.listar);
   r.get('/utilizadores/credenciais/pdf', auth, perfil(...DIR), caro, C.utilizadoresCtrl.credenciaisPdf);
   r.post('/utilizadores', auth, perfil(...DIR), v({ body: E.novoUtilizador }), C.utilizadoresCtrl.criar);
+  r.post('/utilizadores/importar', auth, perfil(...DIR), caro, v({ body: E.importarUtilizadores }), C.utilizadoresCtrl.importar);
   r.patch('/utilizadores/:id', auth, perfil(...DIR), v({ params: paramsId, body: E.actualizarUtilizador }), C.utilizadoresCtrl.actualizar);
   r.delete('/utilizadores/:id', auth, perfil(...DIR), v({ params: paramsId }), C.apagarCtrl.utilizador);
   r.post('/utilizadores/:id/repor-palavra-passe', auth, perfil(...DIR), v({ params: paramsId }), C.utilizadoresCtrl.reporPalavraPasse);
@@ -124,6 +125,7 @@ export function criarRotas(config) {
   r.delete('/turmas/:id', auth, perfil(...GESTAO, SP, SA), v({ params: paramsId }), C.apagarCtrl.turma);
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
+  r.get('/distribuicao', auth, perfil(...EST), v({ query: E.filtroDistribuicao }), T.distribuicao);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
   r.get('/turmas/:id/direccao', auth, perfil(...PED, 'professor'), v({ params: paramsId, query: E.queryTrimestreOpcional }), T.direccao);
@@ -206,6 +208,7 @@ export function criarRotas(config) {
   const SECRETARIA_DIRECCAO = ['director', SA, 'secretaria'];
   r.get('/escola', ...escola, D.escola);
   r.patch('/escola', auth, perfil(...ADM), v({ body: E.dadosEscola }), D.actualizarEscola);
+  r.put('/escola/autorizacao-turmas', auth, perfil(...DIR), v({ body: E.autorizarTurmas }), D.autorizarTurmas);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta', ...escola, v({ params: td, query: E.queryTrimestre }), caro, D.miniPauta);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', ...escola, v({ params: td }), caro, D.miniPautaFinal);
   r.get('/alunos/:id/termo', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, query: E.queryAnoLectivo }), caro, D.termo);
@@ -216,14 +219,6 @@ export function criarRotas(config) {
   r.get('/alunos/:id/historico', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId }), C.historicoCtrl.listar);
   r.put('/alunos/:id/historico/:classe', auth, perfil(...SECRETARIA_DIRECCAO),
     v({ params: E.paramsHistorico, body: E.historicoClasse }), C.historicoCtrl.definir);
-  // Horários
-  const H = C.horariosCtrl;
-  r.get('/tempos', ...escola, v({ query: E.queryTurno }), H.tempos);
-  r.put('/tempos/:turno', auth, perfil(...PED), v({ params: E.paramsTurno, body: E.tempos }), H.definirTempos);
-  r.get('/turmas/:id/horario', ...escola, v({ params: paramsId }), H.turma);
-  r.put('/turmas/:id/horario', auth, perfil(...EST), v({ params: paramsId, body: E.horario }), H.definirTurma);
-  r.get('/horario/professor', auth, perfil('professor'), H.professor);
-
   // Pagamentos e propinas
   const P2 = C.financasCtrl;
   const FC = new FinancasController();

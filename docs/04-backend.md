@@ -26,7 +26,7 @@
 | Turmas e matrículas | `/turmas`, `/turmas/:id/atribuicoes`, `/matriculas`, `/matriculas/novas`, `/matriculas/importacao`, `/matriculas/confirmacoes`, `…/mudar-turma`, `…/anular` | RF19–RF23, RF44, RF45 |
 | Avaliação | notas, exame, avaliações descritivas, publicar, correcções, pautas (JSON, CSV e PDF) | RF24–RF34 |
 | Assiduidade | faltas em lote, listagem, justificação, resumo, faltas vermelhas | RF35–RF37, RF64, RF65 |
-| Horários | `/tempos`, `/turmas/:id/horario`, `/horario/professor` | RF52–RF54 |
+| Distribuição e autorizações | `/distribuicao`, `/escola/autorizacao-turmas`, `/utilizadores/importar` | RF101–RF103 |
 | Documentos | mini-pauta, termo, certificados (prévia e rascunho), declarações, histórico escolar, reimpressão | RF46–RF48, RF55, RF56 |
 | Pagamentos | `/financas/rubricas` (+ `/gerar`), `/alunos/:id/financas`, `…/cobrancas`, `…/pagamentos`, `/pagamentos/:id/recibo`, anulações, `/financas/dividas`, `/financas/resumo` | RF57–RF62 |
 | Portal | `/portal/educandos`, `/portal/alunos/:id`, `/portal/pagamentos/:id/recibo`, `/portal/avisos` | RF51, RF54, RF63, RF66, RF67 |
@@ -295,7 +295,6 @@ ficheiros para o servidor ou cookies.
 ✓ tests/integracao/historico-escolar.test.js    6   notas de anos anteriores
 ✓ tests/integracao/declaracoes.test.js          7   declarações de frequência e com notas
 ✓ tests/integracao/estagio-painel.test.js       9   estágio, TFC, painel
-✓ tests/integracao/horarios.test.js             9   tempos, horário, conflitos
 ✓ tests/integracao/portal.test.js               8   contas e o que o encarregado e o aluno vêem
 ✓ tests/integracao/financas.test.js            12   preçário, propinas, pagamentos, recibos, anulações, dívidas
 ✓ tests/integracao/director-mestre.test.js     16   utilizador PJ, palavra-passe gerada e cifrada, lista em PDF, acesso mestre
