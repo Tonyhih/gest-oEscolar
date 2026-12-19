@@ -16,7 +16,7 @@ export class ErroFicheiro extends Error {}
 // ---------------------------------------------------------------- CSV e texto
 
 /** Texto do ficheiro: UTF-8 ou, se não for, Windows-1252 (o CSV do Excel em português). */
-function descodificar(bytes) {
+export function descodificar(bytes) {
   let t;
   try { t = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { t = new TextDecoder('windows-1252').decode(bytes); }
   return t.replace(/^\uFEFF/, '');

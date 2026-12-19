@@ -893,6 +893,28 @@ let processoKiala = '';
     await p.context().setOffline(false);
     await p.evaluate(() => window.dispatchEvent(new Event('online')));
     await p.locator('.estado.gravado').waitFor();
+    // Mini-pauta em Excel: descarregar o modelo (com as notas), preencher fora e carregar de volta
+    const [modelo] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Descarregar modelo' }).click()]);
+    if (!/^mini-pauta-MAT-7A-1T\.xlsx$/.test(modelo.suggestedFilename())) throw new Error(`Modelo da mini-pauta: ${modelo.suggestedFilename()}`);
+    await modelo.saveAs(`${OUT}/mini-pauta-modelo.xlsx`);
+    const { unzipSync, zipSync, strFromU8, strToU8 } = require('fflate');
+    const partes = unzipSync(require('fs').readFileSync(`${OUT}/mini-pauta-modelo.xlsx`));
+    let folhaXml = strFromU8(partes['xl/worksheets/sheet1.xml']);
+    if (!folhaXml.includes('<v>14.5</v>')) throw new Error('O modelo devia trazer as notas já lançadas');
+    // O professor escreve AV2 = 16,5 no 2.º aluno e AV1 = 18 no 4.º
+    for (const [ref, v] of [['E13', '16.5'], ['D15', '18']]) {
+      folhaXml = folhaXml.replace(new RegExp(`<c r="${ref}" s="6"(/>|>.*?</c>)`), `<c r="${ref}" s="6"><v>${v}</v></c>`);
+    }
+    partes['xl/worksheets/sheet1.xml'] = strToU8(folhaXml);
+    await p.getByLabel('Ficheiro da mini-pauta em Excel').setInputFiles({
+      name: 'mini-pauta-preenchida.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(zipSync(partes)),
+    });
+    await p.getByText('2 notas carregadas de 2 alunos.', { exact: false }).waitFor();
+    if (await p.locator('input[data-l="1"][data-c="1"]').inputValue() !== '16,5') throw new Error('A nota do Excel devia entrar na grelha');
+    await p.screenshot({ path: `${OUT}/23b-lancar-notas-excel.png` });
+    await p.getByRole('button', { name: 'Gravar' }).click();
+    await p.locator('.estado.gravado').waitFor();
+    if (await p.locator('input[data-l="3"][data-c="0"]').inputValue() !== '18') throw new Error('A nota do Excel devia ficar gravada');
     // O Início mostra o que falta lançar, com o prazo
     await p.locator('a.marca').click();
     await p.locator('.lista-falta').getByText(/Faltam \d+ de 40 alunos/).waitFor();
@@ -901,7 +923,7 @@ let processoKiala = '';
     await p.locator('input.nota').first().waitFor();
     await p.locator('#f-trimestre').selectOption('2');
     await p.getByText('Trimestre fechado: só consulta.').waitFor();
-    ok('lançar notas: filtro, 40 alunos, Enter, colar uma coluna, sem rede fica no aparelho e envia ao voltar, o que falta no Início, trimestre fechado só consulta');
+    ok('lançar notas: filtro, 40 alunos, Enter, colar uma coluna, sem rede fica no aparelho e envia ao voltar, mini-pauta em Excel (modelo e carregar), o que falta no Início, trimestre fechado só consulta');
     await p.close();
 
     // 6c. Director: contas geradas (utilizador PJ e palavra-passe), lista de acessos em PDF e acesso mestre às notas
