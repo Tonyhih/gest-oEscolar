@@ -282,7 +282,10 @@ export const historicoClasse = z.object({
 // ---------------------------------------------------------------- Auditoria
 export const filtroAuditoria = z.object({
   utilizador: uuid.optional(),
-  entidade: z.enum(['nota', 'matricula', 'falta', 'aluno', 'utilizador', 'classe', 'turma', 'escola', 'ano_lectivo', 'plano_curricular', 'estagio']).optional(),
+  // Turma: os registos da própria turma e das suas notas, matrículas e conselho de notas
+  turma: uuid.optional(),
+  entidade: z.enum(['nota', 'matricula', 'falta', 'aluno', 'utilizador', 'classe', 'turma', 'escola', 'ano_lectivo', 'plano_curricular', 'estagio',
+    'conselho_notas']).optional(),
   de: data.optional(), ate: data.optional(),
   pagina: z.coerce.number().int().min(1).default(1), limite: z.coerce.number().int().min(1).max(100).default(20),
 });

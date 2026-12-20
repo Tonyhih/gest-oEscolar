@@ -14,10 +14,20 @@ export async function registar(bd, utilizador, { entidade, entidadeId = null, ac
 }
 
 /** RF39: consulta do registo de auditoria da escola. */
-export function listar(bd, u, { utilizador, entidade, de, ate, pagina, limite }) {
+export function listar(bd, u, { utilizador, turma, entidade, de, ate, pagina, limite }) {
   const p = [u.escolaId];
   const filtros = ['a.escola_id = $1'];
   if (utilizador) { p.push(utilizador); filtros.push(`a.utilizador_id = $${p.length}`); }
+  if (turma) {
+    // O lançamento e a publicação ficam com o id da turma; a correcção de uma nota, a matrícula e o conselho
+    // ficam com o seu próprio id, por isso procura-se também por eles
+    p.push(turma);
+    const t = `$${p.length}::uuid`;
+    filtros.push(`(a.entidade_id = ${t}
+      OR (a.entidade = 'nota' AND a.entidade_id IN (SELECT n.id FROM notas n JOIN matriculas m ON m.id = n.matricula_id WHERE m.turma_id = ${t}))
+      OR (a.entidade = 'matricula' AND a.entidade_id IN (SELECT m.id FROM matriculas m WHERE m.turma_id = ${t}))
+      OR (a.entidade = 'conselho_notas' AND a.entidade_id IN (SELECT c.id FROM conselhos_notas c WHERE c.turma_id = ${t})))`);
+  }
   if (entidade) { p.push(entidade); filtros.push(`a.entidade = $${p.length}`); }
   if (de) { p.push(de); filtros.push(`a.criado_em >= $${p.length}::date`); }
   if (ate) { p.push(ate); filtros.push(`a.criado_em < $${p.length}::date + 1`); }
