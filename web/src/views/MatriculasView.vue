@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -45,7 +45,8 @@ async function matricular() {
     conhecido.value = null;
     Object.assign(ficha, fichaVazia()); // a turma fica escolhida para a matrícula seguinte
     turmas.executar();
-    lista.executar();
+    // A lista do ano passa a mostrar a turma onde se matriculou
+    if (filtroTurma.value === turmaFicha.value) lista.executar(); else filtroTurma.value = turmaFicha.value;
   }
 }
 
@@ -109,7 +110,8 @@ async function importar() {
     texto.value = '';
     ficheiro.value = { nome: '', erro: '', lendo: false };
     turmas.executar();
-    lista.executar();
+    // A lista do ano passa a mostrar a turma para onde se importou
+    if (filtroTurma.value === turmaImport.value) lista.executar(); else filtroTurma.value = turmaImport.value;
     // No telemóvel, a confirmação fica no topo do cartão: leva-a para o ecrã
     await nextTick();
     caixaResultado.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -117,11 +119,14 @@ async function importar() {
 }
 
 // ---------------------------------------------------------------- Lista do ano
-const lista = usePedido(() => api.get('/matriculas'), { inicial: [] });
+// Só mostra alunos depois de escolhida a turma: sem turma, não se pede nem se mostra nada
 const filtroTurma = ref('');
+const lista = usePedido(() => (filtroTurma.value ? api.get('/matriculas', { turma: filtroTurma.value }) : Promise.resolve([])),
+  { inicial: [], imediato: false });
+watch(filtroTurma, () => lista.executar());
 const pesquisa = ref('');
 const filtradas = computed(() => lista.dados.value.filter((m) =>
-  (!filtroTurma.value || m.turma === filtroTurma.value)
+  m.turma === filtroTurma.value
   && (!pesquisa.value || `${m.aluno.nome} ${m.aluno.numeroProcesso}`.toLowerCase().includes(pesquisa.value.toLowerCase()))));
 const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', transferida: 'text-bg-warning', concluida: 'text-bg-primary' };
 </script>
@@ -285,16 +290,18 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
   <!-- Matrículas do ano -->
   <template v-if="activo === 'lista'">
     <div class="row g-2 mb-2">
-      <div class="col-md-5"><label class="visually-hidden" for="l-pesq">Pesquisar</label>
-        <input id="l-pesq" v-model="pesquisa" type="search" class="form-control" placeholder="Pesquisar por nome ou n.º de processo" /></div>
       <div class="col-md-4"><label class="visually-hidden" for="l-turma">Turma</label>
         <select id="l-turma" v-model="filtroTurma" class="form-select">
-          <option value="">Todas as turmas</option>
+          <option value="" disabled>Escolha a turma</option>
           <option v-for="t in turmas.dados.value" :key="t.id" :value="t.id">{{ t.designacao }}</option>
         </select></div>
+      <div v-if="filtroTurma" class="col-md-5"><label class="visually-hidden" for="l-pesq">Pesquisar</label>
+        <input id="l-pesq" v-model="pesquisa" type="search" class="form-control" placeholder="Pesquisar por nome ou n.º de processo" /></div>
     </div>
-    <EstadoPedido :carregando="lista.carregando.value" :erro="lista.erro.value" :vazio="filtradas.length === 0"
-                  texto-vazio="Não há matrículas no ano lectivo activo." @repetir="lista.executar()">
+    <p v-if="!filtroTurma" class="text-body-secondary">Escolha a turma para ver os alunos matriculados.</p>
+    <EstadoPedido v-else :carregando="lista.carregando.value" :erro="lista.erro.value" :vazio="filtradas.length === 0"
+                  :texto-vazio="pesquisa ? 'Nenhum aluno desta turma corresponde à pesquisa.' : 'Esta turma ainda não tem alunos matriculados.'"
+                  @repetir="lista.executar()">
       <div class="table-responsive card shadow-sm">
         <table class="table table-sm table-hover mb-0 align-middle">
           <caption class="small px-2">{{ filtradas.length }} matrículas</caption>
