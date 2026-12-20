@@ -108,6 +108,14 @@ async function entrar() {
   // Entra-se sempre por um perfil: sem ele, pede-se primeiro a escolha
   if (!perfil.value) { escolher.value = true; return; }
   await correr(() => auth.entrar(email.value, palavraPasse.value, perfil.value));
+  // Escreveu o código de activação no lugar da palavra-passe: abre «Activar a conta» já preenchida
+  if (erro.value?.codigo === 'CODIGO_ACTIVACAO') {
+    const d = erro.value.detalhes ?? {};
+    const query = d.quem === 'aluno'
+      ? { quem: 'aluno', processo: d.numeroProcesso, codigo: d.codigo, veio: 'entrada' }
+      : { telefone: d.telefone, codigo: d.codigo, veio: 'entrada' };
+    return router.push({ name: 'activar', query });
+  }
   if (erro.value) return;
   lembrarPerfil(perfil.value); // da próxima vez, o formulário abre já com este perfil
   if (auth.trocaPendente) return router.push({ name: 'trocar-palavra-passe' });

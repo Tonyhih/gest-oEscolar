@@ -179,6 +179,31 @@ export async function codigosTurma(bd, u, chave, turmaId) {
   });
 }
 
+// ----------------------------------------------------------------------------- Código no ecrã de entrada
+
+/**
+ * O código de activação escrito no ecrã de entrada, no lugar da palavra-passe (o erro mais comum: a folha
+ * da escola traz o n.º de processo ou o telemóvel e um código, e a pessoa tenta entrar com os dois).
+ * Se o código for válido, por usar e for desta pessoa, devolve para onde a levar: a página «Activar a conta»
+ * com o identificador e o código. Não cria nem muda nada: a palavra-passe continua a ser escolhida lá.
+ * Quem tem o código já o pode usar na activação, por isso isto não revela nada que ele não abra.
+ */
+export async function codigoNoLugarDaPalavraPasse(bd, chave, identificador, palavraPasse) {
+  if (limpar(palavraPasse).length !== 8 || !/^[A-Za-z0-9-\s]+$/.test(String(palavraPasse).trim())) return null;
+  const ca = (await bd.query(`
+    SELECT a.numero_processo, e.telefone_normalizado
+    FROM codigos_acesso ca LEFT JOIN alunos a ON a.id = ca.aluno_id LEFT JOIN encarregados e ON e.id = ca.encarregado_id
+    WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now()`, [hmac(chave, palavraPasse)])).rows[0];
+  if (!ca) return null;
+  if (ca.numero_processo && limpar(ca.numero_processo) === limpar(identificador)) {
+    return { quem: 'aluno', numeroProcesso: ca.numero_processo, codigo: limpar(palavraPasse).replace(/^(.{4})/, '$1-') };
+  }
+  if (ca.telefone_normalizado && ca.telefone_normalizado === normalizarTelefone(identificador)) {
+    return { quem: 'encarregado', telefone: String(identificador).trim(), codigo: limpar(palavraPasse).replace(/^(.{4})/, '$1-') };
+  }
+  return null;
+}
+
 // ----------------------------------------------------------------------------- Activar e recuperar (públicos)
 
 /** Liga a conta a todas as fichas do mesmo encarregado na escola e anula os códigos por usar. */

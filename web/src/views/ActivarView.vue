@@ -18,7 +18,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAutenticacao();
 
-const telefone = ref(String(route.query.processo ?? ''));
+const telefone = ref(String(route.query.processo ?? route.query.telefone ?? ''));
 
 // ?quem=aluno: o aluno usa o n.º de processo em vez do telemóvel (e os textos tratam-no por «tu»)
 const aluno = computed(() => route.query.quem === 'aluno');
@@ -68,6 +68,10 @@ function entrar() {
     </div>
 
     <form v-else novalidate @submit.prevent="activar">
+      <p v-if="route.query.veio === 'entrada'" class="alert alert-info small" role="status" data-veio-da-entrada>
+        <template v-if="aluno">O que escreveste era o código de activação. Escolhe aqui a tua palavra-passe: depois entras com o n.º de processo e essa palavra-passe.</template>
+        <template v-else>O que escreveu era o código de activação. Escolha aqui a sua palavra-passe: depois entra com o telemóvel e essa palavra-passe.</template>
+      </p>
       <div class="mb-3">
         <label for="telefone" class="form-label">{{ T.campo }}</label>
         <input id="telefone" v-model.trim="telefone" :type="aluno ? 'text' : 'tel'" :inputmode="aluno ? 'text' : 'tel'"
