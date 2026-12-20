@@ -54,7 +54,7 @@ export const useAutenticacao = defineStore('autenticacao', {
     token: TOKEN_INICIAL, utilizador: null, iniciado: false, acessoMestre: lerMestre(),
     // Bloqueio do aparelho (util/bloqueio.js): com a sessão guardada e mais de 5 minutos sem uso, pede o PIN
     comPin: temPin(utilizadorDoToken(TOKEN_INICIAL)),
-    // PIN de 6 algarismos (antes de passar a 8): desbloqueia, e logo a seguir pede-se um PIN novo
+    // PIN de outro tamanho (os de 8): desbloqueia, e logo a seguir pede-se um PIN novo de 6
     pinAntigo: pinAntigo(utilizadorDoToken(TOKEN_INICIAL)),
     bloqueado: Boolean(TOKEN_INICIAL) && semUsoHaMuito(),
   }),
