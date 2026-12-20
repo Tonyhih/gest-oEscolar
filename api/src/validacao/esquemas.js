@@ -41,6 +41,13 @@ export const escola = z.object({
 export const sairPendente = z.object({ jti: uuid }).strict();
 export const estadoEscola = z.object({ estado });
 export const pessoaConta = z.object({ nome: texto(3), email });
+// Mudar de director: uma pessoa da equipa (utilizadorId) ou uma conta nova (nome e email);
+// «anterior» diz o que acontece ao director actual: desactivar a conta ou ficar com outra função
+export const mudarDirector = z.object({
+  novo: z.union([z.object({ utilizadorId: uuid }).strict(), pessoaConta.strict()], { message: 'Escolha uma pessoa da equipa ou indique o nome e o email.' }),
+  anterior: z.enum(['desactivar', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor'])
+    .default('desactivar'),
+}).strict();
 
 // ---------------------------------------------------------------- Utilizadores
 // O sistema gera o nome de utilizador (PJ…) e a palavra-passe: o email é opcional

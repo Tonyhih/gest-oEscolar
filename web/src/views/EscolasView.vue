@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import { FUNCOES, OPCOES_ANTERIOR, corpoMudanca, podeMudar, textoConfirmacao } from '@/util/mudarDirector.js';
 
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] } });
 const accao = useAccao();
@@ -27,16 +28,43 @@ async function alternar(escola) {
   executar();
 }
 
-// Criar director: a palavra-passe provisória só é mostrada uma vez
-const director = reactive({ escolaId: null, nome: '', email: '' });
+// Director: criar o primeiro ou mudar de director. A palavra-passe provisória só é mostrada uma vez.
+const director = reactive({ escolaId: null, modo: 'equipa', utilizadorId: '', nome: '', email: '', anterior: 'desactivar' });
+const equipa = ref(null);
+const erroEquipa = ref(null);
 const credenciais = ref(null);
-async function criarDirector() {
-  const r = await accao.correr(() => api.post(`/plataforma/escolas/${director.escolaId}/director`, { nome: director.nome, email: director.email }));
-  if (r) {
-    credenciais.value = { email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria };
-    Object.assign(director, { escolaId: null, nome: '', email: '' });
+const anteriores = ref([]);
+
+async function abrirDirector(escola) {
+  Object.assign(director, { escolaId: escola.id, utilizadorId: '', nome: '', email: '', anterior: 'desactivar' });
+  equipa.value = null;
+  erroEquipa.value = null;
+  try {
+    equipa.value = await api.get(`/plataforma/escolas/${escola.id}/equipa`);
+    director.modo = equipa.value.equipa.length ? 'equipa' : 'nova';
+  } catch (e) {
+    erroEquipa.value = e.message ?? 'Não foi possível carregar a equipa da escola.';
   }
 }
+function fecharDirector() { director.escolaId = null; equipa.value = null; }
+
+async function mudarDirector() {
+  if (!podeMudar(director) || !equipa.value) return;
+  const novoNome = director.modo === 'equipa'
+    ? equipa.value.equipa.find((p) => p.id === director.utilizadorId)?.nome
+    : director.nome.trim();
+  const texto = textoConfirmacao({ escola: equipa.value.escola.nome, actuais: equipa.value.directores, novoNome, anterior: director.anterior });
+  if (!confirm(texto)) return;
+  const r = await accao.correr(() => api.post(`/plataforma/escolas/${director.escolaId}/director/mudar`, corpoMudanca(director)),
+    equipa.value.directores.length ? 'Director mudado.' : 'Director criado.');
+  if (r) {
+    credenciais.value = { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria };
+    anteriores.value = r.anteriores ?? [];
+    fecharDirector();
+    executar();
+  }
+}
+const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desactivada` : `${a.nome}: agora ${FUNCOES[a.ficou] ?? a.ficou}`);
 </script>
 
 <template>
@@ -47,9 +75,11 @@ async function criarDirector() {
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
 
   <div v-if="credenciais" class="alert alert-warning" role="alert">
-    <strong>Conta do director criada.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
-    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador }}<br />Email: {{ credenciais.email }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
-    <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
+    <strong>Conta do director pronta: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
+    No primeiro acesso, o director escolhe uma palavra-passe só dele.
+    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
+    <div v-if="anteriores.length" class="mt-2 small">Director anterior: {{ anteriores.map(textoAnterior).join('; ') }}. As sessões abertas terminaram.</div>
+    <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null; anteriores = []">Já anotei</button>
   </div>
 
   <form v-if="mostrarForm" class="card card-body shadow-sm mb-3" @submit.prevent="criar">
@@ -78,17 +108,18 @@ async function criarDirector() {
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0" @repetir="executar()">
     <div class="table-responsive card shadow-sm">
       <table class="table table-hover mb-0 align-middle">
-        <thead><tr><th>Escola</th><th>Local</th><th>Níveis</th><th class="text-end">Alunos</th><th class="text-end">Turmas</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Escola</th><th>Director</th><th>Local</th><th>Níveis</th><th class="text-end">Alunos</th><th class="text-end">Turmas</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           <tr v-for="e in dados.dados" :key="e.id">
             <td><strong>{{ e.nome }}</strong><br /><span class="small text-body-secondary">{{ e.codigo }}</span></td>
+            <td class="small">{{ e.directorNome ?? '' }}<span v-if="!e.directorNome" class="badge text-bg-warning">Sem director</span></td>
             <td>{{ e.municipio }}, {{ e.provincia }}</td>
             <td class="small">{{ e.ciclos.map((c) => CICLOS[c]).join(', ') }}</td>
             <td class="text-end">{{ e.totalAlunos }}</td>
             <td class="text-end">{{ e.totalTurmas }}</td>
             <td><span class="badge" :class="e.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ e.estado }}</span></td>
             <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="director.escolaId = e.id">Director</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirDirector(e)">{{ e.directorNome ? 'Mudar director' : 'Director' }}</button>
               <button type="button" class="btn btn-sm" :class="e.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                       @click="alternar(e)">{{ e.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
             </td>
@@ -98,15 +129,54 @@ async function criarDirector() {
     </div>
   </EstadoPedido>
 
-  <form v-if="director.escolaId" class="card card-body shadow-sm mt-3" @submit.prevent="criarDirector">
-    <h2 class="h6">Conta do director: {{ dados.dados.find((e) => e.id === director.escolaId)?.nome }}</h2>
-    <div class="row g-2">
-      <div class="col-md-5"><label class="form-label" for="d-nome">Nome</label><input id="d-nome" v-model="director.nome" class="form-control" required /></div>
-      <div class="col-md-5"><label class="form-label" for="d-email">Email</label><input id="d-email" v-model="director.email" type="email" class="form-control" required /></div>
-      <div class="col-md-2 d-flex align-items-end gap-1">
-        <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Criar</button>
-        <button type="button" class="btn btn-outline-secondary" @click="director.escolaId = null">Fechar</button>
+  <section v-if="director.escolaId" class="card card-body shadow-sm mt-3" aria-labelledby="dir-titulo">
+    <h2 id="dir-titulo" class="h6">Director: {{ equipa?.escola.nome ?? dados.dados.find((e) => e.id === director.escolaId)?.nome }}</h2>
+    <div v-if="erroEquipa" class="alert alert-danger py-2">{{ erroEquipa }}</div>
+    <p v-else-if="!equipa" class="text-body-secondary small mb-0">A carregar…</p>
+    <form v-else @submit.prevent="mudarDirector">
+      <p class="small mb-2">
+        <template v-if="equipa.directores.length">Director actual: <strong>{{ equipa.directores.map((d) => d.nome).join(', ') }}</strong></template>
+        <template v-else>Esta escola ainda não tem director activo.</template>
+      </p>
+
+      <fieldset class="mb-2">
+        <legend class="form-label fs-6 mb-1">Novo director</legend>
+        <div class="form-check form-check-inline">
+          <input id="d-modo-equipa" v-model="director.modo" class="form-check-input" type="radio" value="equipa" :disabled="!equipa.equipa.length" />
+          <label class="form-check-label" for="d-modo-equipa">Uma pessoa da equipa desta escola</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input id="d-modo-nova" v-model="director.modo" class="form-check-input" type="radio" value="nova" />
+          <label class="form-check-label" for="d-modo-nova">Conta nova</label>
+        </div>
+      </fieldset>
+
+      <div v-if="director.modo === 'equipa'" class="mb-2">
+        <label class="form-label" for="d-pessoa">Pessoa</label>
+        <select id="d-pessoa" v-model="director.utilizadorId" class="form-select" required>
+          <option value="" disabled>Escolha…</option>
+          <option v-for="p in equipa.equipa" :key="p.id" :value="p.id">{{ p.nome }} · {{ FUNCOES[p.perfil] ?? p.perfil }}{{ p.nomeUtilizador ? ` · ${p.nomeUtilizador}` : '' }}</option>
+        </select>
       </div>
-    </div>
-  </form>
+      <div v-else class="row g-2 mb-2">
+        <div class="col-md-6"><label class="form-label" for="d-nome">Nome</label><input id="d-nome" v-model="director.nome" class="form-control" required /></div>
+        <div class="col-md-6"><label class="form-label" for="d-email">Email</label><input id="d-email" v-model="director.email" type="email" class="form-control" required /></div>
+      </div>
+
+      <div v-if="equipa.directores.length" class="mb-2">
+        <label class="form-label" for="d-anterior">O que acontece a {{ equipa.directores.map((d) => d.nome).join(', ') }}</label>
+        <select id="d-anterior" v-model="director.anterior" class="form-select">
+          <option v-for="o in OPCOES_ANTERIOR" :key="o.valor" :value="o.valor">{{ o.texto }}</option>
+        </select>
+      </div>
+
+      <p class="small text-body-secondary">O novo director recebe uma palavra-passe provisória e escolhe outra no primeiro acesso. A troca fica na auditoria da escola.</p>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !podeMudar(director)">
+          {{ equipa.directores.length ? 'Mudar de director' : 'Criar director' }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary" @click="fecharDirector">Fechar</button>
+      </div>
+    </form>
+  </section>
 </template>

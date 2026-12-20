@@ -1,0 +1,42 @@
+// Mudar o director de uma escola (painel do administrador da plataforma, página Escolas).
+
+export const FUNCOES = {
+  subdirector_pedagogico: 'Subdirector(a) pedagógico(a)',
+  subdirector_administrativo: 'Subdirector(a) administrativo(a)',
+  secretaria: 'Secretaria',
+  coordenador: 'Coordenação',
+  professor: 'Professor(a)',
+};
+
+/** O que pode acontecer ao director actual: por omissão a conta fica desactivada (a conta e o histórico ficam). */
+export const OPCOES_ANTERIOR = [
+  { valor: 'desactivar', texto: 'Perde o acesso: a conta fica desactivada (o histórico fica)' },
+  ...Object.entries(FUNCOES).map(([valor, f]) => ({ valor, texto: `Fica na escola como ${f}` })),
+];
+
+/** Corpo do pedido POST /plataforma/escolas/:id/director/mudar a partir do formulário. */
+export function corpoMudanca(form) {
+  const novo = form.modo === 'equipa'
+    ? { utilizadorId: form.utilizadorId }
+    : { nome: form.nome.trim(), email: form.email.trim() };
+  return { novo, anterior: form.anterior || 'desactivar' };
+}
+
+/** O formulário tem o que é preciso para enviar? */
+export function podeMudar(form) {
+  if (form.modo === 'equipa') return Boolean(form.utilizadorId);
+  return form.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(form.email.trim());
+}
+
+/** Texto da confirmação antes de trocar (o administrador lê exactamente o que vai acontecer). */
+export function textoConfirmacao({ escola, actuais = [], novoNome, anterior }) {
+  const linhas = [`Mudar o director de "${escola}"?`, '', `Novo director: ${novoNome}. Recebe uma palavra-passe provisória e tem de a trocar no primeiro acesso.`];
+  if (actuais.length) {
+    const nomes = actuais.map((a) => a.nome).join(', ');
+    linhas.push(anterior === 'desactivar' || !anterior
+      ? `${nomes} perde o acesso de director e a conta fica desactivada. A conta e o histórico ficam.`
+      : `${nomes} perde o acesso de director e fica na escola como ${FUNCOES[anterior] ?? anterior}.`);
+    linhas.push('As sessões abertas de ambos terminam.');
+  }
+  return linhas.join('\n');
+}

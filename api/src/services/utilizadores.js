@@ -98,6 +98,12 @@ export async function actualizar(bd, u, id, { nome, estado }) {
   return bd.transaccao(async (c) => {
     const antes = (await c.query(`SELECT * FROM utilizadores WHERE id = $1 AND escola_id = $2`, [id, u.escolaId])).rows[0];
     if (!antes) throw naoEncontrado('Utilizador');
+    // Um director antigo (desactivado ao mudar de director) não volta a entrar ao lado do director actual
+    if (antes.perfil === 'director' && antes.estado !== 'activo' && estado === 'activo') {
+      const outro = await c.query(
+        `SELECT 1 FROM utilizadores WHERE escola_id = $1 AND perfil = 'director' AND estado = 'activo' AND id <> $2`, [u.escolaId, id]);
+      if (outro.rows[0]) throw regra('A escola já tem um director activo. Só a administração da plataforma muda o director.');
+    }
     const { rows } = await c.query(
       `UPDATE utilizadores SET nome = coalesce($3, nome), estado = coalesce($4, estado)
        WHERE id = $1 AND escola_id = $2 RETURNING *`, [id, u.escolaId, nome ?? null, estado ?? null]);
