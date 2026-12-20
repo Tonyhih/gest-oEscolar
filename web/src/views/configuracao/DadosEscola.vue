@@ -4,6 +4,8 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import LogotipoEscola from '@/components/LogotipoEscola.vue';
+import { useLogotipo } from '@/composables/useLogotipo.js';
 
 // Dados da escola: o decreto de criação (certificados), o aviso de faltas e os contactos
 // que os encarregados vêem no portal (com as instruções de pagamento) e se o aluno vê as propinas.
@@ -15,6 +17,8 @@ watch(dados, (e) => Object.assign(f, {
   morada: e?.morada ?? '', horarioAtendimento: e?.horarioAtendimento ?? '', instrucoesPagamento: e?.instrucoesPagamento ?? '',
   propinasAluno: e?.propinasNoPortalAluno ?? true,
 }));
+// Logótipo: ao trocar, o cabeçalho da app muda logo
+const { definir: definirLogotipo } = useLogotipo();
 const NATUREZA = { publica: 'Pública', privada: 'Privada', comparticipada: 'Comparticipada' };
 
 async function gravar() {
@@ -39,6 +43,9 @@ async function gravar() {
         <dt class="col-sm-3">Natureza</dt><dd class="col-sm-9">{{ NATUREZA[dados.natureza] }}</dd>
       </dl>
       <p class="small text-body-secondary">O nome, o código e o local são alterados pela administração da plataforma.</p>
+      <h2 class="h6">Logótipo da escola</h2>
+      <p class="small text-body-secondary">Aparece no cabeçalho da app (também no portal dos encarregados e dos alunos) e nas pautas impressas.</p>
+      <LogotipoEscola caminho="/escola/logotipo" :nome-escola="dados.nome" class="mb-4" @mudou="definirLogotipo" />
       <div class="row g-2 mb-4">
         <div class="col-md-8">
           <label class="form-label" for="decreto">Decreto executivo de criação</label>

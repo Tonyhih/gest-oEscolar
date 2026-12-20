@@ -64,6 +64,10 @@ export function criarRotas(config) {
   r.get('/plataforma/escolas', ...AP, v({ query: paginacao }), C.escolas.listar);
   r.post('/plataforma/escolas', ...AP, v({ body: E.escola }), C.escolas.criar);
   r.patch('/plataforma/escolas/:id', ...AP, v({ params: paramsId, body: E.estadoEscola }), C.escolas.actualizar);
+  r.patch('/plataforma/escolas/:id/local', ...AP, v({ params: paramsId, body: E.localEscola }), C.escolas.actualizarLocal);
+  r.get('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), C.escolas.logotipo);
+  r.put('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId, body: E.logotipo }), C.escolas.guardarLogotipo);
+  r.delete('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), C.escolas.apagarLogotipo);
   r.post('/plataforma/escolas/:id/director', ...AP, v({ params: paramsId, body: E.pessoaConta }), C.escolas.criarDirector);
   r.get('/plataforma/escolas/:id/equipa', ...AP, v({ params: paramsId }), C.escolas.equipa);
   r.post('/plataforma/escolas/:id/director/mudar', ...AP, v({ params: paramsId, body: E.mudarDirector }), C.escolas.mudarDirector);
@@ -230,6 +234,10 @@ export function criarRotas(config) {
   const SECRETARIA_DIRECCAO = ['director', SA, 'secretaria'];
   r.get('/escola', ...escola, D.escola);
   r.patch('/escola', auth, perfil(...ADM), v({ body: E.dadosEscola }), D.actualizarEscola);
+  // Logótipo: vêem-no a equipa e o portal (encarregados e alunos); muda-o a direcção administrativa
+  r.get('/escola/logotipo', auth, perfil(...PERFIS_ESCOLA, 'encarregado', 'aluno'), D.logotipo);
+  r.put('/escola/logotipo', auth, perfil(...ADM), v({ body: E.logotipo }), D.guardarLogotipo);
+  r.delete('/escola/logotipo', auth, perfil(...ADM), D.apagarLogotipo);
   r.put('/escola/autorizacao-turmas', auth, perfil(...DIR), v({ body: E.autorizarTurmas }), D.autorizarTurmas);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta', ...escola, v({ params: td, query: E.queryTrimestre }), caro, D.miniPauta);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', ...escola, v({ params: td }), caro, D.miniPautaFinal);

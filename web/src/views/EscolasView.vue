@@ -5,6 +5,10 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import { FUNCOES, OPCOES_ANTERIOR, corpoMudanca, podeMudar, textoConfirmacao } from '@/util/mudarDirector.js';
+import EscolherLocal from '@/components/EscolherLocal.vue';
+import LogotipoEscola from '@/components/LogotipoEscola.vue';
+import { localNaLista } from '@/util/angola.js';
+import { FORMATOS_LOGOTIPO, reduzirLogotipo } from '@/util/logotipo.js';
 
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] } });
 const accao = useAccao();
@@ -12,13 +16,40 @@ const CICLOS = { primario: 'Primário', i_ciclo: 'I Ciclo', ii_ciclo_geral: 'II 
 
 const nova = reactive({ nome: '', codigo: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
 const mostrarForm = ref(false);
+// Logótipo escolhido no registo: vai depois de a escola existir
+const logotipoNovo = ref(null);
+const erroLogotipo = ref('');
+async function escolherLogotipo(evento) {
+  erroLogotipo.value = '';
+  const f = evento.target.files?.[0];
+  if (!f) { logotipoNovo.value = null; return; }
+  try { logotipoNovo.value = await reduzirLogotipo(f); } catch (e) { logotipoNovo.value = null; erroLogotipo.value = e.message; }
+}
 async function criar() {
-  await accao.correr(() => api.post('/plataforma/escolas', nova), 'Escola registada.');
-  if (!accao.erro.value) {
+  let criada = null;
+  await accao.correr(async () => {
+    criada = await api.post('/plataforma/escolas', nova);
+    if (logotipoNovo.value) await api.put(`/plataforma/escolas/${criada.id}/logotipo`, { imagem: logotipoNovo.value }, undefined, { fila: false });
+  }, logotipoNovo.value ? 'Escola registada, com o logótipo.' : 'Escola registada.');
+  // Se só o logótipo falhar, a escola já ficou registada: junta-se depois em «Local e logótipo»
+  if (criada?.id) {
     Object.assign(nova, { nome: '', codigo: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
+    logotipoNovo.value = null;
     mostrarForm.value = false;
     executar();
   }
+}
+
+// Corrigir o local e o logótipo de uma escola já registada
+const edicao = reactive({ escolaId: null, nome: '', provincia: '', municipio: '' });
+function abrirEdicao(escola) {
+  fecharDirector();
+  Object.assign(edicao, { escolaId: escola.id, nome: escola.nome, provincia: escola.provincia, municipio: escola.municipio });
+}
+async function gravarLocal() {
+  const r = await accao.correr(() => api.patch(`/plataforma/escolas/${edicao.escolaId}/local`,
+    { provincia: edicao.provincia, municipio: edicao.municipio }), 'Local da escola gravado.');
+  if (r) executar();
 }
 
 async function alternar(escola) {
@@ -36,6 +67,7 @@ const credenciais = ref(null);
 const anteriores = ref([]);
 
 async function abrirDirector(escola) {
+  edicao.escolaId = null;
   Object.assign(director, { escolaId: escola.id, utilizadorId: '', nome: '', email: '', anterior: 'desactivar' });
   equipa.value = null;
   erroEquipa.value = null;
@@ -84,23 +116,31 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
 
   <form v-if="mostrarForm" class="card card-body shadow-sm mb-3" @submit.prevent="criar">
     <div class="row g-2">
-      <div class="col-md-6"><label class="form-label" for="e-nome">Nome</label><input id="e-nome" v-model="nova.nome" class="form-control" required /></div>
-      <div class="col-md-2"><label class="form-label" for="e-cod">Código</label><input id="e-cod" v-model="nova.codigo" class="form-control" placeholder="LDA-101" required /></div>
-      <div class="col-md-2"><label class="form-label" for="e-prov">Província</label><input id="e-prov" v-model="nova.provincia" class="form-control" required /></div>
-      <div class="col-md-2"><label class="form-label" for="e-mun">Município</label><input id="e-mun" v-model="nova.municipio" class="form-control" required /></div>
-      <div class="col-md-3">
+      <div class="col-md-8"><label class="form-label" for="e-nome">Nome</label><input id="e-nome" v-model="nova.nome" class="form-control" required /></div>
+      <div class="col-md-4"><label class="form-label" for="e-cod">Código</label><input id="e-cod" v-model="nova.codigo" class="form-control" placeholder="LDA-101" required /></div>
+      <EscolherLocal id="e-local" v-model:provincia="nova.provincia" v-model:municipio="nova.municipio" obrigatorio coluna="col-md-4" />
+      <div class="col-md-4">
         <label class="form-label" for="e-nat">Natureza</label>
         <select id="e-nat" v-model="nova.natureza" class="form-select">
           <option value="publica">Pública</option><option value="privada">Privada</option><option value="comparticipada">Comparticipada</option>
         </select>
       </div>
-      <fieldset class="col-md-9">
+      <fieldset class="col-12">
         <legend class="form-label fs-6">Níveis que oferece</legend>
         <div v-for="(t, k) in CICLOS" :key="k" class="form-check form-check-inline">
           <input :id="`c-${k}`" v-model="nova.ciclos" class="form-check-input" type="checkbox" :value="k" />
           <label class="form-check-label" :for="`c-${k}`">{{ t }}</label>
         </div>
       </fieldset>
+      <div class="col-12">
+        <label class="form-label" for="e-logotipo">Logótipo da escola (opcional)</label>
+        <div class="d-flex align-items-center gap-3">
+          <img v-if="logotipoNovo" :src="logotipoNovo" alt="Logótipo escolhido" class="logotipo-previa" />
+          <input id="e-logotipo" type="file" class="form-control" :accept="FORMATOS_LOGOTIPO" aria-describedby="e-logotipo-ajuda" @change="escolherLogotipo" />
+        </div>
+        <div v-if="erroLogotipo" class="text-danger small mt-1">{{ erroLogotipo }}</div>
+        <div id="e-logotipo-ajuda" class="form-text">PNG, JPEG ou WebP; é reduzido antes de enviar. Também se pode juntar ou trocar depois, em «Local e logótipo».</div>
+      </div>
     </div>
     <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !nova.ciclos.length">Gravar</button></div>
   </form>
@@ -113,12 +153,16 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
           <tr v-for="e in dados.dados" :key="e.id">
             <td><strong>{{ e.nome }}</strong><br /><span class="small text-body-secondary">{{ e.codigo }}</span></td>
             <td class="small">{{ e.directorNome ?? '' }}<span v-if="!e.directorNome" class="badge text-bg-warning">Sem director</span></td>
-            <td>{{ e.municipio }}, {{ e.provincia }}</td>
+            <td>
+              {{ e.municipio }}, {{ e.provincia }}
+              <span v-if="!localNaLista(e.provincia, e.municipio)" class="badge text-bg-warning ms-1">Escolher da lista</span>
+            </td>
             <td class="small">{{ e.ciclos.map((c) => CICLOS[c]).join(', ') }}</td>
             <td class="text-end">{{ e.totalAlunos }}</td>
             <td class="text-end">{{ e.totalTurmas }}</td>
             <td><span class="badge" :class="e.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ e.estado }}</span></td>
             <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirEdicao(e)">Local e logótipo</button>
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirDirector(e)">{{ e.directorNome ? 'Mudar director' : 'Director' }}</button>
               <button type="button" class="btn btn-sm" :class="e.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                       @click="alternar(e)">{{ e.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
@@ -128,6 +172,19 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
       </table>
     </div>
   </EstadoPedido>
+
+  <section v-if="edicao.escolaId" class="card card-body shadow-sm mt-3" aria-labelledby="edicao-titulo">
+    <h2 id="edicao-titulo" class="h6">Local e logótipo: {{ edicao.nome }}</h2>
+    <form class="mb-3" @submit.prevent="gravarLocal">
+      <div class="row g-2">
+        <EscolherLocal id="ed-local" v-model:provincia="edicao.provincia" v-model:municipio="edicao.municipio" obrigatorio coluna="col-md-6" />
+      </div>
+      <div class="mt-2"><button type="submit" class="btn btn-primary btn-sm" :disabled="accao.ocupado.value">Gravar local</button></div>
+    </form>
+    <h3 class="h6">Logótipo</h3>
+    <LogotipoEscola :key="edicao.escolaId" :caminho="`/plataforma/escolas/${edicao.escolaId}/logotipo`" :nome-escola="edicao.nome" id="ed-logotipo" @mudou="executar()" />
+    <div class="mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" @click="edicao.escolaId = null">Fechar</button></div>
+  </section>
 
   <section v-if="director.escolaId" class="card card-body shadow-sm mt-3" aria-labelledby="dir-titulo">
     <h2 id="dir-titulo" class="h6">Director: {{ equipa?.escola.nome ?? dados.dados.find((e) => e.id === director.escolaId)?.nome }}</h2>
@@ -180,3 +237,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
     </form>
   </section>
 </template>
+
+<style scoped>
+.logotipo-previa { width: 48px; height: 48px; object-fit: contain; border: 1px solid var(--bs-border-color); border-radius: 8px; background: #fff; flex: none; }
+</style>
