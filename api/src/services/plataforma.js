@@ -196,7 +196,8 @@ export async function notaPedidoPalavraPasse(bd, escolaId, { utilizadorId } = {}
 
 /**
  * Redefinir a palavra-passe do director, quando ele a pede (de preferência por escrito, com a nota de pedido assinada e carimbada).
- * - O pedido assinado (PDF ou fotografia) é opcional; quando é anexado, fica guardado com a redefinição.
+ * - O pedido assinado (PDF ou fotografia) é opcional, a não ser que o administrador o torne obrigatório
+ *   (definição da plataforma); quando é anexado, fica guardado com a redefinição.
  * - Gera uma palavra-passe provisória nova (mostrada uma só vez); o director tem de a trocar no primeiro
  *   acesso. A antiga deixa de servir e as sessões abertas terminam (a versão da sessão muda com o hash).
  * - Desbloqueia a entrada do director, se tiver ficado bloqueada por tentativas falhadas.
@@ -206,6 +207,10 @@ export async function notaPedidoPalavraPasse(bd, escolaId, { utilizadorId } = {}
 export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId, pedido } = {}) {
   const anexo = pedido ? lerPedidoAssinado(pedido.ficheiro) : null;
   return bd.transaccao(async (c) => {
+    // Em «Cobrança e palavras-passe», o administrador pode tornar o pedido assinado obrigatório
+    if (!anexo && (await c.query('SELECT pedido_assinado_obrigatorio AS o FROM plataforma_definicoes')).rows[0]?.o) {
+      throw regra('Anexe o pedido assinado e carimbado pelo director: está definido como obrigatório em «Cobrança e palavras-passe».');
+    }
     const alvo = await directorAlvo(c, escolaId, utilizadorId);
     const guardado = anexo && (await c.query(
       `INSERT INTO pedidos_palavra_passe_director (escola_id, director_id, tipo, ficheiro, nome_ficheiro, anexado_por)

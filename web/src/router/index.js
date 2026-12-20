@@ -23,6 +23,8 @@ export const rotas = [
 
   { path: '/plataforma/escolas', name: 'escolas', component: () => import('@/views/EscolasView.vue'),
     meta: { perfis: ['admin_plataforma'], titulo: 'Escolas' } },
+  { path: '/plataforma/cobranca', name: 'cobranca', component: () => import('@/views/CobrancaView.vue'),
+    meta: { perfis: ['admin_plataforma'], titulo: 'Cobrança e palavras-passe' } },
 
   { path: '/utilizadores', name: 'utilizadores', component: () => import('@/views/UtilizadoresView.vue'),
     meta: { perfis: ['director'], titulo: 'Utilizadores' } },

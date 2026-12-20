@@ -35,10 +35,10 @@ describe('menu lateral', () => {
     expect(sa).toContain('Pedidos de acesso');
   });
 
-  it('família e plataforma: um só item, sem título de grupo', () => {
+  it('família: um só item; plataforma: Escolas e Cobrança e palavras-passe, sem título de grupo', () => {
     expect(gruposMenu('encarregado')).toEqual([{ titulo: null, itens: [{ nome: 'portal', texto: 'Os meus educandos' }] }]);
     expect(nomes('aluno')).toEqual(['O meu portal']);
-    expect(nomes('admin_plataforma')).toEqual(['Escolas']);
+    expect(nomes('admin_plataforma')).toEqual(['Escolas', 'Cobrança e palavras-passe']);
     expect(gruposMenu(undefined)).toEqual([]);
   });
 

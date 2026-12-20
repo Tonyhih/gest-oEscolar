@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
+import { ACCOES, ENTIDADES, nomeEntidade, resumir } from '@/util/auditoria.js';
 
 // Filtros: tipo, pessoa, turma e datas (para ver, por exemplo, tudo o que um professor alterou numa turma)
 const filtro = reactive({ entidade: '', utilizador: '', turma: '', de: '', ate: '', pagina: 1 });
@@ -14,17 +15,8 @@ const { dados, carregando, erro, executar } = usePedido(
 const pessoas = usePedido(() => api.get('/utilizadores', { limite: 100 }).then((r) => [...(r.dados ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))),
   { inicial: [] });
 const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
-const ENTIDADES = { nota: 'Notas', matricula: 'Matrículas', falta: 'Faltas', aluno: 'Alunos', utilizador: 'Utilizadores',
-                    turma: 'Turmas', classe: 'Classes', ano_lectivo: 'Anos lectivos', plano_curricular: 'Planos',
-                    conselho_notas: 'Conselho de notas' };
-const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', lancar_director: 'Alteração pelo acesso mestre',
-  lancar_exame_director: 'Exame pelo acesso mestre', lancar_descritivas_director: 'Descritiva pelo acesso mestre',
-  exportar_credenciais: 'Lista de acessos (PDF)', repor_palavra_passe: 'Nova palavra-passe', mudar_director: 'Mudança de director', redefinir_palavra_passe_director: 'Palavra-passe do director redefinida', publicar: 'Publicação', criar: 'Criação', anular: 'Anulação',
-                 mudar_turma: 'Mudança de turma', desistir: 'Desistência', abrir: 'Abertura', fechar: 'Fecho', reabrir: 'Reabertura', votar: 'Votos',
-                 exportar_relatorio_conselho: 'Relatório do conselho', justificar: 'Justificação', exportar_pauta: 'Exportação de pauta', marcar: 'Registo de faltas' };
 function filtrar() { filtro.pagina = 1; executar(); }
 function irPara(p) { filtro.pagina = p; executar(); }
-const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');
 </script>
 
 <template>
@@ -54,7 +46,7 @@ const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');
           <tr v-for="r in dados.dados" :key="r.id">
             <td class="text-nowrap small">{{ dataHora(r.data) }}</td>
             <td class="small">{{ r.utilizador }}</td>
-            <td class="small">{{ ACCOES[r.accao] ?? r.accao }} <span class="text-body-secondary">({{ ENTIDADES[r.entidade] ?? r.entidade }})</span></td>
+            <td class="small">{{ ACCOES[r.accao] ?? r.accao }} <span class="text-body-secondary">({{ nomeEntidade(r.entidade) }})</span></td>
             <td class="small">
               <div v-if="r.justificacao"><strong>Justificação:</strong> {{ r.justificacao }}</div>
               <div v-if="r.antes" class="text-body-secondary font-monospace text-break">antes: {{ resumir(r.antes) }}</div>

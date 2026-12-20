@@ -80,6 +80,33 @@ export const redefinirPalavraPasseDirector = z.object({
 export const notaPedidoPalavraPasse = z.object({ utilizadorId: uuid.optional() });
 export const paramsPedidoPalavraPasse = z.object({ id: uuid, pedidoId: uuid });
 
+// ---------------------------------------------------------------- Cobrança e palavras-passe (plataforma)
+const precoAluno = z.number({ message: 'Indique o preço por aluno.' }).min(0, 'O preço não pode ser negativo.').max(1e8)
+  .multipleOf(0.01, 'No máximo 2 casas decimais.');
+export const definicoesPlataforma = z.object({
+  precoAluno: precoAluno.optional(),
+  pedidoAssinadoObrigatorio: z.boolean().optional(),
+}).strict().refine((d) => d.precoAluno !== undefined || d.pedidoAssinadoObrigatorio !== undefined, 'Indique o que quer mudar.');
+// null volta a usar o preço da plataforma
+export const precoEscola = z.object({ precoAluno: precoAluno.nullable() }).strict();
+export const novaNotaCobranca = z.object({
+  referencia: texto(3, 120),
+  observacao: z.string().trim().max(500).optional(),
+}).strict();
+export const filtroNotasCobranca = z.object({
+  escola: uuid.optional(),
+  estado: z.enum(['por_pagar', 'paga']).optional(),
+});
+export const pagamentoNotaCobranca = z.object({ paga: z.boolean(), data: data.optional() }).strict();
+export const filtroAuditoriaPlataforma = z.object({
+  escola: uuid.optional(),
+  entidade: z.string().trim().max(40).optional(),
+  de: data.optional(),
+  ate: data.optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
+
 // ---------------------------------------------------------------- Utilizadores
 // O sistema gera o nome de utilizador (PJ…) e a palavra-passe: o email é opcional
 export const novoUtilizador = z.object({
@@ -342,7 +369,7 @@ export const filtroAuditoria = z.object({
   // Turma: os registos da própria turma e das suas notas, matrículas e conselho de notas
   turma: uuid.optional(),
   entidade: z.enum(['nota', 'matricula', 'falta', 'aluno', 'utilizador', 'classe', 'turma', 'escola', 'ano_lectivo', 'plano_curricular', 'estagio',
-    'conselho_notas']).optional(),
+    'conselho_notas', 'nota_cobranca']).optional(),
   de: data.optional(), ate: data.optional(),
   pagina: z.coerce.number().int().min(1).default(1), limite: z.coerce.number().int().min(1).max(100).default(20),
 });
