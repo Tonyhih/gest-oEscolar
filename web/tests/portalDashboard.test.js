@@ -117,3 +117,27 @@ describe('páginas do portal no menu', () => {
     expect(w.findAll('[data-falta]')).toHaveLength(2);
   });
 });
+
+describe('página Notas', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('a mini pauta (tabela das notas) vem primeiro; a situação, «Quanto preciso?» e a evolução vêm por baixo', async () => {
+    const auth = useAutenticacao();
+    auth.token = 't';
+    auth.utilizador = { id: 'u1', perfil: 'aluno', nome: 'X', turmasDirigidas: [] };
+    const portal = usePortal();
+    portal.escolhido = 'a1';
+    const alvo = { estado: 'folga', precisa: 9, quando: 'no 3.º trimestre', faltam: 1 };
+    const r = resumo({ situacao: { situacao: 'pendente', motivos: [] } });
+    r.disciplinas = r.disciplinas.map((d) => ({ ...d, alvo }));
+    portal.resumos = { a1: r };
+    const Notas = (await import('@/views/portal/PortalNotasView.vue')).default;
+    const w = mount(Notas, { global: { stubs: { RouterLink: RouterLinkStub } } });
+    const blocos = w.find('.vstack').element.children;
+    expect(blocos[0].getAttribute('aria-labelledby')).toBe('t-notas');
+    const ordem = [...blocos].map((b) => b.getAttribute('aria-labelledby') ?? (b.classList.contains('alert') ? 'situacao' : '?'));
+    expect(ordem.indexOf('t-notas')).toBeLessThan(ordem.indexOf('situacao'));
+    expect(ordem.indexOf('situacao')).toBeLessThan(ordem.indexOf('t-quanto'));
+    expect(ordem.indexOf('t-quanto')).toBeLessThan(ordem.indexOf('t-evolucao'));
+  });
+});

@@ -35,28 +35,7 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
 
 <template>
   <div class="vstack gap-3">
-    <div v-if="r.situacao" class="alert d-flex flex-wrap gap-2 align-items-center mb-0"
-         :class="r.situacao.situacao === 'transita' ? 'alert-success' : r.situacao.situacao === 'pendente' ? 'alert-secondary' : 'alert-danger'" role="status">
-      <strong>{{ ehAluno ? 'A minha situação' : 'Situação' }} no fim do ano: {{ SITUACOES[r.situacao.situacao]?.texto }}</strong>
-      <span v-if="r.situacao.motivos.length" class="small">({{ r.situacao.motivos.join(' ') }})</span>
-    </div>
-
-    <section v-if="porPerigo.length" class="card shadow-sm" aria-labelledby="t-quanto" data-quanto-preciso>
-      <div class="card-header d-flex justify-content-between align-items-center gap-2">
-        <h2 id="t-quanto" class="h6 mb-0">{{ ehAluno ? 'Quanto preciso?' : `Quanto precisa ${leitor.nome}?` }}</h2>
-        <span class="small" :class="emPerigo.length ? 'text-danger fw-semibold' : 'text-success'">
-          {{ emPerigo.length ? `${emPerigo.length} ${emPerigo.length === 1 ? 'disciplina em perigo' : 'disciplinas em perigo'}` : 'Tudo no bom caminho' }}</span>
-      </div>
-      <ul class="list-group list-group-flush small">
-        <li v-for="d in (emPerigo.length ? emPerigo : porPerigo).slice(0, 4)" :key="d.sigla" class="list-group-item d-flex gap-2 align-items-start"
-            :class="{ 'perigo': alvo(d).emPerigo }">
-          <span class="badge mt-1" :class="alvo(d).classe">{{ alvo(d).etiqueta }}</span>
-          <span><strong>{{ d.nome }}</strong><br />{{ alvo(d).texto }}</span>
-        </li>
-      </ul>
-      <div class="card-footer small text-body-secondary">A coluna «Preciso» da tabela tem todas as disciplinas. Conta feita com as notas já publicadas.</div>
-    </section>
-
+    <!-- A mini pauta (as notas de cada trimestre) fica sempre no topo; o resto vem por baixo -->
     <section v-if="r.tipo === 'notas'" class="card shadow-sm" aria-labelledby="t-notas">
       <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 id="t-notas" class="h6 mb-0">{{ ehAluno ? 'As minhas notas' : 'Notas' }} (média de cada trimestre, escala 0–{{ r.matricula.escalaMaxima }})</h2>
@@ -105,6 +84,48 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
         <template v-if="porPerigo.length"> «Preciso»: a nota mínima no que falta para a positiva (a amarelo, as disciplinas em perigo).</template>
       </div>
     </section>
+    <section v-else-if="r.tipo === 'descritiva'" class="card shadow-sm">
+      <div class="card-header"><h2 class="h6 mb-0">Avaliação descritiva</h2></div>
+      <ul class="list-group list-group-flush">
+        <li v-for="d in r.descritivas" :key="d.trimestre" class="list-group-item"><strong>{{ d.trimestre }}.º trimestre:</strong> {{ d.texto }}</li>
+        <li v-if="!r.descritivas.length" class="list-group-item text-body-secondary">Ainda nenhum trimestre foi publicado.</li>
+      </ul>
+    </section>
+    <section v-else-if="r.tipo === 'estagio'" class="card shadow-sm">
+      <div class="card-header"><h2 class="h6 mb-0">Estágio e Trabalho de Fim de Curso</h2></div>
+      <div class="card-body">
+        <p v-if="!r.estagio" class="text-body-secondary mb-0">O estágio ainda não foi registado.</p>
+        <dl v-else class="row mb-0">
+          <dt class="col-5">Entidade</dt><dd class="col-7">{{ r.estagio.entidade }}</dd>
+          <dt class="col-5">Nota do estágio</dt><dd class="col-7">{{ r.estagio.nota ?? '—' }}</dd>
+          <dt class="col-5">TFC</dt><dd class="col-7">{{ r.estagio.tfcTema ?? '—' }} · {{ r.estagio.tfcNota ?? '—' }}</dd>
+          <dt class="col-5">Curso</dt><dd class="col-7">{{ r.estagio.cursoConcluido ? 'Concluído' : 'Por concluir' }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <div v-if="r.situacao" class="alert d-flex flex-wrap gap-2 align-items-center mb-0"
+         :class="r.situacao.situacao === 'transita' ? 'alert-success' : r.situacao.situacao === 'pendente' ? 'alert-secondary' : 'alert-danger'" role="status">
+      <strong>{{ ehAluno ? 'A minha situação' : 'Situação' }} no fim do ano: {{ SITUACOES[r.situacao.situacao]?.texto }}</strong>
+      <span v-if="r.situacao.motivos.length" class="small">({{ r.situacao.motivos.join(' ') }})</span>
+    </div>
+
+
+    <section v-if="porPerigo.length" class="card shadow-sm" aria-labelledby="t-quanto" data-quanto-preciso>
+      <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <h2 id="t-quanto" class="h6 mb-0">{{ ehAluno ? 'Quanto preciso?' : `Quanto precisa ${leitor.nome}?` }}</h2>
+        <span class="small" :class="emPerigo.length ? 'text-danger fw-semibold' : 'text-success'">
+          {{ emPerigo.length ? `${emPerigo.length} ${emPerigo.length === 1 ? 'disciplina em perigo' : 'disciplinas em perigo'}` : 'Tudo no bom caminho' }}</span>
+      </div>
+      <ul class="list-group list-group-flush small">
+        <li v-for="d in (emPerigo.length ? emPerigo : porPerigo).slice(0, 4)" :key="d.sigla" class="list-group-item d-flex gap-2 align-items-start"
+            :class="{ 'perigo': alvo(d).emPerigo }">
+          <span class="badge mt-1" :class="alvo(d).classe">{{ alvo(d).etiqueta }}</span>
+          <span><strong>{{ d.nome }}</strong><br />{{ alvo(d).texto }}</span>
+        </li>
+      </ul>
+      <div class="card-footer small text-body-secondary">A coluna «Preciso» da tabela tem todas as disciplinas. Conta feita com as notas já publicadas.</div>
+    </section>
 
     <section v-if="r.tipo === 'notas' && trimestres.length" class="card shadow-sm" aria-labelledby="t-evolucao" data-evolucao>
       <div class="card-header"><h2 id="t-evolucao" class="h6 mb-0">{{ ehAluno ? 'A minha evolução' : 'Evolução' }}</h2></div>
@@ -142,27 +163,6 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
             </ul>
           </template>
         </div>
-      </div>
-    </section>
-
-    <section v-else-if="r.tipo === 'descritiva'" class="card shadow-sm">
-      <div class="card-header"><h2 class="h6 mb-0">Avaliação descritiva</h2></div>
-      <ul class="list-group list-group-flush">
-        <li v-for="d in r.descritivas" :key="d.trimestre" class="list-group-item"><strong>{{ d.trimestre }}.º trimestre:</strong> {{ d.texto }}</li>
-        <li v-if="!r.descritivas.length" class="list-group-item text-body-secondary">Ainda nenhum trimestre foi publicado.</li>
-      </ul>
-    </section>
-
-    <section v-else-if="r.tipo === 'estagio'" class="card shadow-sm">
-      <div class="card-header"><h2 class="h6 mb-0">Estágio e Trabalho de Fim de Curso</h2></div>
-      <div class="card-body">
-        <p v-if="!r.estagio" class="text-body-secondary mb-0">O estágio ainda não foi registado.</p>
-        <dl v-else class="row mb-0">
-          <dt class="col-5">Entidade</dt><dd class="col-7">{{ r.estagio.entidade }}</dd>
-          <dt class="col-5">Nota do estágio</dt><dd class="col-7">{{ r.estagio.nota ?? '—' }}</dd>
-          <dt class="col-5">TFC</dt><dd class="col-7">{{ r.estagio.tfcTema ?? '—' }} · {{ r.estagio.tfcNota ?? '—' }}</dd>
-          <dt class="col-5">Curso</dt><dd class="col-7">{{ r.estagio.cursoConcluido ? 'Concluído' : 'Por concluir' }}</dd>
-        </dl>
       </div>
     </section>
   </div>
