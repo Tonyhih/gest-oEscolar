@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import AnosLectivos from './AnosLectivos.vue';
 import ClassesEscola from './ClassesEscola.vue';
@@ -7,6 +8,7 @@ import CursosDisciplinas from './CursosDisciplinas.vue';
 import PlanosCurriculares from './PlanosCurriculares.vue';
 import DadosEscola from './DadosEscola.vue';
 import CargaHoraria from './CargaHoraria.vue';
+import AutorizacaoTurmas from './AutorizacaoTurmas.vue';
 
 const auth = useAutenticacao();
 // Direcção pedagógica: ano, avaliação, plano de estudos e carga horária; coordenação: cursos e planos;
@@ -18,8 +20,13 @@ const separadores = computed(() => [
     { id: 'planos', texto: 'Planos curriculares', comp: PlanosCurriculares },
     { id: 'carga', texto: 'Carga horária', comp: CargaHoraria }] : []),
   ...(auth.administrativa ? [{ id: 'escola', texto: 'Dados da escola', comp: DadosEscola }] : []),
+  ...(auth.perfil === 'director' ? [{ id: 'permissoes', texto: 'Permissões', comp: AutorizacaoTurmas }] : []),
 ]);
-const activo = ref(separadores.value[0].id);
+// O separador fica no endereço (?separador=anos): pode ligar-se directo a ele e não se perde ao recarregar
+const route = useRoute();
+const router = useRouter();
+const activo = computed(() => (separadores.value.some((s) => s.id === route.query.separador) ? route.query.separador : separadores.value[0].id));
+const escolher = (id) => router.replace({ query: { ...route.query, separador: id === separadores.value[0].id ? undefined : id } });
 const actual = computed(() => separadores.value.find((s) => s.id === activo.value));
 </script>
 
@@ -28,7 +35,7 @@ const actual = computed(() => separadores.value.find((s) => s.id === activo.valu
   <ul class="nav nav-tabs mb-3" role="tablist">
     <li v-for="s in separadores" :key="s.id" class="nav-item" role="presentation">
       <button type="button" class="nav-link" :class="{ active: activo === s.id }" role="tab" :aria-selected="activo === s.id"
-              @click="activo = s.id">{{ s.texto }}</button>
+              @click="escolher(s.id)">{{ s.texto }}</button>
     </li>
   </ul>
   <KeepAlive><component :is="actual.comp" :key="actual.id" /></KeepAlive>
