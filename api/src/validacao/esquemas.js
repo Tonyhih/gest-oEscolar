@@ -2,6 +2,7 @@ import { problemaPalavraPasse } from './palavraPasse.js';
 import { z } from 'zod';
 import { data, email, estado, nota, notaOuNula, ramo, texto, trimestre, turno, uuid } from './comum.js';
 import { normalizarTelefone as normalizar } from '../util/telefone.js';
+import { municipioOficial, provinciaOficial } from '../dominio/angola.js';
 
 // Os esquemas descartam campos desconhecidos (comportamento por omissão do Zod):
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
@@ -33,11 +34,29 @@ export const recuperarContaAluno = z.object({ numeroProcesso, codigo, palavraPas
 export const filtroTelefone = z.object({ telefone });
 
 // ---------------------------------------------------------------- Plataforma
-export const escola = z.object({
+// Província e município da escola: só da lista oficial (Lei n.º 14/24); grava-se sempre o nome oficial,
+// mesmo que chegue escrito de outra maneira («HUILA» → «Huíla»).
+const comLocalOficial = (esquema) => esquema.transform((d, ctx) => {
+  const provincia = provinciaOficial(d.provincia);
+  if (!provincia) {
+    ctx.addIssue({ code: 'custom', path: ['provincia'], message: 'Escolha a província da lista.' });
+    return z.NEVER;
+  }
+  const municipio = municipioOficial(provincia, d.municipio);
+  if (!municipio) {
+    ctx.addIssue({ code: 'custom', path: ['municipio'], message: `Escolha um município da província ${provincia}.` });
+    return z.NEVER;
+  }
+  return { ...d, provincia, municipio };
+});
+export const escola = comLocalOficial(z.object({
   nome: texto(3), codigo: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, 'Código com letras, números e hífen.'),
   provincia: texto(2, 60), municipio: texto(2, 60), natureza: z.enum(['publica', 'privada', 'comparticipada']),
   ciclos: z.array(z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico'])).min(1),
-});
+}));
+export const localEscola = comLocalOficial(z.object({ provincia: texto(2, 60), municipio: texto(2, 60) }).strict());
+// Logótipo já reduzido no navegador, como «data:image/png;base64,...» (o serviço confirma o tipo e o tamanho)
+export const logotipo = z.object({ imagem: z.string().max(100000, 'O logótipo é grande demais.') }).strict();
 export const sairPendente = z.object({ jti: uuid }).strict();
 export const estadoEscola = z.object({ estado });
 export const pessoaConta = z.object({ nome: texto(3), email });

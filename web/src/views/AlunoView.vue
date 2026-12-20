@@ -13,6 +13,7 @@ import FinancasAluno from '@/components/FinancasAluno.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
 import CartaoAcessoAluno from '@/components/CartaoAcessoAluno.vue';
 import { ESTADOS_ACESSO } from '@/util/acessoPortal.js';
+import EscolherLocal from '@/components/EscolherLocal.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -201,8 +202,8 @@ async function confirmar() {
                 <div class="col-12"><label class="form-label" for="ed-mor">Morada</label><input id="ed-mor" v-model="edicao.morada" class="form-control" /></div>
                 <div class="col-6"><label class="form-label" for="ed-pai">Nome do pai</label><input id="ed-pai" v-model="edicao.nomePai" class="form-control" /></div>
                 <div class="col-6"><label class="form-label" for="ed-mae">Nome da mãe</label><input id="ed-mae" v-model="edicao.nomeMae" class="form-control" /></div>
-                <div class="col-6"><label class="form-label" for="ed-mun">Município de naturalidade</label><input id="ed-mun" v-model="edicao.municipioNaturalidade" class="form-control" /></div>
-                <div class="col-6"><label class="form-label" for="ed-prov">Província de naturalidade</label><input id="ed-prov" v-model="edicao.provinciaNaturalidade" class="form-control" /></div>
+                <EscolherLocal id="ed-natural" v-model:provincia="edicao.provinciaNaturalidade" v-model:municipio="edicao.municipioNaturalidade"
+                               rotulo-provincia="Província de naturalidade" rotulo-municipio="Município de naturalidade" permitir-outro coluna="col-6" />
                 <div class="col-6"><label class="form-label" for="ed-nac">Nacionalidade</label><input id="ed-nac" v-model="edicao.nacionalidade" class="form-control" /></div>
                 <div class="col-4"><label class="form-label" for="ed-dtipo">Documento</label>
                   <select id="ed-dtipo" v-model="edicao.documentoTipo" class="form-select"><option value="bi">B.I.</option><option value="cedula">Cédula</option><option value="passaporte">Passaporte</option></select></div>

@@ -7,6 +7,7 @@ import { registar } from './auditoria.js';
 export function listarEscolas(bd, { pagina, limite }) {
   return paginar(bd, `
     SELECT e.id, e.codigo, e.nome, e.provincia, e.municipio, e.natureza, e.ciclos, e.estado,
+           EXISTS (SELECT 1 FROM escola_logotipos l WHERE l.escola_id = e.id) AS tem_logotipo,
            (SELECT count(*)::int FROM alunos a WHERE a.escola_id = e.id AND a.estado = 'activo') AS total_alunos,
            (SELECT count(*)::int FROM turmas t JOIN anos_lectivos al ON al.id = t.ano_lectivo_id
              WHERE t.escola_id = e.id AND al.activo) AS total_turmas,
@@ -30,6 +31,17 @@ export async function actualizarEscola(bd, u, id, { estado }) {
     const { rows } = await c.query('UPDATE escolas SET estado = $2 WHERE id = $1 RETURNING *', [id, estado]);
     if (!rows[0]) throw naoEncontrado('Escola');
     await registar(c, u, { entidade: 'escola', entidadeId: id, accao: `estado_${estado}` });
+    return camel(rows[0]);
+  });
+}
+
+/** Província e município da escola (escolhidos da lista oficial; o esquema de validação já os uniformiza). */
+export async function actualizarLocal(bd, u, id, { provincia, municipio }) {
+  return bd.transaccao(async (c) => {
+    const antes = (await c.query('SELECT provincia, municipio FROM escolas WHERE id = $1', [id])).rows[0];
+    if (!antes) throw naoEncontrado('Escola');
+    const { rows } = await c.query('UPDATE escolas SET provincia = $2, municipio = $3 WHERE id = $1 RETURNING *', [id, provincia, municipio]);
+    await registar(c, u, { entidade: 'escola', entidadeId: id, accao: 'actualizar_local', antes, depois: { provincia, municipio } });
     return camel(rows[0]);
   });
 }

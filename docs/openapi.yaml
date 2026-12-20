@@ -226,6 +226,30 @@ paths:
       responses:
         '200': { description: Actualizada }
         '403': { $ref: '#/components/responses/Proibido' }
+  /escola/logotipo:
+    get:
+      tags: [Estrutura de ensino]
+      summary: 'Logótipo da escola do utilizador ({ imagem } ou { imagem: null }); também para encarregados e alunos'
+      responses:
+        '200': { description: Logótipo }
+    put:
+      tags: [Estrutura de ensino]
+      summary: 'Enviar ou trocar o logótipo (JPEG, PNG ou WebP, até 70 KB, já reduzido) – DE e subdirector administrativo'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [imagem], properties: { imagem: { type: string } } }
+      responses:
+        '200': { description: Gravado }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { description: Não é uma imagem válida ou é grande demais }
+    delete:
+      tags: [Estrutura de ensino]
+      summary: Retirar o logótipo – DE e subdirector administrativo
+      responses:
+        '200': { description: Retirado }
+        '403': { $ref: '#/components/responses/Proibido' }
   /escola/autorizacao-turmas:
     put:
       tags: [Estrutura de ensino]
@@ -779,6 +803,47 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Escola' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /plataforma/escolas/{id}/local:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Plataforma]
+      summary: 'Província e município da escola, da lista oficial da Lei n.º 14/24 (grava o nome oficial) – só AP'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provincia, municipio]
+              properties:
+                provincia: { type: string, example: 'Huíla' }
+                municipio: { type: string, example: 'Lubango' }
+      responses:
+        '200': { description: Escola actualizada }
+        '400': { description: 'Província fora da lista ou município de outra província' }
+  /plataforma/escolas/{id}/logotipo:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Plataforma]
+      summary: 'Logótipo da escola ({ imagem: «data:...» } ou { imagem: null }) – só AP'
+      responses:
+        '200': { description: Logótipo }
+    put:
+      tags: [Plataforma]
+      summary: 'Enviar ou trocar o logótipo (JPEG, PNG ou WebP, até 70 KB, já reduzido) – só AP'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [imagem], properties: { imagem: { type: string, example: 'data:image/png;base64,...' } } }
+      responses:
+        '200': { description: Gravado }
+        '422': { description: Não é uma imagem válida ou é grande demais }
+    delete:
+      tags: [Plataforma]
+      summary: Retirar o logótipo – só AP
+      responses:
+        '200': { description: Retirado }
   /plataforma/escolas/{id}/director:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     post:

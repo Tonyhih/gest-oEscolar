@@ -13,8 +13,11 @@ import { contarFila } from '@/offline/fila.js';
 import { gruposMenu } from '@/util/menu.js';
 import { api } from '@/api/cliente.js';
 import { chaveEcra } from '@/util/ecra.js';
+import { useLogotipo } from '@/composables/useLogotipo.js';
 
 const auth = useAutenticacao();
+// Com logótipo, a escola aparece com ele no lugar do símbolo do PJschool
+const { imagem: logotipo } = useLogotipo();
 const route = useRoute();
 const router = useRouter();
 
@@ -82,7 +85,8 @@ async function sair() {
           <IconeMenu nome="menu" :tamanho="22" />
         </button>
         <RouterLink class="marca" :to="{ name: 'inicio' }">
-          <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>
+          <span v-if="logotipo" class="marca-simbolo marca-logotipo"><img :src="logotipo" :alt="`Logótipo de ${auth.utilizador.escola?.nome ?? 'escola'}`" /></span>
+          <span v-else class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>
           <span class="marca-texto">
             <span class="marca-nome">PJschool</span>
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
@@ -194,6 +198,8 @@ async function sair() {
   background: var(--ge-amarelo); color: var(--ge-azul-profundo);
   display: flex; align-items: center; justify-content: center;
 }
+.marca-logotipo { background: #fff; padding: 3px; overflow: hidden; }
+.marca-logotipo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .marca-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 /* 20 px em negrito: texto grande, legível também sobre o azul claro do topo do menu */
 .marca-nome { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; }
