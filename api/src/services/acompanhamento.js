@@ -73,7 +73,7 @@ export async function obter(bd, u, { trimestre: pedido } = {}) {
   // ---- Lançamento: cada disciplina do plano de cada turma, com o professor e quantos alunos já têm MT
   const celulas = camel((await bd.query(`
     SELECT t.id AS turma_id, d.id, d.sigla, d.nome, pd.chave,
-           us.nome AS professor, us.telefone AS professor_telefone,
+           us.id AS professor_utilizador, us.nome AS professor, us.telefone AS professor_telefone,
            (SELECT count(*)::int FROM notas nt JOIN matriculas m ON m.id = nt.matricula_id AND m.estado = 'activa'
             WHERE m.turma_id = t.id AND nt.disciplina_id = d.id AND nt.trimestre = $2 AND nt.mt IS NOT NULL) AS com_media
     FROM turmas t
@@ -90,7 +90,7 @@ export async function obter(bd, u, { trimestre: pedido } = {}) {
         turma: { id: t.id, designacao: t.designacao }, classe: t.classeCodigo,
         disciplina: { id: c.id, sigla: c.sigla, nome: c.nome },
         professor: c.professor
-          ? { nome: c.professor, telefone: c.professorTelefone, telefoneNormalizado: c.professorTelefone ? normalizarTelefone(c.professorTelefone) : null }
+          ? { utilizador: c.professorUtilizador, nome: c.professor, telefone: c.professorTelefone, telefoneNormalizado: c.professorTelefone ? normalizarTelefone(c.professorTelefone) : null }
           : null,
         alunos: t.alunos, comMedia: Math.min(c.comMedia, t.alunos), emFalta: Math.max(0, t.alunos - c.comMedia), publicado: t.publicado,
       });

@@ -205,6 +205,10 @@ export function criarRotas(config) {
   r.patch('/estagios/:id/tfc', auth, perfil(...PED, 'coordenador'), v({ params: paramsId, body: E.tfc }), G.tfc);
   r.get('/painel', auth, perfil(...PED), v({ query: E.filtroAno }), C.painelCtrl.obter);
   r.get('/acompanhamento', auth, perfil(...PED), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.obter);
+  r.post('/acompanhamento/lembretes', auth, perfil(...PED), v({ body: E.lembrarProfessores }), C.acompanhamentoCtrl.lembrar);
+  // Avisos da direcção para a equipa (lembrete de notas em falta), vistos no Início de cada um
+  r.get('/avisos-equipa', auth, perfil(...LEITURA_ALUNOS), C.avisosEquipaCtrl.listar);
+  r.post('/avisos-equipa/lidos', auth, perfil(...LEITURA_ALUNOS), v({ body: E.lerAvisos }), C.avisosEquipaCtrl.lerAvisos);
   r.get('/acompanhamento/aproveitamento/pdf', auth, perfil(...PED), v({ query: E.queryTrimestreOpcional }), caro, C.acompanhamentoCtrl.aproveitamentoPdf);
   r.get('/inicio/escola', auth, perfil('director', SP, SA, 'secretaria', 'coordenador'), C.inicioCtrl.daEscola);
 
