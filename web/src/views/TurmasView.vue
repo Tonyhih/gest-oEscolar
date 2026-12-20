@@ -1,11 +1,13 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
+import { FILTROS_TURMAS, filtrarTurmas } from '@/util/filtroTurmas.js';
 
 const auth = useAutenticacao();
 const gere = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
@@ -50,10 +52,32 @@ async function apagar(t) {
   turmas.executar();
 }
 
+// Filtro que o aviso do início abre ligado (sem director de turma, cheias)
+const route = useRoute();
+const router = useRouter();
+const filtro = computed(() => (FILTROS_TURMAS[route.query.filtro] ? route.query.filtro : ''));
+const turmasFiltradas = computed(() => filtrarTurmas(turmas.dados.value, filtro.value));
+const mostrarTodas = () => router.replace({ query: {} });
+
+// Filtro «sem director de turma»: escolher o DT na própria linha e gravar todas de uma vez
+const escolheDT = computed(() => filtro.value === 'sem-dt' && auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo'));
+const escolhaDT = reactive({}); // { turmaId: professorId }
+const dtPorGravar = computed(() => Object.entries(escolhaDT).filter(([, p]) => p));
+async function gravarDT() {
+  const lista = dtPorGravar.value;
+  const n = lista.length;
+  await accao.correr(async () => {
+    for (const [id, professor] of lista) await api.patch(`/turmas/${id}`, { directorTurma: professor });
+    return true;
+  }, n === 1 ? 'Director de turma gravado.' : `${n} directores de turma gravados.`);
+  for (const id of Object.keys(escolhaDT)) delete escolhaDT[id];
+  turmas.executar();
+}
+
 // Agrupar por classe
 const grupos = computed(() => {
   const m = new Map();
-  for (const t of turmas.dados.value) {
+  for (const t of turmasFiltradas.value) {
     const chave = t.designacao.split(' – ')[0].replace(/ [A-Z0-9]+$/, '');
     if (!m.has(chave)) m.set(chave, []);
     m.get(chave).push(t);
@@ -74,6 +98,13 @@ const grupos = computed(() => {
     </div>
   </div>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+  <div v-if="filtro" class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2" role="status" data-filtro-turmas>
+    <span class="me-auto">A mostrar só {{ FILTROS_TURMAS[filtro] }} ({{ turmasFiltradas.length }}).</span>
+    <button v-if="escolheDT && dtPorGravar.length" type="button" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value" @click="gravarDT">
+      Gravar {{ dtPorGravar.length === 1 ? 'o director de turma' : `${dtPorGravar.length} directores de turma` }}
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" @click="mostrarTodas">Mostrar todas</button>
+  </div>
   <p v-if="semAutorizacao" class="alert alert-secondary small" role="note">O director não autorizou o seu perfil a criar turmas.
     Peça-lhe a autorização ou que crie a turma.</p>
 
@@ -121,8 +152,8 @@ const grupos = computed(() => {
   </form>
 
   <EstadoPedido :carregando="turmas.carregando.value || anos.carregando.value" :erro="turmas.erro.value ?? anos.erro.value"
-                :vazio="turmas.dados.value.length === 0"
-                :texto-vazio="auth.perfil === 'professor' ? 'Ainda não tem turmas atribuídas neste ano lectivo.' : 'Não há turmas neste ano lectivo.'"
+                :vazio="turmasFiltradas.length === 0"
+                :texto-vazio="filtro ? 'Nenhuma turma neste filtro.' : auth.perfil === 'professor' ? 'Ainda não tem turmas atribuídas neste ano lectivo.' : 'Não há turmas neste ano lectivo.'"
                 @repetir="turmas.executar()">
     <section v-for="[classe, lista] in grupos" :key="classe" class="mb-3">
       <h2 class="h6 text-body-secondary">{{ classe }}</h2>
@@ -134,6 +165,13 @@ const grupos = computed(() => {
           </RouterLink>
           <span class="d-flex align-items-center gap-2">
             <span class="small text-body-secondary">{{ t.sala ?? '' }} · {{ t.totalAlunos }}/{{ t.capacidade }} alunos</span>
+            <template v-if="escolheDT">
+              <label class="visually-hidden" :for="`dt-${t.id}`">Director(a) de turma de {{ t.designacao }}</label>
+              <select :id="`dt-${t.id}`" v-model="escolhaDT[t.id]" class="form-select form-select-sm w-auto position-relative z-2">
+                <option :value="undefined">Escolher director(a) de turma</option>
+                <option v-for="p in professores.dados.value" :key="p.id" :value="p.id">{{ p.nome }}</option>
+              </select>
+            </template>
             <!-- Só turmas sem alunos se podem apagar; o botão fica por cima da ligação -->
             <BotaoApagar v-if="gere && !t.totalAlunos" class="position-relative z-2" :nome="`a turma ${t.designacao}`"
                          aviso="As atribuições e as datas de provas da turma também são apagados. Só é possível se a turma não tiver alunos." :desactivado="accao.ocupado.value" @apagar="apagar(t)" />
