@@ -123,6 +123,7 @@ export const cobrancaCtrl = {
   emitir: acao((req, d, u) => cobranca.emitirNota(req.bd, u, d.params.id, d.body), 201),
   listar: acao((req, d) => cobranca.listarNotas(req.bd, d.query)),
   pagamento: acao((req, d, u) => cobranca.registarPagamento(req.bd, u, d.params.id, d.body)),
+  auditoria: acao((req, d) => cobranca.auditoriaPlataforma(req.bd, d.query)),
   async pdf(req, res) {
     const { nome, buffer } = await cobranca.notaPdf(req.bd, req.dados.params.id);
     enviarPdf(res, nome, buffer);

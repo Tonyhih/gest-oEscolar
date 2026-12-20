@@ -85,6 +85,7 @@ export function criarRotas(config) {
   r.get('/plataforma/notas-cobranca', ...AP, v({ query: E.filtroNotasCobranca }), CB.listar);
   r.get('/plataforma/notas-cobranca/:id/pdf', ...AP, caro, v({ params: paramsId }), CB.pdf);
   r.patch('/plataforma/notas-cobranca/:id/pagamento', ...AP, v({ params: paramsId, body: E.pagamentoNotaCobranca }), CB.pagamento);
+  r.get('/plataforma/auditoria', ...AP, v({ query: E.filtroAuditoriaPlataforma }), CB.auditoria);
 
   // ---------------------------------------------------------- Utilizadores da escola
   r.get('/utilizadores', auth, perfil(...DIR), v({ query: E.filtroUtilizadores.merge(paginacao) }), C.utilizadoresCtrl.listar);

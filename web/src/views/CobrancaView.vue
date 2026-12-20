@@ -6,16 +6,19 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import PalavraPasseDirector from '@/components/PalavraPasseDirector.vue';
+import AuditoriaPlataforma from '@/components/AuditoriaPlataforma.vue';
 import { data as dataCurta, hoje, kz } from '@/util/formatar.js';
 import {
   ESTADOS_NOTA, lerPreco, motivoSemNota, referenciaSugerida, textoConfirmacaoNota, textoConfirmacaoPagamento, valorCobranca,
 } from '@/util/cobranca.js';
 
 // Administração da plataforma: o que cada escola paga por aluno matriculado (notas de cobrança, pago ou não
-// pago) e a redefinição da palavra-passe dos directores, com a definição de o pedido assinado ser obrigatório.
+// pago), a redefinição da palavra-passe dos directores (com a definição de o pedido assinado ser obrigatório) e
+// a auditoria do administrador. O que diz respeito a uma escola fica também na auditoria dessa escola.
 const route = useRoute();
 const router = useRouter();
-const separador = computed(() => (route.query.separador === 'palavras-passe' ? 'palavras-passe' : 'cobranca'));
+const SEPARADORES = ['cobranca', 'palavras-passe', 'auditoria'];
+const separador = computed(() => (SEPARADORES.includes(route.query.separador) ? route.query.separador : 'cobranca'));
 const mudarSeparador = (s) => router.replace({ query: { ...route.query, separador: s === 'cobranca' ? undefined : s, escola: undefined } });
 
 const accao = useAccao();
@@ -120,6 +123,10 @@ async function mudarObrigatorio(evento) {
     <li class="nav-item">
       <button type="button" class="nav-link" :class="{ active: separador === 'palavras-passe' }" :aria-current="separador === 'palavras-passe' ? 'page' : undefined"
               @click="mudarSeparador('palavras-passe')">Palavras-passe</button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" :class="{ active: separador === 'auditoria' }" :aria-current="separador === 'auditoria' ? 'page' : undefined"
+              @click="mudarSeparador('auditoria')">Auditoria</button>
     </li>
   </ul>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
@@ -275,6 +282,9 @@ async function mudarObrigatorio(evento) {
       </div>
     </EstadoPedido>
   </template>
+
+  <!-- ============================================================ Auditoria -->
+  <AuditoriaPlataforma v-else-if="separador === 'auditoria'" :escolas="resumo.dados.value.escolas" />
 
   <!-- ============================================================ Palavras-passe -->
   <template v-else>

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ACCOES, ENTIDADES, nomeEntidade } from '../src/util/auditoria.js';
 import { lerPreco, motivoSemNota, referenciaSugerida, textoConfirmacaoNota, textoConfirmacaoPagamento, valorCobranca } from '../src/util/cobranca.js';
 
 describe('Cobrança da plataforma', () => {
@@ -40,5 +41,15 @@ describe('Cobrança da plataforma', () => {
     expect(textoConfirmacaoNota({ escola: 'E', alunos: 1, preco: 5, total: 5, referencia: 'R', kz })).toContain('1 aluno matriculado');
     expect(textoConfirmacaoPagamento({ numeroTexto: 'NC 1/2026', escola: 'E', paga: true })).toMatch(/como paga/);
     expect(textoConfirmacaoPagamento({ numeroTexto: 'NC 1/2026', escola: 'E', paga: false })).toMatch(/não paga/);
+  });
+});
+
+describe('Nomes da auditoria', () => {
+  it('tem nome para os registos da cobrança e das palavras-passe', () => {
+    for (const a of ['actualizar_definicoes', 'preco_aluno_plataforma', 'definir_preco_aluno', 'emitir_nota_cobranca',
+      'nota_cobranca_paga', 'nota_cobranca_por_pagar', 'redefinir_palavra_passe_director']) expect(ACCOES[a]).toBeTypeOf('string');
+    expect(ENTIDADES.nota_cobranca).toBe('Notas de cobrança');
+    expect(nomeEntidade('plataforma')).toBe('Definições da plataforma');
+    expect(nomeEntidade('desconhecida')).toBe('desconhecida');
   });
 });

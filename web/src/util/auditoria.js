@@ -1,0 +1,28 @@
+// Nomes dos registos da auditoria: na auditoria da escola (director) e na do administrador da plataforma.
+
+/** Tipos que se podem filtrar na auditoria da escola. */
+export const ENTIDADES = { nota: 'Notas', matricula: 'Matrículas', falta: 'Faltas', aluno: 'Alunos', utilizador: 'Utilizadores',
+  turma: 'Turmas', classe: 'Classes', ano_lectivo: 'Anos lectivos', plano_curricular: 'Planos',
+  conselho_notas: 'Conselho de notas', nota_cobranca: 'Notas de cobrança' };
+
+/** Tipos da auditoria do administrador da plataforma. */
+export const ENTIDADES_PLATAFORMA = { escola: 'Escolas', utilizador: 'Directores', nota_cobranca: 'Notas de cobrança', plataforma: 'Definições da plataforma' };
+
+/** Nomes que não estão nas listas de filtros, mas aparecem nos registos. */
+export const OUTRAS_ENTIDADES = { escola: 'Escola', plataforma: 'Plataforma' };
+export const nomeEntidade = (e) => ENTIDADES[e] ?? ENTIDADES_PLATAFORMA[e] ?? OUTRAS_ENTIDADES[e] ?? e;
+
+export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', lancar_director: 'Alteração pelo acesso mestre',
+  lancar_exame_director: 'Exame pelo acesso mestre', lancar_descritivas_director: 'Descritiva pelo acesso mestre',
+  exportar_credenciais: 'Lista de acessos (PDF)', repor_palavra_passe: 'Nova palavra-passe', mudar_director: 'Mudança de director',
+  redefinir_palavra_passe_director: 'Palavra-passe do director redefinida', publicar: 'Publicação', criar: 'Criação', anular: 'Anulação',
+  mudar_turma: 'Mudança de turma', desistir: 'Desistência', abrir: 'Abertura', fechar: 'Fecho', reabrir: 'Reabertura', votar: 'Votos',
+  exportar_relatorio_conselho: 'Relatório do conselho', justificar: 'Justificação', exportar_pauta: 'Exportação de pauta', marcar: 'Registo de faltas',
+  // Administração da plataforma
+  criar_director: 'Conta do director criada', estado_activo: 'Escola activada', estado_inactivo: 'Escola desactivada',
+  actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
+  preco_aluno_plataforma: 'Preço por aluno da plataforma', definir_preco_aluno: 'Preço por aluno da escola',
+  emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar' };
+
+/** Resumo curto de antes/depois. */
+export const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');

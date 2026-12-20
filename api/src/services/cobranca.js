@@ -2,11 +2,14 @@
 // matriculado, as notas de cobrança (geradas com os números do dia) e o registo de paga ou não paga, e as
 // definições da redefinição da palavra-passe do director.
 import { naoEncontrado, regra } from '../middleware/erros.js';
+import { paginar } from '../util/sql.js';
 import { registar } from './auditoria.js';
 import { dadosEscola } from './documentos.js';
 import * as pdf from '../pdf/gerador.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
+/** Cópia, na auditoria de cada escola, da mudança do preço por aluno da plataforma. */
+export const ACCAO_COPIA_PRECO = 'preco_aluno_plataforma';
 // O PostgreSQL devolve numeric como texto (no pg); os testes (PGlite) já o convertem em número
 const kz = (v) => (v === null || v === undefined ? null : Number(v));
 
@@ -44,6 +47,18 @@ export async function actualizarDefinicoes(bd, u, { precoAluno, pedidoAssinadoOb
       antes: { precoAluno: antes.precoAluno, pedidoAssinadoObrigatorio: antes.pedidoAssinadoObrigatorio },
       depois: { precoAluno: depois.precoAluno, pedidoAssinadoObrigatorio: depois.pedidoAssinadoObrigatorio },
     });
+    // As escolas que pagam o preço da plataforma vêem a mudança na sua auditoria (a do administrador mostra
+    // só o registo acima: estas cópias ficam de fora dela)
+    if (antes.precoAluno !== depois.precoAluno) {
+      const { rows: escolas } = await c.query(
+        'SELECT e.id FROM escolas e WHERE NOT EXISTS (SELECT 1 FROM cobranca_escolas ce WHERE ce.escola_id = e.id)');
+      for (const e of escolas) {
+        await registar(c, { id: u.id, escolaId: e.id }, {
+          entidade: 'escola', entidadeId: e.id, accao: ACCAO_COPIA_PRECO,
+          antes: { precoAluno: antes.precoAluno }, depois: { precoAluno: depois.precoAluno },
+        });
+      }
+    }
     return depois;
   });
 }
@@ -106,7 +121,8 @@ export async function definirPrecoEscola(bd, u, escolaId, { precoAluno }) {
         ON CONFLICT (escola_id) DO UPDATE SET preco_aluno = EXCLUDED.preco_aluno, actualizado_por = EXCLUDED.actualizado_por, actualizado_em = now()`,
       [escolaId, precoAluno, u.id]);
     }
-    await registar(c, u, {
+    // Na auditoria da escola; a do administrador mostra tudo o que ele faz, em todas as escolas
+    await registar(c, { id: u.id, escolaId }, {
       entidade: 'escola', entidadeId: escolaId, accao: 'definir_preco_aluno',
       antes: { precoAluno: kz(antes?.preco_aluno ?? null) }, depois: { precoAluno },
     });
@@ -157,9 +173,9 @@ export async function emitirNota(bd, u, escolaId, { referencia, observacao }) {
       VALUES ($1, $2, $3, $4, $5, $6, $7, round($6::int * $7::numeric, 2), $8, $9) RETURNING id`,
     [escolaId, ano, Number(n), referencia, e.ano_lectivo ?? null, e.alunos, precoAluno, observacao || null, u.id]);
     const r = await obterNota(c, criada.id);
-    await registar(c, u, {
+    await registar(c, { id: u.id, escolaId }, {
       entidade: 'nota_cobranca', entidadeId: r.id, accao: 'emitir_nota_cobranca',
-      depois: { escola: e.nome, numero: r.numeroTexto, alunos: r.alunos, precoAluno: r.precoAluno, total: r.total },
+      depois: { escola: e.nome, numero: r.numeroTexto, referencia: r.referencia, anoLectivo: r.anoLectivo, alunos: r.alunos, precoAluno: r.precoAluno, total: r.total },
     });
     return r;
   });
@@ -190,7 +206,7 @@ export async function listarNotas(bd, { escola, estado } = {}) {
  */
 export async function registarPagamento(bd, u, id, { paga, data }) {
   return bd.transaccao(async (c) => {
-    const { rows: [antes] } = await c.query('SELECT id, estado, pago_em FROM notas_cobranca WHERE id = $1 FOR UPDATE', [id]);
+    const { rows: [antes] } = await c.query('SELECT id, escola_id, estado, pago_em FROM notas_cobranca WHERE id = $1 FOR UPDATE', [id]);
     if (!antes) throw naoEncontrado('Nota de cobrança');
     const dia = data ?? hoje();
     // Um dia de folga: o navegador (em Angola, UTC+1) já pode estar no dia seguinte ao do servidor (UTC)
@@ -200,10 +216,10 @@ export async function registarPagamento(bd, u, id, { paga, data }) {
       UPDATE notas_cobranca SET estado = $2, pago_em = $3, pagamento_registado_por = $4, pagamento_registado_em = now()
       WHERE id = $1`, [id, paga ? 'paga' : 'por_pagar', paga ? dia : null, u.id]);
     const r = await obterNota(c, id);
-    await registar(c, u, {
+    await registar(c, { id: u.id, escolaId: antes.escola_id }, {
       entidade: 'nota_cobranca', entidadeId: id, accao: paga ? 'nota_cobranca_paga' : 'nota_cobranca_por_pagar',
       antes: { estado: antes.estado, pagoEm: antes.pago_em ? String(antes.pago_em).slice(0, 10) : null },
-      depois: { estado: r.estado, pagoEm: r.pagoEm, numero: r.numeroTexto },
+      depois: { estado: r.estado, pagoEm: r.pagoEm, numero: r.numeroTexto, total: r.total },
     });
     return r;
   });
@@ -214,4 +230,26 @@ export async function notaPdf(bd, id) {
   const n = await obterNota(bd, id);
   const escola = await dadosEscola(bd, n.escolaId);
   return { nome: `nota-cobranca-${n.numero}-${n.ano}.pdf`, buffer: await pdf.notaCobranca({ ...n, escola, hoje: hoje() }) };
+}
+
+// ---------------------------------------------------------------- Auditoria do administrador
+
+/**
+ * Tudo o que os administradores da plataforma fizeram, em todas as escolas e na própria plataforma (o mais
+ * recente primeiro). O que fizeram numa escola (palavra-passe e mudança do director, preço por aluno, notas
+ * de cobrança, pago ou não pago) também está na auditoria dessa escola, para o director ver.
+ */
+export function auditoriaPlataforma(bd, { escola, entidade, de, ate, pagina, limite }) {
+  const p = [ACCAO_COPIA_PRECO];
+  const filtros = [`u.perfil = 'admin_plataforma'`, 'a.accao <> $1'];
+  if (escola) { p.push(escola); filtros.push(`a.escola_id = $${p.length}`); }
+  if (entidade) { p.push(entidade); filtros.push(`a.entidade = $${p.length}`); }
+  if (de) { p.push(de); filtros.push(`a.criado_em >= $${p.length}::date`); }
+  if (ate) { p.push(ate); filtros.push(`a.criado_em < $${p.length}::date + 1`); }
+  return paginar(bd, `
+    SELECT a.id::text, a.criado_em AS data, u.nome AS utilizador, e.nome AS escola,
+           a.entidade, a.entidade_id, a.accao, a.antes, a.depois, a.justificacao
+    FROM auditoria a JOIN utilizadores u ON u.id = a.utilizador_id LEFT JOIN escolas e ON e.id = a.escola_id
+    WHERE ${filtros.join(' AND ')}
+    ORDER BY a.criado_em DESC, a.id DESC`, p, { pagina, limite });
 }

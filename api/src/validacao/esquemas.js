@@ -98,6 +98,14 @@ export const filtroNotasCobranca = z.object({
   estado: z.enum(['por_pagar', 'paga']).optional(),
 });
 export const pagamentoNotaCobranca = z.object({ paga: z.boolean(), data: data.optional() }).strict();
+export const filtroAuditoriaPlataforma = z.object({
+  escola: uuid.optional(),
+  entidade: z.string().trim().max(40).optional(),
+  de: data.optional(),
+  ate: data.optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(100).default(25),
+});
 
 // ---------------------------------------------------------------- Utilizadores
 // O sistema gera o nome de utilizador (PJ…) e a palavra-passe: o email é opcional
@@ -361,7 +369,7 @@ export const filtroAuditoria = z.object({
   // Turma: os registos da própria turma e das suas notas, matrículas e conselho de notas
   turma: uuid.optional(),
   entidade: z.enum(['nota', 'matricula', 'falta', 'aluno', 'utilizador', 'classe', 'turma', 'escola', 'ano_lectivo', 'plano_curricular', 'estagio',
-    'conselho_notas']).optional(),
+    'conselho_notas', 'nota_cobranca']).optional(),
   de: data.optional(), ate: data.optional(),
   pagina: z.coerce.number().int().min(1).default(1), limite: z.coerce.number().int().min(1).max(100).default(20),
 });

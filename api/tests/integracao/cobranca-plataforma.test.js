@@ -194,3 +194,62 @@ describe('Pedido assinado obrigatório na redefinição da palavra-passe do dire
     expect(aud.length).toBe(2);
   });
 });
+
+describe('Auditoria do administrador e do director da escola', () => {
+  let ctx;
+  let lda;
+  let nota;
+  beforeAll(async () => {
+    ctx = await criarContexto();
+    lda = await escolaId(ctx, 'LDA-101');
+    await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ precoAluno: 900 });
+    await ctx.como(ADMIN).put(`/plataforma/escolas/${lda}/preco-aluno`).send({ precoAluno: 1100 });
+    nota = (await ctx.como(ADMIN).post(`/plataforma/escolas/${lda}/notas-cobranca`).send({ referencia: 'Dezembro de 2026' })).body;
+    await ctx.como(ADMIN).patch(`/plataforma/notas-cobranca/${nota.id}/pagamento`).send({ paga: true });
+    await ctx.como(ADMIN).post(`/plataforma/escolas/${lda}/director/palavra-passe`).send({});
+  });
+
+  it('o administrador vê na sua auditoria tudo o que fez, com a escola', async () => {
+    const r = await ctx.como(ADMIN).get('/plataforma/auditoria').query({ limite: 100 });
+    expect(r.status).toBe(200);
+    const accoes = r.body.dados.map((a) => a.accao);
+    for (const a of ['actualizar_definicoes', 'definir_preco_aluno', 'emitir_nota_cobranca', 'nota_cobranca_paga', 'redefinir_palavra_passe_director']) {
+      expect(accoes).toContain(a);
+    }
+    // As cópias da mudança do preço da plataforma ficam só nas escolas
+    expect(accoes).not.toContain('preco_aluno_plataforma');
+    const emitida = r.body.dados.find((a) => a.accao === 'emitir_nota_cobranca');
+    expect(emitida).toMatchObject({ escola: expect.any(String), entidadeId: nota.id });
+    expect(emitida.depois).toMatchObject({ alunos: nota.alunos, precoAluno: 1100, total: nota.total });
+    const filtrado = await ctx.como(ADMIN).get('/plataforma/auditoria').query({ escola: lda, entidade: 'nota_cobranca' });
+    expect(filtrado.body.dados.map((a) => a.accao).sort()).toEqual(['emitir_nota_cobranca', 'nota_cobranca_paga']);
+  });
+
+  it('o director da escola vê o preço, a nota, o pagamento e a palavra-passe na auditoria da escola', async () => {
+    const r = await ctx.como(ADMIN).post(`/plataforma/escolas/${lda}/director/palavra-passe`).send({});
+    const entrada = await ctx.anonimo().post('/api/v1/auth/login').send({ email: A.director, palavraPasse: r.body.palavraPasseProvisoria });
+    const troca = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${entrada.body.token}`)
+      .send({ actual: r.body.palavraPasseProvisoria, nova: 'DirectorNovo#2026' });
+    expect(troca.status).toBe(200);
+    const aud = await ctx.anonimo().get('/api/v1/auditoria').query({ limite: 100 }).set('Authorization', `Bearer ${troca.body.token}`);
+    expect(aud.status).toBe(200);
+    const accoes = aud.body.dados.map((a) => a.accao);
+    for (const a of ['preco_aluno_plataforma', 'definir_preco_aluno', 'emitir_nota_cobranca', 'nota_cobranca_paga', 'redefinir_palavra_passe_director']) {
+      expect(accoes).toContain(a);
+    }
+    expect(aud.body.dados.find((a) => a.accao === 'emitir_nota_cobranca').utilizador).toBe('Administração da plataforma');
+    const so = await ctx.anonimo().get('/api/v1/auditoria').query({ entidade: 'nota_cobranca' }).set('Authorization', `Bearer ${troca.body.token}`);
+    expect(so.status).toBe(200);
+    expect(so.body.dados.map((a) => a.accao).sort()).toEqual(['emitir_nota_cobranca', 'nota_cobranca_paga']);
+  });
+
+  it('a outra escola não vê os registos desta', async () => {
+    const hbo = await escolaId(ctx, 'HBO-201');
+    const n = await ctx.um(`SELECT count(*)::int AS n FROM auditoria WHERE escola_id = $1 AND accao IN ('emitir_nota_cobranca', 'nota_cobranca_paga')`, [hbo]);
+    expect(n.n).toBe(0);
+  });
+
+  it('só o administrador da plataforma vê a auditoria da plataforma', async () => {
+    expect((await ctx.como(A.secretaria).get('/plataforma/auditoria')).status).toBe(403);
+  });
+});
