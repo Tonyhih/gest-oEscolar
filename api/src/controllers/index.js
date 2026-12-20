@@ -99,6 +99,7 @@ export const escolas = {
   criarDirector: acao((req, d, u) => plataforma.criarDirector(req.bd, u, d.params.id, d.body), 201),
   equipa: acao((req, d) => plataforma.equipaEscola(req.bd, d.params.id)),
   mudarDirector: acao((req, d, u) => plataforma.mudarDirector(req.bd, u, d.params.id, d.body)),
+  redefinirPalavraPasseDirector: acao((req, d, u) => plataforma.redefinirPalavraPasseDirector(req.bd, u, d.params.id, d.body)),
 };
 
 export const utilizadoresCtrl = {
