@@ -28,7 +28,7 @@ const comDigital = ref(temDigital(auth.uid));
 const podeDigital = ref(false);
 const restantes = ref(tentativasRestantes(auth.uid));
 
-// Para desbloquear, o tamanho do PIN guardado (6 nos antigos); para criar, sempre PIN_TAMANHO (8)
+// Para desbloquear, o tamanho do PIN guardado (8 nos escolhidos a 20 dez 2026); para criar, sempre PIN_TAMANHO (6)
 const tamanho = computed(() => (props.modo === 'desbloquear' ? tamanhoPin(auth.uid) : PIN_TAMANHO));
 const soAlgarismos = (v) => v.replace(/\D/g, '').slice(0, tamanho.value);
 watch(pin, (v) => { if (v !== soAlgarismos(v)) pin.value = soAlgarismos(v); });
