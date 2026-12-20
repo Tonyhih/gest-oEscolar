@@ -3,7 +3,7 @@ import { regra } from '../middleware/erros.js';
 // Imagens pequenas enviadas pela app como «data:image/...;base64,...» (já reduzidas no navegador):
 // fotografias do quadro de honra especial e o logótipo da escola.
 
-const ASSINATURAS = {
+export const ASSINATURAS = {
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   'image/png': (b) => b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG',
   'image/webp': (b) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP',

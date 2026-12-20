@@ -21,5 +21,6 @@ export const mapaGeralUnico = documento('mapaGeralUnico');
 export const aproveitamentoEscola = documento('aproveitamentoEscola');
 export const listaDevedores = documento('listaDevedores');
 export const listaCredenciais = documento('listaCredenciais');
+export const pedidoPalavraPasseDirector = documento('pedidoPalavraPasseDirector');
 export const relatorioFinanceiro = documento('relatorioFinanceiro');
 export const boletim = documento('boletim');

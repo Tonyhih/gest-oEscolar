@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -9,6 +9,7 @@ import EscolherLocal from '@/components/EscolherLocal.vue';
 import LogotipoEscola from '@/components/LogotipoEscola.vue';
 import { localNaLista } from '@/util/angola.js';
 import { FORMATOS_LOGOTIPO, reduzirLogotipo } from '@/util/logotipo.js';
+import { FORMATOS_PEDIDO, lerPedidoAssinado } from '@/util/pedidoPalavraPasse.js';
 
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] } });
 const accao = useAccao();
@@ -44,6 +45,7 @@ async function criar() {
 const edicao = reactive({ escolaId: null, nome: '', provincia: '', municipio: '' });
 function abrirEdicao(escola) {
   fecharDirector();
+  senha.escola = null;
   Object.assign(edicao, { escolaId: escola.id, nome: escola.nome, provincia: escola.provincia, municipio: escola.municipio });
 }
 async function gravarLocal() {
@@ -68,6 +70,7 @@ const anteriores = ref([]);
 
 async function abrirDirector(escola) {
   edicao.escolaId = null;
+  senha.escola = null;
   Object.assign(director, { escolaId: escola.id, utilizadorId: '', nome: '', email: '', anterior: 'desactivar' });
   equipa.value = null;
   erroEquipa.value = null;
@@ -97,18 +100,49 @@ async function mudarDirector() {
   }
 }
 
-// Redefinir a palavra-passe do director, quando ele a pede (esqueceu-a ou ficou sem acesso)
-async function redefinirPalavraPasse(escola) {
+// Redefinir a palavra-passe do director, quando ele a pede por escrito: a nota de pedido é gerada aqui, o
+// director assina e carimba, e o pedido assinado (PDF ou fotografia) é anexado antes de redefinir.
+const senha = reactive({ escola: null, pedido: null, erroPedido: '', lendo: false });
+const pedidos = ref([]);
+const erroPedidos = ref(null);
+async function abrirPalavraPasse(escola) {
+  fecharDirector();
+  edicao.escolaId = null;
+  Object.assign(senha, { escola, pedido: null, erroPedido: '', lendo: false });
+  pedidos.value = [];
+  erroPedidos.value = null;
+  try {
+    pedidos.value = await api.get(`/plataforma/escolas/${escola.id}/director/pedidos`);
+  } catch (e) {
+    erroPedidos.value = e.message ?? 'Não foi possível carregar os pedidos anteriores.';
+  }
+}
+function fecharPalavraPasse() { senha.escola = null; senha.pedido = null; }
+const descarregarNota = () => accao.correr(() => descarregar(`/plataforma/escolas/${senha.escola.id}/director/palavra-passe/nota`,
+  'pedido-redefinicao-palavra-passe-director.pdf'));
+const descarregarPedido = (p) => accao.correr(() => descarregar(`/plataforma/escolas/${senha.escola.id}/director/pedidos/${p.id}`,
+  p.nomeFicheiro || `pedido-${p.id}`));
+async function escolherPedido(evento) {
+  senha.erroPedido = '';
+  senha.pedido = null;
+  const f = evento.target.files?.[0];
+  if (!f) return;
+  senha.lendo = true;
+  try { senha.pedido = await lerPedidoAssinado(f); } catch (e) { senha.erroPedido = e.message; } finally { senha.lendo = false; }
+}
+async function redefinirPalavraPasse() {
+  const escola = senha.escola;
+  if (!escola || !senha.pedido) return;
   if (!confirm(textoConfirmacaoPalavraPasse({ escola: escola.nome, director: escola.directorNome }))) return;
-  const r = await accao.correr(() => api.post(`/plataforma/escolas/${escola.id}/director/palavra-passe`, {}),
-    'Palavra-passe do director redefinida.');
+  const r = await accao.correr(() => api.post(`/plataforma/escolas/${escola.id}/director/palavra-passe`, { pedido: senha.pedido },
+    undefined, { fila: false }), 'Palavra-passe do director redefinida.');
   if (r) {
-    fecharDirector();
-    edicao.escolaId = null;
+    fecharPalavraPasse();
     anteriores.value = [];
     credenciais.value = { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria, redefinida: true };
   }
 }
+const dataHora = (iso) => new Date(iso).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' });
 const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desactivada` : `${a.nome}: agora ${FUNCOES[a.ficou] ?? a.ficou}`);
 </script>
 
@@ -177,8 +211,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
             <td class="text-end text-nowrap">
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirEdicao(e)">Local e logótipo</button>
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirDirector(e)">{{ e.directorNome ? 'Mudar director' : 'Director' }}</button>
-              <button v-if="e.directorNome" type="button" class="btn btn-sm btn-outline-secondary me-1"
-                      :disabled="accao.ocupado.value" @click="redefinirPalavraPasse(e)">Palavra-passe do director</button>
+              <button v-if="e.directorNome" type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirPalavraPasse(e)">Palavra-passe do director</button>
               <button type="button" class="btn btn-sm" :class="e.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                       @click="alternar(e)">{{ e.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
             </td>
@@ -199,6 +232,40 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
     <h3 class="h6">Logótipo</h3>
     <LogotipoEscola :key="edicao.escolaId" :caminho="`/plataforma/escolas/${edicao.escolaId}/logotipo`" :nome-escola="edicao.nome" id="ed-logotipo" @mudou="executar()" />
     <div class="mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" @click="edicao.escolaId = null">Fechar</button></div>
+  </section>
+
+  <section v-if="senha.escola" class="card card-body shadow-sm mt-3" aria-labelledby="pp-titulo">
+    <h2 id="pp-titulo" class="h6">Palavra-passe do director: {{ senha.escola.nome }}</h2>
+    <p class="small mb-2">Director: <strong>{{ senha.escola.directorNome }}</strong>. A palavra-passe só é redefinida com o pedido escrito do director.</p>
+    <ol class="small ps-3 mb-3">
+      <li class="mb-2">
+        Descarregue a nota de pedido, já com o nome do director e da escola, e envie-a ao director para assinar e carimbar.
+        <div><button type="button" class="btn btn-sm btn-outline-primary mt-1" :disabled="accao.ocupado.value" @click="descarregarNota">Descarregar nota de pedido (PDF)</button></div>
+      </li>
+      <li class="mb-2">
+        <label class="form-label mb-1" for="pp-pedido">Anexe o pedido assinado e carimbado (PDF ou fotografia, até 800 KB)</label>
+        <input id="pp-pedido" type="file" class="form-control form-control-sm" :accept="FORMATOS_PEDIDO" @change="escolherPedido" />
+        <div v-if="senha.lendo" class="text-body-secondary mt-1">A preparar o ficheiro…</div>
+        <div v-if="senha.erroPedido" class="text-danger mt-1">{{ senha.erroPedido }}</div>
+        <div v-if="senha.pedido" class="text-success mt-1">Pedido pronto a anexar: {{ senha.pedido.nome }}</div>
+      </li>
+      <li>
+        Redefina a palavra-passe. É gerada uma palavra-passe provisória, mostrada uma só vez, para entregar ao director.
+      </li>
+    </ol>
+    <div class="d-flex gap-2 mb-3">
+      <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value || senha.lendo || !senha.pedido" @click="redefinirPalavraPasse">Redefinir palavra-passe</button>
+      <button type="button" class="btn btn-outline-secondary" @click="fecharPalavraPasse">Fechar</button>
+    </div>
+    <h3 class="h6">Pedidos anteriores</h3>
+    <div v-if="erroPedidos" class="text-danger small">{{ erroPedidos }}</div>
+    <p v-else-if="!pedidos.length" class="small text-body-secondary mb-0">Ainda não há pedidos anexados nesta escola.</p>
+    <ul v-else class="list-unstyled small mb-0">
+      <li v-for="p in pedidos" :key="p.id" class="mb-1">
+        {{ dataHora(p.anexadoEm) }} · {{ p.director }}<span v-if="p.anexadoPor"> · anexado por {{ p.anexadoPor }}</span>
+        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" @click="descarregarPedido(p)">Ver pedido</button>
+      </li>
+    </ul>
   </section>
 
   <section v-if="director.escolaId" class="card card-body shadow-sm mt-3" aria-labelledby="dir-titulo">

@@ -48,6 +48,6 @@ export function textoConfirmacaoPalavraPasse({ escola, director }) {
     '',
     'A palavra-passe actual deixa de servir e as sessões abertas terminam.',
     'É gerada uma palavra-passe provisória, mostrada uma só vez, que o director troca no primeiro acesso.',
-    'Faça isto só quando o próprio director o pedir. Fica na auditoria da escola.',
+    'O pedido assinado e carimbado que anexou fica guardado com a redefinição, que fica na auditoria da escola.',
   ].join('\n');
 }

@@ -43,6 +43,7 @@ describe('Redefinir a palavra-passe do director', () => {
     expect(t).toContain('João');
     expect(t).toContain('"Escola 101"');
     expect(t).toContain('sessões abertas terminam');
+    expect(t).toContain('pedido assinado');
     expect(t).toContain('provisória');
   });
 });
