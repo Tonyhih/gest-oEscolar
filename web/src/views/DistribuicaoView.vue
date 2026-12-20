@@ -29,6 +29,7 @@ watch(anoId, () => dados.executar());
 
 const filtroTurma = ref(route.query.turma ?? '');
 watch(filtroTurma, (v) => router.replace({ query: { ...route.query, turma: v || undefined } }));
+watch(() => route.query.turma, (q) => { if ((q ?? '') !== filtroTurma.value) filtroTurma.value = q ?? ''; });
 const soPorAtribuir = ref(false);
 const turmasVisiveis = computed(() => dados.dados.value.turmas
   .filter((t) => !filtroTurma.value || t.id === filtroTurma.value)
