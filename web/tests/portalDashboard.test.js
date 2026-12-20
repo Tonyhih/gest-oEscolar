@@ -141,3 +141,41 @@ describe('página Notas', () => {
     expect(ordem.indexOf('t-quanto')).toBeLessThan(ordem.indexOf('t-evolucao'));
   });
 });
+
+describe('mini pauta na página Notas', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  function montarNotas(extra = {}) {
+    const auth = useAutenticacao();
+    auth.token = 't';
+    auth.utilizador = { id: 'u1', perfil: 'encarregado', nome: 'X', turmasDirigidas: [] };
+    const portal = usePortal();
+    portal.escolhido = 'a1';
+    const r = resumo({ nomesProvas: ['NPP', 'NPT'], ...extra });
+    r.disciplinas = [
+      { sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12, 9, null], alvo: null,
+        avaliacoes: [{ mac: 11, npp: 13, npt: 12, mt: 12, soMac: false }, { mac: 8, npp: 10, npt: 9, mt: 9, soMac: false }, null] },
+    ];
+    portal.resumos = { a1: r };
+    return import('@/views/portal/PortalNotasView.vue').then((m) => mount(m.default, { global: { stubs: { RouterLink: RouterLinkStub } } }));
+  }
+
+  it('abre no último trimestre publicado com MAC, PP, PT e MT; «Ano» mostra os três trimestres', async () => {
+    const w = await montarNotas();
+    const t = w.find('[data-mini-pauta-trimestre]');
+    expect(t.findAll('thead th').map((th) => th.text())).toEqual(['Disciplina', 'MAC', 'PP', 'PT', 'MT']);
+    expect(t.find('tbody tr').findAll('td').map((td) => td.text())).toEqual(['Língua Portuguesa', '8,0', '10,0', '9,0', '9,0']);
+    expect(t.find('tbody tr').findAll('td')[1].classes()).toContain('negativa');
+    expect(w.find('[data-boletim]').text()).toContain('2.º T');
+    await w.find('#vista-1').setValue(true);
+    expect(w.find('[data-mini-pauta-trimestre] tbody tr').findAll('td').map((td) => td.text())).toEqual(['Língua Portuguesa', '11,0', '13,0', '12,0', '12,0']);
+    await w.find('#vista-ano').setValue(true);
+    expect(w.find('[data-mini-pauta-ano]').exists()).toBe(true);
+    expect(w.find('[data-mini-pauta-trimestre]').exists()).toBe(false);
+  });
+
+  it('no técnico, as provas chamam-se CP1 e CP2', async () => {
+    const w = await montarNotas({ nomesProvas: ['CP1', 'CP2'] });
+    expect(w.findAll('[data-mini-pauta-trimestre] thead th').map((th) => th.text())).toEqual(['Disciplina', 'MAC', 'CP1', 'CP2', 'MT']);
+  });
+});

@@ -3,10 +3,13 @@ import { computed, ref, watch } from 'vue';
 import { descarregar } from '@/api/cliente.js';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import { nota1, SITUACOES } from '@/util/formatar.js';
-import { disciplinasPorPerigo, evolucaoDisciplinas, pontosEvolucao, resumoTrimestres, textoAlvo } from '@/util/portal.js';
+import {
+  colunasProvas, disciplinasPorPerigo, evolucaoDisciplinas, linhasTrimestre, pontosEvolucao, resumoTrimestres, textoAlvo,
+} from '@/util/portal.js';
 
-// Notas (ou avaliação descritiva, ou estágio): a situação no fim do ano, «Quanto preciso?», a tabela por trimestre,
-// a evolução e o boletim em PDF. Só os trimestres que a escola já publicou.
+// Notas (ou avaliação descritiva, ou estágio). No topo, a mini pauta: em cada trimestre publicado, o MAC, a prova do
+// professor, a prova trimestral e a MT de cada disciplina; em «Ano», a MT dos três trimestres e a nota final.
+// Por baixo: a situação no fim do ano, «Quanto preciso?» e a evolução. Só os trimestres que a escola já publicou.
 const { r, ehAluno, leitor, negativa } = useDadosPortal();
 
 const trimestres = computed(() => (r.value?.tipo === 'notas'
@@ -26,9 +29,18 @@ const SETA = { sobe: { simbolo: '▲', classe: 'text-success', texto: 'subiu' },
 const grafico = computed(() => (r.value ? pontosEvolucao(trimestres.value, { maximo: r.value.matricula.escalaMaxima }) : null));
 const linha = computed(() => grafico.value?.pontos.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ') ?? '');
 
-// Boletim do trimestre em PDF
-const trimestreBoletim = ref(null);
-watch(() => r.value?.trimestresPublicados, (l) => { trimestreBoletim.value = l?.at(-1) ?? null; }, { immediate: true });
+// Mini pauta: um trimestre publicado (MAC, provas e MT) ou o ano (as MT e a nota final). Abre no último publicado.
+const vista = ref('ano');
+watch(() => r.value?.trimestresPublicados.join(), () => {
+  const l = r.value?.trimestresPublicados ?? [];
+  vista.value = l.length ? l.at(-1) : 'ano';
+}, { immediate: true });
+const provas = computed(() => colunasProvas(r.value?.nomesProvas));
+const linhas = computed(() => (r.value?.tipo === 'notas' && vista.value !== 'ano' ? linhasTrimestre(r.value.disciplinas, vista.value) : []));
+const soMac = computed(() => linhas.value.some((l) => l.soMac));
+
+// Boletim em PDF: do trimestre que se está a ver (em «Ano», do último publicado)
+const trimestreBoletim = computed(() => (vista.value === 'ano' ? r.value?.trimestresPublicados.at(-1) : vista.value) ?? null);
 const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
   `boletim-${trimestreBoletim.value}-trimestre.pdf`, { trimestre: trimestreBoletim.value });
 </script>
@@ -38,16 +50,51 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
     <!-- A mini pauta (as notas de cada trimestre) fica sempre no topo; o resto vem por baixo -->
     <section v-if="r.tipo === 'notas'" class="card shadow-sm" aria-labelledby="t-notas">
       <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 id="t-notas" class="h6 mb-0">{{ ehAluno ? 'As minhas notas' : 'Notas' }} (média de cada trimestre, escala 0–{{ r.matricula.escalaMaxima }})</h2>
-        <div v-if="r.trimestresPublicados.length" class="d-flex gap-2 align-items-center" data-boletim>
-          <label for="boletim-trimestre" class="visually-hidden">Trimestre do boletim</label>
-          <select id="boletim-trimestre" v-model.number="trimestreBoletim" class="form-select form-select-sm w-auto">
-            <option v-for="t in r.trimestresPublicados" :key="t" :value="t">{{ t }}.º trimestre</option>
-          </select>
-          <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" @click="boletim">Boletim em PDF</button>
+        <h2 id="t-notas" class="h6 mb-0">{{ ehAluno ? 'As minhas notas' : 'Notas' }}
+          <span class="small fw-normal text-body-secondary">· escala 0–{{ r.matricula.escalaMaxima }}</span></h2>
+        <button v-if="r.trimestresPublicados.length" type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-boletim
+                @click="boletim">Boletim do {{ trimestreBoletim }}.º T (PDF)</button>
+      </div>
+      <div v-if="r.trimestresPublicados.length" class="px-3 pt-3">
+        <div class="btn-group btn-group-sm w-100 vistas" role="group" aria-label="Mini pauta">
+          <template v-for="v in [...r.trimestresPublicados, 'ano']" :key="v">
+            <input :id="`vista-${v}`" v-model="vista" class="btn-check" type="radio" name="vista-notas" :value="v" />
+            <label class="btn btn-outline-primary" :for="`vista-${v}`">{{ v === 'ano' ? 'Ano' : `${v}.º trimestre` }}</label>
+          </template>
         </div>
       </div>
-      <div class="table-responsive">
+      <!-- Um trimestre: MAC, as duas provas e a MT de cada disciplina -->
+      <div v-if="vista !== 'ano'" class="table-responsive" data-mini-pauta-trimestre>
+        <table class="table table-sm mb-0 text-center align-middle tabela-notas">
+          <thead><tr>
+            <th class="text-start">Disciplina</th>
+            <th><abbr title="Média das avaliações contínuas">MAC</abbr></th>
+            <th v-for="p in provas" :key="p.curto"><abbr :title="p.longo">{{ p.curto }}</abbr></th>
+            <th><abbr title="Média do trimestre">MT</abbr></th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="l in linhas" :key="l.sigla">
+              <td class="text-start">{{ l.nome }}</td>
+              <td :class="{ negativa: negativa(l.mac) }">{{ nota1(l.mac) }}</td>
+              <td :class="{ negativa: negativa(l.npp) }">{{ nota1(l.npp) }}</td>
+              <td :class="{ negativa: negativa(l.npt) }">{{ nota1(l.npt) }}</td>
+              <td class="fw-semibold" :class="{ negativa: negativa(l.mt) }">{{ nota1(l.mt) }}</td>
+            </tr>
+          </tbody>
+          <tfoot v-if="mediaDe(vista)">
+            <tr class="fw-semibold">
+              <td class="text-start" colspan="4">Média das MT</td>
+              <td :class="{ negativa: negativa(mediaDe(vista).media) }">{{ nota1(mediaDe(vista).media) }}</td>
+            </tr>
+            <tr class="small text-body-secondary">
+              <td class="text-start" colspan="4">Negativas</td>
+              <td :class="{ 'text-danger fw-semibold': mediaDe(vista).negativas }">{{ mediaDe(vista).negativas }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <!-- O ano: a MT de cada trimestre, o exame, a nota final e «Preciso» -->
+      <div v-else class="table-responsive" data-mini-pauta-ano>
         <table class="table table-sm mb-0 text-center align-middle tabela-notas">
           <thead><tr><th class="text-start">Disciplina</th><th>1.º T</th><th>2.º T</th><th>3.º T</th><th v-if="r.classeDeExame">Exame</th><th>Final</th>
             <th v-if="porPerigo.length" title="Nota mínima que falta para a positiva">Preciso</th></tr></thead>
@@ -77,6 +124,10 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
         </table>
       </div>
       <div class="card-footer small text-body-secondary">
+        <p v-if="vista !== 'ano'" class="mb-1">
+          MAC: média das avaliações contínuas · <template v-for="p in provas" :key="p.curto">{{ p.curto }}: {{ p.longo.toLowerCase() }} · </template>MT: média do trimestre.
+          <template v-if="soMac"> Neste trimestre da classe de exame só conta o MAC.</template>
+        </p>
         <template v-if="r.trimestresPublicados.length">Publicados: {{ r.trimestresPublicados.map((t) => `${t}.º`).join(', ') }} trimestre.</template>
         <template v-else>Ainda nenhum trimestre foi publicado.</template>
         Abaixo de {{ r.matricula.notaMinimaAprovacao }} é negativa (a vermelho). As notas aparecem depois de a escola publicar cada trimestre;
@@ -170,6 +221,8 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
 
 <style scoped>
 .tabela-notas tfoot td { border-top: 2px solid var(--ge-borda); }
+.tabela-notas abbr { text-decoration: none; cursor: help; }
+.vistas .btn { white-space: nowrap; }
 .perigo { background: #fffaf0; }
 .grafico { width: 100%; max-width: 320px; height: auto; display: block; margin: 0 auto; overflow: visible; }
 .grafico .linha { fill: none; stroke: var(--ge-azul); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agruparAvisos, contagemFaltasMes, dividirPropinas, faltasPorMes, iniciaisNome, notasUltimoTrimestre, partesPropinas, resumoTrimestres, textoPosicao,
+  agruparAvisos, colunasProvas, contagemFaltasMes, linhasTrimestre, dividirPropinas, faltasPorMes, iniciaisNome, notasUltimoTrimestre, partesPropinas, resumoTrimestres, textoPosicao,
 } from '@/util/portal.js';
 
 describe('portal do encarregado', () => {
@@ -139,5 +139,30 @@ describe('dashboard do portal (gráficos e ranking)', () => {
     expect(textoPosicao({ posicao: 3, total: 28 })).toBe('3.º de 28');
     expect(textoPosicao(null)).toBe('—');
     expect(iniciaisNome('Graça Maria Lukeny')).toBe('GL');
+  });
+});
+
+describe('mini pauta do trimestre no portal', () => {
+  it('MAC, as duas provas e a MT de cada disciplina; nulos onde não há nota', () => {
+    const d = [
+      { sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12.5, null, null],
+        avaliacoes: [{ mac: 12, npp: 13, npt: 12.5, mt: 12.5, soMac: false }, null, null] },
+      { sigla: 'MAT', nome: 'Matemática', trimestres: [null, null, null], avaliacoes: [null, null, null] },
+    ];
+    expect(linhasTrimestre(d, 1)).toEqual([
+      { sigla: 'LP', nome: 'Língua Portuguesa', mac: 12, npp: 13, npt: 12.5, mt: 12.5, soMac: false },
+      { sigla: 'MAT', nome: 'Matemática', mac: null, npp: null, npt: null, mt: null, soMac: false },
+    ]);
+    expect(linhasTrimestre(d, 2)[0]).toMatchObject({ mac: null, mt: null });
+  });
+
+  it('sem o detalhe (respostas antigas), fica a MT', () => {
+    expect(linhasTrimestre([{ sigla: 'LP', nome: 'LP', trimestres: [11, null, null] }], 1)[0]).toMatchObject({ mac: null, mt: 11 });
+  });
+
+  it('nomes das provas: PP e PT no geral, CP1 e CP2 no técnico', () => {
+    expect(colunasProvas().map((p) => p.curto)).toEqual(['PP', 'PT']);
+    expect(colunasProvas(['NPP', 'NPT'])[0].longo).toBe('Prova do professor');
+    expect(colunasProvas(['CP1', 'CP2']).map((p) => p.curto)).toEqual(['CP1', 'CP2']);
   });
 });
