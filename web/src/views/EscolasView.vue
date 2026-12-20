@@ -100,8 +100,8 @@ async function mudarDirector() {
   }
 }
 
-// Redefinir a palavra-passe do director, quando ele a pede por escrito: a nota de pedido é gerada aqui, o
-// director assina e carimba, e o pedido assinado (PDF ou fotografia) é anexado antes de redefinir.
+// Redefinir a palavra-passe do director, quando ele a pede: a nota de pedido é gerada aqui, o director assina e
+// carimba, e o pedido assinado (PDF ou fotografia) pode ser anexado antes de redefinir (é opcional).
 const senha = reactive({ escola: null, pedido: null, erroPedido: '', lendo: false });
 const pedidos = ref([]);
 const erroPedidos = ref(null);
@@ -132,9 +132,9 @@ async function escolherPedido(evento) {
 }
 async function redefinirPalavraPasse() {
   const escola = senha.escola;
-  if (!escola || !senha.pedido) return;
-  if (!confirm(textoConfirmacaoPalavraPasse({ escola: escola.nome, director: escola.directorNome }))) return;
-  const r = await accao.correr(() => api.post(`/plataforma/escolas/${escola.id}/director/palavra-passe`, { pedido: senha.pedido },
+  if (!escola) return;
+  if (!confirm(textoConfirmacaoPalavraPasse({ escola: escola.nome, director: escola.directorNome, comPedido: Boolean(senha.pedido) }))) return;
+  const r = await accao.correr(() => api.post(`/plataforma/escolas/${escola.id}/director/palavra-passe`, senha.pedido ? { pedido: senha.pedido } : {},
     undefined, { fila: false }), 'Palavra-passe do director redefinida.');
   if (r) {
     fecharPalavraPasse();
@@ -236,14 +236,14 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
 
   <section v-if="senha.escola" class="card card-body shadow-sm mt-3" aria-labelledby="pp-titulo">
     <h2 id="pp-titulo" class="h6">Palavra-passe do director: {{ senha.escola.nome }}</h2>
-    <p class="small mb-2">Director: <strong>{{ senha.escola.directorNome }}</strong>. A palavra-passe só é redefinida com o pedido escrito do director.</p>
+    <p class="small mb-2">Director: <strong>{{ senha.escola.directorNome }}</strong>. Anexar o pedido assinado é opcional, mas fica guardado como prova de que o director o pediu.</p>
     <ol class="small ps-3 mb-3">
       <li class="mb-2">
         Descarregue a nota de pedido, já com o nome do director e da escola, e envie-a ao director para assinar e carimbar.
         <div><button type="button" class="btn btn-sm btn-outline-primary mt-1" :disabled="accao.ocupado.value" @click="descarregarNota">Descarregar nota de pedido (PDF)</button></div>
       </li>
       <li class="mb-2">
-        <label class="form-label mb-1" for="pp-pedido">Anexe o pedido assinado e carimbado (PDF ou fotografia, até 800 KB)</label>
+        <label class="form-label mb-1" for="pp-pedido">Anexe o pedido assinado e carimbado (opcional; PDF ou fotografia, até 800 KB)</label>
         <input id="pp-pedido" type="file" class="form-control form-control-sm" :accept="FORMATOS_PEDIDO" @change="escolherPedido" />
         <div v-if="senha.lendo" class="text-body-secondary mt-1">A preparar o ficheiro…</div>
         <div v-if="senha.erroPedido" class="text-danger mt-1">{{ senha.erroPedido }}</div>
@@ -254,7 +254,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
       </li>
     </ol>
     <div class="d-flex gap-2 mb-3">
-      <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value || senha.lendo || !senha.pedido" @click="redefinirPalavraPasse">Redefinir palavra-passe</button>
+      <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value || senha.lendo" @click="redefinirPalavraPasse">Redefinir palavra-passe</button>
       <button type="button" class="btn btn-outline-secondary" @click="fecharPalavraPasse">Fechar</button>
     </div>
     <h3 class="h6">Pedidos anteriores</h3>

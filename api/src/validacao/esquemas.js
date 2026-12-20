@@ -68,14 +68,14 @@ export const mudarDirector = z.object({
     .default('desactivar'),
 }).strict();
 // Redefinir a palavra-passe do director: sem utilizadorId, é o director activo da escola. O pedido assinado e
-// carimbado pelo director (PDF ou fotografia, «data:...;base64,...») é obrigatório; o tipo e o tamanho
+// carimbado pelo director (PDF ou fotografia, «data:...;base64,...») é opcional; o tipo e o tamanho
 // confirmam-se no serviço
 export const redefinirPalavraPasseDirector = z.object({
   utilizadorId: uuid.optional(),
   pedido: z.object({
     ficheiro: z.string({ message: 'Anexe o pedido assinado e carimbado pelo director.' }).max(1100000, 'O pedido assinado é grande demais.'),
     nome: z.string().trim().max(200).optional(),
-  }, { message: 'Anexe o pedido assinado e carimbado pelo director.' }).strict(),
+  }).strict().optional(),
 }).strict();
 export const notaPedidoPalavraPasse = z.object({ utilizadorId: uuid.optional() });
 export const paramsPedidoPalavraPasse = z.object({ id: uuid, pedidoId: uuid });

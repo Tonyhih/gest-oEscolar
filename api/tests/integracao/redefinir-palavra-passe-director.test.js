@@ -92,10 +92,16 @@ describe('Pedidos que não servem', () => {
     expect((await login(ctx, B.director, PALAVRA_PASSE)).status).toBe(200);
   });
 
-  it('sem o pedido assinado não redefine', async () => {
-    const r = await ctx.como(ADMIN).post(`/plataforma/escolas/${await escolaId(ctx, 'HBO-201')}/director/palavra-passe`).send({});
-    expect(r.status).toBe(400);
-    expect((await login(ctx, B.director, PALAVRA_PASSE)).status).toBe(200);
+  it('sem o pedido assinado também redefine (o anexo é opcional), sem guardar nenhum pedido', async () => {
+    const id = await escolaId(ctx, 'HBO-201');
+    const r = await ctx.como(ADMIN).post(`/plataforma/escolas/${id}/director/palavra-passe`).send({});
+    expect(r.status).toBe(200);
+    expect(r.body.pedido).toBeNull();
+    expect((await login(ctx, B.director, r.body.palavraPasseProvisoria)).status).toBe(200);
+    expect((await ctx.como(ADMIN).get(`/plataforma/escolas/${id}/director/pedidos`)).body).toEqual([]);
+    const reg = await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'redefinir_palavra_passe_director' AND escola_id = $1
+                              ORDER BY criado_em DESC LIMIT 1`, [id]);
+    expect(reg.depois.pedidoAssinado).toBeNull();
   });
 
   it('escola sem director activo', async () => {

@@ -195,22 +195,22 @@ export async function notaPedidoPalavraPasse(bd, escolaId, { utilizadorId } = {}
 }
 
 /**
- * Redefinir a palavra-passe do director, quando ele a pede por escrito (nota de pedido assinada e carimbada).
- * - O pedido assinado (PDF ou fotografia) é obrigatório e fica guardado com a redefinição.
+ * Redefinir a palavra-passe do director, quando ele a pede (de preferência por escrito, com a nota de pedido assinada e carimbada).
+ * - O pedido assinado (PDF ou fotografia) é opcional; quando é anexado, fica guardado com a redefinição.
  * - Gera uma palavra-passe provisória nova (mostrada uma só vez); o director tem de a trocar no primeiro
  *   acesso. A antiga deixa de servir e as sessões abertas terminam (a versão da sessão muda com o hash).
  * - Desbloqueia a entrada do director, se tiver ficado bloqueada por tentativas falhadas.
  * - Fica na auditoria da escola, para o director ver quem a redefiniu.
  * Sem utilizadorId, é o director activo da escola (tem de haver um só).
  */
-export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId, pedido }) {
-  const anexo = lerPedidoAssinado(pedido?.ficheiro);
+export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId, pedido } = {}) {
+  const anexo = pedido ? lerPedidoAssinado(pedido.ficheiro) : null;
   return bd.transaccao(async (c) => {
     const alvo = await directorAlvo(c, escolaId, utilizadorId);
-    const { rows: [guardado] } = await c.query(
+    const guardado = anexo && (await c.query(
       `INSERT INTO pedidos_palavra_passe_director (escola_id, director_id, tipo, ficheiro, nome_ficheiro, anexado_por)
        VALUES ($1, $2, $3, decode($4, 'base64'), $5, $6) RETURNING id, anexado_em`,
-      [escolaId, alvo.id, anexo.tipo, anexo.bytes.toString('base64'), pedido.nome ?? null, u.id]);
+      [escolaId, alvo.id, anexo.tipo, anexo.bytes.toString('base64'), pedido.nome ?? null, u.id])).rows[0];
 
     const palavraPasseProvisoria = gerarPalavraPasseProvisoria();
     const { rows: [director] } = await c.query(
@@ -223,9 +223,9 @@ export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizado
     // Na auditoria da escola (não na da plataforma), para a direcção da escola ver quem a redefiniu
     await registar(c, { id: u.id, escolaId }, {
       entidade: 'utilizador', entidadeId: director.id, accao: 'redefinir_palavra_passe_director',
-      depois: { director: { id: director.id, nome: director.nome }, pedidoAssinado: guardado.id },
+      depois: { director: { id: director.id, nome: director.nome }, pedidoAssinado: guardado?.id ?? null },
     });
-    return { utilizador: publico(director), palavraPasseProvisoria, pedido: { id: guardado.id, anexadoEm: guardado.anexado_em } };
+    return { utilizador: publico(director), palavraPasseProvisoria, pedido: guardado ? { id: guardado.id, anexadoEm: guardado.anexado_em } : null };
   });
 }
 
