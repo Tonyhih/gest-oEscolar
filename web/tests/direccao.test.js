@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   accoesPedido, atrasosPorProfessor, filtrarLancamento, ligacaoWhatsApp, mensagemDevedor, mensagemProfessor,
-  nivelPercentagem, normalizarTelefone, prazoPedido, textoPrazo, textoVariacao,
+  nivelPercentagem, normalizarTelefone, prazoPedido, textoPrazo, textoVariacao, turmasProntas, textoPublicacaoLote,
 } from '../src/util/direccao.js';
 
 const linha = (turma, sigla, emFalta, professor, extra = {}) => ({
@@ -77,5 +77,21 @@ describe('Pedidos de documentos', () => {
     expect(normalizarTelefone('923 456 789')).toBe('244923456789');
     expect(normalizarTelefone('+244 923 456 789')).toBe('244923456789');
     expect(normalizarTelefone('')).toBeNull();
+  });
+});
+
+
+describe('publicação em lote', () => {
+  const l = (turma, emFalta, extra = {}) => ({ turma: { id: turma, designacao: `${turma} A` }, classe: turma, alunos: 30, emFalta, publicado: false, ...extra });
+  it('turmas prontas: todas as disciplinas lançadas, com alunos e por publicar', () => {
+    const linhas = [l('7', 0), l('7', 0), l('8', 0), l('8', 2), l('9', 0, { publicado: true }), l('10', 0, { alunos: 0 })];
+    expect(turmasProntas(linhas)).toEqual([{ id: '7', designacao: '7 A', alunos: 30 }]);
+    expect(turmasProntas(linhas, { classe: '8' })).toEqual([]);
+    expect(turmasProntas(undefined)).toEqual([]);
+  });
+  it('texto do resultado, com as que falharam e porquê', () => {
+    expect(textoPublicacaoLote({ publicadas: ['a', 'b'], falhadas: [] })).toBe('2 turmas publicadas. Os encarregados já podem ver as notas.');
+    expect(textoPublicacaoLote({ publicadas: [], falhadas: [{ turma: 'c', motivo: 'Faltam 5 notas por lançar neste trimestre.' }] }, { c: '9.ª A' }))
+      .toBe('Não foi possível publicar: 9.ª A (Faltam 5 notas por lançar neste trimestre).');
   });
 });

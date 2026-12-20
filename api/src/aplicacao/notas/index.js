@@ -9,11 +9,12 @@ import { LancarNotas } from './LancarNotas.js';
 import { LancarExames } from './LancarExames.js';
 import { LancarDescritivas } from './LancarDescritivas.js';
 import { PublicarTrimestre } from './PublicarTrimestre.js';
+import { PublicarVariasTurmas } from './PublicarVariasTurmas.js';
 import { CorrigirNota } from './CorrigirNota.js';
 import { ObterPautaFinal, ObterPautaTrimestral } from './ObterPautas.js';
 import { ExportarPautaFinal } from './ExportarPautaFinal.js';
 
-export { ObterGrelhaNotas, LancarNotas, LancarExames, LancarDescritivas, PublicarTrimestre, CorrigirNota,
+export { ObterGrelhaNotas, LancarNotas, LancarExames, LancarDescritivas, PublicarTrimestre, PublicarVariasTurmas, CorrigirNota,
   ObterPautaTrimestral, ObterPautaFinal, ExportarPautaFinal };
 
 /** As dependências dos casos de uso sobre a ligação do pedido (injecção manual). */
@@ -39,6 +40,7 @@ export function casosDeUsoNotas(ligacao) {
     get lancarExames() { return new LancarExames(deps); },
     get lancarDescritivas() { return new LancarDescritivas(deps); },
     get publicarTrimestre() { return new PublicarTrimestre(deps); },
+    get publicarVariasTurmas() { return new PublicarVariasTurmas(deps); },
     get corrigirNota() { return new CorrigirNota(deps); },
     get pautaTrimestral() { return new ObterPautaTrimestral(deps); },
     get pautaFinal() { return new ObterPautaFinal(deps); },

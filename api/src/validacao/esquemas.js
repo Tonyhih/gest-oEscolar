@@ -171,6 +171,9 @@ export const filtroMatriculas = z.object({ anoLectivo: uuid.optional(), turma: u
 // ---------------------------------------------------------------- Avaliação
 export const paramsTurmaDisciplina = z.object({ id: uuid, disciplinaId: uuid });
 export const paramsTurmaTrimestre = z.object({ id: uuid, n: trimestre });
+export const paramsTrimestre = z.object({ n: trimestre });
+// Publicação em lote: as turmas escolhidas no acompanhamento
+export const publicarVariasTurmas = z.object({ turmas: z.array(uuid).min(1).max(100) });
 export const queryTrimestre = z.object({ trimestre });
 export const queryTrimestreOpcional = z.object({ trimestre: trimestre.optional() });
 // Acesso mestre do director: justificação obrigatória quando o trimestre está fechado ou publicado

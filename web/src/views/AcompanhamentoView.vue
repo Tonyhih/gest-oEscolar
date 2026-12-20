@@ -1,12 +1,12 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, descarregar } from '@/api/cliente.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1 } from '@/util/formatar.js';
 import {
   SEPARADORES_ACOMPANHAMENTO as SEPARADORES, atrasosPorProfessor, filtrarLancamento, ligacaoWhatsApp,
-  mensagemProfessor, nivelPercentagem, textoPrazo,
+  mensagemProfessor, nivelPercentagem, textoPrazo, textoPublicacaoLote, turmasProntas,
 } from '@/util/direccao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
@@ -58,6 +58,40 @@ const porTurma = computed(() => {
 const professores = computed(() => atrasosPorProfessor(filtrarLancamento(a.value?.lancamento?.linhas, { classe: classe.value })));
 const lembrete = (g) => ligacaoWhatsApp(g.telefoneNormalizado, mensagemProfessor(g, n.value, a.value?.lancamento?.prazo));
 const pctLinha = (l) => (l.alunos ? Math.round((100 * l.comMedia) / l.alunos) : 0);
+
+// ---- Publicar várias turmas de uma vez: as prontas (todas as notas lançadas), todas marcadas à partida
+const prontas = computed(() => turmasProntas(a.value?.lancamento?.linhas, { classe: classe.value }));
+const desmarcadas = ref(new Set());
+const escolhidas = computed(() => prontas.value.filter((t) => !desmarcadas.value.has(t.id)));
+function marcar(id, sim) {
+  const s = new Set(desmarcadas.value);
+  if (sim) s.delete(id); else s.add(id);
+  desmarcadas.value = s;
+}
+const publicacao = useAccao();
+async function publicarLote() {
+  const lista = escolhidas.value;
+  if (!lista.length) return;
+  const quantas = lista.length === 1 ? `a turma ${lista[0].designacao}` : `${lista.length} turmas`;
+  if (!confirm(`Publicar o ${n.value}.º trimestre de ${quantas}? Depois disso, os professores já não podem alterar as notas e os encarregados passam a vê-las no portal.`)) return;
+  const nomes = Object.fromEntries(lista.map((t) => [t.id, t.designacao]));
+  const r = await publicacao.correr(async () => {
+    // Sem rede não fica na fila: quem publica precisa de saber já quais turmas ficaram publicadas
+    const res = await api.post(`/trimestres/${n.value}/publicar`, { turmas: lista.map((t) => t.id) }, { fila: false });
+    // Nenhuma publicada: mostra-se como erro, com o motivo de cada turma
+    if (!res.publicadas.length) throw new Error(textoPublicacaoLote(res, nomes));
+    return res;
+  });
+  if (r) publicacao.sucesso.value = textoPublicacaoLote(r, nomes);
+  desmarcadas.value = new Set();
+  pedido.executar();
+}
+// O aviso «Trimestre por publicar» do início abre aqui (?publicar=1): mostra logo a publicação em lote
+watch(() => [a.value, q.value.publicar], async ([dados, p]) => {
+  if (!dados || p !== '1') return;
+  await nextTick();
+  document.getElementById('publicar-lote')?.scrollIntoView({ block: 'start' });
+}, { immediate: true });
 
 // ---- Aproveitamento
 const aproveitamento = computed(() => {
@@ -147,6 +181,27 @@ const TEXTO = { bom: 'text-success', medio: 'text-warning-emphasis', fraco: 'tex
           <div class="indicador"><span>Turmas que publicaram</span><span class="valor">{{ a.lancamento.turmasPublicadas }}/{{ a.lancamento.turmas }}</span></div>
           <div class="indicador"><span>Prazo</span><span class="valor prazo" :class="`prazo-${prazo.nivel}`">{{ prazo.texto || '—' }}</span></div>
         </div>
+
+        <!-- Publicar várias turmas de uma vez -->
+        <div v-if="prontas.length" id="publicar-lote" class="card shadow-sm border-primary-subtle mb-3" data-publicar-lote>
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <h2 class="h6 mb-0 me-auto">{{ prontas.length === 1 ? '1 turma pronta' : `${prontas.length} turmas prontas` }} a publicar o {{ n }}.º trimestre</h2>
+              <button type="button" class="btn btn-sm btn-primary" :disabled="!escolhidas.length || publicacao.ocupado.value" @click="publicarLote">
+                {{ publicacao.ocupado.value ? 'A publicar…' : escolhidas.length === prontas.length && prontas.length > 1 ? 'Publicar todas' : `Publicar ${escolhidas.length}` }}
+              </button>
+            </div>
+            <p class="small text-body-secondary mb-2">Todas as notas estão lançadas. Depois de publicar, os professores já não as podem alterar e os
+              encarregados passam a vê-las no portal.</p>
+            <div class="d-flex flex-wrap gap-3">
+              <div v-for="t in prontas" :key="t.id" class="form-check mb-0">
+                <input :id="`pl-${t.id}`" class="form-check-input" type="checkbox" :checked="!desmarcadas.has(t.id)" @change="marcar(t.id, $event.target.checked)" />
+                <label class="form-check-label small" :for="`pl-${t.id}`">{{ t.designacao }}</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <MensagemAccao :erro="publicacao.erro.value" :sucesso="publicacao.sucesso.value" />
 
         <template v-if="vista === 'turma'">
           <p v-if="!porTurma.length" class="alert alert-success mb-0">
