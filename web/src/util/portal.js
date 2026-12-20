@@ -141,3 +141,63 @@ export function quandoE(data, hoje = new Date()) {
   const dias = Math.round((Date.UTC(a, m - 1, d) - Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86400000);
   return dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : `daqui a ${dias} dias`;
 }
+
+/** Iniciais de um nome (primeiro e último), para o avatar. */
+export const iniciaisNome = (nome) => nome.split(/\s+/).filter(Boolean)
+  .filter((_, i, l) => i === 0 || i === l.length - 1).map((p) => p[0]).join('').toUpperCase();
+export const primeiroNome = (nome) => nome.split(/\s+/)[0];
+
+const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+/**
+ * Faltas por mês para o gráfico do início, do mês mais antigo para o mais recente (no máximo os últimos `meses`).
+ * As faltas vermelhas (disciplinares) contam à parte; as outras dividem-se em justificadas e injustificadas.
+ */
+export function contagemFaltasMes(lista, { meses = 6 } = {}) {
+  const porMes = new Map();
+  for (const f of lista) {
+    const s = String(f.data).slice(0, 10);
+    const chave = s.slice(0, 7);
+    const m = porMes.get(chave) ?? { chave, rotulo: `${MESES_CURTOS[Number(s.slice(5, 7)) - 1]} ${s.slice(2, 4)}`,
+      justificadas: 0, injustificadas: 0, vermelhas: 0, total: 0 };
+    if (f.tipo === 'disciplinar') m.vermelhas += 1;
+    else if (f.estado === 'justificada') m.justificadas += 1;
+    else m.injustificadas += 1;
+    m.total += 1;
+    porMes.set(chave, m);
+  }
+  return [...porMes.values()].sort((a, b) => a.chave.localeCompare(b.chave)).slice(-meses);
+}
+
+/**
+ * Nota de cada disciplina no último trimestre publicado, para o gráfico de barras (da mais alta para a mais baixa).
+ * Sem trimestre publicado, devolve null.
+ */
+export function notasUltimoTrimestre(disciplinas, publicados) {
+  const t = publicados.at(-1);
+  if (!t) return null;
+  const linhas = disciplinas
+    .map((d) => ({ sigla: d.sigla, nome: d.nome, nota: d.trimestres[t - 1] }))
+    .filter((d) => d.nota !== null && d.nota !== undefined)
+    .map((d) => ({ ...d, nota: Number(d.nota) }))
+    .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome, 'pt'));
+  return { trimestre: t, linhas };
+}
+
+/** Propinas para a barra do início: pago, em atraso e por vencer (em kwanzas), com a parte de cada um. */
+export function partesPropinas(totais) {
+  if (!totais) return null;
+  const pago = Number(totais.pago ?? 0);
+  const atraso = Number(totais.emAtraso ?? 0);
+  const porVencer = Math.max(0, Number(totais.pendente ?? 0) - atraso);
+  const total = pago + atraso + porVencer;
+  const parte = (v) => (total ? v / total : 0);
+  return { total, partes: [
+    { id: 'pago', texto: 'Pago', valor: pago, parte: parte(pago) },
+    { id: 'atraso', texto: 'Em atraso', valor: atraso, parte: parte(atraso) },
+    { id: 'porVencer', texto: 'Por vencer', valor: porVencer, parte: parte(porVencer) },
+  ] };
+}
+
+/** Texto do lugar na turma: «3.º de 28». */
+export const textoPosicao = (p) => (p ? `${p.posicao}.º de ${p.total}` : '—');

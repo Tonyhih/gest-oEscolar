@@ -1,0 +1,119 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { routerKey } from 'vue-router';
+
+// Início do portal: só o dashboard (números, gráficos e ranking). O resto está nas páginas do menu.
+const quadro = {
+  disponivel: true, periodo: 2, trimestresComNotas: [1, 2], limiar: 15, turmas: [{ id: 't1', designacao: '7.ª A' }],
+  alunos: [{ posicao: 1, media: 17, escalaMaxima: 20, disciplinas: 3, aluno: { id: 'x', nome: 'Ana Silva' }, turma: { id: 't1', designacao: '7.ª A' } }],
+  proprio: { posicao: 4, total: 28, media: 13.2, mediaTurma: 12.4 }, escalaMaxima: 20,
+};
+vi.mock('@/api/cliente.js', async (original) => ({
+  ...(await original()),
+  api: { get: vi.fn(async (url) => (url.includes('quadro-honra') ? quadro : url.includes('avisos') ? { naoLidos: 0, avisos: [] } : {})), post: vi.fn() },
+  descarregar: vi.fn(),
+}));
+
+const { usePortal } = await import('@/stores/portal.js');
+const { useAutenticacao } = await import('@/stores/autenticacao.js');
+const PortalInicioView = (await import('@/views/portal/PortalInicioView.vue')).default;
+
+const resumo = (extra = {}) => ({
+  aluno: { id: 'a1', nome: 'Graça Lukeny', numeroProcesso: 'P-1' },
+  matricula: { turma: '7.ª A', turno: 'manha', anoLectivo: '2026/2027', escalaMaxima: 20, notaMinimaAprovacao: 10, directorTurma: 'Adão' },
+  trimestresPublicados: [1, 2], tipo: 'notas', classeDeExame: false, situacao: null,
+  disciplinas: [
+    { sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12, 9, null], alvo: null },
+    { sigla: 'MAT', nome: 'Matemática', trimestres: [14, 15, null], alvo: null },
+  ],
+  faltas: [{ sigla: 'LP', nome: 'Língua Portuguesa', trimestre: 2, justificadas: 1, injustificadas: 2, disciplinares: 0 }],
+  faltasLista: [
+    { id: 'f1', data: '2027-01-10', estado: 'injustificada', tipo: 'normal' },
+    { id: 'f2', data: '2027-02-03', estado: 'justificada', tipo: 'normal' },
+  ],
+  alertasFaltas: [], proximasProvas: [],
+  financas: { totais: { pago: 20000, emAtraso: 5000, pendente: 15000 }, pendentes: [], pagamentos: [] },
+  escola: { nome: 'Escola Teste' },
+  ...extra,
+});
+
+function montar(r, perfil = 'aluno') {
+  const auth = useAutenticacao();
+  auth.token = 't';
+  auth.utilizador = { id: 'u1', perfil, nome: 'X', turmasDirigidas: [] };
+  const portal = usePortal();
+  portal.escolhido = 'a1';
+  portal.resumos = { a1: r };
+  return mount(PortalInicioView, { global: { stubs: { RouterLink: RouterLinkStub } } });
+}
+
+describe('Início do portal (dashboard)', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('tem os números, os quatro gráficos e o ranking com a posição do próprio aluno', async () => {
+    const w = montar(resumo());
+    await flushPromises();
+    for (const g of ['media', 'disciplinas', 'faltas', 'propinas']) expect(w.find(`[data-grafico-${g}]`).exists(), g).toBe(true);
+    expect(w.find('[data-indicador="notas"]').text()).toContain('2.º trimestre');
+    const posicao = w.find('[data-posicao-turma]').text();
+    expect(posicao).toContain('A minha posição na turma: 4.º de 28');
+    expect(posicao).toContain('média da turma 12,4');
+    expect(w.text()).toContain('Ranking da turma');
+    // O que passou para as páginas do menu já não está no início
+    expect(w.find('[data-quanto-preciso]').exists()).toBe(false);
+    expect(w.text()).not.toContain('Avisos');
+  });
+
+  it('para o encarregado, a posição é a do educando; sem propinas visíveis, não há gráfico de propinas', async () => {
+    const w = montar(resumo({ financas: null }), 'encarregado');
+    await flushPromises();
+    expect(w.find('[data-posicao-turma]').text()).toContain('Posição de Graça na turma: 4.º de 28');
+    expect(w.find('[data-grafico-propinas]').exists()).toBe(false);
+    expect(w.find('[data-indicador="propinas"]').exists()).toBe(false);
+  });
+
+  it('avaliação descritiva: sem gráficos de notas nem ranking, ficam as faltas', async () => {
+    const w = montar(resumo({ tipo: 'descritiva', disciplinas: undefined, descritivas: [] }));
+    await flushPromises();
+    expect(w.find('[data-grafico-faltas]').exists()).toBe(true);
+    expect(w.find('[data-grafico-media]').exists()).toBe(false);
+    expect(w.find('[data-posicao-turma]').exists()).toBe(false);
+  });
+});
+
+describe('páginas do portal no menu', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const PAGINAS = ['PortalNotasView', 'PortalFaltasView', 'PortalPropinasView', 'PortalProvasView', 'PortalQuadroHonraView', 'PortalAvisosView', 'PortalEscolaView'];
+
+  it.each(PAGINAS)('%s abre sem avisos do Vue', async (nome) => {
+    const avisos = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const Pagina = (await import(`@/views/portal/${nome}.vue`)).default;
+    const auth = useAutenticacao();
+    auth.token = 't';
+    auth.utilizador = { id: 'u1', perfil: 'encarregado', nome: 'X', turmasDirigidas: [] };
+    const portal = usePortal();
+    portal.escolhido = 'a1';
+    portal.resumos = { a1: resumo({ proximasProvas: [{ data: '2027-03-01', sigla: 'MAT', prova: 'npp', disciplina: 'Matemática', nome: 'Prova do professor' }],
+      alertasFaltas: [{ sigla: 'LP', nome: 'Língua Portuguesa', injustificadas: 2, limite: 3, faltam: 1 }] }) };
+    const w = mount(Pagina, { global: { stubs: { RouterLink: RouterLinkStub, BloqueioAparelho: true, QuadroHonraEspecial: true },
+      provide: { [routerKey]: { push: vi.fn() } } } });
+    await flushPromises();
+    expect(w.text().length).toBeGreaterThan(10);
+    expect(avisos.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('[Vue warn]'))).toEqual([]);
+    avisos.mockRestore();
+  });
+
+  it('as faltas mostram o aviso do limite; as provas, a lista', async () => {
+    const auth = useAutenticacao();
+    auth.token = 't';
+    auth.utilizador = { id: 'u1', perfil: 'aluno', nome: 'X', turmasDirigidas: [] };
+    const portal = usePortal();
+    portal.escolhido = 'a1';
+    portal.resumos = { a1: resumo({ alertasFaltas: [{ sigla: 'LP', nome: 'Língua Portuguesa', injustificadas: 2, limite: 3, faltam: 1 }] }) };
+    const Faltas = (await import('@/views/portal/PortalFaltasView.vue')).default;
+    const w = mount(Faltas, { global: { stubs: { RouterLink: RouterLinkStub } } });
+    expect(w.find('[data-alerta-faltas]').text()).toContain('Estás a 1 falta do limite em Língua Portuguesa');
+    expect(w.findAll('[data-falta]')).toHaveLength(2);
+  });
+});

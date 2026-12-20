@@ -78,6 +78,26 @@ async function medias(bd, turmaIds, trimestres) {
   return rows;
 }
 
+/**
+ * Posição de um aluno na sua turma, entre todos os que têm todas as MT do período (não só os do quadro).
+ * Para o portal: devolve só a posição do próprio, quantos alunos contam e a média da turma, nunca os outros nomes.
+ * A média da turma só vai com 5 alunos ou mais, para não se poder deduzir a média de um colega.
+ * @param {{ id: string, media: number|string }[]} rows
+ * @param {string} alunoId
+ * @returns {{ posicao: number, total: number, media: number, mediaTurma: number|null } | null}
+ */
+export function posicaoNaTurma(rows, alunoId) {
+  const lista = rows.map((r) => ({ id: r.id, media: Math.round(Number(r.media) * 100) / 100 }))
+    .sort((a, b) => b.media - a.media);
+  const i = lista.findIndex((l) => l.id === alunoId);
+  if (i < 0) return null;
+  const media = lista[i].media;
+  const posicao = lista.findIndex((l) => l.media === media) + 1; // empates na mesma posição
+  const mediaTurma = lista.length >= 5
+    ? Math.round((lista.reduce((t, l) => t + l.media, 0) / lista.length) * 100) / 100 : null;
+  return { posicao, total: lista.length, media, mediaTurma };
+}
+
 /** Monta a resposta: os alunos ordenados, cada um com a turma e a escala. */
 function montar(rows, turmas, { comProcesso }) {
   const porId = new Map(turmas.map((t) => [t.id, t]));
@@ -131,17 +151,20 @@ export async function doPortal(bd, u, alunoId, { periodo } = {}) {
     WHERE m.aluno_id = $1 AND m.estado = 'activa' ORDER BY al.activo DESC, al.designacao DESC LIMIT 1`, [alunoId]);
   const t = rows[0];
   if (!t || t.avaliacao_qualitativa || t.apenas_estagio) {
-    return { disponivel: false, periodo: null, trimestresComNotas: [], limiar: LIMIAR, turmas: [], alunos: [] };
+    return { disponivel: false, periodo: null, trimestresComNotas: [], limiar: LIMIAR, turmas: [], alunos: [], proprio: null };
   }
   const publicados = (await bd.query('SELECT trimestre FROM publicacoes WHERE turma_id = $1 ORDER BY trimestre', [t.id]))
     .rows.map((r) => r.trimestre);
   const turmas = [{ id: t.id, designacao: t.designacao, escala: t.escala_maxima }];
   const comNotas = await trimestresComNotas(bd, [t.id], publicados);
   const p = periodoPedido(periodo, comNotas);
-  const alunos = montar(await medias(bd, [t.id], trimestresDoPeriodo(p, publicados)), turmas, { comProcesso: false });
+  const linhas = await medias(bd, [t.id], trimestresDoPeriodo(p, publicados));
+  const alunos = montar(linhas, turmas, { comProcesso: false });
   return {
     disponivel: true, periodo: p, trimestresComNotas: comNotas, limiar: LIMIAR,
     turmas: [{ id: t.id, designacao: t.designacao }], alunos,
+    // O lugar do próprio aluno (ou do educando) na turma, sem os nomes dos colegas
+    proprio: posicaoNaTurma(linhas, alunoId), escalaMaxima: t.escala_maxima,
   };
 }
 

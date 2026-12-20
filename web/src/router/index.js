@@ -7,6 +7,15 @@ const SP = 'subdirector_pedagogico';
 const SA = 'subdirector_administrativo';
 const TODOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
 
+// O portal tinha separadores (#/portal?separador=notas): as ligações antigas abrem a página nova
+const SEPARADORES_ANTIGOS = { notas: 'portal-notas', faltas: 'portal-faltas', propinas: 'portal-propinas', escola: 'portal-escola' };
+export function separadorAntigo(para) {
+  const nome = SEPARADORES_ANTIGOS[para.query.separador];
+  if (!nome) return true;
+  const { separador: _, ...query } = para.query;
+  return { name: nome, query };
+}
+
 export const rotas = [
   { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, ecraCheio: true, titulo: 'Entrar' } },
   { path: '/activar', name: 'activar', component: () => import('@/views/ActivarView.vue'),
@@ -84,8 +93,20 @@ export const rotas = [
     meta: { perfis: TODOS, titulo: 'Mapa geral da turma' } },
   // O Painel passou para o Início (transição por classe e alunos por turno)
   { path: '/painel', name: 'painel', redirect: { name: 'inicio' } },
-  { path: '/portal', name: 'portal', component: () => import('@/views/PortalView.vue'),
-    meta: { perfis: ['encarregado', 'aluno'], titulo: 'Portal' } },
+  // Portal do encarregado e do aluno: o Início é um dashboard (gráficos e ranking); o resto tem uma página no menu
+  { path: '/portal', component: () => import('@/views/PortalView.vue'), meta: { perfis: ['encarregado', 'aluno'], portal: true },
+    children: [
+      { path: '', name: 'portal', component: () => import('@/views/portal/PortalInicioView.vue'), meta: { titulo: 'Início' },
+        beforeEnter: separadorAntigo },
+      { path: 'notas', name: 'portal-notas', component: () => import('@/views/portal/PortalNotasView.vue'), meta: { titulo: 'Notas' } },
+      { path: 'faltas', name: 'portal-faltas', component: () => import('@/views/portal/PortalFaltasView.vue'), meta: { titulo: 'Faltas' } },
+      { path: 'propinas', name: 'portal-propinas', component: () => import('@/views/portal/PortalPropinasView.vue'), meta: { titulo: 'Propinas' } },
+      { path: 'provas', name: 'portal-provas', component: () => import('@/views/portal/PortalProvasView.vue'), meta: { titulo: 'Provas' } },
+      { path: 'quadro-honra', name: 'portal-quadro-honra', component: () => import('@/views/portal/PortalQuadroHonraView.vue'),
+        meta: { titulo: 'Quadro de honra' } },
+      { path: 'avisos', name: 'portal-avisos', component: () => import('@/views/portal/PortalAvisosView.vue'), meta: { titulo: 'Avisos' } },
+      { path: 'escola', name: 'portal-escola', component: () => import('@/views/portal/PortalEscolaView.vue'), meta: { titulo: 'Contactos da escola' } },
+    ] },
   { path: '/auditoria', name: 'auditoria', component: () => import('@/views/AuditoriaView.vue'),
     meta: { perfis: ['director'], titulo: 'Auditoria' } },
 
@@ -103,8 +124,8 @@ export function guarda(auth) {
     if (para.meta.publica) return auth.autenticado ? { name: 'inicio' } : true;
     if (!auth.autenticado) return { name: 'entrar', query: { r: para.fullPath } };
     if (auth.trocaPendente && !para.meta.permiteTroca) return { name: 'trocar-palavra-passe' };
-    // O encarregado e o aluno só têm o portal
-    if (auth.temPerfil('encarregado', 'aluno')) return para.name === 'portal' || para.meta.permiteTroca ? true : { name: 'portal' };
+    // O encarregado e o aluno só têm as páginas do portal
+    if (auth.temPerfil('encarregado', 'aluno')) return para.meta.portal || para.meta.permiteTroca ? true : { name: 'portal' };
     if (para.meta.perfis && !auth.temPerfil(...para.meta.perfis)) return { name: 'inicio' };
     return true;
   };

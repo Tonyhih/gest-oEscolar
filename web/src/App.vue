@@ -11,6 +11,7 @@ import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
 import { contarFila } from '@/offline/fila.js';
 import { gruposMenu } from '@/util/menu.js';
+import { usePortal } from '@/stores/portal.js';
 import { api } from '@/api/cliente.js';
 import { chaveEcra } from '@/util/ecra.js';
 import { useLogotipo } from '@/composables/useLogotipo.js';
@@ -22,8 +23,14 @@ const route = useRoute();
 const router = useRouter();
 
 // Menu conforme o perfil, definido num só sítio (util/menu.js); a API volta a verificar as permissões
+// No portal, o menu acompanha o educando escolhido: sem Propinas se a escola não as mostra, e o nome das notas
+const portal = usePortal();
 const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
-  : gruposMenu(auth.perfil, { ehDirectorTurma: auth.ehDirectorTurma })));
+  : gruposMenu(auth.perfil, {
+    ehDirectorTurma: auth.ehDirectorTurma,
+    propinas: !portal.resumo || portal.resumo.financas !== null,
+    avaliacao: portal.resumo?.tipo,
+  })));
 
 // Pedidos de acesso ao portal por tratar: o número aparece no menu (conta-se ao entrar e ao sair da página dos pedidos)
 const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente
@@ -105,11 +112,15 @@ async function sair() {
             <p v-if="g.titulo" :id="`grupo-${g.itens[0].nome}`" class="menu-grupo-titulo">{{ g.titulo }}</p>
             <ul class="menu-lateral" :aria-labelledby="g.titulo ? `grupo-${g.itens[0].nome}` : undefined">
               <li v-for="item in g.itens" :key="item.nome">
-                <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
+                <!-- O Início do portal é a página-mãe das outras: fica activo só nele -->
+                <RouterLink v-onda class="menu-ligacao" :active-class="item.nome === 'portal' ? '' : 'activa'" exact-active-class="activa"
+                            :to="{ name: item.nome }">
                   <IconeMenu :nome="item.nome" />{{ item.texto }}
                   <span v-if="item.nome === 'mestre' && auth.mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
                   <span v-if="item.nome === 'acessos-portal' && pedidosAcesso" class="badge rounded-pill text-bg-warning ms-auto"
                         :aria-label="`${pedidosAcesso} por tratar`">{{ pedidosAcesso }}</span>
+                  <span v-if="item.nome === 'portal-avisos' && portal.naoLidos" class="badge rounded-pill text-bg-danger ms-auto"
+                        :aria-label="`${portal.naoLidos} por ler`">{{ portal.naoLidos }}</span>
                 </RouterLink>
               </li>
             </ul>

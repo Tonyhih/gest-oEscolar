@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { limiarDaEscala, lerFotografia, MAX_FOTOGRAFIA, ordenarQuadro } from '../../src/services/quadroHonra.js';
+import { limiarDaEscala, lerFotografia, MAX_FOTOGRAFIA, ordenarQuadro, posicaoNaTurma } from '../../src/services/quadroHonra.js';
 
 const l = (nome, media, escala = 20) => ({ nome, media, escala });
 
@@ -42,5 +42,22 @@ describe('Quadro de honra especial – fotografias', () => {
     expect(() => lerFotografia(url('image/png', JPEG))).toThrow();
     expect(() => lerFotografia('https://exemplo.test/foto.jpg')).toThrow();
     expect(() => lerFotografia(url('image/jpeg', [...JPEG, ...new Array(MAX_FOTOGRAFIA).fill(0)]))).toThrow(/grande/);
+  });
+});
+
+describe('Posição do aluno na turma (portal)', () => {
+  const linhas = [['a', 12], ['b', '15.5'], ['c', 9], ['d', 12], ['e', 14]].map(([id, media]) => ({ id, media }));
+
+  it('a posição entre todos os que têm as notas, com empates na mesma posição', () => {
+    expect(posicaoNaTurma(linhas, 'b')).toEqual({ posicao: 1, total: 5, media: 15.5, mediaTurma: 12.5 });
+    expect(posicaoNaTurma(linhas, 'a')).toMatchObject({ posicao: 3, total: 5 });
+    expect(posicaoNaTurma(linhas, 'd')).toMatchObject({ posicao: 3, total: 5 });
+    expect(posicaoNaTurma(linhas, 'c')).toMatchObject({ posicao: 5, media: 9 });
+  });
+
+  it('sem as notas todas, não há posição; com menos de 5 alunos, não vai a média da turma', () => {
+    expect(posicaoNaTurma(linhas, 'x')).toBeNull();
+    expect(posicaoNaTurma(linhas.slice(0, 4), 'a')).toEqual({ posicao: 2, total: 4, media: 12, mediaTurma: null });
+    expect(posicaoNaTurma([], 'a')).toBeNull();
   });
 });

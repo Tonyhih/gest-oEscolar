@@ -8,10 +8,11 @@ const DIRECCAO = ['director', SP, SA, 'coordenador'];
 /**
  * Grupos do menu para um perfil.
  * @param {string} perfil
- * @param {{ ehDirectorTurma?: boolean }} [opcoes]
+ * @param {{ ehDirectorTurma?: boolean, propinas?: boolean, avaliacao?: 'notas'|'descritiva'|'estagio' }} [opcoes]
+ *   propinas e avaliacao só contam no portal (encarregado e aluno)
  * @returns {{ titulo: string | null, itens: { nome: string, texto: string }[] }[]}
  */
-export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
+export function gruposMenu(perfil, { ehDirectorTurma = false, ...opcoesPortal } = {}) {
   if (!perfil) return [];
   if (perfil === 'admin_plataforma') {
     return [{ titulo: null, itens: [
@@ -20,9 +21,7 @@ export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
       { nome: 'acesso-restrito', texto: 'Acesso restrito' },
     ] }];
   }
-  if (perfil === 'encarregado' || perfil === 'aluno') {
-    return [{ titulo: null, itens: [{ nome: 'portal', texto: perfil === 'aluno' ? 'O meu portal' : 'Os meus educandos' }] }];
-  }
+  if (perfil === 'encarregado' || perfil === 'aluno') return gruposPortal(perfil, opcoesPortal);
 
   const tem = (...perfis) => perfis.includes(perfil);
   const professor = perfil === 'professor';
@@ -64,6 +63,31 @@ export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
     { titulo: 'Conta', itens: professor ? [{ nome: 'perfil', texto: 'Perfil' }] : [] },
   ];
   return grupos.filter((g) => g.itens.length);
+}
+
+/** Nome da página das notas no portal, conforme a avaliação da classe. */
+export const TEXTO_AVALIACAO = { notas: 'Notas', descritiva: 'Avaliação', estagio: 'Estágio' };
+
+/**
+ * Menu do portal: o Início (dashboard com gráficos e ranking) e uma página para cada parte da informação do aluno.
+ * As Propinas saem do menu quando a escola não as mostra ao aluno.
+ */
+function gruposPortal(perfil, { propinas = true, avaliacao = 'notas' } = {}) {
+  const aluno = perfil === 'aluno';
+  return [
+    { titulo: null, itens: [{ nome: 'portal', texto: 'Início' }] },
+    {
+      titulo: aluno ? 'O meu percurso' : 'O educando',
+      itens: [
+        { nome: 'portal-notas', texto: TEXTO_AVALIACAO[avaliacao] ?? 'Notas' },
+        { nome: 'portal-faltas', texto: 'Faltas' },
+        ...(propinas ? [{ nome: 'portal-propinas', texto: 'Propinas' }] : []),
+        { nome: 'portal-provas', texto: 'Provas' },
+        { nome: 'portal-quadro-honra', texto: 'Quadro de honra' },
+      ],
+    },
+    { titulo: 'Escola', itens: [{ nome: 'portal-avisos', texto: 'Avisos' }, { nome: 'portal-escola', texto: 'Contactos' }] },
+  ];
 }
 
 /** Os itens do menu, sem grupos, pela ordem em que aparecem. */

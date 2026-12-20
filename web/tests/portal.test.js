@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { agruparAvisos, dividirPropinas, faltasPorMes, resumoTrimestres } from '@/util/portal.js';
+import {
+  agruparAvisos, contagemFaltasMes, dividirPropinas, faltasPorMes, iniciaisNome, notasUltimoTrimestre, partesPropinas, resumoTrimestres, textoPosicao,
+} from '@/util/portal.js';
 
 describe('portal do encarregado', () => {
   it('média e negativas de cada trimestre publicado', () => {
@@ -93,5 +95,49 @@ describe('portal do aluno', () => {
     expect(quandoE('2026-12-16', hoje)).toBe('hoje');
     expect(quandoE('2026-12-17', hoje)).toBe('amanhã');
     expect(quandoE('2027-01-05', hoje)).toBe('daqui a 20 dias');
+  });
+});
+
+describe('dashboard do portal (gráficos e ranking)', () => {
+  it('faltas por mês: do mais antigo para o mais recente, vermelhas à parte, só os últimos meses', () => {
+    const lista = [
+      { data: '2027-03-10', estado: 'injustificada', tipo: 'normal' },
+      { data: '2027-03-02', estado: 'justificada', tipo: 'normal' },
+      { data: '2027-02-20', estado: 'injustificada', tipo: 'disciplinar' },
+      { data: '2026-10-01', estado: 'injustificada', tipo: 'normal' },
+    ];
+    expect(contagemFaltasMes(lista)).toEqual([
+      { chave: '2026-10', rotulo: 'Out 26', justificadas: 0, injustificadas: 1, vermelhas: 0, total: 1 },
+      { chave: '2027-02', rotulo: 'Fev 27', justificadas: 0, injustificadas: 0, vermelhas: 1, total: 1 },
+      { chave: '2027-03', rotulo: 'Mar 27', justificadas: 1, injustificadas: 1, vermelhas: 0, total: 2 },
+    ]);
+    expect(contagemFaltasMes(lista, { meses: 1 }).map((m) => m.chave)).toEqual(['2027-03']);
+    expect(contagemFaltasMes([])).toEqual([]);
+  });
+
+  it('notas por disciplina: o último trimestre publicado, da mais alta para a mais baixa, sem as que não têm nota', () => {
+    const d = [
+      { sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12, 9, null] },
+      { sigla: 'MAT', nome: 'Matemática', trimestres: [8, 14.5, null] },
+      { sigla: 'EF', nome: 'Educação Física', trimestres: [15, null, null] },
+    ];
+    expect(notasUltimoTrimestre(d, [1, 2])).toEqual({ trimestre: 2, linhas: [
+      { sigla: 'MAT', nome: 'Matemática', nota: 14.5 }, { sigla: 'LP', nome: 'Língua Portuguesa', nota: 9 },
+    ] });
+    expect(notasUltimoTrimestre(d, [])).toBeNull();
+  });
+
+  it('propinas: pago, em atraso e por vencer (o que falta pagar menos o atrasado)', () => {
+    const p = partesPropinas({ pago: 30000, emAtraso: 10000, pendente: 20000 });
+    expect(p.total).toBe(50000);
+    expect(p.partes.map((x) => [x.id, x.valor, x.parte])).toEqual([['pago', 30000, 0.6], ['atraso', 10000, 0.2], ['porVencer', 10000, 0.2]]);
+    expect(partesPropinas({ pago: 0, emAtraso: 0, pendente: 0 }).total).toBe(0);
+    expect(partesPropinas(null)).toBeNull();
+  });
+
+  it('posição e iniciais', () => {
+    expect(textoPosicao({ posicao: 3, total: 28 })).toBe('3.º de 28');
+    expect(textoPosicao(null)).toBe('—');
+    expect(iniciaisNome('Graça Maria Lukeny')).toBe('GL');
   });
 });
