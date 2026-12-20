@@ -35,6 +35,9 @@ const turmasVisiveis = computed(() => dados.dados.value.turmas
   .map((t) => ({ ...t, disciplinas: t.disciplinas.filter((d) => !soPorAtribuir.value || !escolha.value[t.id]?.[d.id]) }))
   .filter((t) => t.disciplinas.length));
 
+// «?sem=1» (aviso do início e «Atribuir» do acompanhamento): abre só com as disciplinas sem professor
+if (route.query.sem === '1') soPorAtribuir.value = true;
+
 const professores = computed(() => dados.dados.value.professores);
 const nomeProf = computed(() => Object.fromEntries(professores.value.map((p) => [p.id, p.nome])));
 /** Opções de uma disciplina: primeiro quem a lecciona; inactivos só se já estiverem atribuídos. */

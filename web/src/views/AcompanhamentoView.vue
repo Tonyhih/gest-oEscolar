@@ -195,7 +195,7 @@ const TEXTO = { bom: 'text-success', medio: 'text-warning-emphasis', fraco: 'tex
                 <span class="badge text-bg-warning">{{ g.emFalta }} em falta</span>
                 <a v-if="lembrete(g)" class="btn btn-sm btn-outline-success" :href="lembrete(g)" target="_blank" rel="noopener"
                    :aria-label="`Lembrar ${g.nome} por WhatsApp`">WhatsApp</a>
-                <RouterLink v-else-if="!g.nome" class="btn btn-sm btn-outline-primary" :to="{ name: 'turmas' }">Atribuir</RouterLink>
+                <RouterLink v-else-if="!g.nome" class="btn btn-sm btn-outline-primary" :to="{ name: 'distribuicao', query: { sem: '1' } }">Atribuir</RouterLink>
                 <span v-else class="small text-body-secondary">Sem telefone</span>
               </div>
             </li>
