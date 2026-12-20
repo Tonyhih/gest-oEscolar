@@ -128,6 +128,8 @@ export function criarRotas(config) {
   r.delete('/turmas/:id', auth, perfil(...GESTAO, SP, SA), v({ params: paramsId }), C.apagarCtrl.turma);
   r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
+  // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
+  r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), T.quadroHonra);
   r.get('/distribuicao', auth, perfil(...EST), v({ query: E.filtroDistribuicao }), T.distribuicao);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
@@ -268,6 +270,7 @@ export function criarRotas(config) {
   r.post('/pedidos-acesso/:id', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.resolverPedido }), AC.resolverPedido);
   r.get('/portal/educandos', auth, perfil(...PORTAL), C.portalCtrl.educandos);
   r.get('/portal/alunos/:id', auth, perfil(...PORTAL), v({ params: paramsId }), C.portalCtrl.resumo);
+  r.get('/portal/alunos/:id/quadro-honra', auth, perfil(...PORTAL), v({ params: paramsId, query: E.queryQuadroHonraPortal }), C.portalCtrl.quadroHonra);
   r.get('/portal/avisos', auth, perfil(...PORTAL), C.portalCtrl.avisos);
   r.post('/portal/avisos/lidos', auth, perfil(...PORTAL), v({ body: E.lerAvisos }), C.portalCtrl.lerAvisos);
   r.get('/portal/alunos/:id/boletim', auth, perfil(...PORTAL), v({ params: paramsId, query: E.queryBoletim }), caro, C.portalCtrl.boletim);

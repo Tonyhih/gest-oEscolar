@@ -384,6 +384,19 @@ paths:
       responses:
         '200': { description: 'Resumo do aluno; financas é null para o aluno se a escola esconder as propinas (RF89)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /portal/alunos/{id}/quadro-honra:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Pessoas]
+      summary: Quadro de honra da turma do aluno, só com os trimestres publicados – encarregado, aluno
+      description: >
+        Os colegas da turma com média igual ou superior a 15 (7,5 nas classes de escala 0 a 10), com o nome e a média
+        (sem o número de processo). Turmas de avaliação descritiva ou de estágio respondem disponivel false.
+      parameters:
+        - { name: periodo, in: query, required: false, schema: { type: string, enum: ['1', '2', '3', ano] }, description: 'Por omissão, o último trimestre publicado com notas' }
+      responses:
+        '200': { description: '{ disponivel, periodo, trimestresComNotas, limiar, turmas: [{ id, designacao }], alunos: [{ posicao, media, escalaMaxima, disciplinas, aluno: { id, nome }, turma }] }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /portal/alunos/{id}/boletim:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
@@ -1473,6 +1486,20 @@ paths:
         - { name: trimestre, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 3 } }
       responses:
         '200': { description: '{ trimestre, trimestresComNotas, totalAlunos, minimaAprovacao, escalaMaxima, alunos: [{ posicao, media, disciplinas, aluno }] }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /quadro-honra:
+    get:
+      tags: [Turmas e matrículas]
+      summary: Quadro de honra do ano lectivo activo – direcção, secretaria, coordenação e professor (as suas turmas)
+      description: >
+        Alunos com média igual ou superior a 15 valores (7,5 nas classes de escala 0 a 10): a média das MT de todas as
+        disciplinas no trimestre, ou de todos os trimestres com notas no ano. Só entra quem tem todas as MT que a turma já
+        tem nesse período. Da maior para a menor; empates na mesma posição. Sem as turmas de avaliação descritiva e de estágio.
+      parameters:
+        - { name: periodo, in: query, required: false, schema: { type: string, enum: ['1', '2', '3', ano] }, description: 'Por omissão, o último trimestre com notas' }
+        - { name: turma, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: '{ periodo, trimestresComNotas, limiar, turmas: [{ id, designacao }], alunos: [{ posicao, media, escalaMaxima, disciplinas, aluno: { id, nome, numeroProcesso }, turma: { id, designacao } }] }' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
   /turmas/{id}/direccao:
     parameters: [{ $ref: '#/components/parameters/Id' }]

@@ -10,6 +10,7 @@ import IconeMenu from '@/components/IconeMenu.vue';
 import InicioPedagogico from '@/components/InicioPedagogico.vue';
 import InicioAdministrativo from '@/components/InicioAdministrativo.vue';
 import TransicaoClasses from '@/components/TransicaoClasses.vue';
+import QuadroHonra from '@/components/QuadroHonra.vue';
 import { vOnda } from '@/directivas/onda.js';
 
 // Início da direcção, secretaria e coordenação: a escola num relance e o que precisa de atenção.
@@ -188,6 +189,9 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
           </div>
         </section>
       </div>
+
+      <!-- Quadro de honra: médias de 15 ou mais, por trimestre ou no ano, em todas as turmas (ou numa) -->
+      <QuadroHonra v-if="e.anoLectivo" url="/quadro-honra" class="mb-4" />
 
       <!-- Início próprio da direcção: pedagógico (director e subdirector pedagógico), finanças e secretaria (director e subdirector administrativo) -->
       <InicioPedagogico v-if="auth.pedagogica && e.anoLectivo" />

@@ -181,6 +181,11 @@ export const paramsTrimestre = z.object({ n: trimestre });
 export const publicarVariasTurmas = z.object({ turmas: z.array(uuid).min(1).max(100) });
 export const queryTrimestre = z.object({ trimestre });
 export const queryTrimestreOpcional = z.object({ trimestre: trimestre.optional() });
+// Quadro de honra: um trimestre (1, 2, 3) ou o ano lectivo; na escola, opcionalmente uma turma
+const periodoQuadro = z.enum(['1', '2', '3', 'ano'], { message: 'Período inválido: 1, 2, 3 ou ano.' })
+  .transform((v) => (v === 'ano' ? 'ano' : Number(v)));
+export const queryQuadroHonra = z.object({ periodo: periodoQuadro.optional(), turma: uuid.optional() });
+export const queryQuadroHonraPortal = z.object({ periodo: periodoQuadro.optional() });
 // Acesso mestre do director: justificação obrigatória quando o trimestre está fechado ou publicado
 const justificacao = texto(10, 500).optional();
 export const queryJustificacao = z.object({ justificacao });
