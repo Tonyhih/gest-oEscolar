@@ -10,6 +10,7 @@ import EstadoLigacao from '@/components/EstadoLigacao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import { contarFila } from '@/offline/fila.js';
 import { gruposMenu } from '@/util/menu.js';
+import { chaveEcra } from '@/util/ecra.js';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -118,10 +119,10 @@ async function sair() {
     <div class="area" :inert="menuAberto || undefined">
       <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
         <EstadoLigacao />
-        <!-- Transição suave entre páginas (só quando muda o ecrã, não os parâmetros) -->
+        <!-- Transição suave entre páginas: o ecrã é refeito quando muda o caminho (outra turma ou disciplina), não a query -->
         <RouterView v-slot="{ Component, route: r }">
           <Transition name="pagina" mode="out-in">
-            <div :key="r.name"><component :is="Component" /></div>
+            <div :key="chaveEcra(r)"><component :is="Component" /></div>
           </Transition>
         </RouterView>
       </main>

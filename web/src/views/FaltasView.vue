@@ -24,6 +24,8 @@ const ehDT = computed(() => auth.dirige(props.id));
 const disciplina = ref(route.query.disciplina ?? '');
 watch(minhas, (l) => { if (!disciplina.value && l.length === 1) disciplina.value = l[0].disciplina; });
 watch(disciplina, (d) => router.replace({ query: d ? { disciplina: d } : {} }));
+// Voltar/Avançar do navegador: a disciplina acompanha o endereço
+watch(() => route.query.disciplina, (q) => { if ((q ?? '') !== disciplina.value) disciplina.value = q ?? ''; });
 const dia = ref(hoje());
 const siglaDisciplina = computed(() => minhas.value.find((a) => a.disciplina === disciplina.value)?.sigla ?? '');
 const resumoFiltro = computed(() => [siglaDisciplina.value, fData(dia.value)].filter(Boolean).join(' · '));
