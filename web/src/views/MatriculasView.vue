@@ -119,14 +119,18 @@ async function importar() {
 }
 
 // ---------------------------------------------------------------- Lista do ano
-// Só mostra alunos depois de escolhida a turma: sem turma, não se pede nem se mostra nada
+// Só mostra alunos depois de escolhida uma opção: sem escolha, não se pede nem se mostra nada.
+// «Todas as turmas» (TODAS) mostra os matriculados de todas, só quando é escolhida.
+const TODAS = 'todas';
 const filtroTurma = ref('');
-const lista = usePedido(() => (filtroTurma.value ? api.get('/matriculas', { turma: filtroTurma.value }) : Promise.resolve([])),
-  { inicial: [], imediato: false });
+const lista = usePedido(() => {
+  if (!filtroTurma.value) return Promise.resolve([]);
+  return api.get('/matriculas', filtroTurma.value === TODAS ? undefined : { turma: filtroTurma.value });
+}, { inicial: [], imediato: false });
 watch(filtroTurma, () => lista.executar());
 const pesquisa = ref('');
 const filtradas = computed(() => lista.dados.value.filter((m) =>
-  m.turma === filtroTurma.value
+  (filtroTurma.value === TODAS || m.turma === filtroTurma.value)
   && (!pesquisa.value || `${m.aluno.nome} ${m.aluno.numeroProcesso}`.toLowerCase().includes(pesquisa.value.toLowerCase()))));
 const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', transferida: 'text-bg-warning', concluida: 'text-bg-primary' };
 </script>
@@ -293,6 +297,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
       <div class="col-md-4"><label class="visually-hidden" for="l-turma">Turma</label>
         <select id="l-turma" v-model="filtroTurma" class="form-select">
           <option value="" disabled>Escolha a turma</option>
+          <option :value="TODAS">Todas as turmas</option>
           <option v-for="t in turmas.dados.value" :key="t.id" :value="t.id">{{ t.designacao }}</option>
         </select></div>
       <div v-if="filtroTurma" class="col-md-5"><label class="visually-hidden" for="l-pesq">Pesquisar</label>
@@ -300,7 +305,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
     </div>
     <p v-if="!filtroTurma" class="text-body-secondary">Escolha a turma para ver os alunos matriculados.</p>
     <EstadoPedido v-else :carregando="lista.carregando.value" :erro="lista.erro.value" :vazio="filtradas.length === 0"
-                  :texto-vazio="pesquisa ? 'Nenhum aluno desta turma corresponde à pesquisa.' : 'Esta turma ainda não tem alunos matriculados.'"
+                  :texto-vazio="pesquisa ? 'Nenhum aluno desta turma corresponde à pesquisa.' : (filtroTurma === TODAS ? 'Não há matrículas no ano lectivo activo.' : 'Esta turma ainda não tem alunos matriculados.')"
                   @repetir="lista.executar()">
       <div class="table-responsive card shadow-sm">
         <table class="table table-sm table-hover mb-0 align-middle">
