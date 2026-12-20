@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import { criarContexto, A, B, PALAVRA_PASSE, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
 
-// Portal do aluno: entrada com o n.º de processo, código de activação, «quanto preciso?», aviso de faltas,
+// Portal do aluno: entrada com o n.º de processo, credenciais geradas pela escola, «quanto preciso?», aviso de faltas,
 // datas das provas, propinas opcionais e boletim em PDF.
 let ctx, helder, graca, turmaA7, fis, mat;
 
@@ -37,36 +37,40 @@ describe('Entrada do aluno com o n.º de processo', () => {
   });
 });
 
-describe('Código de activação do aluno', () => {
+describe('Credenciais do aluno: a conta fica logo activa', () => {
   let codigo, recuperacao;
 
-  it('a secretaria gera o código da Graça; o DT da turma também; outro professor não', async () => {
+  it('a secretaria gera as credenciais da Graça (conta já activa); o DT da turma também; outro professor não', async () => {
     const r = await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`);
     expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ codigo: expect.any(String), aluno: { nome: 'Graça Lukeny', numeroProcesso: 'LDA-101-0007',
-      turma: expect.stringContaining('7.ª'), contaActiva: false }, escola: { nome: expect.any(String) } });
+    expect(r.body).toMatchObject({ codigo: expect.any(String), expiraEm: null, aluno: { nome: 'Graça Lukeny', numeroProcesso: 'LDA-101-0007',
+      turma: expect.stringContaining('7.ª'), contaActiva: true }, escola: { nome: expect.any(String) } });
+    expect(await ctx.um(`SELECT u.perfil, u.estado, u.trocar_palavra_passe FROM alunos a JOIN utilizadores u ON u.id = a.utilizador_id
+      WHERE a.id = $1`, [graca.id])).toEqual({ perfil: 'aluno', estado: 'activo', trocar_palavra_passe: true });
+    // Enquanto a Graça não entra, o director de turma também pode dar-lhe uma folha nova
     expect((await ctx.como(A.adao).post(`/alunos/${graca.id}/codigo-acesso`)).status).toBe(201);
     expect((await ctx.como(A.lurdes).post(`/alunos/${graca.id}/codigo-acesso`)).status).toBe(404);
     expect((await ctx.como(B.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).status).toBe(404);
+    const anterior = (await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).body.codigo;
     codigo = (await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).body.codigo;
+    // A folha nova substitui a anterior
+    expect((await entrar('LDA-101-0007', anterior, 'aluno')).status).toBe(401);
   });
 
-  it('com o processo errado não activa; com o certo cria a conta e devolve o código de recuperação', async () => {
-    let r = await anonimo().post('/api/v1/auth/activar-aluno').send({ numeroProcesso: 'LDA-101-0009', codigo, palavraPasse: 'Graca#2026' });
-    expect(r.status).toBe(400);
-    expect(r.body.codigo).toBe('CODIGO_INVALIDO');
-    r = await anonimo().post('/api/v1/auth/activar-aluno').send({ numeroProcesso: 'lda-101-0007', codigo: codigo.toLowerCase(), palavraPasse: 'Graca#2026' });
+  it('entra logo com o n.º de processo e o código; escolhe a palavra-passe e recebe o código de recuperação', async () => {
+    expect((await entrar('LDA-101-0009', codigo, 'aluno')).status).toBe(401);
+    let r = await entrar('lda-101-0007', codigo.toLowerCase(), 'aluno');
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ token: expect.any(String), utilizador: { perfil: 'aluno', nome: 'Graça Lukeny' },
-      codigoRecuperacao: expect.any(String) });
+    expect(r.body.utilizador).toMatchObject({ perfil: 'aluno', nome: 'Graça Lukeny', trocarPalavraPasse: true });
+    r = await anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${r.body.token}`)
+      .send({ actual: codigo, nova: 'Graca#2026' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ utilizador: { trocarPalavraPasse: false }, codigoRecuperacao: expect.any(String) });
     recuperacao = r.body.codigoRecuperacao;
-    // O código só serve uma vez
-    r = await anonimo().post('/api/v1/auth/activar-aluno').send({ numeroProcesso: 'LDA-101-0007', codigo, palavraPasse: 'Outra#2026' });
-    expect(r.status).toBe(400);
+    expect((await entrar('LDA-101-0007', codigo, 'aluno')).status).toBe(401);
     expect((await entrar('LDA-101-0007', 'Graca#2026', 'aluno')).status).toBe(200);
-    // A ficha mostra a conta activa
-    r = await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`);
-    expect(r.body.aluno.contaActiva).toBe(true);
+    // Depois de ela entrar, só a secretaria lhe dá credenciais novas
+    expect((await ctx.como(A.adao).post(`/alunos/${graca.id}/codigo-acesso`)).status).toBe(422);
   });
 
   it('com o código de recuperação o aluno escolhe outra palavra-passe', async () => {
@@ -79,13 +83,16 @@ describe('Código de activação do aluno', () => {
     expect((await entrar('LDA-101-0007', 'Nova#20261')).status).toBe(200);
   });
 
-  it('códigos da turma: só para quem ainda não tem conta', async () => {
+  it('credenciais da turma: só para quem ainda não entrou no portal, e cada folha entra logo', async () => {
     const r = await ctx.como(A.adao).post(`/turmas/${turmaA7}/acessos-alunos`);
     expect(r.status).toBe(201);
     const nomes = r.body.folhas.map((f) => f.aluno.nome);
     expect(nomes).not.toContain('Hélder Cassoma');
     expect(nomes).not.toContain('Graça Lukeny');
     expect(r.body.jaActivos).toBe(2);
+    const f = r.body.folhas[0];
+    expect(f.aluno.contaActiva).toBe(true);
+    expect((await entrar(f.aluno.numeroProcesso, f.codigo, 'aluno')).status).toBe(200);
     expect((await ctx.como(A.lurdes).post(`/turmas/${turmaA7}/acessos-alunos`)).status).toBe(403);
   });
 });

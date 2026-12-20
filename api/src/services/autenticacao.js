@@ -40,6 +40,18 @@ export function gerarSenha() {
   }
 }
 
+/**
+ * Código das credenciais do aluno e do encarregado (oito letras e algarismos, «QBM4-WFQZ»), que serve de
+ * palavra-passe provisória: devolve-o na forma com que foi gravado, em maiúsculas e com o hífen, para a
+ * pessoa poder escrevê-lo em minúsculas ou sem o hífen. Devolve null se o texto não tiver esse formato.
+ */
+export function codigoProvisorio(texto) {
+  const t = String(texto ?? '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(t)) return null;
+  const limpo = t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return limpo.length === 8 ? `${limpo.slice(0, 4)}-${limpo.slice(4)}` : null;
+}
+
 /** Nome de utilizador gerado: «PJ» + 6 letras e números (sem I, O, 0 e 1). */
 export const NOME_UTILIZADOR = /^PJ[A-HJ-NP-Z2-9]{6}$/i;
 
@@ -50,7 +62,7 @@ const CREDENCIAIS_ERRADAS = (como) => new ErroAplicacao({
   processo: 'N.º de processo ou palavra-passe incorrectos.',
 }[como], 401);
 
-const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS escola_estado
+const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, u.trocar_palavra_passe, e.estado AS escola_estado
   FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id`;
 
 /**
@@ -126,9 +138,14 @@ export async function entrar(bd, config, { email, palavraPasse, perfil }) {
 /** A conta com este identificador e esta palavra-passe, activa e de uma escola activa (senão, 401). */
 async function verificarCredenciais(bd, identificador, palavraPasse, como) {
   const contas = await contasDoIdentificador(bd, identificador);
+  // A palavra-passe provisória do aluno e do encarregado (o código da escola) aceita minúsculas e falta do hífen
+  const provisoria = codigoProvisorio(palavraPasse);
   let u = null;
   for (const c of contas) {
-    if (await bcrypt.compare(palavraPasse, c.palavra_passe_hash)) { u = c; break; }
+    if (await bcrypt.compare(palavraPasse, c.palavra_passe_hash)
+      || (provisoria && provisoria !== palavraPasse && c.trocar_palavra_passe && await bcrypt.compare(provisoria, c.palavra_passe_hash))) {
+      u = c; break;
+    }
   }
   if (!contas.length) await bcrypt.compare(palavraPasse, await obterHashFicticio());
   // A mesma mensagem para conta inexistente, palavra-passe errada, conta ou escola inactiva

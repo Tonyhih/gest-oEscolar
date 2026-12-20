@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { data as fData } from '@/util/formatar.js';
-import { ligacaoActivacaoAluno, ligacaoWhatsApp, mensagemAcessoAluno } from '@/util/acessoPortal.js';
+import { ligacaoEntrada, ligacaoWhatsApp, mensagemAcessoAluno } from '@/util/acessoPortal.js';
 import FolhasAcesso from '@/components/FolhasAcesso.vue';
 import { imagemQr } from '@/util/qr.js';
 
-// Código de activação do aluno acabado de criar: a secretaria (ou o director de turma) imprime a folha
-// com o QR ou envia a mensagem. O aluno entra depois com o n.º de processo. O código não volta a ser mostrado.
+// Credenciais do aluno acabadas de criar: a conta já está activa. O aluno entra com o n.º de processo e o
+// código (palavra-passe provisória) e escolhe logo a sua. A secretaria (ou o director de turma) imprime a
+// folha com o QR ou envia a mensagem. O código não volta a ser mostrado.
 const props = defineProps({ acesso: { type: Object, required: true } });
 defineEmits(['fechar']);
 
@@ -14,8 +14,8 @@ const mensagem = computed(() => mensagemAcessoAluno(props.acesso));
 const whatsapp = computed(() => ligacaoWhatsApp('', mensagem.value));
 
 const qr = ref('');
-watch(() => props.acesso.codigo, async (codigo) => {
-  qr.value = await imagemQr(ligacaoActivacaoAluno(codigo, props.acesso.aluno.numeroProcesso));
+watch(() => props.acesso.codigo, async () => {
+  qr.value = await imagemQr(ligacaoEntrada('aluno', props.acesso.aluno.numeroProcesso));
 }, { immediate: true });
 
 const copiado = ref(false);
@@ -29,26 +29,26 @@ const folhas = ref(null);
   <div class="cartao-acesso" role="status" data-cartao-aluno>
     <div class="d-flex justify-content-between align-items-start gap-2">
       <div>
-        <strong>Código de acesso do aluno: {{ acesso.aluno.nome }}</strong>
+        <strong>Conta do portal activa: {{ acesso.aluno.nome }}</strong>
         <div class="small text-body-secondary">
-          {{ acesso.aluno.contaActiva ? 'Já tem conta: com este código escolhe uma palavra-passe nova.' : 'O aluno activa a conta e escolhe a sua palavra-passe.' }}
+          O aluno entra com a opção «Aluno», o n.º de processo e esta palavra-passe, e escolhe logo a sua.
         </div>
       </div>
       <button type="button" class="btn-close" aria-label="Fechar" @click="$emit('fechar')"></button>
     </div>
     <div class="corpo">
       <div class="flex-grow-1">
-        <div class="small text-body-secondary">Código de activação</div>
+        <div class="small">Utilizador (n.º de processo): <strong>{{ acesso.aluno.numeroProcesso }}</strong></div>
+        <div class="small text-body-secondary mt-1">Palavra-passe provisória</div>
         <div class="codigo" data-codigo>{{ acesso.codigo }}</div>
-        <div class="small">N.º de processo: <strong>{{ acesso.aluno.numeroProcesso }}</strong> · válido até {{ fData(acesso.expiraEm) }}</div>
         <div class="d-flex flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-primary btn-sm" @click="folhas.imprimir([acesso])">Imprimir folha com QR</button>
           <a class="btn btn-outline-success btn-sm" :href="whatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
           <button type="button" class="btn btn-outline-secondary btn-sm" @click="copiar">{{ copiado ? 'Copiado' : 'Copiar mensagem' }}</button>
         </div>
-        <p class="small text-body-secondary mt-2 mb-0">Este código não volta a aparecer. Se se perder, gere outro.</p>
+        <p class="small text-body-secondary mt-2 mb-0">Esta palavra-passe não volta a aparecer. Se se perder, gere outra (a anterior deixa de servir).</p>
       </div>
-            <div v-if="qr" class="qr" title="O aluno pode apontar a câmara a este código"><img :src="qr" alt="Código QR para activar a conta do aluno"></div>
+            <div v-if="qr" class="qr" title="O aluno pode apontar a câmara a este código"><img :src="qr" alt="Código QR para abrir a entrada do aluno"></div>
     </div>
     <FolhasAcesso ref="folhas" />
   </div>

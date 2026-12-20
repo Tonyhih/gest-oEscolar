@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { createHmac } from 'node:crypto';
 import { criarContexto, A, B, PALAVRA_PASSE, alunoPorNome, turmaDe } from './contexto.js';
 import { problemaPalavraPasse } from '../../src/validacao/palavraPasse.js';
 
@@ -7,6 +8,15 @@ let ctx;
 const post = (url, corpo) => ctx.anonimo().post(`/api/v1${url}`).send(corpo);
 const eu = (token) => ctx.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${token}`);
 const entrar = (email, palavraPasse = PALAVRA_PASSE) => post('/auth/login', { email, palavraPasse });
+/** Entra com as credenciais geradas pela escola e escolhe a palavra-passe (devolve a sessão nova). */
+async function primeiraEntrada(identificador, codigo, nova) {
+  const r = await entrar(identificador, codigo);
+  expect(r.status).toBe(200);
+  const t = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${r.body.token}`)
+    .send({ actual: codigo, nova });
+  expect(t.status).toBe(200);
+  return t.body;
+}
 
 beforeAll(async () => { ctx = await criarContexto(); });
 
@@ -34,11 +44,10 @@ describe('Sessões: mudar a palavra-passe termina as sessões abertas', { timeou
     const joana = await ctx.um(`SELECT id, telefone_normalizado FROM encarregados WHERE nome = 'Joana Lukeny'`);
     const tel = joana.telefone_normalizado.slice(3);
     const codigo = (await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).body.codigo;
-    const act = await post('/auth/activar', { telefone: tel, codigo, palavraPasse: 'Kilamba#2026' });
-    expect(act.status).toBe(200);
+    const act = await primeiraEntrada(tel, codigo, 'Kilamba#2026');
     const outroAparelho = (await entrar(tel, 'Kilamba#2026')).body.token;
     expect((await eu(outroAparelho)).status).toBe(200);
-    const rec = await post('/auth/recuperar', { telefone: tel, codigo: act.body.codigoRecuperacao, palavraPasse: 'Kilamba#2027' });
+    const rec = await post('/auth/recuperar', { telefone: tel, codigo: act.codigoRecuperacao, palavraPasse: 'Kilamba#2027' });
     expect(rec.status).toBe(200);
     expect((await eu(outroAparelho)).status).toBe(401);
     expect((await eu(rec.body.token)).status).toBe(200);
@@ -52,45 +61,45 @@ describe('Sessões: mudar a palavra-passe termina as sessões abertas', { timeou
   });
 });
 
-describe('Director de turma: só a primeira activação', { timeout: 60000 }, () => {
+describe('Director de turma: só até a pessoa entrar no portal', { timeout: 60000 }, () => {
   let joana, graca;
   beforeAll(async () => {
     graca = await alunoPorNome(ctx, 'Graça Lukeny');
     joana = await ctx.um(`SELECT id FROM encarregados WHERE nome = 'Joana Lukeny'`);
   });
 
-  it('com a conta do encarregado activa, o director de turma não gera códigos; a secretaria sim', async () => {
-    // A conta da Joana foi activada no teste anterior; o Adão dirige a 7.ª A da Graça
+  it('depois de o encarregado entrar e escolher a palavra-passe, o director de turma não gera credenciais; a secretaria sim', async () => {
+    // A Joana entrou e escolheu a palavra-passe no teste anterior; o Adão dirige a 7.ª A da Graça
     const r = await ctx.como(A.adao).post(`/encarregados/${joana.id}/codigo-acesso`);
     expect(r.status).toBe(422);
-    expect(r.body.mensagem).toMatch(/já tem a conta do portal activa/);
+    expect(r.body.mensagem).toMatch(/já entrou no portal/);
     expect((await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).status).toBe(201);
   });
 
-  it('um código dado por um professor nunca repõe a palavra-passe de uma conta que já existe', async () => {
-    // Defesa em profundidade: mesmo que sobrasse um código do professor por usar
+  it('um código antigo dado por um professor nunca repõe a palavra-passe de quem já entrou', async () => {
+    // Defesa em profundidade: mesmo que sobrasse um código de activação do professor por usar
     const turma = await turmaDe(ctx, 'LDA-101', '7');
-    const ee = await ctx.um(`SELECT e.id, e.telefone_normalizado FROM encarregados e
+    const ee = await ctx.um(`SELECT e.id, e.escola_id, e.telefone_normalizado FROM encarregados e
       JOIN aluno_encarregados ae ON ae.encarregado_id = e.id JOIN matriculas m ON m.aluno_id = ae.aluno_id AND m.estado = 'activa'
       WHERE m.turma_id = $1 AND e.utilizador_id IS NULL AND e.id <> $2 ORDER BY e.nome LIMIT 1`, [turma, joana.id]);
     const t = ee.telefone_normalizado.slice(3);
-    const doProfessor = await ctx.como(A.adao).post(`/encarregados/${ee.id}/codigo-acesso`);
-    expect(doProfessor.status).toBe(201);
     const daSecretaria = (await ctx.como(A.secretaria).post(`/encarregados/${ee.id}/codigo-acesso`)).body.codigo;
-    expect((await post('/auth/activar', { telefone: t, codigo: daSecretaria, palavraPasse: 'Familia#2026' })).status).toBe(200);
+    await primeiraEntrada(t, daSecretaria, 'Familia#2026');
     const adao = await ctx.um('SELECT id FROM utilizadores WHERE email = $1', [A.adao]);
-    await ctx.um('UPDATE codigos_acesso SET usado_em = NULL WHERE criado_por = $1 AND encarregado_id = $2', [adao.id, ee.id]);
-    const roubo = await post('/auth/activar', { telefone: t, codigo: doProfessor.body.codigo, palavraPasse: 'Professor#666' });
-    expect(roubo.status).toBe(400);
+    const chave = createHmac('sha256', ctx.config.jwt.segredo).update('pjschool:codigos-acesso').digest();
+    await ctx.um(`INSERT INTO codigos_acesso (escola_id, encarregado_id, codigo_hash, criado_por, expira_em)
+      VALUES ($1, $2, $3, $4, now() + interval '30 days') RETURNING id`,
+    [ee.escola_id, ee.id, createHmac('sha256', chave).update('PPPP2345').digest('hex'), adao.id]);
+    expect((await entrar(t, 'PPPP-2345')).status).toBe(401);
     expect((await entrar(t, 'Familia#2026')).status).toBe(200);
   });
 
   it('o mesmo para a conta do aluno', async () => {
     const codigo = (await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).body.codigo;
-    expect((await post('/auth/activar-aluno', { numeroProcesso: 'LDA-101-0007', codigo, palavraPasse: 'Graca#2026' })).status).toBe(200);
+    await primeiraEntrada('LDA-101-0007', codigo, 'Graca#2026');
     const r = await ctx.como(A.adao).post(`/alunos/${graca.id}/codigo-acesso`);
     expect(r.status).toBe(422);
-    expect(r.body.mensagem).toMatch(/^O aluno já tem a conta do portal activa/);
+    expect(r.body.mensagem).toMatch(/^O aluno já entrou no portal/);
     expect((await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).status).toBe(201);
   });
 });

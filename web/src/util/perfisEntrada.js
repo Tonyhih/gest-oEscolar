@@ -11,10 +11,10 @@ export const PERFIS_ENTRADA = {
     texto: 'Acompanha as tuas notas, faltas e provas, onde estiveres.',
     vantagens: ['As tuas notas e quanto precisas para passar', 'Faltas e próximas provas', 'Boletim em PDF'],
     passos: [
-      'Pede o teu código de acesso à secretaria ou ao teu director de turma.',
-      'Abre «Tenho um código da escola», escreve o teu n.º de processo e o código, e escolhe a tua palavra-passe.',
-      'Entra sempre com o n.º de processo (está no cartão de estudante) e a tua palavra-passe.',
-      'Esqueceste-te da palavra-passe? Usa o código de recuperação que guardaste ao activar a conta.',
+      'A secretaria ou o teu director de turma dá-te uma folha com a palavra-passe: a tua conta já fica activa.',
+      'Entra com o teu n.º de processo (está no cartão de estudante) e essa palavra-passe, e escolhe logo a tua.',
+      'Depois entras sempre com o n.º de processo e a palavra-passe que escolheste.',
+      'Esqueceste-te da palavra-passe? Usa o código de recuperação que guardaste no primeiro acesso.',
     ],
   },
   professor: {
@@ -43,11 +43,11 @@ export const PERFIS_ENTRADA = {
     texto: 'Acompanhe os seus educandos: notas publicadas, faltas, avisos e propinas.',
     vantagens: ['Todos os educandos numa conta', 'Avisos de faltas e notas', 'Propinas e recibos'],
     passos: [
-      'Na matrícula, a escola entrega-lhe um código de activação (em papel, com QR, ou por WhatsApp).',
-      'Abra «Tenho um código da escola», escreva o seu telemóvel e o código, e escolha a sua palavra-passe.',
+      'Na matrícula, a escola activa a sua conta e entrega-lhe uma palavra-passe (em papel, com QR, ou por WhatsApp).',
+      'Entre com o seu número de telemóvel e essa palavra-passe, e escolha logo a sua.',
       'Entre sempre com o número de telemóvel: vê todos os seus educandos na mesma conta.',
       'Não tem telemóvel? A escola dá-lhe um utilizador (o n.º de processo do educando e dois algarismos) e uma palavra-passe em papel.',
-      'Esqueceu-se da palavra-passe? Use o código de recuperação que guardou ao activar a conta.',
+      'Esqueceu-se da palavra-passe? Use o código de recuperação que guardou no primeiro acesso.',
     ],
   },
   director: {

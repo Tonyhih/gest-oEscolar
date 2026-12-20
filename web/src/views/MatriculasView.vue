@@ -29,7 +29,7 @@ const fichaVazia = () => ({
   aluno: { nome: '', dataNascimento: '', sexo: 'F', telefone: '', morada: '', naturalidade: '' },
   comEncarregado: true,
   encarregado: { nome: '', telefone: '', parentesco: 'Mãe' },
-  // O acesso ao portal nasce com a matrícula: sai logo o código de activação (folha com QR ou WhatsApp)
+  // O acesso ao portal nasce com a matrícula: a conta do encarregado fica logo activa (folha com QR ou WhatsApp)
   acessoPortal: true,
 });
 const ficha = reactive(fichaVazia());
@@ -192,7 +192,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
             <div class="form-check">
               <input id="m-acesso" v-model="ficha.acessoPortal" class="form-check-input" type="checkbox" />
               <label class="form-check-label" for="m-acesso">Criar o acesso do encarregado ao portal</label>
-              <div v-if="ficha.encarregado.telefone.trim()" class="form-text mt-0">Sai um código para entregar em papel (com QR) ou enviar por WhatsApp. O encarregado escolhe a palavra-passe.</div>
+              <div v-if="ficha.encarregado.telefone.trim()" class="form-text mt-0">A conta fica logo activa: sai uma palavra-passe para entregar em papel (com QR) ou enviar por WhatsApp. No primeiro acesso, o encarregado escolhe a sua.</div>
               <div v-else class="form-text mt-0" data-sem-telefone>Sem telemóvel: o sistema cria o utilizador (n.º de processo do aluno e dois algarismos) e uma palavra-passe para entregar em papel.</div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ligacaoActivacao, ligacaoWhatsApp, mensagemAcesso, telefoneLegivel } from '@/util/acessoPortal.js';
+import { ligacaoEntrada, ligacaoWhatsApp, mensagemAcesso, mensagemAcessoAluno, telefoneLegivel } from '@/util/acessoPortal.js';
 import { sistemaDoAparelho } from '@/composables/useInstalar.js';
 
 const folha = {
@@ -11,16 +11,25 @@ const folha = {
 };
 
 describe('acesso do encarregado ao portal', () => {
-  it('a ligação de activação leva o código na página «Activar»', () => {
-    expect(ligacaoActivacao('ABCD-2345')).toMatch(/#\/activar\?codigo=ABCD-2345$/);
+  it('a ligação do QR abre o ecrã de entrada na opção certa, com o utilizador e sem a palavra-passe', () => {
+    expect(ligacaoEntrada('encarregado', '+244 923 456 789')).toMatch(/#\/entrar\?perfil=encarregado&u=%2B244%20923%20456%20789$/);
+    expect(ligacaoEntrada('aluno', 'LDA-101-0008')).toMatch(/#\/entrar\?perfil=aluno&u=LDA-101-0008$/);
   });
 
-  it('a mensagem trata pelo primeiro nome e junta os educandos', () => {
+  it('a mensagem trata pelo primeiro nome, junta os educandos e diz que a conta já está activa', () => {
     const m = mensagemAcesso(folha);
     expect(m).toMatch(/^Olá, Rosa\./);
     expect(m).toContain('Ana Paulo e Bruno Paulo');
-    expect(m).toContain('o código ABCD-2345');
-    expect(m).toContain('14/01/2027');
+    expect(m).toContain('A conta já está activa');
+    expect(m).toContain('a palavra-passe ABCD-2345');
+    expect(m).toContain('#/entrar?perfil=encarregado');
+    expect(m).not.toContain('ABCD-2345&');
+  });
+
+  it('a mensagem do aluno leva o n.º de processo e a palavra-passe provisória', () => {
+    const m = mensagemAcessoAluno({ codigo: 'WXYZ-6789', aluno: { nome: 'Ana Paulo', numeroProcesso: 'LDA-101-0008' }, escola: folha.escola });
+    expect(m).toMatch(/^Olá, Ana\./);
+    expect(m).toContain('n.º de processo (LDA-101-0008) e a palavra-passe WXYZ-6789');
   });
 
   it('o WhatsApp abre para o número normalizado, com a mensagem codificada', () => {

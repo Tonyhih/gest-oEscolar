@@ -18,7 +18,8 @@ import { vOnda } from '@/directivas/onda.js';
 const auth = useAutenticacao();
 const route = useRoute();
 const router = useRouter();
-const email = ref('');
+// O QR das folhas de acesso abre aqui com o utilizador escrito (?perfil=aluno&u=LDA-101-0008)
+const email = ref(typeof route.query.u === 'string' ? route.query.u.slice(0, 120) : '');
 const palavraPasse = ref('');
 const campoEmail = ref(null);
 const { ocupado, erro, correr } = useAccao();
@@ -45,7 +46,7 @@ const semConta = computed(() => erro.value?.estado === 401 && p.value);
 const encarregado = computed(() => perfil.value === 'encarregado');
 /** O aluno entra com o n.º de processo (ou com o email, se a escola o registou). */
 const aluno = computed(() => perfil.value === 'aluno');
-/** Encarregado e aluno activam a conta com um código e recuperam a palavra-passe sozinhos. */
+/** Encarregado e aluno recebem da escola a conta já activa e recuperam a palavra-passe sozinhos. */
 const comCodigo = computed(() => encarregado.value || aluno.value);
 const quem = computed(() => (aluno.value ? { quem: 'aluno' } : {}));
 // A equipa da escola entra com o utilizador gerado pelo director (PJ…) ou com o email
@@ -108,14 +109,6 @@ async function entrar() {
   // Entra-se sempre por um perfil: sem ele, pede-se primeiro a escolha
   if (!perfil.value) { escolher.value = true; return; }
   await correr(() => auth.entrar(email.value, palavraPasse.value, perfil.value));
-  // Escreveu o código de activação no lugar da palavra-passe: abre «Activar a conta» já preenchida
-  if (erro.value?.codigo === 'CODIGO_ACTIVACAO') {
-    const d = erro.value.detalhes ?? {};
-    const query = d.quem === 'aluno'
-      ? { quem: 'aluno', processo: d.numeroProcesso, codigo: d.codigo, veio: 'entrada' }
-      : { telefone: d.telefone, codigo: d.codigo, veio: 'entrada' };
-    return router.push({ name: 'activar', query });
-  }
   if (erro.value) return;
   lembrarPerfil(perfil.value); // da próxima vez, o formulário abre já com este perfil
   if (auth.trocaPendente) return router.push({ name: 'trocar-palavra-passe' });
@@ -318,15 +311,15 @@ const FACTOS = [
           </button>
         </form>
         <nav v-if="comCodigo" class="ligacoes-encarregado mt-4" :aria-label="aluno ? 'Acesso do aluno' : 'Acesso do encarregado'">
-          <RouterLink :to="{ name: 'activar', query: quem }" class="ligacao-ee">
-            <strong>Tenho um código da escola</strong>
-            <span>{{ aluno ? 'Activa a tua conta e escolhe a palavra-passe' : 'Activar a conta e escolher a palavra-passe' }}</span>
-          </RouterLink>
+          <button type="button" class="ligacao-ee text-start" data-primeiro-acesso @click="abrirAjuda(perfil)">
+            <strong>Primeiro acesso</strong>
+            <span>{{ aluno ? 'Entra com o n.º de processo e a palavra-passe da folha da escola' : 'Entre com o telemóvel e a palavra-passe que a escola lhe deu' }}</span>
+          </button>
           <RouterLink v-if="encarregado" :to="{ name: 'pedir-acesso' }" class="ligacao-ee">
             <strong>Ainda não tenho acesso</strong><span>Pedir o acesso à secretaria</span>
           </RouterLink>
           <button v-else type="button" class="ligacao-ee text-start" @click="abrirAjuda('aluno')">
-            <strong>Ainda não tenho código</strong><span>Pede-o à secretaria ou ao teu director de turma</span>
+            <strong>Ainda não tenho a folha</strong><span>Pede-a à secretaria ou ao teu director de turma</span>
           </button>
           <RouterLink :to="{ name: 'recuperar', query: quem }" class="ligacao-ee">
             <strong>Esqueci a palavra-passe</strong><span>Com o código de recuperação</span>
@@ -362,11 +355,9 @@ const FACTOS = [
           <li v-for="(t, i) in PERFIS_ENTRADA[ajuda].passos" :key="t"><span class="numero">{{ i + 1 }}</span><span>{{ t }}</span></li>
         </ol>
         <p v-if="ajuda === 'aluno'" class="small">
-          <RouterLink :to="{ name: 'activar', query: { quem: 'aluno' } }">Activar a conta com o código</RouterLink> ·
           <RouterLink :to="{ name: 'recuperar', query: { quem: 'aluno' } }">Recuperar a palavra-passe</RouterLink>
         </p>
         <p v-else-if="ajuda === 'encarregado'" class="small">
-          <RouterLink :to="{ name: 'activar' }">Activar a conta com o código</RouterLink> ·
           <RouterLink :to="{ name: 'pedir-acesso' }">Pedir acesso</RouterLink> ·
           <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink>
         </p>

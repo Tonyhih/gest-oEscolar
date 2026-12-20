@@ -151,8 +151,11 @@ export const useAutenticacao = defineStore('autenticacao', {
     },
 
     /** Trocar a palavra-passe termina as outras sessões; a API devolve um token novo para esta. */
+    /** Devolve o código de recuperação, quando o aluno ou o encarregado troca a palavra-passe provisória da escola. */
     async alterarPalavraPasse(actual, nova) {
-      this.iniciarSessao(await api.post('/auth/palavra-passe', { actual, nova }));
+      const r = await api.post('/auth/palavra-passe', { actual, nova });
+      this.iniciarSessao(r);
+      return r.codigoRecuperacao ?? null;
     },
 
     /** Recarrega a sessão (por exemplo, depois de mudar o director de uma turma). */

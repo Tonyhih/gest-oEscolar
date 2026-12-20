@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { data as fData } from '@/util/formatar.js';
-import { ligacaoActivacao, ligacaoWhatsApp, mensagemAcesso, telefoneLegivel } from '@/util/acessoPortal.js';
+import { ligacaoEntrada, ligacaoWhatsApp, mensagemAcesso, telefoneLegivel } from '@/util/acessoPortal.js';
 import FolhasAcesso from '@/components/FolhasAcesso.vue';
 import { imagemQr } from '@/util/qr.js';
 
-// Código de activação acabado de criar: a secretaria envia-o por WhatsApp ou imprime a folha com o QR.
-// O código não volta a ser mostrado (na base de dados só fica o HMAC).
+// Credenciais acabadas de criar: a conta do encarregado já está activa. O utilizador é o telemóvel e a
+// palavra-passe provisória é o código; a secretaria envia-os por WhatsApp ou imprime a folha com o QR.
+// O código não volta a ser mostrado (na base de dados só fica o hash).
 const props = defineProps({ acesso: { type: Object, required: true } });
 defineEmits(['fechar']);
 
@@ -17,7 +17,7 @@ const whatsapp = computed(() => ligacaoWhatsApp(props.acesso.encarregado.telefon
 const qr = ref('');
 watch(() => props.acesso.codigo, async (codigo) => {
   if (!codigo) { qr.value = ''; return; }
-  qr.value = await imagemQr(ligacaoActivacao(codigo));
+  qr.value = await imagemQr(ligacaoEntrada('encarregado', telefoneLegivel(props.acesso.encarregado.telefoneNormalizado)));
 }, { immediate: true });
 
 const copiado = ref(false);
@@ -49,27 +49,32 @@ const folhas = ref(null);
     <template v-else-if="acesso.codigo">
       <div class="d-flex justify-content-between align-items-start gap-2">
         <div>
-          <strong>Acesso ao portal pronto para {{ acesso.encarregado.nome }}</strong>
-          <div class="small text-body-secondary">Para acompanhar {{ nomes }}</div>
+          <strong>Conta do portal activa para {{ acesso.encarregado.nome }}</strong>
+          <div class="small text-body-secondary">Para acompanhar {{ nomes }}. Entra com a opção «Encarregado».</div>
         </div>
         <button type="button" class="btn-close" aria-label="Fechar" @click="$emit('fechar')"></button>
       </div>
       <div class="corpo">
         <div class="flex-grow-1">
-          <div class="small text-body-secondary">Código de activação</div>
+          <div class="small">Utilizador (telemóvel): <strong>{{ telefoneLegivel(acesso.encarregado.telefoneNormalizado) }}</strong></div>
+          <div class="small text-body-secondary mt-1">Palavra-passe provisória</div>
           <div class="codigo" data-codigo>{{ acesso.codigo }}</div>
-          <div class="small">Telemóvel: <strong>{{ telefoneLegivel(acesso.encarregado.telefoneNormalizado) }}</strong>
-            · válido até {{ fData(acesso.expiraEm) }}</div>
           <div class="d-flex flex-wrap gap-2 mt-3">
             <a class="btn btn-success btn-sm" :href="whatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
             <button type="button" class="btn btn-outline-primary btn-sm" @click="folhas.imprimir([acesso])">Imprimir folha com QR</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" @click="copiar">{{ copiado ? 'Copiado' : 'Copiar mensagem' }}</button>
           </div>
-          <p class="small text-body-secondary mt-2 mb-0">Este código não volta a aparecer. Se se perder, gere outro.</p>
+          <p class="small text-body-secondary mt-2 mb-0">No primeiro acesso, o encarregado escolhe uma palavra-passe só sua. Esta não volta a aparecer: se se perder, gere outra.</p>
         </div>
-                <div v-if="qr" class="qr" title="O encarregado pode apontar a câmara a este código"><img :src="qr" alt="Código QR para activar a conta do encarregado"></div>
+                <div v-if="qr" class="qr" title="O encarregado pode apontar a câmara a este código"><img :src="qr" alt="Código QR para abrir a entrada do encarregado"></div>
       </div>
       <FolhasAcesso ref="folhas" />
+    </template>
+    <template v-else-if="acesso.aviso">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <span><strong>Sem acesso ao portal para {{ acesso.encarregado.nome }}.</strong> {{ acesso.aviso }}</span>
+        <button type="button" class="btn-close" aria-label="Fechar" @click="$emit('fechar')"></button>
+      </div>
     </template>
     <template v-else>
       <div class="d-flex justify-content-between align-items-start gap-2">

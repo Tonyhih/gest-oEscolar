@@ -1,11 +1,13 @@
-// Acesso dos encarregados ao portal: ligação de activação, mensagem de WhatsApp e estados.
-import { data as fData } from '@/util/formatar.js';
+// Acesso dos encarregados e dos alunos ao portal: ligação de entrada, mensagem de WhatsApp e estados.
+// A conta fica activa quando a escola gera as credenciais: o telemóvel (ou o n.º de processo) e um código,
+// que é a palavra-passe provisória. No primeiro acesso, a pessoa escolhe a sua palavra-passe.
 
 /** Endereço do PJschool (o mesmo onde a escola está a trabalhar). */
 export const enderecoBase = () => `${window.location.origin}${window.location.pathname}`;
 
-/** Ligação que o QR e o WhatsApp abrem: a página «Activar conta» com o código já escrito. */
-export const ligacaoActivacao = (codigo) => `${enderecoBase()}#/activar?codigo=${encodeURIComponent(codigo)}`;
+/** Ligação que o QR e o WhatsApp abrem: o ecrã de entrada, na opção certa e com o utilizador já escrito. */
+export const ligacaoEntrada = (perfil, identificador) =>
+  `${enderecoBase()}#/entrar?perfil=${perfil}&u=${encodeURIComponent(identificador)}`;
 
 const educandosTexto = (alunos) => {
   const nomes = alunos.map((a) => a.nome);
@@ -16,13 +18,11 @@ const educandosTexto = (alunos) => {
 export function mensagemAcesso(f) {
   const primeiro = f.encarregado.nome.split(/\s+/)[0];
   return [
-    `Olá, ${primeiro}. A ${f.escola.nome} criou o seu acesso ao portal PJschool para acompanhar ${educandosTexto(f.alunos)}.`,
+    `Olá, ${primeiro}. A ${f.escola.nome} criou o seu acesso ao portal PJschool para acompanhar ${educandosTexto(f.alunos)}. A conta já está activa.`,
     '',
-    `1. Abra: ${ligacaoActivacao(f.codigo)}`,
-    `2. Escreva o seu número de telemóvel e o código ${f.codigo}`,
-    '3. Escolha a sua palavra-passe.',
-    '',
-    `O código vale até ${fData(f.expiraEm)} e só pode ser usado uma vez.`,
+    `1. Abra: ${ligacaoEntrada('encarregado', telefoneLegivel(f.encarregado.telefoneNormalizado))}`,
+    `2. Entre com o seu número de telemóvel e a palavra-passe ${f.codigo}`,
+    '3. Escolha a sua palavra-passe nova.',
   ].join('\n');
 }
 
@@ -33,7 +33,7 @@ export const ligacaoWhatsApp = (telefoneNormalizado, mensagem) =>
 /** Estado do acesso de um encarregado, como aparece nas fichas e na turma. */
 export const ESTADOS_ACESSO = {
   activo: { texto: 'acesso activo', classe: 'text-bg-success' },
-  codigo: { texto: 'código entregue', classe: 'text-bg-warning' },
+  codigo: { texto: 'activo, ainda não entrou', classe: 'text-bg-warning' },
   sem_acesso: { texto: 'sem acesso', classe: 'text-bg-light border' },
 };
 
@@ -45,20 +45,17 @@ export function telefoneLegivel(normalizado) {
 }
 
 // ---------------------------------------------------------------- Alunos
-/** Ligação do QR do aluno: «Activar a minha conta» com o n.º de processo e o código já escritos. */
-export const ligacaoActivacaoAluno = (codigo, numeroProcesso) =>
-  `${enderecoBase()}#/activar?quem=aluno&processo=${encodeURIComponent(numeroProcesso)}&codigo=${encodeURIComponent(codigo)}`;
 
 /** Mensagem pronta a enviar ao aluno (WhatsApp ou copiar), tratada por «tu». */
 export function mensagemAcessoAluno(f) {
   const primeiro = f.aluno.nome.split(/\s+/)[0];
   return [
-    `Olá, ${primeiro}. A ${f.escola.nome} criou o teu acesso ao portal PJschool: notas, faltas, provas e boletim.`,
+    `Olá, ${primeiro}. A ${f.escola.nome} criou o teu acesso ao portal PJschool: notas, faltas, provas e boletim. A conta já está activa.`,
     '',
-    `1. Abre: ${ligacaoActivacaoAluno(f.codigo, f.aluno.numeroProcesso)}`,
-    `2. Confirma o teu n.º de processo (${f.aluno.numeroProcesso}) e o código ${f.codigo}`,
-    '3. Escolhe a tua palavra-passe.',
+    `1. Abre: ${ligacaoEntrada('aluno', f.aluno.numeroProcesso)}`,
+    `2. Entra com o teu n.º de processo (${f.aluno.numeroProcesso}) e a palavra-passe ${f.codigo}`,
+    '3. Escolhe a tua palavra-passe nova.',
     '',
-    `Depois entras sempre com o n.º de processo. O código vale até ${fData(f.expiraEm)} e só pode ser usado uma vez.`,
+    'Depois entras sempre com o n.º de processo e a palavra-passe que escolheste.',
   ].join('\n');
 }

@@ -91,7 +91,7 @@ async function justificar(f) {
 const contactos = usePedido(() => api.get(`/turmas/${turma.value.id}/encarregados`), { imediato: false });
 const codigos = ref({});
 async function gerarCodigo(e) {
-  const f = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`), `Código criado para ${e.nome}.`);
+  const f = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`), `Conta activa para ${e.nome}.`);
   if (!f) return;
   codigos.value = { ...codigos.value, [e.id]: f };
   contactos.executar();
@@ -399,7 +399,7 @@ const largura = (d) => `${percentagem(d.comMedia, d.alunos) ?? 0}%`;
                             <a class="btn btn-sm btn-outline-success" :href="`https://wa.me/${e.telefoneNormalizado}`" target="_blank" rel="noopener"
                                :aria-label="`WhatsApp de ${e.nome}`">WhatsApp</a>
                             <button v-if="e.estadoAcesso !== 'activo' && !codigos[e.id]" type="button" class="btn btn-sm btn-outline-primary"
-                                    :disabled="accao.ocupado.value" data-enviar-codigo @click="gerarCodigo(e)">Enviar código do portal</button>
+                                    :disabled="accao.ocupado.value" data-enviar-codigo @click="gerarCodigo(e)">Dar acesso ao portal</button>
                           </span>
                           <span v-else class="d-flex flex-wrap gap-1 align-items-center">
                             <span class="text-body-secondary">sem telemóvel</span>
@@ -412,7 +412,7 @@ const largura = (d) => `${percentagem(d.comMedia, d.alunos) ?? 0}%`;
                             Entregue em papel: no primeiro acesso, escolhe uma palavra-passe só sua.
                           </div>
                           <div v-else-if="codigos[e.id]" class="codigo-novo w-100" role="status">
-                            Código <strong class="font-monospace">{{ codigos[e.id].codigo }}</strong>, válido até {{ fData(codigos[e.id].expiraEm) }}.
+                            Conta activa: entra com o telemóvel e a palavra-passe <strong class="font-monospace">{{ codigos[e.id].codigo }}</strong>.
                             <a class="btn btn-sm btn-success ms-1" target="_blank" rel="noopener"
                                :href="ligacaoWhatsApp(codigos[e.id].encarregado.telefoneNormalizado, mensagemAcesso(codigos[e.id]))">Enviar por WhatsApp</a>
                           </div>
