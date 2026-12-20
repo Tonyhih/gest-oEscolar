@@ -201,3 +201,24 @@ export function partesPropinas(totais) {
 
 /** Texto do lugar na turma: «3.º de 28». */
 export const textoPosicao = (p) => (p ? `${p.posicao}.º de ${p.total}` : '—');
+
+/**
+ * Nomes das colunas da mini pauta de um trimestre: no ensino geral, PP (prova do professor) e PT (prova trimestral);
+ * no técnico, CP1 e CP2. A API manda os nomes da classe (NPP/NPT ou CP1/CP2).
+ */
+export function colunasProvas(nomesProvas = ['NPP', 'NPT']) {
+  const NOMES = {
+    NPP: { curto: 'PP', longo: 'Prova do professor' }, NPT: { curto: 'PT', longo: 'Prova trimestral' },
+    CP1: { curto: 'CP1', longo: '1.ª prova de conjunto' }, CP2: { curto: 'CP2', longo: '2.ª prova de conjunto' },
+  };
+  return nomesProvas.map((n) => NOMES[n] ?? { curto: n, longo: n });
+}
+
+/** A mini pauta de um trimestre publicado: MAC, as duas provas e a MT de cada disciplina (null onde não há nota). */
+export function linhasTrimestre(disciplinas, trimestre) {
+  return disciplinas.map((d) => {
+    const a = d.avaliacoes?.[trimestre - 1] ?? null;
+    return { sigla: d.sigla, nome: d.nome, mac: a?.mac ?? null, npp: a?.npp ?? null, npt: a?.npt ?? null,
+      mt: a?.mt ?? d.trimestres?.[trimestre - 1] ?? null, soMac: Boolean(a?.soMac) };
+  });
+}

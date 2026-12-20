@@ -170,7 +170,8 @@ export async function boletimPdf(bd, u, alunoId, { trimestre } = {}) {
 export async function resumoMatricula(bd, u, aluno, m) {
   const turma = (await bd.query(`
     SELECT t.*, ${SQL_DESIGNACAO_TURMA} AS designacao_curta, c.nota_minima_aprovacao, c.minimo_negativa, c.max_negativas,
-           c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, c.escala_maxima, us.nome AS director_turma
+           c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, c.escala_maxima, c.ramo AS ramo_classe,
+           us.nome AS director_turma
     FROM turmas t JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
     LEFT JOIN professores p ON p.id = t.director_turma_id LEFT JOIN utilizadores us ON us.id = p.utilizador_id
     WHERE t.id = $1`, [m.turma_id])).rows[0];
@@ -209,9 +210,14 @@ export async function resumoMatricula(bd, u, aluno, m) {
 
   // Notas: só as MT dos trimestres publicados
   const disciplinas = await disciplinasDaTurma(bd, turma);
-  const mts = (await bd.query('SELECT disciplina_id, trimestre, mt FROM notas WHERE matricula_id = $1 AND trimestre = ANY($2::int[])',
-    [m.id, publicados])).rows;
+  // Com a MT vêm o MAC e as duas provas (NPP e NPT; CP1 e CP2 no técnico), para a mini pauta do portal
+  const mts = (await bd.query(`SELECT disciplina_id, trimestre, mac, npp, npt, mt, so_mac FROM notas
+    WHERE matricula_id = $1 AND trimestre = ANY($2::int[])`, [m.id, publicados])).rows;
   const mt = new Map(mts.map((n) => [`${n.disciplina_id}|${n.trimestre}`, n.mt]));
+  const avaliacao = new Map(mts.map((n) => [`${n.disciplina_id}|${n.trimestre}`, n]));
+  const num = (v) => (v === null || v === undefined ? null : Number(v));
+  const detalhe = (n) => (n ? { mac: num(n.mac), npp: n.so_mac ? null : num(n.npp), npt: n.so_mac ? null : num(n.npt), mt: num(n.mt),
+    soMac: Boolean(n.so_mac) } : null);
   const anoFechado = publicados.includes(3);
   const finais = anoFechado
     ? new Map((await bd.query('SELECT disciplina_id, nota_final, exame FROM v_resultados_disciplina WHERE matricula_id = $1', [m.id]))
@@ -221,6 +227,7 @@ export async function resumoMatricula(bd, u, aluno, m) {
   const linhas = disciplinas.map((d) => ({
     sigla: d.sigla, nome: d.nome, chave: d.chave,
     trimestres: [1, 2, 3].map((t) => (publicados.includes(t) ? mt.get(`${d.id}|${t}`) ?? null : null)),
+    avaliacoes: [1, 2, 3].map((t) => (publicados.includes(t) ? detalhe(avaliacao.get(`${d.id}|${t}`)) : null)),
     exame: anoFechado ? finais.get(d.id)?.exame ?? null : null,
     notaFinal: anoFechado ? finais.get(d.id)?.nota_final ?? null : null,
   }));
@@ -229,5 +236,6 @@ export async function resumoMatricula(bd, u, aluno, m) {
     maxNegativas: turma.max_negativas, classeDeExame: turma.classe_de_exame,
   }, linhas.map((l) => ({ notaFinal: l.notaFinal, chave: l.chave }))) : null;
 
-  return { ...base, tipo: 'notas', classeDeExame: turma.classe_de_exame, disciplinas: linhas, situacao, faltas };
+  const nomesProvas = turma.ramo_classe === 'tecnico_profissional' ? ['CP1', 'CP2'] : ['NPP', 'NPT'];
+  return { ...base, tipo: 'notas', classeDeExame: turma.classe_de_exame, nomesProvas, disciplinas: linhas, situacao, faltas };
 }
