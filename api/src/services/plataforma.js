@@ -3,6 +3,9 @@ import { conflito, naoEncontrado, regra } from '../middleware/erros.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from './autenticacao.js';
 import { registar } from './auditoria.js';
 import { chaveEntrada, limparFalhas } from './tentativas.js';
+import { dadosEscola } from './documentos.js';
+import * as pdf from '../pdf/gerador.js';
+import { lerAnexoDataUrl } from '../util/anexo.js';
 
 /** RF01, RF04: escolas com totais agregados (sem dados pessoais). */
 export function listarEscolas(bd, { pagina, limite }) {
@@ -150,30 +153,64 @@ export async function mudarDirector(bd, u, escolaId, { novo, anterior }) {
   });
 }
 
+/** Tamanho máximo do pedido assinado (PDF ou fotografia, já reduzida no navegador). */
+export const MAX_PEDIDO = 800000;
+
+export function lerPedidoAssinado(ficheiro) {
+  return lerAnexoDataUrl(ficheiro, MAX_PEDIDO, {
+    tipo: 'O pedido assinado tem de ser um PDF ou uma fotografia (JPEG, PNG ou WebP).',
+    grande: 'O pedido assinado é grande demais (até 800 KB): digitalize-o com menos qualidade e tente de novo.',
+    invalido: 'O ficheiro do pedido assinado não é válido.',
+  });
+}
+
+/** O director activo da escola a quem se redefine a palavra-passe (sem utilizadorId, tem de haver um só). */
+async function directorAlvo(c, escolaId, utilizadorId) {
+  const { rows: [escola] } = await c.query('SELECT id FROM escolas WHERE id = $1', [escolaId]);
+  if (!escola) throw naoEncontrado('Escola');
+  const { rows: directores } = await c.query(
+    `SELECT id, nome, email, nome_utilizador FROM utilizadores
+     WHERE escola_id = $1 AND perfil = 'director' AND estado = 'activo' ORDER BY criado_em`, [escolaId]);
+  if (!directores.length) throw regra('Esta escola não tem director activo. Use «Director» para criar a conta.');
+  if (utilizadorId) {
+    const alvo = directores.find((d) => d.id === utilizadorId);
+    if (!alvo) throw regra('Essa pessoa não é a directora ou o director activo desta escola.');
+    return alvo;
+  }
+  if (directores.length > 1) throw regra('A escola tem mais de um director activo: escolha qual.');
+  return directores[0];
+}
+
 /**
- * Redefinir a palavra-passe do director, quando ele a esquece ou a pede ao administrador da plataforma.
+ * Nota de pedido de redefinição da palavra-passe, já com o nome do director e da escola, para o director
+ * assinar, carimbar e entregar. Depois de assinada, é anexada na redefinição.
+ */
+export async function notaPedidoPalavraPasse(bd, escolaId, { utilizadorId } = {}) {
+  const director = await directorAlvo(bd, escolaId, utilizadorId);
+  const escola = await dadosEscola(bd, escolaId);
+  return pdf.pedidoPalavraPasseDirector({
+    escola, hoje: new Date().toISOString().slice(0, 10),
+    director: { nome: director.nome, email: director.email, nomeUtilizador: director.nome_utilizador },
+  });
+}
+
+/**
+ * Redefinir a palavra-passe do director, quando ele a pede (de preferência por escrito, com a nota de pedido assinada e carimbada).
+ * - O pedido assinado (PDF ou fotografia) é opcional; quando é anexado, fica guardado com a redefinição.
  * - Gera uma palavra-passe provisória nova (mostrada uma só vez); o director tem de a trocar no primeiro
  *   acesso. A antiga deixa de servir e as sessões abertas terminam (a versão da sessão muda com o hash).
  * - Desbloqueia a entrada do director, se tiver ficado bloqueada por tentativas falhadas.
  * - Fica na auditoria da escola, para o director ver quem a redefiniu.
  * Sem utilizadorId, é o director activo da escola (tem de haver um só).
  */
-export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId } = {}) {
+export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId, pedido } = {}) {
+  const anexo = pedido ? lerPedidoAssinado(pedido.ficheiro) : null;
   return bd.transaccao(async (c) => {
-    const { rows: [escola] } = await c.query('SELECT id FROM escolas WHERE id = $1', [escolaId]);
-    if (!escola) throw naoEncontrado('Escola');
-    const { rows: directores } = await c.query(
-      `SELECT id, nome, email, nome_utilizador FROM utilizadores
-       WHERE escola_id = $1 AND perfil = 'director' AND estado = 'activo' ORDER BY criado_em`, [escolaId]);
-    if (!directores.length) throw regra('Esta escola não tem director activo. Use «Director» para criar a conta.');
-    let alvo;
-    if (utilizadorId) {
-      alvo = directores.find((d) => d.id === utilizadorId);
-      if (!alvo) throw regra('Essa pessoa não é a directora ou o director activo desta escola.');
-    } else {
-      if (directores.length > 1) throw regra('A escola tem mais de um director activo: escolha qual.');
-      [alvo] = directores;
-    }
+    const alvo = await directorAlvo(c, escolaId, utilizadorId);
+    const guardado = anexo && (await c.query(
+      `INSERT INTO pedidos_palavra_passe_director (escola_id, director_id, tipo, ficheiro, nome_ficheiro, anexado_por)
+       VALUES ($1, $2, $3, decode($4, 'base64'), $5, $6) RETURNING id, anexado_em`,
+      [escolaId, alvo.id, anexo.tipo, anexo.bytes.toString('base64'), pedido.nome ?? null, u.id])).rows[0];
 
     const palavraPasseProvisoria = gerarPalavraPasseProvisoria();
     const { rows: [director] } = await c.query(
@@ -186,10 +223,34 @@ export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizado
     // Na auditoria da escola (não na da plataforma), para a direcção da escola ver quem a redefiniu
     await registar(c, { id: u.id, escolaId }, {
       entidade: 'utilizador', entidadeId: director.id, accao: 'redefinir_palavra_passe_director',
-      depois: { director: { id: director.id, nome: director.nome } },
+      depois: { director: { id: director.id, nome: director.nome }, pedidoAssinado: guardado?.id ?? null },
     });
-    return { utilizador: publico(director), palavraPasseProvisoria };
+    return { utilizador: publico(director), palavraPasseProvisoria, pedido: guardado ? { id: guardado.id, anexadoEm: guardado.anexado_em } : null };
   });
+}
+
+/** Pedidos assinados já anexados nesta escola (o mais recente primeiro), sem o ficheiro. */
+export async function listarPedidosPalavraPasse(bd, escolaId) {
+  if (!(await bd.query('SELECT 1 FROM escolas WHERE id = $1', [escolaId])).rows[0]) throw naoEncontrado('Escola');
+  const { rows } = await bd.query(`
+    SELECT p.id, p.tipo, p.nome_ficheiro, octet_length(p.ficheiro)::int AS tamanho, p.anexado_em,
+           d.nome AS director, a.nome AS anexado_por
+    FROM pedidos_palavra_passe_director p
+    JOIN utilizadores d ON d.id = p.director_id
+    LEFT JOIN utilizadores a ON a.id = p.anexado_por
+    WHERE p.escola_id = $1 ORDER BY p.anexado_em DESC`, [escolaId]);
+  return rows.map(camel);
+}
+
+const EXTENSOES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** O ficheiro de um pedido assinado: { tipo, nome, bytes }. */
+export async function obterPedidoPalavraPasse(bd, escolaId, pedidoId) {
+  const { rows: [p] } = await bd.query(
+    `SELECT tipo, encode(ficheiro, 'base64') AS b64, anexado_em FROM pedidos_palavra_passe_director WHERE id = $1 AND escola_id = $2`, [pedidoId, escolaId]);
+  if (!p) throw naoEncontrado('Pedido');
+  const dia = new Date(p.anexado_em).toISOString().slice(0, 10);
+  return { tipo: p.tipo, nome: `pedido-palavra-passe-director-${dia}.${EXTENSOES[p.tipo]}`, bytes: Buffer.from(p.b64.replace(/\s/g, ''), 'base64') };
 }
 
 /** Utilizador sem o hash da palavra-passe. */
