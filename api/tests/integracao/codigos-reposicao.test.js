@@ -1,58 +1,49 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, alunoPorNome } from './contexto.js';
 
-// Revisão de segurança, etapa 17: um código para uma conta que já existe repõe a palavra-passe.
-// Vale 72 horas e anula os códigos anteriores por usar; na primeira activação, 30 dias e vários válidos.
+// Credenciais novas para quem já tem conta: o código novo passa logo a ser a palavra-passe provisória,
+// a palavra-passe anterior e a folha anterior deixam de servir e as sessões abertas terminam.
 let ctx;
-const post = (url, corpo) => ctx.anonimo().post(`/api/v1${url}`).send(corpo);
-const horasAte = (iso) => (new Date(iso).getTime() - Date.now()) / 3600e3;
+const entrar = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const trocar = (token, actual, nova) => ctx.anonimo().post('/api/v1/auth/palavra-passe')
+  .set('Authorization', `Bearer ${token}`).send({ actual, nova });
 
 beforeAll(async () => { ctx = await criarContexto(); });
 
-describe('Códigos do encarregado', { timeout: 60000 }, () => {
-  let joana;
-  let tel;
-  const codigo = async () => (await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).body;
-
-  beforeAll(async () => {
-    joana = await ctx.um(`SELECT id, telefone_normalizado FROM encarregados WHERE nome = 'Joana Lukeny'`);
-    tel = joana.telefone_normalizado.slice(3);
-  });
-
-  it('primeira activação: 30 dias, e o código anterior continua válido (papel e WhatsApp)', async () => {
+describe('Credenciais novas do encarregado', { timeout: 60000 }, () => {
+  it('a folha nova substitui a anterior e repõe a palavra-passe; a sessão aberta termina', async () => {
+    const joana = await ctx.um(`SELECT id, telefone_normalizado FROM encarregados WHERE nome = 'Joana Lukeny'`);
+    const tel = joana.telefone_normalizado.slice(3);
+    const codigo = async () => (await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).body.codigo;
     const papel = await codigo();
     const whatsapp = await codigo();
-    expect(horasAte(papel.expiraEm)).toBeGreaterThan(29 * 24);
-    expect(horasAte(whatsapp.expiraEm)).toBeGreaterThan(29 * 24);
-    expect((await post('/auth/activar', { telefone: tel, codigo: papel.codigo, palavraPasse: 'Kilamba#2026' })).status).toBe(200);
-  });
+    expect((await entrar(tel, papel, 'encarregado')).status).toBe(401);
+    const r = await entrar(tel, whatsapp, 'encarregado');
+    const t = await trocar(r.body.token, whatsapp, 'Kilamba#2026');
+    expect(t.status).toBe(200);
 
-  it('com a conta já activa: o código novo vale 72 horas e anula o anterior', async () => {
-    const perdido = await codigo();
-    const novo = await codigo();
-    expect(horasAte(novo.expiraEm)).toBeGreaterThan(71);
-    expect(horasAte(novo.expiraEm)).toBeLessThanOrEqual(72);
-    // O papel perdido já não abre a conta
-    const roubo = await post('/auth/activar', { telefone: tel, codigo: perdido.codigo, palavraPasse: 'Ladrao#2026' });
-    expect(roubo.status).toBe(400);
-    expect(roubo.body.codigo).toBe('CODIGO_INVALIDO');
-    expect((await post('/auth/activar', { telefone: tel, codigo: novo.codigo, palavraPasse: 'Nova#2026x' })).status).toBe(200);
+    const perdida = await codigo();
+    expect((await entrar(tel, 'Kilamba#2026', 'encarregado')).status).toBe(401);
+    expect((await ctx.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${t.body.token}`)).status).toBe(401);
+    const nova = await codigo();
+    expect((await entrar(tel, perdida, 'encarregado')).status).toBe(401);
+    expect((await entrar(tel, nova, 'encarregado')).status).toBe(200);
   });
 });
 
-describe('Códigos do aluno', { timeout: 60000 }, () => {
-  it('primeira activação a 30 dias; com conta, 72 horas e o anterior anulado', async () => {
+describe('Credenciais novas do aluno', { timeout: 60000 }, () => {
+  it('o código novo repõe a palavra-passe; o anterior deixa de servir', async () => {
     const aluno = await alunoPorNome(ctx, 'Isabel Ndala');
     const { numero_processo: processo } = await ctx.um('SELECT numero_processo FROM alunos WHERE id = $1', [aluno.id]);
-    const codigo = async () => (await ctx.como(A.secretaria).post(`/alunos/${aluno.id}/codigo-acesso`)).body;
+    const codigo = async () => (await ctx.como(A.secretaria).post(`/alunos/${aluno.id}/codigo-acesso`)).body.codigo;
     const primeiro = await codigo();
-    expect(horasAte(primeiro.expiraEm)).toBeGreaterThan(29 * 24);
-    expect((await post('/auth/activar-aluno', { numeroProcesso: processo, codigo: primeiro.codigo, palavraPasse: 'Isabel#2026' })).status).toBe(200);
+    const r = await entrar(processo, primeiro, 'aluno');
+    expect((await trocar(r.body.token, primeiro, 'Isabel#2026')).status).toBe(200);
 
     const perdido = await codigo();
     const novo = await codigo();
-    expect(horasAte(novo.expiraEm)).toBeLessThanOrEqual(72);
-    expect((await post('/auth/activar-aluno', { numeroProcesso: processo, codigo: perdido.codigo, palavraPasse: 'Ladrao#2026' })).status).toBe(400);
-    expect((await post('/auth/activar-aluno', { numeroProcesso: processo, codigo: novo.codigo, palavraPasse: 'Nova#2026x' })).status).toBe(200);
+    expect((await entrar(processo, 'Isabel#2026', 'aluno')).status).toBe(401);
+    expect((await entrar(processo, perdido, 'aluno')).status).toBe(401);
+    expect((await entrar(processo, novo, 'aluno')).status).toBe(200);
   });
 });

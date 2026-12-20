@@ -1,7 +1,9 @@
-// Acesso dos encarregados de educação ao portal, sem email nem palavra-passe provisória:
-//  1. a escola gera um código de activação (na matrícula, na ficha do aluno, para a turma toda ou ao aprovar um pedido);
-//  2. o encarregado abre a ligação (QR ou WhatsApp), escreve o telemóvel e o código e escolhe a palavra-passe;
-//  3. recebe um código de recuperação para repor a palavra-passe sozinho, quando a esquecer.
+// Acesso dos encarregados de educação e dos alunos ao portal, sem email:
+//  1. a escola gera as credenciais (na matrícula, na ficha do aluno, para a turma toda ou ao aprovar um pedido)
+//     e a conta fica logo activa: o telemóvel (ou o n.º de processo) e um código, que é a palavra-passe provisória;
+//  2. a pessoa entra no ecrã de entrada com o telemóvel (ou o n.º de processo) e o código e escolhe a sua palavra-passe;
+//  3. recebe então um código de recuperação para repor a palavra-passe sozinha, quando a esquecer.
+// Os códigos de activação dados antes disto (tabela codigos_acesso) continuam a servir até caducarem.
 // Na mesma escola, o mesmo número de telemóvel é a mesma pessoa: uma conta vê todos os educandos.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ErroAplicacao, conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
@@ -10,16 +12,9 @@ import { normalizarTelefone } from '../util/telefone.js';
 import { registar } from './auditoria.js';
 import { SQL_DESIGNACAO_TURMA, SQL_ESTADO_ACESSO, encarregadoPorTelefone } from './pessoas.js';
 import { exigirEncarregadoDaTurmaDirigida } from './direccaoTurma.js';
-import { carregarUtilizador, gastarTempo, gerarHash, gerarSenha, iniciarSessao } from './autenticacao.js';
+import { carregarUtilizador, codigoProvisorio, gastarTempo, gerarHash, gerarSenha, iniciarSessao } from './autenticacao.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
 
-const VALIDADE_DIAS = 30;
-// Revisão de segurança, etapa 17: para quem já tem conta, o código repõe a palavra-passe. Vale pouco tempo
-// e anula os anteriores por usar: um papel perdido não abre a conta durante um mês.
-const VALIDADE_REPOSICAO_HORAS = 72;
-
-/** Validade do código: 30 dias na primeira activação, 72 horas quando a conta já existe. */
-const validade = (temConta) => (temConta ? `${VALIDADE_REPOSICAO_HORAS} hours` : `${VALIDADE_DIAS} days`);
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I, O, 0 e 1 (confundem-se)
 
 /** Código legível em grupos de 4: «K7PQ-4XZM». */
@@ -51,38 +46,101 @@ export async function procurarPorTelefone(bd, u, { telefone }) {
 
 // ----------------------------------------------------------------------------- Códigos de activação
 
-/**
- * Gera um código de activação para o encarregado (dentro de uma transacção). Na primeira activação, os
- * códigos anteriores continuam válidos até caducarem: o papel e o WhatsApp podem ter códigos diferentes.
- * Para quem já tem conta, o código serve para escolher uma palavra-passe nova: vale 72 horas e anula
- * os códigos anteriores por usar (de todas as fichas ligadas à mesma conta).
- */
-async function novoCodigo(c, u, chave, encarregado) {
-  const temConta = Boolean(encarregado.utilizador_id);
-  if (temConta) {
-    await c.query(`UPDATE codigos_acesso SET usado_em = now() WHERE usado_em IS NULL
-      AND encarregado_id IN (SELECT id FROM encarregados WHERE utilizador_id = $1)`, [encarregado.utilizador_id]);
-  }
+/** Código novo e o hash dele como palavra-passe provisória (o bcrypt corre fora da transacção, em paralelo). */
+async function credencial() {
   const codigo = gerarCodigo(2);
-  const r = (await c.query(`
-    INSERT INTO codigos_acesso (escola_id, encarregado_id, codigo_hash, criado_por, expira_em)
-    VALUES ($1, $2, $3, $4, now() + $5::interval) RETURNING expira_em`,
-  [u.escolaId, encarregado.id, hmac(chave, codigo), u.id, validade(temConta)])).rows[0];
-  await registar(c, u, { entidade: 'encarregado', entidadeId: encarregado.id, accao: 'codigo_acesso_portal' });
-  return { codigo, expiraEm: r.expira_em };
+  return { codigo, hash: await gerarHash(codigoProvisorio(codigo)) };
 }
 
-const CONTA_JA_ACTIVA = 'já tem a conta do portal activa. Se esqueceu a palavra-passe, pode usar o código de recuperação '
+/**
+ * O código passa a ser a palavra-passe provisória da conta: a pessoa entra com ele e escolhe logo outra.
+ * As sessões abertas noutros aparelhos terminam. Uma conta desactivada não é reactivada por isto.
+ */
+async function porPalavraPasseProvisoria(c, id, hash, quem) {
+  const conta = (await c.query('SELECT estado FROM utilizadores WHERE id = $1 FOR UPDATE', [id])).rows[0];
+  if (conta && conta.estado !== 'activo') {
+    throw regra(`A conta do portal ${quem} está desactivada. Fale com o director da escola para a reactivar.`);
+  }
+  await c.query(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = true, sessao_versao = sessao_versao + 1
+    WHERE id = $1`, [id, hash]);
+}
+
+const NUMERO_OCUPADO = 'Este número de telemóvel já está numa conta do PJschool de outra escola ou de outro perfil. '
+  + 'Confirme o número com a família e corrija a ficha.';
+
+/**
+ * Conta do encarregado com este telemóvel, já activa (dentro de uma transacção). Se não existe, é criada
+ * com o código como palavra-passe provisória; se já existe (nesta ficha ou noutra ficha com o mesmo número
+ * na escola), o código passa a ser a palavra-passe provisória dela. Liga todas as fichas com o mesmo número.
+ */
+async function contaEncarregado(c, e, { hash }, verificar = async () => {}) {
+  const n = e.telefone_normalizado;
+  let id = e.utilizador_id;
+  if (!id) {
+    const outra = (await c.query('SELECT id, escola_id, perfil FROM utilizadores WHERE telefone = $1', [n])).rows[0];
+    if (outra && (outra.escola_id !== e.escola_id || outra.perfil !== 'encarregado')) throw conflito(NUMERO_OCUPADO);
+    id = outra?.id ?? null;
+  }
+  if (id) {
+    await verificar(id);
+    await porPalavraPasseProvisoria(c, id, hash, 'deste encarregado');
+    // A conta criada sem telemóvel (utilizador gerado) passa a entrar também com o número, se estiver livre
+    await c.query(`UPDATE utilizadores SET telefone = $2 WHERE id = $1 AND telefone IS NULL
+      AND NOT EXISTS (SELECT 1 FROM utilizadores WHERE telefone = $2)`, [id, n]);
+  } else {
+    id = await inserirContaEncarregado(c, e, hash, e.email || null);
+  }
+  await ligarFichas(c, e.escola_id, n, id);
+  return id;
+}
+
+/**
+ * Cria a conta do encarregado. A secretaria só vê as contas da sua escola: um número (ou um email) que
+ * já é de uma conta noutra escola só se descobre pelo índice único, por isso a tentativa corre num
+ * savepoint e a transacção continua utilizável (as folhas da turma seguem para os outros encarregados).
+ */
+async function inserirContaEncarregado(c, e, hash, email) {
+  await c.query('SAVEPOINT conta_encarregado');
+  try {
+    const id = (await c.query(`
+      INSERT INTO utilizadores (escola_id, nome, email, telefone, perfil, palavra_passe_hash, trocar_palavra_passe)
+      VALUES ($1, $2, $3, $4, 'encarregado', $5, true) RETURNING id`, [e.escola_id, e.nome, email, e.telefone_normalizado, hash])).rows[0].id;
+    await c.query('RELEASE SAVEPOINT conta_encarregado');
+    return id;
+  } catch (erro) {
+    await c.query('ROLLBACK TO SAVEPOINT conta_encarregado');
+    if (erro.code !== '23505') throw erro;
+    // O email da ficha já é de outra conta: a conta fica sem ele (entra com o telemóvel)
+    if (email && String(erro.constraint ?? erro.message).includes('email')) return inserirContaEncarregado(c, e, hash, null);
+    throw conflito(NUMERO_OCUPADO);
+  }
+}
+
+/** Credenciais novas do encarregado com telemóvel: a conta fica logo activa (dentro de uma transacção). */
+async function novoCodigo(c, u, encarregado, cred) {
+  const { codigo } = cred ?? (cred = await credencial());
+  const utilizadorId = await contaEncarregado(c, encarregado, cred, (id) => exigirPrimeiraActivacao(c, u, id));
+  await registar(c, u, { entidade: 'encarregado', entidadeId: encarregado.id, accao: 'codigo_acesso_portal' });
+  return { codigo, expiraEm: null, utilizadorId };
+}
+
+/** Gera as credenciais e devolve a folha a entregar ao encarregado. */
+async function folhaNova(c, u, e, cred) {
+  const r = await novoCodigo(c, u, e, cred);
+  return folha(c, u, { ...e, utilizador_id: r.utilizadorId }, r);
+}
+
+const CONTA_JA_ACTIVA = 'já entrou no portal com a sua palavra-passe. Se a esqueceu, pode usar o código de recuperação '
   + 'ou pedir um código novo à secretaria.';
 
 /**
- * O director de turma só dá o código para a primeira activação. Um código para uma conta que já existe
- * repõe a palavra-passe dessa conta: isso só a secretaria e a direcção fazem.
+ * O director de turma só dá as credenciais até a pessoa entrar pela primeira vez. Depois disso, um código
+ * novo repõe a palavra-passe que ela escolheu: isso só a secretaria e a direcção fazem.
  */
 async function exigirPrimeiraActivacao(c, u, utilizadorId, quem = 'Este encarregado') {
   if (u.perfil !== 'professor' || !utilizadorId) return;
-  const conta = (await c.query('SELECT estado FROM utilizadores WHERE id = $1', [utilizadorId])).rows[0];
-  if (conta?.estado === 'activo') throw regra(`${quem} ${CONTA_JA_ACTIVA}`);
+  const conta = (await c.query('SELECT estado, trocar_palavra_passe FROM utilizadores WHERE id = $1', [utilizadorId])).rows[0];
+  if (conta?.estado === 'activo' && !conta.trocar_palavra_passe) throw regra(`${quem} ${CONTA_JA_ACTIVA}`);
 }
 
 /** O que a folha de acesso e a mensagem de WhatsApp precisam de mostrar. */
@@ -115,8 +173,7 @@ export async function codigoEncarregado(bd, u, chave, encarregadoId) {
     const e = (await c.query('SELECT * FROM encarregados WHERE id = $1 AND escola_id = $2', [encarregadoId, u.escolaId])).rows[0];
     if (!e) throw naoEncontrado('Encarregado');
     if (!e.telefone_normalizado) throw regra(SEM_TELEFONE);
-    await exigirPrimeiraActivacao(c, u, e.utilizador_id);
-    return folha(c, u, e, await novoCodigo(c, u, chave, e));
+    return folhaNova(c, u, e, await credencial());
   });
 }
 
@@ -125,7 +182,13 @@ export async function codigoNaMatricula(c, u, chave, encarregadoId) {
   const e = (await c.query('SELECT * FROM encarregados WHERE id = $1', [encarregadoId])).rows[0];
   if (e.utilizador_id) return folha(c, u, e, { codigo: null, expiraEm: null });
   if (!e.telefone_normalizado) return criarUtilizadorEncarregado(c, u, e);
-  return folha(c, u, e, await novoCodigo(c, u, chave, e));
+  try {
+    return await folhaNova(c, u, e);
+  } catch (erro) {
+    // O número já é de uma conta noutra escola: a matrícula fica feita, sem acesso ao portal por agora
+    if (erro.estado !== 409) throw erro;
+    return { ...(await folha(c, u, e, { codigo: null, expiraEm: null })), aviso: erro.message };
+  }
 }
 
 // ----------------------------------------------------------------------------- Encarregado sem telemóvel
@@ -236,17 +299,21 @@ export async function estadoAcessosTurma(bd, u, turmaId) {
 }
 
 /**
- * Ideia 7: folhas de acesso da turma toda (para a reunião de pais). Gera um código para cada
- * encarregado principal ainda sem conta; um encarregado com vários filhos na turma recebe uma só folha.
+ * Ideia 7: folhas de acesso da turma toda (para a reunião de pais). Gera as credenciais de cada encarregado
+ * principal que ainda não entrou no portal (quem já tinha uma folha e não a usou recebe uma nova, que
+ * substitui a anterior); um encarregado com vários filhos na turma recebe uma só folha.
  */
 export async function codigosTurma(bd, u, chave, turmaId) {
   const t = await turmaDosAcessos(bd, u, turmaId);
+  const quantos = (await encarregadosDaTurma(bd, turmaId)).filter((l) => l.encarregado_id && l.estado !== 'activo').length;
+  const creds = await Promise.all(Array.from({ length: quantos }, credencial));
   return bd.transaccao(async (c) => {
     const folhas = [];
     const feitos = new Set();
     let jaActivos = 0;
     let semEncarregado = 0;
     const semTelefone = [];
+    const numeroOcupado = [];
     for (const l of await encarregadosDaTurma(c, turmaId)) {
       if (!l.encarregado_id) { semEncarregado += 1; continue; }
       if (l.estado === 'activo') { jaActivos += 1; continue; }
@@ -255,36 +322,65 @@ export async function codigosTurma(bd, u, chave, turmaId) {
       if (!e.telefone_normalizado) { semTelefone.push({ encarregado: e.nome, aluno: l.aluno }); continue; }
       if (feitos.has(e.telefone_normalizado)) continue;
       feitos.add(e.telefone_normalizado);
-      folhas.push(await folha(c, u, e, await novoCodigo(c, u, chave, e)));
+      try {
+        folhas.push(await folhaNova(c, u, e, creds.pop()));
+      } catch (erro) {
+        if (erro.estado !== 409) throw erro;
+        numeroOcupado.push({ encarregado: e.nome, aluno: l.aluno });
+      }
     }
-    return { turma: t.designacao, folhas, jaActivos, semEncarregado, semTelefone };
+    return { turma: t.designacao, folhas, jaActivos, semEncarregado, semTelefone, numeroOcupado };
   });
 }
 
-// ----------------------------------------------------------------------------- Código no ecrã de entrada
+// ----------------------------------------------------------------------------- Código antigo no ecrã de entrada
 
 /**
- * O código de activação escrito no ecrã de entrada, no lugar da palavra-passe (o erro mais comum: a folha
- * da escola traz o n.º de processo ou o telemóvel e um código, e a pessoa tenta entrar com os dois).
- * Se o código for válido, por usar e for desta pessoa, devolve para onde a levar: a página «Activar a conta»
- * com o identificador e o código. Não cria nem muda nada: a palavra-passe continua a ser escolhida lá.
- * Quem tem o código já o pode usar na activação, por isso isto não revela nada que ele não abra.
+ * Os códigos de activação dados antes de as contas passarem a ser criadas logo (ainda por usar e dentro do
+ * prazo) servem no ecrã de entrada, com o n.º de processo ou o telemóvel: a conta é criada nesse momento,
+ * com o código como palavra-passe provisória, e a pessoa escolhe logo a sua. Devolve o id da conta, ou null.
+ * Quem tem o código já o podia usar na activação, por isso isto não abre nada que ele não abrisse.
  */
-export async function codigoNoLugarDaPalavraPasse(bd, chave, identificador, palavraPasse) {
-  if (limpar(palavraPasse).length !== 8 || !/^[A-Za-z0-9-\s]+$/.test(String(palavraPasse).trim())) return null;
-  const ca = (await bd.query(`
-    SELECT a.numero_processo, e.telefone_normalizado
-    FROM codigos_acesso ca LEFT JOIN alunos a ON a.id = ca.aluno_id LEFT JOIN encarregados e ON e.id = ca.encarregado_id
-    WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now()`, [hmac(chave, palavraPasse)])).rows[0];
-  if (!ca) return null;
-  if (ca.numero_processo && limpar(ca.numero_processo) === limpar(identificador)) {
-    return { quem: 'aluno', numeroProcesso: ca.numero_processo, codigo: limpar(palavraPasse).replace(/^(.{4})/, '$1-') };
-  }
-  if (ca.telefone_normalizado && ca.telefone_normalizado === normalizarTelefone(identificador)) {
-    return { quem: 'encarregado', telefone: String(identificador).trim(), codigo: limpar(palavraPasse).replace(/^(.{4})/, '$1-') };
-  }
-  return null;
+export async function entrarComCodigoAntigo(bd, chave, identificador, palavraPasse, perfil) {
+  const provisoria = codigoProvisorio(palavraPasse);
+  if (!provisoria) return null;
+  return bd.transaccao(async (c) => {
+    const ca = (await c.query(`
+      SELECT ca.id, ca.aluno_id, ca.encarregado_id, ca.escola_id, cr.perfil AS criador_perfil, es.estado AS escola_estado
+      FROM codigos_acesso ca JOIN escolas es ON es.id = ca.escola_id LEFT JOIN utilizadores cr ON cr.id = ca.criado_por
+      WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now() FOR UPDATE OF ca`,
+    [hmac(chave, palavraPasse)])).rows[0];
+    if (!ca || ca.escola_estado !== 'activo') return null;
+    const hash = await gerarHash(provisoria);
+    const sistema = { escolaId: ca.escola_id };
+    // Um código dado por um professor não repõe a palavra-passe de quem já entrou no portal
+    const verificar = async (id) => {
+      const conta = (await c.query('SELECT estado, trocar_palavra_passe FROM utilizadores WHERE id = $1', [id])).rows[0];
+      if (conta?.estado !== 'activo' || (ca.criador_perfil === 'professor' && !conta.trocar_palavra_passe)) throw ERRO_ANTIGO;
+    };
+    try {
+      if (ca.aluno_id) {
+        if (perfil && perfil !== 'aluno') return null;
+        const a = (await c.query('SELECT * FROM alunos WHERE id = $1', [ca.aluno_id])).rows[0];
+        if (!a || a.estado !== 'activo' || limpar(a.numero_processo) !== limpar(identificador)) return null;
+        if (a.utilizador_id) await verificar(a.utilizador_id);
+        const id = await contaAluno(c, a, { hash });
+        await registar(c, { ...sistema, id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+        return id;
+      }
+      if (perfil && perfil !== 'encarregado') return null;
+      const e = (await c.query('SELECT * FROM encarregados WHERE id = $1', [ca.encarregado_id])).rows[0];
+      if (!e?.telefone_normalizado || e.telefone_normalizado !== normalizarTelefone(identificador)) return null;
+      const id = await contaEncarregado(c, e, { hash }, verificar);
+      await registar(c, { ...sistema, id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+      return id;
+    } catch (erro) {
+      if (erro === ERRO_ANTIGO || erro.estado === 409 || erro.estado === 422) return null;
+      throw erro;
+    }
+  });
 }
+const ERRO_ANTIGO = new Error('código antigo sem efeito');
 
 // ----------------------------------------------------------------------------- Activar e recuperar (públicos)
 
@@ -295,6 +391,15 @@ async function ligarFichas(c, escolaId, telefoneNormalizado, utilizadorId) {
     WHERE escola_id = $1 AND telefone_normalizado = $2 AND (utilizador_id IS NULL OR utilizador_id = $3) RETURNING id`,
   [escolaId, telefoneNormalizado, utilizadorId])).rows.map((r) => r.id);
   await c.query('UPDATE codigos_acesso SET usado_em = now() WHERE encarregado_id = ANY($1::uuid[]) AND usado_em IS NULL', [ids]);
+}
+
+/**
+ * Na primeira troca da palavra-passe provisória (a do código da escola): o código de recuperação, mostrado
+ * uma só vez. Só o aluno e o encarregado com telemóvel podem repor a palavra-passe sozinhos.
+ */
+export async function recuperacaoNaPrimeiraEntrada(bd, chave, u) {
+  if (u.perfil !== 'aluno' && !(u.perfil === 'encarregado' && u.telefone)) return null;
+  return bd.transaccao((c) => novaRecuperacao(c, chave, u.id));
 }
 
 /** Novo código de recuperação (mostrado uma só vez ao encarregado). */
@@ -432,7 +537,7 @@ export async function resolverPedido(bd, u, chave, id, { aprovar }) {
         throw regra('Este número não está na ficha do aluno. Confirme com a família e acrescente-o na ficha antes de aprovar.');
       }
       const e = (await c.query('SELECT * FROM encarregados WHERE id = $1', [p.encarregado.id])).rows[0];
-      resultado = await folha(c, u, e, await novoCodigo(c, u, chave, e));
+      resultado = await folhaNova(c, u, e);
     }
     await c.query(`UPDATE pedidos_acesso SET estado = $2, resolvido_em = now(), resolvido_por = $3 WHERE id = $1`,
       [id, aprovar ? 'aprovado' : 'recusado', u.id]);
@@ -457,7 +562,8 @@ const ERRO_RECUPERAR_ALUNO = () => new ErroAplicacao(
 /** O aluno com a turma e o estado da conta, se for da escola (e, para o professor, da turma que dirige). */
 async function alunoDosAcessos(bd, u, alunoId) {
   const a = (await bd.query(`
-    SELECT a.id, a.nome, a.numero_processo, a.utilizador_id, us.estado AS conta_estado, m.turma_id, ${SQL_DESIGNACAO_TURMA} AS turma
+    SELECT a.id, a.nome, a.numero_processo, a.utilizador_id, us.estado AS conta_estado,
+           us.trocar_palavra_passe AS conta_provisoria, m.turma_id, ${SQL_DESIGNACAO_TURMA} AS turma
     FROM alunos a LEFT JOIN utilizadores us ON us.id = a.utilizador_id
     LEFT JOIN matriculas m ON m.aluno_id = a.id AND m.estado = 'activa'
       AND m.ano_lectivo_id = (SELECT id FROM anos_lectivos WHERE escola_id = a.escola_id AND activo)
@@ -469,46 +575,67 @@ async function alunoDosAcessos(bd, u, alunoId) {
 }
 
 /**
- * Código de activação do aluno. Na primeira activação, os anteriores continuam válidos até caducarem;
- * se o aluno já tem conta (repor a palavra-passe), vale 72 horas e anula os anteriores por usar.
+ * Conta do aluno, já activa (dentro de uma transacção): criada com o código como palavra-passe provisória
+ * ou, se já existe, com o código como palavra-passe provisória nova. Os códigos antigos por usar caducam.
  */
-async function novoCodigoAluno(c, u, chave, aluno) {
-  const temConta = Boolean(aluno.utilizador_id);
-  if (temConta) await c.query('UPDATE codigos_acesso SET usado_em = now() WHERE usado_em IS NULL AND aluno_id = $1', [aluno.id]);
-  const codigo = gerarCodigo(2);
-  const r = (await c.query(`
-    INSERT INTO codigos_acesso (escola_id, aluno_id, codigo_hash, criado_por, expira_em)
-    VALUES ($1, $2, $3, $4, now() + $5::interval) RETURNING expira_em`,
-  [u.escolaId, aluno.id, hmac(chave, codigo), u.id, validade(temConta)])).rows[0];
+async function contaAluno(c, aluno, { hash }) {
+  let id = aluno.utilizador_id;
+  if (id) {
+    await porPalavraPasseProvisoria(c, id, hash, 'deste aluno');
+  } else {
+    id = (await c.query(`
+      INSERT INTO utilizadores (escola_id, nome, perfil, palavra_passe_hash, trocar_palavra_passe)
+      VALUES ($1, $2, 'aluno', $3, true) RETURNING id`, [aluno.escola_id, aluno.nome, hash])).rows[0].id;
+    await c.query('UPDATE alunos SET utilizador_id = $2 WHERE id = $1', [aluno.id, id]);
+  }
+  await c.query('UPDATE codigos_acesso SET usado_em = now() WHERE aluno_id = $1 AND usado_em IS NULL', [aluno.id]);
+  return id;
+}
+
+/** Credenciais novas do aluno (n.º de processo e código): a conta fica logo activa. */
+async function novoCodigoAluno(c, u, aluno, cred) {
+  const { codigo } = cred;
+  await contaAluno(c, { ...aluno, escola_id: u.escolaId }, cred);
   await registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'codigo_acesso_portal' });
   return {
-    codigo, expiraEm: r.expira_em,
-    aluno: { id: aluno.id, nome: aluno.nome, numeroProcesso: aluno.numero_processo, turma: aluno.turma, contaActiva: aluno.utilizador_id !== null },
+    codigo, expiraEm: null,
+    aluno: { id: aluno.id, nome: aluno.nome, numeroProcesso: aluno.numero_processo, turma: aluno.turma, contaActiva: true },
   };
 }
+
+/** O aluno já entrou no portal e escolheu a sua palavra-passe? */
+const jaEntrou = (a) => Boolean(a.utilizador_id) && a.conta_estado === 'activo' && !a.conta_provisoria;
 
 /** Ficha do aluno ou painel do director de turma: «Código de acesso do aluno». */
 export async function codigoAluno(bd, u, chave, alunoId) {
   const a = await alunoDosAcessos(bd, u, alunoId);
-  if (u.perfil === 'professor' && a.utilizador_id && a.conta_estado === 'activo') throw regra(`O aluno ${CONTA_JA_ACTIVA}`);
+  if (u.perfil === 'professor' && jaEntrou(a)) throw regra(`O aluno ${CONTA_JA_ACTIVA}`);
+  const cred = await credencial();
   return bd.transaccao(async (c) => {
     const escola = (await c.query('SELECT nome FROM escolas WHERE id = $1', [u.escolaId])).rows[0];
-    return { ...(await novoCodigoAluno(c, u, chave, a)), escola: { nome: escola.nome } };
+    return { ...(await novoCodigoAluno(c, u, a, cred)), escola: { nome: escola.nome } };
   });
 }
 
-/** Códigos para os alunos da turma ainda sem conta (folhas para distribuir na aula). */
+/**
+ * Credenciais dos alunos da turma que ainda não entraram no portal (folhas para distribuir na aula).
+ * Quem já tinha uma folha e não a usou recebe uma nova, que substitui a anterior.
+ */
 export async function codigosAlunosTurma(bd, u, chave, turmaId) {
   const t = await turmaDosAcessos(bd, u, turmaId);
+  const alunos = (await bd.query(`
+    SELECT a.id, a.nome, a.numero_processo, a.utilizador_id, us.estado AS conta_estado,
+           us.trocar_palavra_passe AS conta_provisoria, $2::text AS turma
+    FROM matriculas m JOIN alunos a ON a.id = m.aluno_id LEFT JOIN utilizadores us ON us.id = a.utilizador_id
+    WHERE m.turma_id = $1 AND m.estado = 'activa' AND a.estado = 'activo' ORDER BY a.nome`, [turmaId, t.designacao])).rows;
+  // Contas desactivadas ficam de fora (o director reactiva-as primeiro)
+  const porGerar = alunos.filter((a) => !jaEntrou(a) && (!a.utilizador_id || a.conta_estado === 'activo'));
+  const creds = await Promise.all(porGerar.map(credencial));
   return bd.transaccao(async (c) => {
-    const alunos = (await c.query(`
-      SELECT a.id, a.nome, a.numero_processo, a.utilizador_id, $2::text AS turma
-      FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
-      WHERE m.turma_id = $1 AND m.estado = 'activa' AND a.estado = 'activo' ORDER BY a.nome`, [turmaId, t.designacao])).rows;
     const escola = (await c.query('SELECT nome FROM escolas WHERE id = $1', [u.escolaId])).rows[0];
     const folhas = [];
-    for (const a of alunos.filter((x) => !x.utilizador_id)) folhas.push(await novoCodigoAluno(c, u, chave, a));
-    return { turma: t.designacao, escola: { nome: escola.nome }, folhas, jaActivos: alunos.length - folhas.length };
+    for (const [i, a] of porGerar.entries()) folhas.push(await novoCodigoAluno(c, u, a, creds[i]));
+    return { turma: t.designacao, escola: { nome: escola.nome }, folhas, jaActivos: alunos.filter(jaEntrou).length };
   });
 }
 

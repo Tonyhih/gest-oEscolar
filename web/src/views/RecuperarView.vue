@@ -10,7 +10,7 @@ import PaginaPublica from '@/components/PaginaPublica.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import CodigoRecuperacao from '@/components/CodigoRecuperacao.vue';
 
-// Recuperação automática: o encarregado usa o código de recuperação que guardou ao activar a conta.
+// Recuperação automática: o encarregado usa o código de recuperação que guardou no primeiro acesso.
 // Recebe um código de recuperação novo (o anterior deixa de valer). O aluno usa o n.º de processo (?quem=aluno).
 const route = useRoute();
 const router = useRouter();
@@ -91,12 +91,10 @@ function entrar() {
         {{ ocupado ? 'A gravar…' : 'Gravar a nova palavra-passe' }}
       </button>
       <p v-if="aluno" class="small text-body-secondary mt-3 mb-0">
-        Perdeste também o código de recuperação? Pede um código novo à secretaria ou ao teu director de turma
-        e <RouterLink :to="{ name: 'activar', query: { quem: 'aluno' } }">activa a conta</RouterLink> de novo.
+        Perdeste também o código de recuperação? Pede uma palavra-passe nova à secretaria e entra com ela.
       </p>
       <p v-else class="small text-body-secondary mt-3 mb-0">
-        Perdeu também o código de recuperação? A secretaria da escola pode dar-lhe um código novo
-        (<RouterLink :to="{ name: 'activar' }">activar a conta</RouterLink> com esse código repõe a palavra-passe).
+        Perdeu também o código de recuperação? A secretaria da escola pode dar-lhe uma palavra-passe nova para entrar.
       </p>
     </form>
   </PaginaPublica>

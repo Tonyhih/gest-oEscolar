@@ -9,7 +9,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
 
 // Pedidos de acesso feitos pelos encarregados na página «Pedir acesso».
-// Aprovar só é possível quando o número do pedido está na ficha do aluno: o código vai para esse encarregado.
+// Aprovar só é possível quando o número do pedido está na ficha do aluno: a conta desse encarregado fica activa.
 const pedidos = usePedido(() => api.get('/pedidos-acesso'), { inicial: [] });
 const accao = useAccao();
 const cartao = ref(null);
@@ -48,7 +48,7 @@ async function resolver(p, aprovar) {
             <div class="small mt-1">
               <span v-if="p.encarregado" class="text-success">
                 ✓ O número é de {{ p.encarregado.nome }} ({{ p.encarregado.parentesco }}) na ficha do aluno.
-                <template v-if="p.encarregado.acessoPortal"> Já tem conta: o código novo serve para repor a palavra-passe.</template>
+                <template v-if="p.encarregado.acessoPortal"> Já tem conta: aprovar gera uma palavra-passe nova (a anterior deixa de servir).</template>
               </span>
               <span v-else class="text-danger">
                 ✗ Este número não está na ficha do aluno. Confirme com a família e acrescente-o na ficha antes de aprovar.

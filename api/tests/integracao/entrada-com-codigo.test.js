@@ -1,57 +1,64 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { createHmac } from 'node:crypto';
 import { criarContexto, A, alunoPorNome } from './contexto.js';
 
-// O aluno (ou o encarregado) escreve no ecrã de entrada o n.º de processo (ou o telemóvel) e o código de
-// activação que a escola lhe deu, no lugar da palavra-passe. Antes recebia «N.º de processo ou
-// palavra-passe incorrectos.» e não percebia porquê. Agora a API diz que é o código de activação e o
-// ecrã leva-o à página «Activar a conta», já preenchida. Nada é criado sem ele escolher a palavra-passe.
-let ctx, graca, joana, telJoana;
+// Códigos de activação dados antes de as contas passarem a ser criadas logo ao gerar as credenciais:
+// os que ainda estão por usar e dentro do prazo servem no ecrã de entrada como as credenciais novas
+// (n.º de processo ou telemóvel e o código). A conta é criada nesse momento, com o código como
+// palavra-passe provisória, e a pessoa escolhe logo a sua. A página antiga «Activar a conta» continua a servir.
+let ctx, graca, isabel, chave, secretaria;
 const entrar = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const hmac = (codigo) => createHmac('sha256', chave).update(codigo.replace(/-/g, '')).digest('hex');
+/** Um código guardado como antes desta versão (só o HMAC, a caducar daqui a 30 dias). */
+const codigoAntigo = (alunoId, codigo, prazo = '30 days', criadoPor = secretaria.id) => ctx.um(`
+  INSERT INTO codigos_acesso (escola_id, aluno_id, codigo_hash, criado_por, expira_em)
+  SELECT escola_id, id, $2, $3, now() + $4::interval FROM alunos WHERE id = $1 RETURNING id`, [alunoId, hmac(codigo), criadoPor, prazo]);
 
 beforeAll(async () => {
   ctx = await criarContexto();
+  chave = createHmac('sha256', ctx.config.jwt.segredo).update('pjschool:codigos-acesso').digest();
   graca = await alunoPorNome(ctx, 'Graça Lukeny'); // 7.ª A, sem conta, n.º de processo LDA-101-0007
-  joana = await ctx.um(`SELECT id, telefone_normalizado FROM encarregados WHERE nome = 'Joana Lukeny'`);
-  telJoana = joana.telefone_normalizado.slice(3);
+  isabel = await alunoPorNome(ctx, 'Isabel Ndala');
+  secretaria = await ctx.um(`SELECT u.id FROM utilizadores u JOIN escolas e ON e.id = u.escola_id
+    WHERE u.perfil = 'secretaria' AND e.codigo = 'LDA-101' LIMIT 1`);
 });
 
-describe('Código de activação escrito no lugar da palavra-passe', () => {
-  it('aluno: responde CODIGO_ACTIVACAO com o n.º de processo e o código, e não cria a conta', async () => {
-    const { codigo } = (await ctx.como(A.secretaria).post(`/alunos/${graca.id}/codigo-acesso`)).body;
-    const r = await entrar('lda 101 0007', codigo.toLowerCase(), 'aluno');
-    expect(r.status).toBe(409);
-    expect(r.body.codigo).toBe('CODIGO_ACTIVACAO');
-    expect(r.body.detalhes).toEqual({ quem: 'aluno', numeroProcesso: 'LDA-101-0007', codigo });
-    expect(r.body.mensagem).toContain('código de activação');
-    expect(await ctx.um('SELECT utilizador_id FROM alunos WHERE id = $1', [graca.id])).toEqual({ utilizador_id: null });
-    // Depois de activar, o mesmo código já não abre nada: volta a ser «incorrectos»
-    expect((await ctx.anonimo().post('/api/v1/auth/activar-aluno')
-      .send({ numeroProcesso: 'LDA-101-0007', codigo, palavraPasse: 'Graca#2026' })).status).toBe(200);
-    expect((await entrar('LDA-101-0007', codigo, 'aluno')).status).toBe(401);
+describe('Código de activação antigo no ecrã de entrada', () => {
+  it('aluno: entra com o n.º de processo e o código, a conta é criada, e escolhe a palavra-passe', async () => {
+    await codigoAntigo(graca.id, 'QBM4-WFQZ');
+    const r = await entrar('lda 101 0007', 'qbm4-wfqz', 'aluno');
+    expect(r.status).toBe(200);
+    expect(r.body.utilizador).toMatchObject({ perfil: 'aluno', nome: 'Graça Lukeny', trocarPalavraPasse: true });
+    const t = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${r.body.token}`)
+      .send({ actual: 'QBM4-WFQZ', nova: 'Graca#2026' });
+    expect(t.status).toBe(200);
+    expect(t.body.codigoRecuperacao).toEqual(expect.any(String));
+    expect((await entrar('LDA-101-0007', 'QBM4-WFQZ', 'aluno')).status).toBe(401);
     expect((await entrar('LDA-101-0007', 'Graca#2026', 'aluno')).status).toBe(200);
   });
 
-  it('o código de outro aluno ou um código inventado continuam a dar 401', async () => {
-    const helder = await alunoPorNome(ctx, 'Isabel Ndala');
-    const { codigo } = (await ctx.como(A.secretaria).post(`/alunos/${helder.id}/codigo-acesso`)).body;
-    const r = await entrar('LDA-101-0007', codigo, 'aluno');
+  it('o código de outro aluno, um caducado ou um inventado continuam a dar 401', async () => {
+    await codigoAntigo(isabel.id, 'HHHH-2345');
+    await codigoAntigo(isabel.id, 'JJJJ-2345', '-1 day');
+    const r = await entrar('LDA-101-0007', 'HHHH-2345', 'aluno');
     expect(r.status).toBe(401);
     expect(r.body.mensagem).toBe('N.º de processo ou palavra-passe incorrectos.');
+    const processo = (await ctx.um('SELECT numero_processo FROM alunos WHERE id = $1', [isabel.id])).numero_processo;
+    expect((await entrar(processo, 'JJJJ-2345', 'aluno')).status).toBe(401);
     expect((await entrar('LDA-101-0007', 'AAAA-BBBB', 'aluno')).status).toBe(401);
   });
 
-  it('encarregado: o telemóvel e o código levam à activação', async () => {
-    const { codigo } = (await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).body;
-    const r = await entrar(telJoana, codigo, 'encarregado');
-    expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ codigo: 'CODIGO_ACTIVACAO', detalhes: { quem: 'encarregado', telefone: telJoana, codigo } });
-    expect(await ctx.um('SELECT utilizador_id FROM encarregados WHERE id = $1', [joana.id])).toEqual({ utilizador_id: null });
+  it('a equipa da escola não entra assim (só alunos e encarregados têm códigos)', async () => {
+    const processo = (await ctx.um('SELECT numero_processo FROM alunos WHERE id = $1', [isabel.id])).numero_processo;
+    expect((await entrar(processo, 'HHHH-2345', 'professor')).status).toBe(401);
+    expect(await ctx.um('SELECT utilizador_id FROM alunos WHERE id = $1', [isabel.id])).toEqual({ utilizador_id: null });
   });
 
-  it('a equipa da escola não recebe esta resposta (só alunos e encarregados têm códigos)', async () => {
-    const isabel = await alunoPorNome(ctx, 'Isabel Ndala');
+  it('a página antiga «Activar a conta» continua a aceitar o código (QR das folhas antigas)', async () => {
     const processo = (await ctx.um('SELECT numero_processo FROM alunos WHERE id = $1', [isabel.id])).numero_processo;
-    const { codigo } = (await ctx.como(A.secretaria).post(`/alunos/${isabel.id}/codigo-acesso`)).body;
-    expect((await entrar(processo, codigo, 'professor')).status).toBe(401);
+    const r = await ctx.anonimo().post('/api/v1/auth/activar-aluno')
+      .send({ numeroProcesso: processo, codigo: 'HHHH-2345', palavraPasse: 'Isabel#2026' });
+    expect(r.status).toBe(200);
+    expect((await entrar(processo, 'Isabel#2026', 'aluno')).status).toBe(200);
   });
 });

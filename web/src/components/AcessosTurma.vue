@@ -6,7 +6,7 @@ import { ESTADOS_ACESSO } from '@/util/acessoPortal.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import FolhasAcesso from '@/components/FolhasAcesso.vue';
 
-// Acesso dos encarregados de uma turma ao portal: quem já entra, quem tem código e quem falta.
+// Acesso dos encarregados de uma turma ao portal: quem já entrou, quem tem a conta activa e ainda não entrou, e quem falta.
 // «Folhas de acesso» imprime uma folha com QR por encarregado sem conta (reunião de pais).
 const props = defineProps({ turma: { type: String, required: true } });
 const estado = usePedido(() => api.get(`/turmas/${props.turma}/acessos-encarregados`));
@@ -24,24 +24,25 @@ async function imprimirFolhas() {
   resumo.value = '';
   const r = await accao.correr(() => api.post(`/turmas/${props.turma}/acessos-encarregados`));
   if (!r) return;
-  const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com código novo`];
-  if (r.jaActivos) partes.push(`${r.jaActivos} já ${r.jaActivos === 1 ? 'tem' : 'têm'} conta`);
+  const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com a conta já activa`];
+  if (r.jaActivos) partes.push(`${r.jaActivos} já ${r.jaActivos === 1 ? 'entrou' : 'entraram'} no portal`);
   if (r.semEncarregado) partes.push(`${r.semEncarregado} sem encarregado registado`);
-  // Sem telemóvel não há código: o utilizador cria-se na ficha do aluno («Criar utilizador»)
+  // Sem telemóvel, o utilizador cria-se na ficha do aluno («Criar utilizador»)
+  if (r.numeroOcupado?.length) partes.push(`${r.numeroOcupado.length} com um número que já é de outra conta (corrigir a ficha: ${r.numeroOcupado.map((x) => x.aluno).join(', ')})`);
   if (r.semTelefone?.length) partes.push(`${r.semTelefone.length} sem telemóvel (criar o utilizador na ficha do aluno: ${r.semTelefone.map((x) => x.aluno).join(', ')})`);
   resumo.value = `${partes.join(' · ')}.`;
   if (r.folhas.length) await folhas.value.imprimir(r.folhas);
   estado.executar();
 }
 
-// Alunos: uma folha com QR e o n.º de processo para cada aluno ainda sem conta (o aluno escolhe a palavra-passe)
+// Alunos: uma folha com o n.º de processo e a palavra-passe provisória para cada aluno que ainda não entrou
 const resumoAlunos = ref('');
 async function imprimirFolhasAlunos() {
   resumoAlunos.value = '';
   const r = await accao.correr(() => api.post(`/turmas/${props.turma}/acessos-alunos`));
   if (!r) return;
-  const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com código novo`];
-  if (r.jaActivos) partes.push(`${r.jaActivos} ${r.jaActivos === 1 ? 'aluno já tem' : 'alunos já têm'} conta`);
+  const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com a conta já activa`];
+  if (r.jaActivos) partes.push(`${r.jaActivos} ${r.jaActivos === 1 ? 'aluno já entrou' : 'alunos já entraram'} no portal`);
   resumoAlunos.value = `${partes.join(' · ')}.`;
   if (r.folhas.length) await folhas.value.imprimir(r.folhas);
 }
@@ -55,14 +56,14 @@ async function imprimirFolhasAlunos() {
       <p v-else-if="estado.erro.value" class="small text-danger mb-0">{{ estado.erro.value.message }}</p>
       <template v-else-if="totais">
         <div class="d-flex align-items-baseline gap-2 mb-1">
-          <strong class="fs-4">{{ totais.activo }}</strong><span class="text-body-secondary small">de {{ total }} com acesso activo</span>
+          <strong class="fs-4">{{ totais.activo }}</strong><span class="text-body-secondary small">de {{ total }} já entraram no portal</span>
         </div>
         <div class="progress mb-2" role="progressbar" :aria-valuenow="percentagem" aria-valuemin="0" aria-valuemax="100"
              :aria-label="`${percentagem}% dos encarregados com acesso`" style="height: 0.5rem">
           <div class="progress-bar bg-success" :style="{ width: `${percentagem}%` }"></div>
         </div>
         <ul class="list-inline small mb-3">
-          <li class="list-inline-item"><span class="ponto bg-warning"></span>{{ totais.codigo }} com código entregue</li>
+          <li class="list-inline-item"><span class="ponto bg-warning"></span>{{ totais.codigo }} com a conta activa, ainda por entrar</li>
           <li class="list-inline-item"><span class="ponto bg-secondary-subtle border"></span>{{ totais.semAcesso }} sem acesso</li>
           <li v-if="totais.semEncarregado" class="list-inline-item text-danger">{{ totais.semEncarregado }} sem encarregado</li>
         </ul>
@@ -74,7 +75,7 @@ async function imprimirFolhasAlunos() {
           <button type="button" class="btn btn-sm btn-link" :aria-expanded="aberto" @click="aberto = !aberto">
             {{ aberto ? 'Esconder a lista' : 'Ver por aluno' }}</button>
         </div>
-        <p class="form-text mb-0">Uma folha com QR para cada encarregado ainda sem conta, para entregar na reunião de pais. Os códigos anteriores continuam a valer.</p>
+        <p class="form-text mb-0">Uma folha com QR para cada encarregado que ainda não entrou, para entregar na reunião de pais. A conta fica logo activa; uma folha nova substitui a anterior.</p>
       </template>
     </div>
     <div class="card-body border-top" data-acessos-alunos>
@@ -82,7 +83,7 @@ async function imprimirFolhasAlunos() {
       <p v-if="resumoAlunos" class="small alert alert-success py-1 px-2" role="status">{{ resumoAlunos }}</p>
       <button type="button" class="btn btn-sm btn-outline-primary" :disabled="accao.ocupado.value" @click="imprimirFolhasAlunos">
         Folhas de acesso dos alunos</button>
-      <p class="form-text mb-0">Uma folha com QR para cada aluno ainda sem conta. O aluno entra com o n.º de processo.</p>
+      <p class="form-text mb-0">Uma folha com QR para cada aluno que ainda não entrou. A conta fica logo activa: o aluno entra com o n.º de processo e a palavra-passe da folha.</p>
     </div>
     <ul v-if="aberto && estado.dados.value" class="list-group list-group-flush small">
       <li v-for="l in estado.dados.value.alunos" :key="l.alunoId" class="list-group-item d-flex justify-content-between gap-2">

@@ -3,7 +3,7 @@ import { criarContexto, A, B, turmaDe, alunoPorNome } from './contexto.js';
 
 // Encarregado sem telemóvel: a ficha fica sem número e a escola gera o acesso ao portal com um utilizador
 // (n.º de processo do educando, um hífen e dois algarismos) e uma palavra-passe que o encarregado troca
-// no primeiro acesso. Com telemóvel, continua o código de activação.
+// no primeiro acesso. Com telemóvel, o utilizador é o número e a palavra-passe provisória é o código.
 let ctx, graca, turmaA7, avo, tio;
 const entrar = (email, palavraPasse, perfil = 'encarregado') => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
 const comToken = (token) => ({
@@ -49,7 +49,7 @@ describe('Encarregado sem telemóvel', () => {
     palavraPasse = r.body.palavraPasse;
     const ficha = await ctx.como(A.secretaria).get(`/alunos/${graca.id}`);
     const rosa = ficha.body.encarregados.find((x) => x.encarregado.id === avo.id).encarregado;
-    expect(rosa).toMatchObject({ acessoPortal: true, estadoAcesso: 'activo' });
+    expect(rosa).toMatchObject({ acessoPortal: true, estadoAcesso: 'codigo' }); // activa, ainda por estrear
   });
 
   it('entra com o utilizador (em minúsculas também) e tem de trocar a palavra-passe; depois vê a Graça', async () => {
@@ -81,17 +81,20 @@ describe('Encarregado sem telemóvel', () => {
     expect((await entrar('LDA-101-0007-01', r.body.palavraPasse)).status).toBe(200);
   });
 
-  it('o director de turma cria o primeiro acesso, mas não repõe; outro professor e outra escola não', async () => {
+  it('o director de turma dá o acesso até ela entrar, mas não repõe depois; outro professor e outra escola não', async () => {
+    const r = await ctx.como(A.adao).post(`/encarregados/${avo.id}/utilizador-portal`).send({});
+    expect(r.status).toBe(201);
+    const login = await entrar('LDA-101-0007-01', r.body.palavraPasse);
+    expect((await comToken(login.body.token).post('/auth/palavra-passe', { actual: r.body.palavraPasse, nova: 'Avozinha#2027' })).status).toBe(200);
     expect((await ctx.como(A.adao).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(422);
     expect((await ctx.como(A.lurdes).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(404);
     expect((await ctx.como(B.secretaria).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(404);
   });
 
-  it('quem já tem conta com o telemóvel continua com o código', async () => {
+  it('quem tem telemóvel entra com o número e o código, não com um utilizador gerado', async () => {
     const joana = await ctx.um(`SELECT id, telefone_normalizado FROM encarregados WHERE nome = 'Joana Lukeny'`);
     const { codigo } = (await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/codigo-acesso`)).body;
-    expect((await ctx.anonimo().post('/api/v1/auth/activar')
-      .send({ telefone: joana.telefone_normalizado, codigo, palavraPasse: 'Familia#2026' })).status).toBe(200);
+    expect((await entrar(joana.telefone_normalizado, codigo)).status).toBe(200);
     const r = await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/utilizador-portal`).send({});
     expect(r.status).toBe(422);
     expect(r.body.mensagem).toContain('telemóvel');

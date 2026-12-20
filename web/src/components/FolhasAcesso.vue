@@ -1,11 +1,10 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
-import { data as fData } from '@/util/formatar.js';
-import { enderecoBase, ligacaoActivacao, ligacaoActivacaoAluno, telefoneLegivel } from '@/util/acessoPortal.js';
+import { enderecoBase, ligacaoEntrada, telefoneLegivel } from '@/util/acessoPortal.js';
 import { imagemQr } from '@/util/qr.js';
 
-// Folhas de acesso ao portal para imprimir (uma por encarregado, duas por página A4):
-// o encarregado aponta a câmara ao QR e só tem de escolher a palavra-passe. As folhas dos alunos
+// Folhas de acesso ao portal para imprimir (uma por encarregado, duas por página A4): a conta já está
+// activa; o QR abre o ecrã de entrada com o utilizador escrito (a palavra-passe nunca vai no QR). As folhas dos alunos
 // (com `aluno` e sem `encarregado`) levam o n.º de processo e tratam o aluno por «tu».
 const folhas = ref([]);
 const qrs = ref({});
@@ -14,7 +13,8 @@ async function imprimir(lista) {
   const mapa = {};
   for (const f of lista) {
     if (f.tipo === 'utilizador') continue; // sem QR: a palavra-passe não vai num endereço
-    const ligacao = f.encarregado ? ligacaoActivacao(f.codigo) : ligacaoActivacaoAluno(f.codigo, f.aluno.numeroProcesso);
+    const ligacao = f.encarregado ? ligacaoEntrada('encarregado', telefoneLegivel(f.encarregado.telefoneNormalizado))
+      : ligacaoEntrada('aluno', f.aluno.numeroProcesso);
     mapa[f.codigo] = await imagemQr(ligacao, { errorCorrectionLevel: 'M' });
   }
   qrs.value = mapa;
@@ -43,13 +43,15 @@ defineExpose({ imprimir });
           <div v-if="!f.encarregado" class="texto">
             <p class="para">Para: <strong>{{ f.aluno.nome }}</strong>{{ f.aluno.turma ? ` (${f.aluno.turma})` : '' }}</p>
             <ol>
-              <li>Aponta a câmara do telemóvel ao código QR.</li>
-              <li>Confirma o teu n.º de processo: <strong>{{ f.aluno.numeroProcesso }}</strong></li>
-              <li>Escolhe a tua palavra-passe. Depois entras sempre com o n.º de processo.</li>
+              <li>Aponta a câmara ao código QR (ou abre <strong>{{ enderecoBase() }}</strong> e carrega em «Aluno»).</li>
+              <li>Entra com o teu n.º de processo e a palavra-passe abaixo.</li>
+              <li>Escolhe a tua palavra-passe. Depois entras sempre com o n.º de processo e essa palavra-passe.</li>
             </ol>
-            <p class="sem-qr">Sem câmara? Abre <strong>{{ enderecoBase() }}</strong>, carrega em «Aluno» → «Tenho um código da escola» e escreve:</p>
+            <p class="sem-qr">N.º de processo</p>
+            <p class="codigo">{{ f.aluno.numeroProcesso }}</p>
+            <p class="sem-qr">Palavra-passe</p>
             <p class="codigo">{{ f.codigo }}</p>
-            <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhes este papel.</p>
+            <p class="validade">A tua conta já está activa. Não partilhes este papel.</p>
           </div>
           <div v-else-if="f.tipo === 'utilizador'" class="texto" data-folha-utilizador>
             <p class="para">Para: <strong>{{ f.encarregado.nome }}</strong></p>
@@ -69,15 +71,17 @@ defineExpose({ imprimir });
             <p class="para">Para: <strong>{{ f.encarregado.nome }}</strong></p>
             <p class="educandos">Educando(s): {{ f.alunos.map((a) => a.turma ? `${a.nome} (${a.turma})` : a.nome).join(', ') }}</p>
             <ol>
-              <li>Aponte a câmara do telemóvel ao código QR.</li>
-              <li>Escreva o seu número: <strong>{{ telefoneLegivel(f.encarregado.telefoneNormalizado) }}</strong></li>
+              <li>Aponte a câmara ao código QR (ou abra <strong>{{ enderecoBase() }}</strong> e carregue em «Encarregado»).</li>
+              <li>Entre com o seu número de telemóvel e a palavra-passe abaixo.</li>
               <li>Escolha a sua palavra-passe. Pronto!</li>
             </ol>
-            <p class="sem-qr">Sem câmara? Abra <strong>{{ enderecoBase() }}</strong>, carregue em «Encarregado» → «Tenho um código da escola» e escreva:</p>
+            <p class="sem-qr">Telemóvel</p>
+            <p class="codigo">{{ telefoneLegivel(f.encarregado.telefoneNormalizado) }}</p>
+            <p class="sem-qr">Palavra-passe</p>
             <p class="codigo">{{ f.codigo }}</p>
-            <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhe este papel.</p>
+            <p class="validade">A sua conta já está activa. Não partilhe este papel.</p>
           </div>
-          <div v-if="f.tipo !== 'utilizador'" class="qr"><img :src="qrs[f.codigo]" alt="Código QR para activar a conta"></div>
+          <div v-if="f.tipo !== 'utilizador'" class="qr"><img :src="qrs[f.codigo]" alt="Código QR para abrir a entrada no portal"></div>
         </div>
       </article>
     </div>

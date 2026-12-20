@@ -64,20 +64,22 @@ const principal = computed(() => aluno.value?.encarregados?.find((e) => e.princi
 // Dívida (vem do separador «Pagamentos», que carrega logo para se ver o aviso)
 const dividas = ref(null);
 
-// Acesso do aluno ao portal: código de activação (folha com QR); o aluno entra com o n.º de processo
+// Acesso do aluno ao portal: a conta fica logo activa; o aluno entra com o n.º de processo e a palavra-passe da folha
 const cartaoAluno = ref(null);
+const NOVA_PALAVRA_PASSE = (nome) => `${nome} já tem conta no portal. Gerar uma palavra-passe nova? `
+  + 'A anterior (e a folha anterior) deixa de servir e as sessões abertas terminam.';
 async function codigoAluno() {
   const a = aluno.value;
-  if (a.acessoPortal && !confirm(`${a.nome} já tem conta no portal. Criar um código novo? Com ele, escolhe outra palavra-passe.`)) return;
+  if (a.acessoPortal && !confirm(NOVA_PALAVRA_PASSE(a.nome))) return;
   const r = await accao.correr(() => api.post(`/alunos/${a.id}/codigo-acesso`));
   if (r) { cartaoAluno.value = r; executar(); }
 }
 const accao = useAccao();
 
-// Acesso do encarregado: código de activação (folha com QR ou WhatsApp); o encarregado escolhe a palavra-passe
+// Acesso do encarregado: a conta fica logo activa (telemóvel e palavra-passe provisória, em papel ou por WhatsApp)
 const cartao = ref(null);
 async function codigoAcesso(e) {
-  if (e.acessoPortal && !confirm(`${e.nome} já tem conta no portal. Criar um código novo? Com ele, escolhe outra palavra-passe.`)) return;
+  if (e.acessoPortal && !confirm(NOVA_PALAVRA_PASSE(e.nome))) return;
   const r = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`));
   if (r) { cartao.value = r; executar(); }
 }
@@ -194,7 +196,7 @@ async function confirmar() {
               <span class="d-flex align-items-center gap-2">
                 <span v-if="aluno.acessoPortal" class="badge text-bg-light border">aluno com acesso ao portal</span>
                 <button v-if="podeDarAcesso" type="button" class="btn btn-sm btn-link p-0" data-codigo-aluno @click="codigoAluno">
-                  {{ aluno.acessoPortal ? 'Novo código' : 'Código de acesso do aluno' }}</button>
+                  {{ aluno.acessoPortal ? 'Nova palavra-passe do aluno' : 'Dar acesso ao portal ao aluno' }}</button>
               </span>
             </div>
             <form v-if="edicao" class="card-body" @submit.prevent="gravar">
@@ -250,14 +252,14 @@ async function confirmar() {
                 <span v-else class="small text-body-secondary" data-sem-telefone>sem telemóvel</span>
                 <span v-if="ESTADOS_ACESSO[e.encarregado.estadoAcesso]" class="badge ms-2" :class="ESTADOS_ACESSO[e.encarregado.estadoAcesso].classe"
                       data-estado-acesso>{{ ESTADOS_ACESSO[e.encarregado.estadoAcesso].texto }}</span>
-                <!-- Duas formas de dar acesso: com telemóvel (código de activação) ou sem telemóvel (utilizador gerado) -->
+                <!-- Duas formas de dar acesso (a conta fica logo activa): com telemóvel (o número e uma palavra-passe provisória) ou sem telemóvel (utilizador gerado) -->
                 <template v-if="podeDarAcesso && e.encarregado.telefone">
                   <button v-if="e.encarregado.estadoAcesso === 'activo'" type="button" class="btn btn-sm btn-link p-0 ms-2 small"
-                          @click="codigoAcesso(e.encarregado)">Novo código</button>
+                          @click="codigoAcesso(e.encarregado)">Nova palavra-passe</button>
                   <template v-else>
                     <button type="button" class="btn btn-sm btn-link p-0 ms-2" @click="codigoAcesso(e.encarregado)">
-                      {{ e.encarregado.estadoAcesso === 'codigo' ? 'Enviar outro código' : 'Dar acesso com o telemóvel' }}</button>
-                    <button type="button" class="btn btn-sm btn-link p-0 ms-2 small" data-criar-utilizador
+                      {{ e.encarregado.estadoAcesso === 'codigo' ? 'Gerar outra palavra-passe' : 'Dar acesso com o telemóvel' }}</button>
+                    <button v-if="!e.encarregado.acessoPortal" type="button" class="btn btn-sm btn-link p-0 ms-2 small" data-criar-utilizador
                             @click="utilizadorPortal(e.encarregado)">ou criar utilizador</button>
                   </template>
                 </template>
