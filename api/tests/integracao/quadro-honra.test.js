@@ -164,3 +164,27 @@ describe('Quadro de honra especial (publicado no portal, com fotografias)', () =
     expect((await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial`)).body).toEqual({ publicado: false });
   });
 });
+
+describe('Quadro de honra especial: o subdirector pedagógico e a secretaria fazem exactamente o mesmo', () => {
+  const jpeg = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]).toString('base64')}`;
+
+  for (const [nome, quem] of [['subdirector pedagógico', A.subPedagogico], ['secretaria', A.secretaria]]) {
+    it(`${nome}: abre, escolhe período e título, junta e tira fotografias, publica e retira`, async () => {
+      const c = ctx.como(quem);
+      expect((await c.get('/quadro-honra/especial')).status).toBe(200);
+      const g = await c.put('/quadro-honra/especial').send({ periodo: 'ano', titulo: `Quadro de honra (${nome})` });
+      expect(g.status, JSON.stringify(g.body)).toBe(200);
+      expect(g.body.periodo).toBe('ano');
+      expect((await c.put(`/quadro-honra/especial/fotografias/${graca.id}`).send({ imagem: jpeg })).status).toBe(200);
+      expect((await c.get(`/quadro-honra/especial/fotografias/${graca.id}`)).body.imagem).toBe(jpeg);
+      expect((await c.delete(`/quadro-honra/especial/fotografias/${graca.id}`)).body.fotografia).toBe(false);
+      expect((await c.put(`/quadro-honra/especial/fotografias/${graca.id}`).send({ imagem: jpeg })).status).toBe(200);
+      const p = await c.post('/quadro-honra/especial/publicar');
+      expect(p.status, JSON.stringify(p.body)).toBe(200);
+      const portal = await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial`);
+      expect(portal.body).toMatchObject({ publicado: true, titulo: `Quadro de honra (${nome})`, periodo: 'ano' });
+      expect(portal.body.alunos.map((x) => [x.aluno.nome, x.fotografia])).toEqual([['Graça Lukeny', true]]);
+      expect((await c.post('/quadro-honra/especial/retirar')).body.publicado).toBe(false);
+    });
+  }
+});
