@@ -35,3 +35,14 @@ describe('Mudar de director', () => {
     expect(sem).not.toContain('perde o acesso');
   });
 });
+
+describe('Redefinir a palavra-passe do director', () => {
+  it('a confirmação diz quem, de que escola, e o que acontece', async () => {
+    const { textoConfirmacaoPalavraPasse } = await import('../src/util/mudarDirector.js');
+    const t = textoConfirmacaoPalavraPasse({ escola: 'Escola 101', director: 'João' });
+    expect(t).toContain('João');
+    expect(t).toContain('"Escola 101"');
+    expect(t).toContain('sessões abertas terminam');
+    expect(t).toContain('provisória');
+  });
+});

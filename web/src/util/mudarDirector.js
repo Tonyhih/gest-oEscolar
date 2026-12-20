@@ -40,3 +40,14 @@ export function textoConfirmacao({ escola, actuais = [], novoNome, anterior }) {
   }
   return linhas.join('\n');
 }
+
+/** Texto da confirmação antes de redefinir a palavra-passe do director (o administrador lê o que vai acontecer). */
+export function textoConfirmacaoPalavraPasse({ escola, director }) {
+  return [
+    `Redefinir a palavra-passe de ${director}, director de "${escola}"?`,
+    '',
+    'A palavra-passe actual deixa de servir e as sessões abertas terminam.',
+    'É gerada uma palavra-passe provisória, mostrada uma só vez, que o director troca no primeiro acesso.',
+    'Faça isto só quando o próprio director o pedir. Fica na auditoria da escola.',
+  ].join('\n');
+}

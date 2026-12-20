@@ -2,6 +2,7 @@ import { camel, colunas, inserir, paginar } from '../util/sql.js';
 import { conflito, naoEncontrado, regra } from '../middleware/erros.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from './autenticacao.js';
 import { registar } from './auditoria.js';
+import { chaveEntrada, limparFalhas } from './tentativas.js';
 
 /** RF01, RF04: escolas com totais agregados (sem dados pessoais). */
 export function listarEscolas(bd, { pagina, limite }) {
@@ -146,6 +147,48 @@ export async function mudarDirector(bd, u, escolaId, { novo, anterior }) {
       depois: { director: { id: director.id, nome: director.nome, funcaoAnterior }, anteriorFica: anterior },
     });
     return { utilizador: publico(director), palavraPasseProvisoria, anteriores };
+  });
+}
+
+/**
+ * Redefinir a palavra-passe do director, quando ele a esquece ou a pede ao administrador da plataforma.
+ * - Gera uma palavra-passe provisória nova (mostrada uma só vez); o director tem de a trocar no primeiro
+ *   acesso. A antiga deixa de servir e as sessões abertas terminam (a versão da sessão muda com o hash).
+ * - Desbloqueia a entrada do director, se tiver ficado bloqueada por tentativas falhadas.
+ * - Fica na auditoria da escola, para o director ver quem a redefiniu.
+ * Sem utilizadorId, é o director activo da escola (tem de haver um só).
+ */
+export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId } = {}) {
+  return bd.transaccao(async (c) => {
+    const { rows: [escola] } = await c.query('SELECT id FROM escolas WHERE id = $1', [escolaId]);
+    if (!escola) throw naoEncontrado('Escola');
+    const { rows: directores } = await c.query(
+      `SELECT id, nome, email, nome_utilizador FROM utilizadores
+       WHERE escola_id = $1 AND perfil = 'director' AND estado = 'activo' ORDER BY criado_em`, [escolaId]);
+    if (!directores.length) throw regra('Esta escola não tem director activo. Use «Director» para criar a conta.');
+    let alvo;
+    if (utilizadorId) {
+      alvo = directores.find((d) => d.id === utilizadorId);
+      if (!alvo) throw regra('Essa pessoa não é a directora ou o director activo desta escola.');
+    } else {
+      if (directores.length > 1) throw regra('A escola tem mais de um director activo: escolha qual.');
+      [alvo] = directores;
+    }
+
+    const palavraPasseProvisoria = gerarPalavraPasseProvisoria();
+    const { rows: [director] } = await c.query(
+      `UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = true, senha_gerida = false
+       WHERE id = $1 RETURNING *`, [alvo.id, await gerarHash(palavraPasseProvisoria)]);
+    const chaves = [alvo.email && chaveEntrada('email', alvo.email), alvo.nome_utilizador && chaveEntrada('utilizador', alvo.nome_utilizador)]
+      .filter(Boolean);
+    if (chaves.length) await limparFalhas(c, chaves);
+
+    // Na auditoria da escola (não na da plataforma), para a direcção da escola ver quem a redefiniu
+    await registar(c, { id: u.id, escolaId }, {
+      entidade: 'utilizador', entidadeId: director.id, accao: 'redefinir_palavra_passe_director',
+      depois: { director: { id: director.id, nome: director.nome } },
+    });
+    return { utilizador: publico(director), palavraPasseProvisoria };
   });
 }
 

@@ -67,6 +67,8 @@ export const mudarDirector = z.object({
   anterior: z.enum(['desactivar', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor'])
     .default('desactivar'),
 }).strict();
+// Redefinir a palavra-passe do director: sem utilizadorId, é o director activo da escola
+export const redefinirPalavraPasseDirector = z.object({ utilizadorId: uuid.optional() }).strict();
 
 // ---------------------------------------------------------------- Utilizadores
 // O sistema gera o nome de utilizador (PJ…) e a palavra-passe: o email é opcional

@@ -4,7 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
-import { FUNCOES, OPCOES_ANTERIOR, corpoMudanca, podeMudar, textoConfirmacao } from '@/util/mudarDirector.js';
+import { FUNCOES, OPCOES_ANTERIOR, corpoMudanca, podeMudar, textoConfirmacao, textoConfirmacaoPalavraPasse } from '@/util/mudarDirector.js';
 import EscolherLocal from '@/components/EscolherLocal.vue';
 import LogotipoEscola from '@/components/LogotipoEscola.vue';
 import { localNaLista } from '@/util/angola.js';
@@ -90,10 +90,23 @@ async function mudarDirector() {
   const r = await accao.correr(() => api.post(`/plataforma/escolas/${director.escolaId}/director/mudar`, corpoMudanca(director)),
     equipa.value.directores.length ? 'Director mudado.' : 'Director criado.');
   if (r) {
-    credenciais.value = { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria };
+    credenciais.value = { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria, redefinida: false };
     anteriores.value = r.anteriores ?? [];
     fecharDirector();
     executar();
+  }
+}
+
+// Redefinir a palavra-passe do director, quando ele a pede (esqueceu-a ou ficou sem acesso)
+async function redefinirPalavraPasse(escola) {
+  if (!confirm(textoConfirmacaoPalavraPasse({ escola: escola.nome, director: escola.directorNome }))) return;
+  const r = await accao.correr(() => api.post(`/plataforma/escolas/${escola.id}/director/palavra-passe`, {}),
+    'Palavra-passe do director redefinida.');
+  if (r) {
+    fecharDirector();
+    edicao.escolaId = null;
+    anteriores.value = [];
+    credenciais.value = { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria, redefinida: true };
   }
 }
 const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desactivada` : `${a.nome}: agora ${FUNCOES[a.ficou] ?? a.ficou}`);
@@ -107,8 +120,8 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
 
   <div v-if="credenciais" class="alert alert-warning" role="alert">
-    <strong>Conta do director pronta: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
-    No primeiro acesso, o director escolhe uma palavra-passe só dele.
+    <strong>{{ credenciais.redefinida ? 'Palavra-passe redefinida' : 'Conta do director pronta' }}: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
+    No primeiro acesso, o director escolhe uma palavra-passe só dele.<template v-if="credenciais.redefinida"> A palavra-passe antiga deixou de servir e as sessões abertas terminaram.</template>
     <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
     <div v-if="anteriores.length" class="mt-2 small">Director anterior: {{ anteriores.map(textoAnterior).join('; ') }}. As sessões abertas terminaram.</div>
     <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null; anteriores = []">Já anotei</button>
@@ -164,6 +177,8 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
             <td class="text-end text-nowrap">
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirEdicao(e)">Local e logótipo</button>
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirDirector(e)">{{ e.directorNome ? 'Mudar director' : 'Director' }}</button>
+              <button v-if="e.directorNome" type="button" class="btn btn-sm btn-outline-secondary me-1"
+                      :disabled="accao.ocupado.value" @click="redefinirPalavraPasse(e)">Palavra-passe do director</button>
               <button type="button" class="btn btn-sm" :class="e.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                       @click="alternar(e)">{{ e.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
             </td>
