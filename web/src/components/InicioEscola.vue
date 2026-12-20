@@ -65,28 +65,28 @@ const atalhos = (ATALHOS[perfil] ?? []).map((a, i) => ({ ...a, cor: CORES[i % CO
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-/** O que precisa de atenção, conforme o perfil; só aparecem os itens com algo por fazer. */
+/** O que precisa de atenção, conforme o perfil; só aparecem os itens com algo por fazer. Cada aviso abre a página já filtrada. */
 const atencao = computed(() => {
   const x = e.value;
   if (!x?.pendencias) return [];
   const p = x.pendencias;
   const itens = [];
   if (auth.pedagogica && x.trimestre && p.porPublicar) {
-    itens.push({ chave: 'publicar', icone: 'notas', cor: 'disc-cor-1', to: { name: 'turmas' },
+    itens.push({ chave: 'publicar', icone: 'notas', cor: 'disc-cor-1', to: { name: 'acompanhamento', query: { separador: 'lancamento', publicar: '1' } },
                  titulo: `${x.trimestre.numero}.º trimestre por publicar`,
                  texto: `${plural(p.porPublicar, 'turma ainda não publicou', 'turmas ainda não publicaram')} as notas.` });
   }
   if ((auth.pedagogica || perfil === 'coordenador') && p.disciplinasPorAtribuir) {
-    itens.push({ chave: 'atribuir', icone: 'turmas', cor: 'disc-cor-4', to: { name: 'turmas' },
+    itens.push({ chave: 'atribuir', icone: 'turmas', cor: 'disc-cor-4', to: { name: 'distribuicao', query: { sem: '1' } },
                  titulo: 'Disciplinas sem professor',
                  texto: `${plural(p.disciplinasPorAtribuir, 'disciplina do plano ainda não tem', 'disciplinas do plano ainda não têm')} professor atribuído.` });
   }
   if (auth.pedagogica && p.turmasSemDirector) {
-    itens.push({ chave: 'dt', icone: 'direccao-turma', cor: 'disc-cor-0', to: { name: 'turmas' },
+    itens.push({ chave: 'dt', icone: 'direccao-turma', cor: 'disc-cor-0', to: { name: 'turmas', query: { filtro: 'sem-dt' } },
                  titulo: 'Turmas sem director de turma', texto: `${plural(p.turmasSemDirector, 'turma', 'turmas')} sem director de turma.` });
   }
   if ((auth.administrativa || perfil === 'secretaria') && p.turmasCheias) {
-    itens.push({ chave: 'cheias', icone: 'matriculas', cor: 'disc-cor-5', to: { name: 'turmas' },
+    itens.push({ chave: 'cheias', icone: 'matriculas', cor: 'disc-cor-5', to: { name: 'turmas', query: { filtro: 'cheias' } },
                  titulo: 'Turmas cheias', texto: `${plural(p.turmasCheias, 'turma chegou', 'turmas chegaram')} à lotação máxima.` });
   }
   if (p.pedidosAcesso) {
