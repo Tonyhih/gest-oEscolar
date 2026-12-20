@@ -9,40 +9,25 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import InicioPedagogico from '@/components/InicioPedagogico.vue';
 import InicioAdministrativo from '@/components/InicioAdministrativo.vue';
+import TransicaoClasses from '@/components/TransicaoClasses.vue';
 import { vOnda } from '@/directivas/onda.js';
 
-// Início da direcção, secretaria e coordenação: a escola num relance, o que precisa de atenção,
-// atalhos do perfil e as turmas do ano lectivo com lotação, director de turma e publicação.
+// Início da direcção, secretaria e coordenação: a escola num relance e o que precisa de atenção.
+// Na direcção pedagógica (director e subdirector pedagógico) é o único início: junta o trimestre, as finanças e a
+// transição por classe (antes na página «Painel»); os atalhos e a grelha das turmas saem, porque repetem o menu e
+// a página Turmas. Os outros perfis mantêm os atalhos e as turmas do ano lectivo.
 const auth = useAutenticacao();
 const perfil = auth.perfil;
 const inicio = usePedido(() => api.get('/inicio/escola'));
 const e = computed(() => inicio.dados.value);
 
 const ATALHOS = {
-  director: [
-    { chave: 'painel', titulo: 'Painel', texto: 'Transição por classe', to: { name: 'painel' } },
-    { chave: 'acompanhamento', titulo: 'Acompanhar', texto: 'Notas, aproveitamento e risco', to: { name: 'acompanhamento' } },
-    { chave: 'turmas', titulo: 'Turmas e pautas', texto: 'Atribuições e publicação', to: { name: 'turmas' } },
-    { chave: 'mestre', titulo: 'Acesso mestre', texto: 'Notas de todas as turmas', to: { name: 'mestre' } },
-    { chave: 'utilizadores', titulo: 'Utilizadores', texto: 'Contas PJ e palavras-passe', to: { name: 'utilizadores' } },
-    { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Propinas e dívidas', to: { name: 'pagamentos' } },
-    { chave: 'configuracao', titulo: 'Configuração', texto: 'Ano, classes e planos', to: { name: 'configuracao' } },
-    { chave: 'auditoria', titulo: 'Auditoria', texto: 'Quem alterou o quê', to: { name: 'auditoria' } },
-  ],
   secretaria: [
     { chave: 'matriculas', titulo: 'Matrículas', texto: 'Aluno novo ou lista', to: { name: 'matriculas' } },
     { chave: 'alunos', titulo: 'Alunos', texto: 'Processos e encarregados', to: { name: 'alunos' } },
     { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Receber e emitir recibos', to: { name: 'pagamentos' } },
     { chave: 'pedidos-documentos', titulo: 'Documentos', texto: 'Pedidos por tratar', to: { name: 'pedidos-documentos' } },
     { chave: 'turmas', titulo: 'Turmas', texto: 'Criar e matricular', to: { name: 'turmas' } },
-    { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
-  ],
-  subdirector_pedagogico: [
-    { chave: 'acompanhamento', titulo: 'Acompanhar', texto: 'Notas, aproveitamento e risco', to: { name: 'acompanhamento' } },
-    { chave: 'painel', titulo: 'Painel', texto: 'Transição por classe', to: { name: 'painel' } },
-    { chave: 'turmas', titulo: 'Turmas e pautas', texto: 'Atribuições e publicação', to: { name: 'turmas' } },
-    { chave: 'configuracao', titulo: 'Plano de estudos', texto: 'Trimestres, classes e planos', to: { name: 'configuracao' } },
-    { chave: 'alunos', titulo: 'Alunos', texto: 'Consultar processos', to: { name: 'alunos' } },
     { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
   ],
   subdirector_administrativo: [
@@ -207,8 +192,10 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
       <!-- Início próprio da direcção: pedagógico (director e subdirector pedagógico), finanças e secretaria (director e subdirector administrativo) -->
       <InicioPedagogico v-if="auth.pedagogica && e.anoLectivo" />
       <InicioAdministrativo v-if="auth.administrativa" :pedidos-documentos="e.pendencias?.pedidosDocumentos" />
+      <TransicaoClasses v-if="auth.pedagogica && e.anoLectivo" />
 
-      <!-- Acesso rápido -->
+      <!-- Acesso rápido (não na direcção pedagógica: repete o menu) -->
+      <template v-if="atalhos.length">
       <h2 class="h5 mb-3">Acesso rápido</h2>
       <div class="atalhos mb-4">
         <RouterLink v-for="t in atalhos" :key="t.chave" v-onda :to="t.to" class="atalho">
@@ -217,9 +204,10 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
           <span class="atalho-texto">{{ t.texto }}</span>
         </RouterLink>
       </div>
+      </template>
 
-      <!-- Turmas do ano lectivo -->
-      <section v-if="e.anoLectivo" aria-labelledby="titulo-turmas">
+      <!-- Turmas do ano lectivo (na direcção pedagógica estão na página Turmas) -->
+      <section v-if="e.anoLectivo && !auth.pedagogica" aria-labelledby="titulo-turmas">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h2 id="titulo-turmas" class="h5 mb-0">Turmas do ano lectivo</h2>
           <input v-if="e.turmas.length > 6" v-model="procura" type="search" class="form-control form-control-sm procura"

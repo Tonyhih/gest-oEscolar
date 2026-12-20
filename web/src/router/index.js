@@ -76,8 +76,8 @@ export const rotas = [
     meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pedidos de documentos' } },
   { path: '/turmas/:id/mapa-geral', name: 'mapa-turma', component: () => import('@/views/MapaTurmaView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Mapa geral da turma' } },
-  { path: '/painel', name: 'painel', component: () => import('@/views/PainelView.vue'),
-    meta: { perfis: ['director', SP], titulo: 'Painel' } },
+  // O Painel passou para o Início (transição por classe e alunos por turno)
+  { path: '/painel', name: 'painel', redirect: { name: 'inicio' } },
   { path: '/portal', name: 'portal', component: () => import('@/views/PortalView.vue'),
     meta: { perfis: ['encarregado', 'aluno'], titulo: 'Portal' } },
   { path: '/auditoria', name: 'auditoria', component: () => import('@/views/AuditoriaView.vue'),

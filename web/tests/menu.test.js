@@ -14,19 +14,25 @@ describe('menu lateral', () => {
     expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'Direcção de turma', 'Lançar notas', 'Mapa geral', 'Perfil']);
   });
 
-  it('director: tudo, com contas e auditoria em «Administração»', () => {
+  it('director: o Início no topo, 12 itens, contas e auditoria em «Escola»', () => {
     const grupos = gruposMenu('director');
-    expect(grupos.map((g) => g.titulo)).toEqual(['Início', 'Turmas e avaliação', 'Secretaria', 'Administração']);
-    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Acesso mestre', 'Utilizadores', 'Auditoria']);
+    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Escola']);
+    expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
+    expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Turmas', 'Distribuição', 'Corrigir notas']);
+    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Matrículas', 'Pagamentos', 'Documentos', 'Estágios']);
+    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
+    expect(nomes('director')).not.toContain('Painel');
   });
 
   it('cada subdirector só vê a sua área', () => {
     const sp = nomes('subdirector_pedagogico');
-    expect(sp).toEqual(expect.arrayContaining(['Painel', 'Acompanhamento', 'Turmas', 'Configuração']));
+    expect(sp).toEqual(expect.arrayContaining(['Início', 'Acompanhamento', 'Turmas', 'Configuração']));
+    expect(sp).not.toContain('Painel');
     expect(sp).not.toEqual(expect.arrayContaining(['Pagamentos']));
     const sa = nomes('subdirector_administrativo');
     expect(sa).toEqual(expect.arrayContaining(['Matrículas', 'Pagamentos', 'Documentos', 'Alunos']));
-    for (const item of ['Painel', 'Utilizadores', 'Auditoria']) expect(sa).not.toContain(item);
+    for (const item of ['Painel', 'Utilizadores', 'Auditoria', 'Corrigir notas']) expect(sa).not.toContain(item);
+    expect(sa).toContain('Pedidos de acesso');
   });
 
   it('família e plataforma: um só item, sem título de grupo', () => {

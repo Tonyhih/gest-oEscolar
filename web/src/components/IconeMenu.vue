@@ -38,6 +38,7 @@ const CAMINHOS = {
   'impressao-digital': ['M12 11v3a8 8 0 0 1-1.2 4.2', 'M8.5 8.8A4 4 0 0 1 16 11v1.5', 'M16 16.5a14 14 0 0 1-.9 3.5', 'M5.5 7.5A8 8 0 0 1 20 11v2', 'M4 12.5v-1a8 8 0 0 1 .5-2.7', 'M8 12v1a10 10 0 0 1-1 4.5'],
   cadeado: ['M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z', 'M8 11V7a4 4 0 0 1 8 0v4', 'M12 15v2'],
   chave: ['M15 3a6 6 0 1 0 0 12 6 6 0 1 0 0-12Z', 'M10.5 13.5 3 21', 'M6 18l2 2', 'M8 16l2 2'],
+  'acessos-portal': ['M15 3a6 6 0 1 0 0 12 6 6 0 1 0 0-12Z', 'M10.5 13.5 3 21', 'M6 18l2 2', 'M8 16l2 2'],
 };
 
 const props = defineProps({ nome: { type: String, required: true }, tamanho: { type: Number, default: 18 } });

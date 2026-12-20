@@ -21,37 +21,38 @@ export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
   const tem = (...perfis) => perfis.includes(perfil);
   const professor = perfil === 'professor';
   const grupos = [
+    // O Início fica no topo (sem título de grupo); o Painel passou para dentro dele
+    { titulo: null, itens: professor ? [] : [{ nome: 'inicio', texto: 'Início' }] },
     {
-      titulo: 'Início',
-      itens: tem('director', SP) ? [{ nome: 'painel', texto: 'Painel' }, { nome: 'acompanhamento', texto: 'Acompanhamento' }] : [],
-    },
-    {
-      titulo: 'Turmas e avaliação',
+      titulo: professor ? 'Turmas e avaliação' : 'Avaliação',
       itens: [
+        ...(tem('director', SP) ? [{ nome: 'acompanhamento', texto: 'Acompanhamento' }] : []),
         { nome: 'turmas', texto: professor ? 'As minhas turmas' : 'Turmas' },
         ...(professor && ehDirectorTurma ? [{ nome: 'direccao-turma', texto: 'Direcção de turma' }] : []),
         ...(professor ? [{ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }] : []),
         // Distribuição dos professores pelas disciplinas e turmas
         ...(tem('director', SP, 'coordenador') ? [{ nome: 'distribuicao', texto: 'Distribuição' }] : []),
+        // O director altera as notas de qualquer turma (antes «Acesso mestre»)
+        ...(perfil === 'director' ? [{ nome: 'mestre', texto: 'Corrigir notas' }] : []),
       ],
     },
     {
       titulo: 'Secretaria',
       itens: [
-        ...(tem('director', SA, 'secretaria') ? [{ nome: 'matriculas', texto: 'Matrículas' }] : []),
         ...(tem(...DIRECCAO, 'secretaria') ? [{ nome: 'alunos', texto: 'Alunos' }] : []),
+        // Pedidos de acesso ao portal dos encarregados (antes só se abriam pelo aviso do início)
+        ...(tem('director', SA, 'secretaria') ? [{ nome: 'acessos-portal', texto: 'Pedidos de acesso' }] : []),
+        ...(tem('director', SA, 'secretaria') ? [{ nome: 'matriculas', texto: 'Matrículas' }] : []),
         ...(tem('director', SA, 'secretaria') ? [{ nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' }] : []),
         ...(tem(...DIRECCAO, 'secretaria') ? [{ nome: 'estagios', texto: 'Estágios' }] : []),
       ],
     },
     {
-      titulo: 'Administração',
+      titulo: 'Escola',
       itens: [
         ...(tem(...DIRECCAO) ? [{ nome: 'configuracao', texto: 'Configuração' }] : []),
         // Só o director: contas e auditoria
-        ...(perfil === 'director'
-          ? [{ nome: 'mestre', texto: 'Acesso mestre' }, { nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' }]
-          : []),
+        ...(perfil === 'director' ? [{ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' }] : []),
       ],
     },
     { titulo: 'Conta', itens: professor ? [{ nome: 'perfil', texto: 'Perfil' }] : [] },
