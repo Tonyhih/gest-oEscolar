@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, ADMIN, PALAVRA_PASSE } from './contexto.js';
+import { criarContexto, comAcessoRestrito, A, B, ADMIN, PALAVRA_PASSE } from './contexto.js';
 import { MAX_FALHAS } from '../../src/services/tentativas.js';
 
-// Redefinir a palavra-passe do director (administração da plataforma, página Escolas), quando ele a pede
+// Redefinir a palavra-passe do director (administração da plataforma, página Acesso restrito), quando ele a pede
 const login = (ctx, email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse });
 const escolaId = async (ctx, codigo) => (await ctx.um('SELECT id FROM escolas WHERE codigo = $1', [codigo])).id;
 const conta = (ctx, email) => ctx.um('SELECT id, nome, perfil, estado, trocar_palavra_passe, senha_gerida FROM utilizadores WHERE email = $1', [email]);
@@ -19,7 +19,7 @@ describe('Redefinir a palavra-passe do director', () => {
   let r;
   let tokenAntigo;
   beforeAll(async () => {
-    ctx = await criarContexto();
+    ctx = await comAcessoRestrito(await criarContexto());
     id = await escolaId(ctx, 'LDA-101');
     tokenAntigo = await ctx.token(A.director);
     r = await redefinir(ctx, ADMIN, id);
@@ -60,7 +60,7 @@ describe('Redefinir a palavra-passe do director', () => {
 
 describe('Director bloqueado por tentativas falhadas', () => {
   let ctx;
-  beforeAll(async () => { ctx = await criarContexto(); });
+  beforeAll(async () => { ctx = await comAcessoRestrito(await criarContexto()); });
 
   it('a redefinição desbloqueia a entrada do director', async () => {
     for (let i = 0; i < MAX_FALHAS; i += 1) await login(ctx, B.director, 'Errada#2026');
@@ -73,7 +73,7 @@ describe('Director bloqueado por tentativas falhadas', () => {
 
 describe('Pedidos que não servem', () => {
   let ctx;
-  beforeAll(async () => { ctx = await criarContexto(); });
+  beforeAll(async () => { ctx = await comAcessoRestrito(await criarContexto()); });
 
   it('com utilizadorId, tem de ser o director activo da escola', async () => {
     const id = await escolaId(ctx, 'LDA-101');
@@ -120,7 +120,7 @@ describe('Nota de pedido e pedido assinado', () => {
   let id;
   let r;
   beforeAll(async () => {
-    ctx = await criarContexto();
+    ctx = await comAcessoRestrito(await criarContexto());
     id = await escolaId(ctx, 'LDA-101');
     r = await redefinir(ctx, ADMIN, id);
   });

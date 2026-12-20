@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, ADMIN } from './contexto.js';
+import { criarContexto, comAcessoRestrito, A, ADMIN } from './contexto.js';
 
 // Página «Cobrança e palavras-passe» do administrador da plataforma: preço por aluno, notas de cobrança,
 // pago ou não pago, e a obrigatoriedade do pedido assinado na redefinição da palavra-passe do director
@@ -47,6 +47,7 @@ describe('Preço por aluno e alunos matriculados', () => {
     expect((await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ precoAluno: -1 })).status).toBe(400);
     expect((await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ precoAluno: 10.555 })).status).toBe(400);
     expect((await ctx.como(ADMIN).patch('/plataforma/definicoes').send({})).status).toBe(400);
+    expect((await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ precoAluno: 10, pedidoAssinadoObrigatorio: true })).status).toBe(400);
     expect((await ctx.como(ADMIN).put(`/plataforma/escolas/${lda}/preco-aluno`).send({ precoAluno: 100, escola: 'x' })).status).toBe(400);
     expect((await ctx.como(ADMIN).put('/plataforma/escolas/00000000-0000-4000-8000-000000000000/preco-aluno').send({ precoAluno: 100 })).status).toBe(404);
   });
@@ -168,14 +169,17 @@ describe('Pedido assinado obrigatório na redefinição da palavra-passe do dire
   let ctx;
   let lda;
   beforeAll(async () => {
-    ctx = await criarContexto();
+    ctx = await comAcessoRestrito(await criarContexto());
     lda = await escolaId(ctx, 'LDA-101');
   });
 
-  it('por omissão é opcional; quando o administrador o torna obrigatório, sem anexo é recusado', async () => {
+  it('por omissão é opcional; quando o administrador o torna obrigatório (no acesso restrito), sem anexo é recusado', async () => {
     expect((await ctx.como(ADMIN).get('/plataforma/definicoes')).body.pedidoAssinadoObrigatorio).toBe(false);
-    const d = await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ pedidoAssinadoObrigatorio: true });
-    expect(d.body).toMatchObject({ pedidoAssinadoObrigatorio: true, precoAluno: 0 });
+    // Já não se muda nas definições da cobrança
+    expect((await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ pedidoAssinadoObrigatorio: true })).status).toBe(400);
+    const d = await ctx.como(ADMIN).patch('/plataforma/acesso-restrito/pedido-obrigatorio').send({ pedidoAssinadoObrigatorio: true });
+    expect(d.status).toBe(200);
+    expect((await ctx.como(ADMIN).get('/plataforma/definicoes')).body.pedidoAssinadoObrigatorio).toBe(true);
 
     const sem = await ctx.como(ADMIN).post(`/plataforma/escolas/${lda}/director/palavra-passe`).send({});
     expect(sem.status).toBe(422);
@@ -188,7 +192,7 @@ describe('Pedido assinado obrigatório na redefinição da palavra-passe do dire
   });
 
   it('volta a opcional', async () => {
-    await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ pedidoAssinadoObrigatorio: false });
+    await ctx.como(ADMIN).patch('/plataforma/acesso-restrito/pedido-obrigatorio').send({ pedidoAssinadoObrigatorio: false });
     expect((await ctx.como(ADMIN).post(`/plataforma/escolas/${lda}/director/palavra-passe`).send({})).status).toBe(200);
     const aud = await ctx.todos(`SELECT accao FROM auditoria WHERE accao = 'actualizar_definicoes'`);
     expect(aud.length).toBe(2);
@@ -200,7 +204,7 @@ describe('Auditoria do administrador e do director da escola', () => {
   let lda;
   let nota;
   beforeAll(async () => {
-    ctx = await criarContexto();
+    ctx = await comAcessoRestrito(await criarContexto());
     lda = await escolaId(ctx, 'LDA-101');
     await ctx.como(ADMIN).patch('/plataforma/definicoes').send({ precoAluno: 900 });
     await ctx.como(ADMIN).put(`/plataforma/escolas/${lda}/preco-aluno`).send({ precoAluno: 1100 });

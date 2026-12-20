@@ -9,13 +9,16 @@ import { FORMATOS_PEDIDO, lerPedidoAssinado } from '@/util/pedidoPalavraPasse.js
 // Redefinir a palavra-passe do director, quando ele a pede: a nota de pedido é gerada aqui, o director assina e
 // carimba, e o pedido assinado (PDF ou fotografia) é anexado antes de redefinir (opcional ou obrigatório,
 // conforme a definição da plataforma). A palavra-passe provisória vai para a página, que a mostra uma só vez.
+// Só funciona com o acesso restrito aberto (página «Acesso restrito»).
 const props = defineProps({
   escola: { type: Object, required: true }, // { id, nome, directorNome }
   obrigatorio: { type: Boolean, default: false },
 });
-const emit = defineEmits(['fechar', 'redefinida']);
+const emit = defineEmits(['fechar', 'redefinida', 'fechado']);
 
 const accao = useAccao();
+// O acesso restrito fechou (tempo acabou ou o código mudou): a página volta a pedir o código
+watch(() => accao.erro.value, (e) => { if (e?.codigo === 'ACESSO_RESTRITO') emit('fechado'); });
 const senha = reactive({ pedido: null, erroPedido: '', lendo: false });
 const pedidos = ref([]);
 const erroPedidos = ref(null);
@@ -27,6 +30,7 @@ async function carregarPedidos() {
   try {
     pedidos.value = await api.get(`/plataforma/escolas/${props.escola.id}/director/pedidos`);
   } catch (e) {
+    if (e?.codigo === 'ACESSO_RESTRITO') { emit('fechado'); return; }
     erroPedidos.value = e.message ?? 'Não foi possível carregar os pedidos anteriores.';
   }
 }

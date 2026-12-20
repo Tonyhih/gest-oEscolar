@@ -165,8 +165,6 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
             <td class="text-end text-nowrap">
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirEdicao(e)">Local e logótipo</button>
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirDirector(e)">{{ e.directorNome ? 'Mudar director' : 'Director' }}</button>
-              <RouterLink v-if="e.directorNome" class="btn btn-sm btn-outline-secondary me-1"
-                          :to="{ name: 'cobranca', query: { separador: 'palavras-passe', escola: e.id } }">Palavra-passe do director</RouterLink>
               <button type="button" class="btn btn-sm" :class="e.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                       @click="alternar(e)">{{ e.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
             </td>

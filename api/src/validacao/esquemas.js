@@ -80,13 +80,14 @@ export const redefinirPalavraPasseDirector = z.object({
 export const notaPedidoPalavraPasse = z.object({ utilizadorId: uuid.optional() });
 export const paramsPedidoPalavraPasse = z.object({ id: uuid, pedidoId: uuid });
 
-// ---------------------------------------------------------------- Cobrança e palavras-passe (plataforma)
+// ---------------------------------------------------------------- Cobrança e acesso restrito (plataforma)
 const precoAluno = z.number({ message: 'Indique o preço por aluno.' }).min(0, 'O preço não pode ser negativo.').max(1e8)
   .multipleOf(0.01, 'No máximo 2 casas decimais.');
-export const definicoesPlataforma = z.object({
-  precoAluno: precoAluno.optional(),
-  pedidoAssinadoObrigatorio: z.boolean().optional(),
-}).strict().refine((d) => d.precoAluno !== undefined || d.pedidoAssinadoObrigatorio !== undefined, 'Indique o que quer mudar.');
+// A obrigatoriedade do pedido assinado muda-se no acesso restrito (pedidoObrigatorio)
+export const definicoesPlataforma = z.object({ precoAluno }).strict();
+// Acesso restrito: entra-se confirmando outra vez a palavra-passe do administrador
+export const entrarAcessoRestrito = z.object({ palavraPasse: z.string().min(1, 'Escreva a sua palavra-passe.').max(200) }).strict();
+export const pedidoObrigatorio = z.object({ pedidoAssinadoObrigatorio: z.boolean() }).strict();
 // null volta a usar o preço da plataforma
 export const precoEscola = z.object({ precoAluno: precoAluno.nullable() }).strict();
 export const novaNotaCobranca = z.object({

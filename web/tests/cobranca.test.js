@@ -47,7 +47,8 @@ describe('Cobrança da plataforma', () => {
 describe('Nomes da auditoria', () => {
   it('tem nome para os registos da cobrança e das palavras-passe', () => {
     for (const a of ['actualizar_definicoes', 'preco_aluno_plataforma', 'definir_preco_aluno', 'emitir_nota_cobranca',
-      'nota_cobranca_paga', 'nota_cobranca_por_pagar', 'redefinir_palavra_passe_director']) expect(ACCOES[a]).toBeTypeOf('string');
+      'nota_cobranca_paga', 'nota_cobranca_por_pagar', 'redefinir_palavra_passe_director', 'abrir_acesso_restrito',
+      'acesso_restrito_recusado']) expect(ACCOES[a]).toBeTypeOf('string');
     expect(ENTIDADES.nota_cobranca).toBe('Notas de cobrança');
     expect(nomeEntidade('plataforma')).toBe('Definições da plataforma');
     expect(nomeEntidade('desconhecida')).toBe('desconhecida');

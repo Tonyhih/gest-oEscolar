@@ -207,9 +207,9 @@ export async function notaPedidoPalavraPasse(bd, escolaId, { utilizadorId } = {}
 export async function redefinirPalavraPasseDirector(bd, u, escolaId, { utilizadorId, pedido } = {}) {
   const anexo = pedido ? lerPedidoAssinado(pedido.ficheiro) : null;
   return bd.transaccao(async (c) => {
-    // Em «Cobrança e palavras-passe», o administrador pode tornar o pedido assinado obrigatório
+    // Em «Acesso restrito», o administrador pode tornar o pedido assinado obrigatório
     if (!anexo && (await c.query('SELECT pedido_assinado_obrigatorio AS o FROM plataforma_definicoes')).rows[0]?.o) {
-      throw regra('Anexe o pedido assinado e carimbado pelo director: está definido como obrigatório em «Cobrança e palavras-passe».');
+      throw regra('Anexe o pedido assinado e carimbado pelo director: está definido como obrigatório em «Acesso restrito».');
     }
     const alvo = await directorAlvo(c, escolaId, utilizadorId);
     const guardado = anexo && (await c.query(

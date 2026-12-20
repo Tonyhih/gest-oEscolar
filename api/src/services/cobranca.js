@@ -1,6 +1,6 @@
-// Página «Cobrança e palavras-passe» do administrador da plataforma: o preço que cada escola paga por aluno
-// matriculado, as notas de cobrança (geradas com os números do dia) e o registo de paga ou não paga, e as
-// definições da redefinição da palavra-passe do director.
+// Página «Cobrança» do administrador da plataforma: o preço que cada escola paga por aluno
+// matriculado, as notas de cobrança (geradas com os números do dia) e o registo de paga ou não paga, e o
+// preço por aluno da plataforma. A palavra-passe dos directores está em acessoRestrito.js.
 import { naoEncontrado, regra } from '../middleware/erros.js';
 import { paginar } from '../util/sql.js';
 import { registar } from './auditoria.js';
