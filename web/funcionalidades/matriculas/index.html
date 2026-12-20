@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Matrículas escolares e fichas dos alunos | PJschool</title>
+    <meta name="description" content="Matrícula num só passo, importação de listas do Excel e ficha completa de cada aluno. O PJschool faz a gestão escolar das matrículas em Angola." />
+    <link rel="canonical" href="https://pjschool.tech/funcionalidades/matriculas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/funcionalidades/matriculas/" />
+    <meta property="og:title" content="Matrículas escolares e fichas dos alunos | PJschool" />
+    <meta property="og:description" content="Matrícula num só passo, importação de listas do Excel e ficha completa de cada aluno. O PJschool faz a gestão escolar das matrículas em Angola." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://pjschool.tech/funcionalidades/matriculas/#pagina",
+            "url": "https://pjschool.tech/funcionalidades/matriculas/",
+            "name": "Matrículas escolares e fichas dos alunos | PJschool",
+            "description": "Matrícula num só passo, importação de listas do Excel e ficha completa de cada aluno. O PJschool faz a gestão escolar das matrículas em Angola.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#aplicacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/funcionalidades/matriculas/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/funcionalidades/matriculas/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Matrículas e alunos",
+                "item": "https://pjschool.tech/funcionalidades/matriculas/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/funcionalidades/matriculas/#perguntas",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Posso importar os alunos que já tenho numa lista em Excel?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim. O PJschool lê ficheiros Excel (.xlsx) e CSV e reconhece as colunas pelos títulos, em qualquer ordem. Há um modelo para descarregar. Antes de gravar, mostra os erros de cada linha, e a importação é tudo ou nada."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "O que acontece se a turma estiver cheia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A matrícula não é gravada e o PJschool diz que a turma não tem vagas. Na importação de listas, as vagas são conferidas para a lista inteira."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Quem pode fazer matrículas?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A secretaria, o director e o subdirector administrativo. Cada pessoa da escola entra com a sua conta e vê só o que o seu perfil permite."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Matrículas e alunos</li></ol>
+            </nav>
+            <h1>Matrículas e fichas dos alunos no PJschool</h1>
+            <p>A secretaria matricula um aluno num só passo, importa listas inteiras do Excel e encontra qualquer ficha em segundos. Tudo segue a organização das escolas em Angola: classes, turmas, turnos e encarregados de educação.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
+              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que o PJschool faz</h2>
+            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Ficha de matrícula num só passo</h3><p>Os dados do aluno, o encarregado e a turma numa só ficha. O número de processo é gerado pelo PJschool e, se a turma estiver cheia, nada fica gravado.</p></li>
+              <li class="pi-cartao"><h3>Importação de listas do Excel</h3><p>Escolha um ficheiro Excel (.xlsx) ou CSV, ou cole a lista, e matricule até 100 alunos de uma vez. Antes de gravar, vê os erros de cada linha e as vagas da turma.</p></li>
+              <li class="pi-cartao"><h3>Confirmação, mudança e anulação</h3><p>Confirme a matrícula no ano seguinte, mude o aluno de turma ou anule a matrícula com o motivo. O histórico fica sempre guardado.</p></li>
+              <li class="pi-cartao"><h3>Ficha completa do aluno</h3><p>Dados pessoais, filiação, B.I., naturalidade, encarregados, matrículas, documentos e pagamentos, em separadores. A ficha avisa quando há propinas em dívida.</p></li>
+              <li class="pi-cartao"><h3>Pesquisa rápida</h3><p>Em qualquer página, encontre o aluno pelo nome, mesmo sem acentos, ou pelo número de processo, e abra a ficha.</p></li>
+              <li class="pi-cartao"><h3>Acesso do encarregado ao portal</h3><p>Ao matricular, o PJschool cria o código de activação do encarregado, para enviar por WhatsApp ou imprimir numa folha com QR.</p></li>
+              <li class="pi-cartao"><h3>Histórico escolar</h3><p>Registe as notas finais das classes feitas noutra escola ou antes de usar o PJschool, para os certificados saírem completos.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-passos">
+          <div class="pi-largura">
+            <h2 id="pi-passos">Como se faz uma matrícula</h2>
+            <ol class="pi-passos">
+              <li>A secretaria abre a «Nova matrícula» e preenche os dados do aluno, do encarregado de educação e a turma.</li>
+              <li>O PJschool confere as vagas da turma e gera o número de processo do aluno.</li>
+              <li>Sai o código de acesso do encarregado ao portal, pronto a enviar por WhatsApp ou a imprimir.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>Posso importar os alunos que já tenho numa lista em Excel?</summary>
+              <p>Sim. O PJschool lê ficheiros Excel (.xlsx) e CSV e reconhece as colunas pelos títulos, em qualquer ordem. Há um modelo para descarregar. Antes de gravar, mostra os erros de cada linha, e a importação é tudo ou nada.</p></details>
+            <details><summary>O que acontece se a turma estiver cheia?</summary>
+              <p>A matrícula não é gravada e o PJschool diz que a turma não tem vagas. Na importação de listas, as vagas são conferidas para a lista inteira.</p></details>
+            <details><summary>Quem pode fazer matrículas?</summary>
+              <p>A secretaria, o director e o subdirector administrativo. Cada pessoa da escola entra com a sua conta e vê só o que o seu perfil permite.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-outras">
+          <div class="pi-largura">
+            <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
+            <ul class="pi-relacionadas">
+              <li><a href="/funcionalidades/notas-e-pautas/">Notas e pautas</a></li>
+              <li><a href="/funcionalidades/portal-do-encarregado/">Portal do encarregado</a></li>
+              <li><a href="/funcionalidades/faltas/">Faltas</a></li>
+              <li><a href="/funcionalidades/propinas/">Propinas e recibos</a></li>
+              <li><a href="/funcionalidades/documentos-e-certificados/">Documentos e certificados</a></li>
+              <li><a href="/funcionalidades/acompanhamento-pedagogico/">Acompanhamento pedagógico</a></li>
+              <li><a href="/funcionalidades/sem-internet/">Sem internet</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

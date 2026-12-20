@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Propinas escolares e recibos em PDF | PJschool Angola</title>
+    <meta name="description" content="Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e lista de dívidas. A gestão escolar das propinas em Angola com o PJschool." />
+    <link rel="canonical" href="https://pjschool.tech/funcionalidades/propinas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/funcionalidades/propinas/" />
+    <meta property="og:title" content="Propinas escolares e recibos em PDF | PJschool Angola" />
+    <meta property="og:description" content="Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e lista de dívidas. A gestão escolar das propinas em Angola com o PJschool." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://pjschool.tech/funcionalidades/propinas/#pagina",
+            "url": "https://pjschool.tech/funcionalidades/propinas/",
+            "name": "Propinas escolares e recibos em PDF | PJschool Angola",
+            "description": "Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e lista de dívidas. A gestão escolar das propinas em Angola com o PJschool.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#aplicacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/funcionalidades/propinas/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/funcionalidades/propinas/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Propinas e recibos",
+                "item": "https://pjschool.tech/funcionalidades/propinas/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/funcionalidades/propinas/#perguntas",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "O PJschool recebe pagamentos online?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Não. Os pagamentos são registados pela secretaria da escola, que escolhe a forma de pagamento e emite o recibo em PDF."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Um recibo pode ser anulado?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim, só pelo director e com o motivo. O recibo fica marcado como anulado e não desaparece."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "O aluno também vê as propinas?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "O encarregado vê sempre. A direcção escolhe, nos dados da escola, se o aluno também as vê no seu portal."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Propinas e recibos</li></ol>
+            </nav>
+            <h1>Propinas, pagamentos e recibos</h1>
+            <p>O director define o preçário do ano lectivo, o PJschool gera as propinas de cada aluno e a secretaria recebe os pagamentos e emite os recibos em PDF. A direcção vê as dívidas e o resumo de cada mês.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
+              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que o PJschool faz</h2>
+            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Preçário por classe</h3><p>Propinas mensais por classe, com os meses cobrados, o dia de vencimento e a multa por atraso, e os emolumentos como declarações e certificados.</p></li>
+              <li class="pi-cartao"><h3>Propinas geradas para cada aluno</h3><p>Uma mensalidade para cada aluno matriculado. Pode repetir-se depois de novas matrículas, sem duplicar.</p></li>
+              <li class="pi-cartao"><h3>Recibos numerados em PDF</h3><p>A secretaria escolhe as mensalidades e a forma de pagamento (numerário, transferência, Multicaixa Express ou depósito) e o PJschool emite o recibo com o valor por extenso.</p></li>
+              <li class="pi-cartao"><h3>Multa por atraso</h3><p>A multa é calculada no recibo quando a propina já venceu, segundo o preçário da escola.</p></li>
+              <li class="pi-cartao"><h3>Dívidas e relatório do mês</h3><p>As dívidas por turma, com o telefone do encarregado e a mensagem de WhatsApp já escrita, e o relatório do mês em PDF.</p></li>
+              <li class="pi-cartao"><h3>Anulações com motivo</h3><p>Só o director anula um recibo ou isenta uma propina, sempre com o motivo. Nada se apaga.</p></li>
+              <li class="pi-cartao"><h3>Propinas no portal</h3><p>O encarregado vê o que está por pagar, a próxima propina e as instruções de pagamento, e descarrega os recibos.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-passos">
+          <div class="pi-largura">
+            <h2 id="pi-passos">Como funciona a cobrança</h2>
+            <ol class="pi-passos">
+              <li>O director faz o preçário do ano lectivo, com as propinas de cada classe e os emolumentos.</li>
+              <li>O PJschool gera as mensalidades de todos os alunos matriculados.</li>
+              <li>A secretaria recebe o pagamento e entrega o recibo em PDF, e o encarregado vê-o também no portal.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>O PJschool recebe pagamentos online?</summary>
+              <p>Não. Os pagamentos são registados pela secretaria da escola, que escolhe a forma de pagamento e emite o recibo em PDF.</p></details>
+            <details><summary>Um recibo pode ser anulado?</summary>
+              <p>Sim, só pelo director e com o motivo. O recibo fica marcado como anulado e não desaparece.</p></details>
+            <details><summary>O aluno também vê as propinas?</summary>
+              <p>O encarregado vê sempre. A direcção escolhe, nos dados da escola, se o aluno também as vê no seu portal.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-outras">
+          <div class="pi-largura">
+            <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
+            <ul class="pi-relacionadas">
+              <li><a href="/funcionalidades/matriculas/">Matrículas e alunos</a></li>
+              <li><a href="/funcionalidades/notas-e-pautas/">Notas e pautas</a></li>
+              <li><a href="/funcionalidades/portal-do-encarregado/">Portal do encarregado</a></li>
+              <li><a href="/funcionalidades/faltas/">Faltas</a></li>
+              <li><a href="/funcionalidades/documentos-e-certificados/">Documentos e certificados</a></li>
+              <li><a href="/funcionalidades/acompanhamento-pedagogico/">Acompanhamento pedagógico</a></li>
+              <li><a href="/funcionalidades/sem-internet/">Sem internet</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

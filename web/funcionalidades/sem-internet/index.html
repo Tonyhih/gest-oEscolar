@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Gestão escolar mesmo sem internet | PJschool Angola</title>
+    <meta name="description" content="No PJschool, notas, faltas, matrículas e pagamentos registados sem rede ficam no aparelho e seguem quando a internet volta. Para escolas em Angola." />
+    <link rel="canonical" href="https://pjschool.tech/funcionalidades/sem-internet/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/funcionalidades/sem-internet/" />
+    <meta property="og:title" content="Gestão escolar mesmo sem internet | PJschool Angola" />
+    <meta property="og:description" content="No PJschool, notas, faltas, matrículas e pagamentos registados sem rede ficam no aparelho e seguem quando a internet volta. Para escolas em Angola." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://pjschool.tech/funcionalidades/sem-internet/#pagina",
+            "url": "https://pjschool.tech/funcionalidades/sem-internet/",
+            "name": "Gestão escolar mesmo sem internet | PJschool Angola",
+            "description": "No PJschool, notas, faltas, matrículas e pagamentos registados sem rede ficam no aparelho e seguem quando a internet volta. Para escolas em Angola.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#aplicacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/funcionalidades/sem-internet/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/funcionalidades/sem-internet/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Sem internet",
+                "item": "https://pjschool.tech/funcionalidades/sem-internet/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/funcionalidades/sem-internet/#perguntas",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "O que precisa de internet no PJschool?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Entrar pela primeira vez num aparelho e descarregar os documentos em PDF, como recibos, pautas e certificados. O resto pode ser registado sem rede."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Os dados guardados no telemóvel ficam lá para sempre?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Não. A sessão fica guardada 7 dias e «Sair» apaga a sessão e os dados da conta guardados no aparelho."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "E se o servidor recusar um registo feito sem rede?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "O PJschool mostra o motivo, por exemplo uma turma que ficou cheia, para corrigir e tentar de novo, ou apagar o registo."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Sem internet</li></ol>
+            </nav>
+            <h1>Gestão escolar mesmo com a internet fraca</h1>
+            <p>Nas escolas em Angola a rede nem sempre ajuda. O PJschool abre sem internet, guarda no aparelho o que se regista sem rede e envia tudo sozinho quando a ligação volta.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
+              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que o PJschool faz</h2>
+            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Abre sem rede</h3><p>Depois de usado uma vez com internet, o PJschool abre sem rede e mostra os últimos dados vistos, com a data desses dados.</p></li>
+              <li class="pi-cartao"><h3>Regista sem rede</h3><p>Notas, faltas, matrículas, pagamentos e fichas registados sem rede ficam guardados no telemóvel ou no computador.</p></li>
+              <li class="pi-cartao"><h3>Envio automático</h3><p>Quando a ligação volta, o PJschool envia tudo sozinho. Cada registo chega ao servidor uma só vez, mesmo que a rede caia a meio.</p></li>
+              <li class="pi-cartao"><h3>Sabe o que falta enviar</h3><p>O aviso do topo mostra quantos registos estão por enviar, com «Enviar agora» e a lista. Se um for recusado, aparece o motivo.</p></li>
+              <li class="pi-cartao"><h3>Instalável no telemóvel</h3><p>O PJschool pode ser instalado no ecrã principal do telemóvel e abre como uma aplicação.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-passos">
+          <div class="pi-largura">
+            <h2 id="pi-passos">Como funciona sem internet</h2>
+            <ol class="pi-passos">
+              <li>O professor ou a secretaria entra uma vez com internet.</li>
+              <li>Sem rede, continua a lançar notas, marcar faltas ou registar pagamentos, e tudo fica guardado no aparelho.</li>
+              <li>Quando a rede volta, o PJschool envia os registos e avisa se algum precisar de correcção.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>O que precisa de internet no PJschool?</summary>
+              <p>Entrar pela primeira vez num aparelho e descarregar os documentos em PDF, como recibos, pautas e certificados. O resto pode ser registado sem rede.</p></details>
+            <details><summary>Os dados guardados no telemóvel ficam lá para sempre?</summary>
+              <p>Não. A sessão fica guardada 7 dias e «Sair» apaga a sessão e os dados da conta guardados no aparelho.</p></details>
+            <details><summary>E se o servidor recusar um registo feito sem rede?</summary>
+              <p>O PJschool mostra o motivo, por exemplo uma turma que ficou cheia, para corrigir e tentar de novo, ou apagar o registo.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-outras">
+          <div class="pi-largura">
+            <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
+            <ul class="pi-relacionadas">
+              <li><a href="/funcionalidades/matriculas/">Matrículas e alunos</a></li>
+              <li><a href="/funcionalidades/notas-e-pautas/">Notas e pautas</a></li>
+              <li><a href="/funcionalidades/portal-do-encarregado/">Portal do encarregado</a></li>
+              <li><a href="/funcionalidades/faltas/">Faltas</a></li>
+              <li><a href="/funcionalidades/propinas/">Propinas e recibos</a></li>
+              <li><a href="/funcionalidades/documentos-e-certificados/">Documentos e certificados</a></li>
+              <li><a href="/funcionalidades/acompanhamento-pedagogico/">Acompanhamento pedagógico</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

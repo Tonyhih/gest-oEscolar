@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Acompanhamento pedagógico da escola | PJschool Angola</title>
+    <meta name="description" content="Lançamento das notas por turma e por professor, aproveitamento por classe e disciplina e alunos em risco. O acompanhamento pedagógico do PJschool, em Angola." />
+    <link rel="canonical" href="https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/" />
+    <meta property="og:title" content="Acompanhamento pedagógico da escola | PJschool Angola" />
+    <meta property="og:description" content="Lançamento das notas por turma e por professor, aproveitamento por classe e disciplina e alunos em risco. O acompanhamento pedagógico do PJschool, em Angola." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/#pagina",
+            "url": "https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/",
+            "name": "Acompanhamento pedagógico da escola | PJschool Angola",
+            "description": "Lançamento das notas por turma e por professor, aproveitamento por classe e disciplina e alunos em risco. O acompanhamento pedagógico do PJschool, em Angola.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#aplicacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Acompanhamento pedagógico",
+                "item": "https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/funcionalidades/acompanhamento-pedagogico/#perguntas",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Quem vê o acompanhamento pedagógico?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "O director e o subdirector pedagógico vêem a escola inteira. O director de turma tem o painel da sua turma."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Como o PJschool decide que um aluno está em risco?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Aplica as regras de transição às médias do trimestre e junta as faltas injustificadas no limite e as faltas disciplinares. É um alerta para a escola agir, não uma decisão."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "A direcção pode lembrar os professores em atraso?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim. A vista por professor abre o WhatsApp com a mensagem já escrita e pode enviar um aviso que o professor vê no início do PJschool."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Acompanhamento pedagógico</li></ol>
+            </nav>
+            <h1>Acompanhamento pedagógico para a direcção</h1>
+            <p>A direcção e a subdirecção pedagógica vêem o lançamento das notas em cada turma, o aproveitamento por classe e por disciplina e os alunos em risco, para agir antes do fim do trimestre.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
+              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que o PJschool faz</h2>
+            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Lançamento das notas</h3><p>A percentagem de notas lançadas em cada trimestre, as disciplinas em atraso, as turmas que já publicaram e o prazo.</p></li>
+              <li class="pi-cartao"><h3>Por professor</h3><p>O que falta lançar a cada professor, com o lembrete por WhatsApp já escrito ou um aviso dentro do PJschool.</p></li>
+              <li class="pi-cartao"><h3>Aproveitamento</h3><p>A percentagem de positivas e a média por classe e por disciplina, as disciplinas mais fracas em destaque e o relatório em PDF para a reunião pedagógica.</p></li>
+              <li class="pi-cartao"><h3>Alunos em risco</h3><p>Os alunos em risco de toda a escola, por turma e com o motivo: negativas a mais, negativa numa disciplina-chave ou faltas no limite.</p></li>
+              <li class="pi-cartao"><h3>Painel do director de turma</h3><p>O resumo da turma, as notas por lançar, as faltas por justificar e os alunos em risco, com a publicação do trimestre.</p></li>
+              <li class="pi-cartao"><h3>Quadro de honra</h3><p>Os alunos com as melhores médias de cada trimestre e do ano, nos painéis da escola e no portal.</p></li>
+              <li class="pi-cartao"><h3>Auditoria</h3><p>Quem alterou o quê e quando. As correcções às notas publicadas ficam registadas com a justificação.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-passos">
+          <div class="pi-largura">
+            <h2 id="pi-passos">Como a direcção acompanha o trimestre</h2>
+            <ol class="pi-passos">
+              <li>A direcção abre o Acompanhamento e vê as turmas e os professores com notas em atraso.</li>
+              <li>Envia o lembrete aos professores em atraso, por WhatsApp ou dentro do PJschool.</li>
+              <li>No fim do trimestre, consulta o aproveitamento e os alunos em risco e leva o relatório em PDF à reunião pedagógica.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>Quem vê o acompanhamento pedagógico?</summary>
+              <p>O director e o subdirector pedagógico vêem a escola inteira. O director de turma tem o painel da sua turma.</p></details>
+            <details><summary>Como o PJschool decide que um aluno está em risco?</summary>
+              <p>Aplica as regras de transição às médias do trimestre e junta as faltas injustificadas no limite e as faltas disciplinares. É um alerta para a escola agir, não uma decisão.</p></details>
+            <details><summary>A direcção pode lembrar os professores em atraso?</summary>
+              <p>Sim. A vista por professor abre o WhatsApp com a mensagem já escrita e pode enviar um aviso que o professor vê no início do PJschool.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-outras">
+          <div class="pi-largura">
+            <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
+            <ul class="pi-relacionadas">
+              <li><a href="/funcionalidades/matriculas/">Matrículas e alunos</a></li>
+              <li><a href="/funcionalidades/notas-e-pautas/">Notas e pautas</a></li>
+              <li><a href="/funcionalidades/portal-do-encarregado/">Portal do encarregado</a></li>
+              <li><a href="/funcionalidades/faltas/">Faltas</a></li>
+              <li><a href="/funcionalidades/propinas/">Propinas e recibos</a></li>
+              <li><a href="/funcionalidades/documentos-e-certificados/">Documentos e certificados</a></li>
+              <li><a href="/funcionalidades/sem-internet/">Sem internet</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

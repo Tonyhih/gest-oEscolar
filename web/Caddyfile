@@ -35,15 +35,20 @@
 		}
 	}
 
-	# O site (Vue). As rotas usam #, por isso tudo o que não existe é o index.html
+	# Páginas públicas das funcionalidades: o endereço certo termina em «/» (o mesmo do sitemap e do canonical)
+	@funcionalidadeSemBarra path_regexp ^/funcionalidades/[a-z0-9-]+$
+	redir @funcionalidadeSemBarra {path}/ 308
+
+	# O site (Vue). As rotas usam #, por isso tudo o que não existe é o index.html.
+	# As páginas públicas (/funcionalidades/<nome>/) são pastas com o seu index.html.
 	handle {
 		root * /srv
 		@imutaveis path /assets/*
 		header @imutaveis Cache-Control "public, max-age=31536000, immutable"
 		# no-transform: a Cloudflare não injecta scripts (ex.: Web Analytics) nem altera estas respostas
-		@semCache path / /index.html /sw.js /manifest.webmanifest
+		@semCache path / /index.html /sw.js /manifest.webmanifest /sitemap.xml /funcionalidades/*
 		header @semCache Cache-Control "no-cache, no-transform"
-		try_files {path} /index.html
+		try_files {path} {path}index.html /index.html
 		file_server
 	}
 }
