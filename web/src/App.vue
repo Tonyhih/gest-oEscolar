@@ -8,6 +8,7 @@ import Notificacoes from '@/components/Notificacoes.vue';
 import PesquisaRapida from '@/components/PesquisaRapida.vue';
 import EstadoLigacao from '@/components/EstadoLigacao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
+import ContactosRodape from '@/components/ContactosRodape.vue';
 import { contarFila } from '@/offline/fila.js';
 import { gruposMenu } from '@/util/menu.js';
 import { api } from '@/api/cliente.js';
@@ -139,8 +140,9 @@ async function sair() {
           </Transition>
         </RouterView>
       </main>
-      <footer class="container-xxl px-3 px-lg-4 pb-3 small text-body-secondary nao-imprimir">
+      <footer class="container-xxl px-3 px-lg-4 pb-3 small text-body-secondary nao-imprimir d-flex flex-wrap gap-2 column-gap-3">
         <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
+        <ContactosRodape />
       </footer>
     </div>
   </div>
@@ -152,8 +154,9 @@ async function sair() {
       <!-- Só páginas públicas: ao sair, o ecrã anterior não chega a montar-se sem sessão (pedidos sem token) -->
       <RouterView v-if="route.meta.publica || route.meta.sempre" />
     </main>
-    <footer v-if="!route.meta.ecraCheio" class="container-lg px-3 pb-3 small text-body-secondary nao-imprimir">
+    <footer v-if="!route.meta.ecraCheio" class="container-lg px-3 pb-3 small text-body-secondary nao-imprimir d-flex flex-wrap gap-2 column-gap-3">
       <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
+      <ContactosRodape />
     </footer>
   </template>
 </template>
