@@ -410,7 +410,7 @@ const FACTOS = [
   border: 0; background: none; color: #fff; text-align: left; font-family: var(--bs-body-font-family); font-weight: 800;
   font-size: 1.6rem; padding: 0.6rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-.menu-rotulo { margin: 2rem 0 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo); }
+.menu-rotulo { margin: 2rem 0 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo-texto); }
 .menu-perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .menu-perfis button {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: 0.9rem; font-weight: 600;
@@ -423,7 +423,7 @@ const FACTOS = [
 /* Topo: carrossel dos perfis */
 .heroi {
   position: relative; overflow: hidden; color: #fff; margin: 0.75rem; border-radius: 18px; padding: 2.5rem 1.25rem 2rem;
-  background: radial-gradient(120% 90% at 85% 10%, #1976d2 0%, var(--ge-azul-fundo) 55%, #0d47a1 100%);
+  background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 @media (min-width: 992px) { .heroi { padding: 3.5rem 2rem 2.5rem; } }
 .circulos { position: absolute; right: -200px; bottom: -220px; opacity: 0.07; pointer-events: none; }
@@ -438,7 +438,7 @@ const FACTOS = [
 .cabeca-seccao h2 { font-family: var(--bs-body-font-family); font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.4rem); color: var(--bs-primary); }
 :root[data-bs-theme='dark'] .cabeca-seccao h2 { color: #fff; }
 .cabeca-seccao p { color: var(--bs-secondary-color); font-size: 1.05rem; margin: 0; }
-.sobretitulo-escuro { font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b07a10 !important; margin-bottom: 0.5rem !important; }
+.sobretitulo-escuro { font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a5a00 !important; margin-bottom: 0.5rem !important; }
 
 .grelha-perfis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .cartao-perfil {
@@ -471,7 +471,7 @@ const FACTOS = [
   background: rgba(255, 255, 255, 0.1);
 }
 .facto { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.75rem 1.5rem; background: var(--ge-azul-fundo); color: #e3f2fd; }
-.facto strong { font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.6rem; color: var(--ge-amarelo); }
+.facto strong { font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.6rem; color: var(--ge-amarelo-texto); }
 
 .passos-landing { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .passos-landing li { position: relative; padding: 1.5rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
@@ -501,7 +501,7 @@ const FACTOS = [
 .palco-formulario {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
   min-height: calc(100vh - 68px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;
-  background: radial-gradient(120% 90% at 85% 10%, #1976d2 0%, var(--ge-azul-fundo) 55%, #0d47a1 100%);
+  background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 .cartao-entrar { width: 100%; max-width: 27rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
 .voltar { text-decoration: none; font-weight: 600; }

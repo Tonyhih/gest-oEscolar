@@ -164,10 +164,10 @@ li.activo::before {
 }
 .nome { font-size: 0.875rem; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
 .extra { font-size: 0.75rem; color: #e3f2fd; }
-mark { padding: 0; background: none; color: var(--ge-amarelo); }
+mark { padding: 0; background: none; color: var(--ge-amarelo-texto); }
 .aviso { margin: 0; padding: 0 0.9rem; font-size: 0.78rem; color: #e3f2fd; }
 .aviso:not(:empty) { padding-block: 0.55rem 0.6rem; }
 ul + .aviso:not(:empty) { padding-top: 0.15rem; }
-.ver-todos { padding: 0; border: 0; background: none; color: var(--ge-amarelo); font-weight: 600; font-size: 0.78rem; }
+.ver-todos { padding: 0; border: 0; background: none; color: var(--ge-amarelo-texto); font-weight: 600; font-size: 0.78rem; }
 .ver-todos:hover { text-decoration: underline; }
 </style>

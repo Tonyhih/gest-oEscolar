@@ -92,7 +92,7 @@ defineExpose({ ir: (chave) => ir(ORDEM_PERFIS.indexOf(chave)) });
   display: inline-flex; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; margin-bottom: 1rem;
   border-radius: 1rem; background: var(--ge-amarelo); color: #0d2a52;
 }
-.sobretitulo { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo); margin: 0; }
+.sobretitulo { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo-texto); margin: 0; }
 .titulo {
   font-family: var(--bs-body-font-family); font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.05; font-weight: 800;
   letter-spacing: -0.02em; color: #fff; margin: 0.6rem 0 1rem;
