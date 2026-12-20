@@ -1,18 +1,18 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { api } from '@/api/cliente.js';
-import { usePedido } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
 import { agruparAvisos } from '@/util/portal.js';
+import { usePortal } from '@/stores/portal.js';
 
 // Avisos do portal: notas publicadas, faltas, faltas vermelhas, propinas e recibos.
-// As propinas em atraso por ler juntam-se num só aviso; cada aviso leva ao separador certo.
+// As propinas em atraso por ler juntam-se num só aviso; cada aviso leva à página certa.
+// Os avisos vêm do portal (stores/portal.js), que também conta os por ler no menu.
 const props = defineProps({ aluno: { type: String, default: '' } });
 const emit = defineEmits(['abrir']);
 
-const avisos = usePedido(() => api.get('/portal/avisos'), { inicial: { naoLidos: 0, avisos: [] } });
+const portal = usePortal();
 const verTodos = ref(false);
-const doAluno = computed(() => avisos.dados.value.avisos.filter((a) => !props.aluno || a.alunoId === props.aluno));
+const doAluno = computed(() => (portal.avisos?.avisos ?? []).filter((a) => !props.aluno || a.alunoId === props.aluno));
 const naoLidos = computed(() => doAluno.value.filter((a) => !a.lido).length);
 const agrupados = computed(() => agruparAvisos(doAluno.value));
 const visiveis = computed(() => (verTodos.value ? agrupados.value : agrupados.value.slice(0, 4)));
@@ -23,9 +23,7 @@ const TIPOS = {
   propina_atraso: { texto: 'Propina', classe: 'text-bg-warning', separador: 'propinas' },
   recibo: { texto: 'Recibo', classe: 'text-bg-primary', separador: 'propinas' },
 };
-async function lido(ids) {
-  try { avisos.dados.value = await api.post('/portal/avisos/lidos', { avisos: ids }); } catch { /* volta a tentar na próxima abertura */ }
-}
+const lido = (ids) => portal.marcarLidos(ids);
 function ver(a) {
   if (!a.lido) lido(a.ids);
   emit('abrir', TIPOS[a.tipo].separador);
@@ -57,7 +55,7 @@ function ver(a) {
         </div>
       </li>
       <li v-if="!agrupados.length" class="list-group-item small text-body-secondary">
-        {{ avisos.carregando.value ? 'A carregar…' : 'Sem avisos. Quando a escola publicar notas ou houver faltas, aparecem aqui.' }}
+        {{ portal.carregandoAvisos ? 'A carregar…' : 'Sem avisos. Quando a escola publicar notas ou houver faltas, aparecem aqui.' }}
       </li>
     </ul>
     <div v-if="agrupados.length > 4" class="card-footer">

@@ -103,15 +103,18 @@ O encarregado e o aluno recebem avisos no portal, com o número de avisos por le
 - propina em atraso;
 - recibo emitido ou anulado.
 
-As propinas em atraso de cada aluno aparecem juntas num só aviso («3 propinas em atraso»). Cada aviso tem «Ver», que abre o separador certo.
+As propinas em atraso de cada aluno aparecem juntas num só aviso («3 propinas em atraso»). Cada aviso tem «Ver», que abre a página certa do portal.
 
 ### Portal do encarregado e do aluno
-O portal está organizado em separadores, como a ficha do aluno. Com vários educandos, escolhe-se o educando no topo.
-- **Resumo:** média do último trimestre publicado e número de negativas, faltas injustificadas (e vermelhas), propinas em atraso com a próxima data, a próxima prova e os avisos. No telemóvel, as próximas provas aparecem antes dos avisos.
-- **Notas:** as médias de cada trimestre e as negativas por baixo da tabela; o que é negativa está explicado.
-- **Faltas:** cada falta com a data, agrupada por mês, a disciplina e o estado (justificada com o motivo, injustificada, falta vermelha com a ocorrência), e os totais por disciplina. Diz a quem se pede a justificação (o director de turma, pelo nome).
-- **Propinas:** primeiro as em atraso («Venceu a …», com a multa), depois só a próxima («Vence a …»); as seguintes ficam escondidas em «Ver as seguintes». Ao lado, **«Como pagar»**, com as instruções da escola e o horário de atendimento, e os recibos em PDF.
-- **Escola:** telefone (toque para ligar), email, morada, horário de atendimento e o director de turma.
+O portal tem um menu com uma página para cada parte da informação do aluno, e o **Início** é só um dashboard com gráficos e o ranking. Com vários educandos, escolhe-se o educando no topo, e a escolha vale para todas as páginas.
+- **Início (dashboard):** quatro números que abrem a página certa (média do último trimestre publicado e negativas, faltas injustificadas e vermelhas, propinas em atraso com a próxima data, a próxima prova); os gráficos da **média por trimestre**, das **notas por disciplina** no último trimestre (as negativas a vermelho, com a linha da positiva), das **faltas por mês** (justificadas, injustificadas e vermelhas) e das **propinas do ano** (pago, em atraso e por vencer); e o **ranking da turma**: a posição do próprio aluno («4.º de 28», com a sua média e a média da turma) e o quadro de honra publicado (médias de 15 ou mais). O ranking só mostra o lugar do próprio aluno: os colegas só aparecem pelo nome se estiverem no quadro de honra, como antes, e a média da turma só aparece com 5 alunos ou mais. Só contam as notas publicadas.
+- **Notas:** a situação no fim do ano, «Quanto preciso?», as médias de cada trimestre e as negativas por baixo da tabela (o que é negativa está explicado), a evolução e o boletim em PDF.
+- **Faltas:** o aviso de faltas perto do limite, cada falta com a data, agrupada por mês, a disciplina e o estado (justificada com o motivo, injustificada, falta vermelha com a ocorrência), e os totais por disciplina. Diz a quem se pede a justificação (o director de turma, pelo nome).
+- **Propinas:** primeiro as em atraso («Venceu a …», com a multa), depois só a próxima («Vence a …»); as seguintes ficam escondidas em «Ver as seguintes». Ao lado, **«Como pagar»**, com as instruções da escola e o horário de atendimento, e os recibos em PDF. Sai do menu do aluno quando a escola não lhe mostra as propinas.
+- **Provas:** as próximas provas marcadas pelos professores («amanhã», «daqui a 5 dias»).
+- **Quadro de honra:** o da turma, com a posição do aluno, e o quadro especial da escola, com fotografias, quando a escola o publicar.
+- **Avisos:** os avisos do portal; o número dos por ler aparece no menu.
+- **Contactos:** telefone (toque para ligar), email, morada, horário de atendimento e o director de turma.
 
 A direcção escreve os contactos e as instruções de pagamento em **Configuração → Dados da escola**, onde também escolhe se o aluno vê as propinas (**«Mostrar as propinas ao aluno»**; o encarregado vê sempre).
 
@@ -121,12 +124,12 @@ O aluno tem o seu próprio portal, escrito para ele, na primeira pessoa: «O meu
 
 - **Entra com o n.º de processo** (o do cartão de estudante, por exemplo `LDA-101-0008`) e a palavra-passe que escolheu. Não precisa de email.
 - **Código de acesso:** a secretaria (na ficha do aluno, «Código de acesso do aluno») ou o director de turma (na turma, «Folhas de acesso dos alunos») dá-lhe uma folha com o QR. O aluno abre `#/activar?quem=aluno`, confirma o n.º de processo, escreve o código e escolhe a palavra-passe. Recebe um código de recuperação para recuperar a palavra-passe sozinho, como o encarregado.
-- **«Quanto preciso?»** no Resumo: para cada disciplina, a média mínima nos trimestres que faltam para a nota final ser positiva (nas classes de exame, a nota mínima na prova final). Por exemplo: «Precisas de pelo menos 10,5 no 3.º trimestre». As disciplinas *em perigo* aparecem primeiro, a amarelo; as outras dizem *com folga* ou *garantida*. Na tabela das notas, a coluna «Preciso» tem o mesmo número.
+- **«Quanto preciso?»** na página Notas: para cada disciplina, a média mínima nos trimestres que faltam para a nota final ser positiva (nas classes de exame, a nota mínima na prova final). Por exemplo: «Precisas de pelo menos 10,5 no 3.º trimestre». As disciplinas *em perigo* aparecem primeiro, a amarelo; as outras dizem *com folga* ou *garantida*. Na tabela das notas, a coluna «Preciso» tem o mesmo número.
 - **A minha evolução:** um gráfico com a média geral de cada trimestre publicado e, para cada disciplina, ▲ subiu, ▼ desceu ou = igual, do penúltimo para o último trimestre publicado.
 - **Aviso de faltas:** «Estás a 1 falta do limite em Matemática (2 de 3 injustificadas neste trimestre)», com o limite da escola.
 - **Mini-pauta em Excel:** em «Lançar notas», o professor descarrega o modelo da mini-pauta (.xlsx, já com as notas lançadas e as fórmulas de MAC e MT), preenche-o no Excel e carrega-o: as notas entram na grelha para rever e gravar. O ficheiro tem de ser da mesma disciplina, turma e trimestre; cada aluno é encontrado pelo n.º de processo.
-- **Próximas provas:** o professor marca, em «Lançar notas», a data da prova do professor e da prova trimestral (CP1 e CP2 no técnico). O aluno e o encarregado vêem as próximas provas no Resumo («amanhã», «daqui a 5 dias»).
-- **Boletim em PDF:** no separador Notas, o boletim do trimestre escolhido (só dos trimestres publicados), com as MT, as faltas, a média, as negativas a negrito e as assinaturas do director de turma e do encarregado.
+- **Próximas provas:** o professor marca, em «Lançar notas», a data da prova do professor e da prova trimestral (CP1 e CP2 no técnico). O aluno e o encarregado vêem a próxima prova no Início e todas na página Provas («amanhã», «daqui a 5 dias»).
+- **Boletim em PDF:** na página Notas, o boletim do trimestre escolhido (só dos trimestres publicados), com as MT, as faltas, a média, as negativas a negrito e as assinaturas do director de turma e do encarregado.
 
 O encarregado vê as mesmas novidades no portal dele, sobre o educando («Hélder precisa de pelo menos 10,5 no 3.º trimestre»).
 

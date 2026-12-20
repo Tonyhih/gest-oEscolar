@@ -4,7 +4,8 @@ import { nota1, data, lerNota, notaInteira } from '@/util/formatar.js';
 import { macPonderada, mtDe } from '@/util/avaliacao.js';
 import { api, configurarCliente, ErroApi } from '@/api/cliente.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { guarda } from '@/router/index.js';
+import { guarda, rotas, separadorAntigo } from '@/router/index.js';
+import { itensMenu } from '@/util/menu.js';
 
 describe('avaliação contínua (previsão no ecrã)', () => {
   it('MAC = média ponderada das AC lançadas, com os pesos reajustados', () => {
@@ -106,11 +107,26 @@ describe('guarda de rotas', () => {
     sessao('professor');
     expect(await guarda(auth)(rota({ publica: true, sempre: true }))).toBe(true);
   });
-  it('o encarregado e o aluno vão sempre para o portal', async () => {
+  it('o encarregado e o aluno ficam nas páginas do portal', async () => {
     sessao('encarregado');
+    const portal = { perfis: ['encarregado', 'aluno'], portal: true };
     expect(await guarda(auth)({ name: 'inicio', meta: {}, fullPath: '/' })).toEqual({ name: 'portal' });
-    expect(await guarda(auth)({ name: 'portal', meta: { perfis: ['encarregado', 'aluno'] }, fullPath: '/portal' })).toBe(true);
+    expect(await guarda(auth)({ name: 'portal', meta: portal, fullPath: '/portal' })).toBe(true);
+    expect(await guarda(auth)({ name: 'portal-notas', meta: { ...portal, titulo: 'Notas' }, fullPath: '/portal/notas' })).toBe(true);
+    expect(await guarda(auth)({ name: 'turmas', meta: { perfis: ['professor'] }, fullPath: '/turmas' })).toEqual({ name: 'portal' });
     expect(await guarda(auth)({ name: 'trocar-palavra-passe', meta: { permiteTroca: true }, fullPath: '/t' })).toBe(true);
+  });
+  it('as ligações antigas com ?separador= abrem a página nova do portal', () => {
+    expect(separadorAntigo({ query: { separador: 'propinas', aluno: 'a1' } })).toEqual({ name: 'portal-propinas', query: { aluno: 'a1' } });
+    expect(separadorAntigo({ query: { separador: 'notas' } })).toEqual({ name: 'portal-notas', query: {} });
+    expect(separadorAntigo({ query: { separador: 'resumo' } })).toBe(true);
+    expect(separadorAntigo({ query: {} })).toBe(true);
+  });
+  it('cada item do menu do portal tem a sua rota, dentro do portal', () => {
+    const filhos = rotas.find((r) => r.path === '/portal').children.map((r) => r.name);
+    for (const perfil of ['aluno', 'encarregado']) {
+      for (const item of itensMenu(perfil)) expect(filhos).toContain(item.nome);
+    }
   });
   it('perfil sem acesso → início', async () => {
     sessao('professor');

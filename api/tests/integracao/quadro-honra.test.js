@@ -101,6 +101,16 @@ describe('GET /portal/alunos/:id/quadro-honra', () => {
     expect(depois.body.alunos[0].aluno.numeroProcesso).toBeUndefined();
   });
 
+  it('traz a posição do educando na turma, sem os nomes dos colegas que não estão no quadro', async () => {
+    const r = await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra?periodo=2`);
+    expect(r.body.proprio).toMatchObject({ posicao: 1, media: 18 });
+    expect(r.body.proprio.total).toBeGreaterThanOrEqual(1);
+    expect(r.body.escalaMaxima).toBe(20);
+    expect(Object.keys(r.body.proprio).sort()).toEqual(['media', 'mediaTurma', 'posicao', 'total']);
+    // Os colegas que contam para a posição não aparecem pelo nome
+    expect(JSON.stringify(r.body)).not.toMatch(/Isabel|Hélder/);
+  });
+
   it('não vê o quadro pelos alunos que não são seus (404) nem o da escola (403)', async () => {
     expect((await ctx.como(EMAIL).get(`/portal/alunos/${isabel.id}/quadro-honra`)).status).toBe(404);
     expect((await ctx.como(EMAIL).get('/quadro-honra')).status).toBe(403);

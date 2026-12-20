@@ -35,9 +35,22 @@ describe('menu lateral', () => {
     expect(sa).toContain('Pedidos de acesso');
   });
 
-  it('família: um só item; plataforma: Escolas, Cobrança e Acesso restrito, sem título de grupo', () => {
-    expect(gruposMenu('encarregado')).toEqual([{ titulo: null, itens: [{ nome: 'portal', texto: 'Os meus educandos' }] }]);
-    expect(nomes('aluno')).toEqual(['O meu portal']);
+  it('família: o Início (dashboard) e uma página para cada parte da informação do aluno', () => {
+    expect(gruposMenu('encarregado').map((g) => g.titulo)).toEqual([null, 'O educando', 'Escola']);
+    expect(gruposMenu('aluno').map((g) => g.titulo)).toEqual([null, 'O meu percurso', 'Escola']);
+    expect(nomes('aluno')).toEqual(['Início', 'Notas', 'Faltas', 'Propinas', 'Provas', 'Quadro de honra', 'Avisos', 'Contactos']);
+    expect(itensMenu('encarregado')[0]).toEqual({ nome: 'portal', texto: 'Início' });
+  });
+
+  it('família: sem Propinas quando a escola não as mostra; «Avaliação» ou «Estágio» em vez de Notas', () => {
+    expect(nomes('aluno', { propinas: false })).not.toContain('Propinas');
+    expect(nomes('aluno', { avaliacao: 'descritiva' })[1]).toBe('Avaliação');
+    expect(nomes('encarregado', { avaliacao: 'estagio' })[1]).toBe('Estágio');
+    // As opções do portal não mudam o menu da equipa
+    expect(nomes('director', { propinas: false })).toEqual(nomes('director'));
+  });
+
+  it('plataforma: Escolas, Cobrança e Acesso restrito, sem título de grupo', () => {
     expect(nomes('admin_plataforma')).toEqual(['Escolas', 'Cobrança', 'Acesso restrito']);
     expect(gruposMenu(undefined)).toEqual([]);
   });

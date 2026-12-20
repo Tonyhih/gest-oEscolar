@@ -23,6 +23,10 @@ const props = defineProps({
   ambito: { type: String, default: '' },
   // Direcção e secretaria: ligação para o quadro de honra especial (publicado no portal, com fotografias)
   ligacaoEspecial: { type: Boolean, default: false },
+  // Portal: mostra o lugar do próprio aluno na turma (só a posição dele, sem os colegas que não estão no quadro)
+  posicao: { type: Boolean, default: false },
+  rotuloPosicao: { type: String, default: 'Posição na turma' },
+  titulo: { type: String, default: 'Quadro de honra' },
 });
 
 const escolha = ref(null);   // período escolhido; sem escolha, o que a API decidiu (o último trimestre com notas)
@@ -54,7 +58,7 @@ const id = `qh-${Math.random().toString(36).slice(2, 8)}`;
       <h2 :id="`${id}-titulo`" class="h6 mb-0 d-inline-flex align-items-center gap-2">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
              stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6" /><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1" /></svg>
-        Quadro de honra
+        {{ titulo }}
         <span v-if="ambito && !turma" class="small fw-normal text-body-secondary">· {{ ambito }}</span>
       </h2>
       <div class="d-flex flex-wrap align-items-center gap-2">
@@ -69,6 +73,19 @@ const id = `qh-${Math.random().toString(36).slice(2, 8)}`;
           </template>
         </div>
       </div>
+    </div>
+    <div v-if="posicao && q && !quadro.carregando.value" class="posicao-propria" data-posicao-turma>
+      <template v-if="q.proprio">
+        <span class="lugar" aria-hidden="true">{{ q.proprio.posicao }}.º</span>
+        <span class="flex-grow-1 min-w-0">
+          <span class="d-block fw-semibold">{{ rotuloPosicao }}: {{ q.proprio.posicao }}.º de {{ q.proprio.total }}</span>
+          <span class="small text-body-secondary">
+            Média {{ nota1(q.proprio.media) }}<template v-if="q.proprio.mediaTurma !== null"> · média da turma {{ nota1(q.proprio.mediaTurma) }}</template>
+            no {{ textoPeriodo(periodo) }}
+          </span>
+        </span>
+      </template>
+      <span v-else class="small text-body-secondary">A posição na turma aparece quando todas as notas do {{ textoPeriodo(periodo) }} estiverem publicadas.</span>
     </div>
     <EstadoPedido :carregando="quadro.carregando.value" :erro="quadro.erro.value" :vazio="!!q && alunos.length === 0"
                   :texto-vazio="textoVazioQuadro(periodo, { portal })" @repetir="quadro.executar()">
@@ -112,6 +129,11 @@ const id = `qh-${Math.random().toString(36).slice(2, 8)}`;
   background: var(--bs-primary-bg-subtle); color: var(--bs-primary); font-weight: 700; font-size: 0.85rem;
 }
 .nome { line-height: 1.25; overflow-wrap: anywhere; }
+.posicao-propria { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 1.25rem; background: #eef5fd; border-bottom: 1px solid var(--ge-borda); }
+.posicao-propria .lugar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 3rem; height: 3rem; padding: 0 0.4rem;
+  border-radius: 0.8rem; background: var(--ge-azul); color: #fff; font-weight: 800; font-size: 1.2rem;
+}
 .media { font-weight: 800; font-size: 1.15rem; white-space: nowrap; }
 .meu { box-shadow: inset 4px 0 0 var(--ge-azul-marca); }
 /* Medalhas: ouro (amarelo lápis), prata e bronze, como no ranking da turma */
