@@ -218,7 +218,22 @@ export function colunasProvas(nomesProvas = ['NPP', 'NPT']) {
 export function linhasTrimestre(disciplinas, trimestre) {
   return disciplinas.map((d) => {
     const a = d.avaliacoes?.[trimestre - 1] ?? null;
-    return { sigla: d.sigla, nome: d.nome, mac: a?.mac ?? null, npp: a?.npp ?? null, npt: a?.npt ?? null,
+    return { sigla: d.sigla, nome: d.nome, ac: a?.ac ?? [null, null, null, null, null], mac: a?.mac ?? null, npp: a?.npp ?? null, npt: a?.npt ?? null,
       mt: a?.mt ?? d.trimestres?.[trimestre - 1] ?? null, soMac: Boolean(a?.soMac) };
   });
 }
+
+/**
+ * Colunas da mini pauta do aluno, como na grelha do professor: AV1–AV5 e as duas provas (NPP e NPT, ou CP1 e CP2).
+ * Sem provas quando o trimestre só tem MAC (3.º trimestre das classes de exame do ensino geral).
+ */
+export function colunasMiniPauta(nomesProvas = ['NPP', 'NPT'], { soMac = false } = {}) {
+  const tecnico = nomesProvas[0] === 'CP1';
+  const provas = soMac ? []
+    : tecnico ? [{ nome: 'CP1', campo: 'npp', titulo: '1.ª prova do professor' }, { nome: 'CP2', campo: 'npt', titulo: '2.ª prova do professor' }]
+      : [{ nome: 'NPP', campo: 'npp', titulo: 'Prova do professor' }, { nome: 'NPT', campo: 'npt', titulo: 'Prova trimestral' }];
+  return [...[1, 2, 3, 4, 5].map((k) => ({ nome: `AV${k}`, campo: `ac${k}`, titulo: `Avaliação contínua ${k}` })), ...provas];
+}
+
+/** Valor de uma coluna da mini pauta numa linha de linhasTrimestre (ac1–ac5, npp, npt). */
+export const valorMiniPauta = (l, campo) => (campo.startsWith('ac') ? l.ac?.[Number(campo.slice(2)) - 1] ?? null : l[campo] ?? null);

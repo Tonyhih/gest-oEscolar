@@ -92,12 +92,14 @@ describe('O que o encarregado vê', () => {
   });
 
   it('vê o MAC, a prova do professor, a prova trimestral e a MT de cada trimestre publicado (e nada dos outros)', async () => {
-    const n = await ctx.um(`SELECT mac, npp, npt, mt FROM notas n JOIN disciplinas d ON d.id = n.disciplina_id
+    const n = await ctx.um(`SELECT ac1, ac2, ac3, ac4, ac5, mac, npp, npt, mt FROM notas n JOIN disciplinas d ON d.id = n.disciplina_id
       WHERE n.matricula_id = $1 AND d.sigla = 'LP' AND n.trimestre = 1`, [graca.matricula]);
     const r = await ctx.como('joana@familia.test').get(`/portal/alunos/${graca.id}`);
     expect(r.body.nomesProvas).toEqual(['NPP', 'NPT']);
     const lp = r.body.disciplinas.find((d) => d.sigla === 'LP');
-    expect(lp.avaliacoes[0]).toEqual({ mac: Number(n.mac), npp: Number(n.npp), npt: Number(n.npt), mt: Number(n.mt), soMac: false });
+    const num = (v) => (v === null ? null : Number(v));
+    expect(lp.avaliacoes[0]).toEqual({ ac: [n.ac1, n.ac2, n.ac3, n.ac4, n.ac5].map(num), mac: Number(n.mac), npp: Number(n.npp),
+      npt: Number(n.npt), mt: Number(n.mt), soMac: false });
     expect(lp.avaliacoes[1]).toBeNull();
     expect(lp.avaliacoes[2]).toBeNull();
   });

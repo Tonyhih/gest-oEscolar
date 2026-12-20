@@ -16,6 +16,7 @@ import MiniPautaExcel from '@/components/MiniPautaExcel.vue';
 import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
 import FiltroRecolhivel from '@/components/FiltroRecolhivel.vue';
 import { useTelemovel } from '@/composables/useEcra.js';
+import '@/estilos/mini-pauta.css';
 
 // Lançar notas: o professor escolhe classe, turma, disciplina e trimestre no filtro e preenche a grelha.
 // Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Tab passa à nota seguinte; Ctrl+S grava.
@@ -397,7 +398,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
       <MiniPautaExcel :modelo="dadosModelo" :nome-ficheiro="nomeModelo(disciplina?.sigla, turma?.designacao, sel.trimestre)"
                       :conferir="{ disciplina: disciplina?.nome, sigla: disciplina?.sigla, turma: turma?.designacao, trimestre: sel.trimestre }"
                       :pode-carregar="podeEditar || podePF" :aplicar="aplicarExcel" :chave="`${sel.turma}|${sel.disciplina}|${sel.trimestre}`" />
-      <form class="card shadow-sm grelha-cartao" :aria-label="`Notas de ${disciplina?.nome ?? ''}`" @submit.prevent="gravar">
+      <form class="card shadow-sm grelha-cartao mini-pauta" :aria-label="`Notas de ${disciplina?.nome ?? ''}`" @submit.prevent="gravar">
         <div v-if="!telemovel" ref="tabela" class="grelha-rolar">
           <table class="table table-sm mb-0 grelha">
             <thead>
@@ -497,52 +498,6 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
 
 <style scoped>
 .filtro .form-label { font-size: var(--ge-fs-14); font-weight: 500; margin-bottom: 0.25rem; }
-
-/* A grelha desliza dentro do cartão: o cabeçalho e a barra de gravar ficam sempre visíveis */
-.grelha-cartao { overflow: hidden; }
-.grelha-rolar { max-height: calc(100dvh - 17rem); min-height: 16rem; overflow: auto; }
-.grelha { font-variant-numeric: tabular-nums; }
-.grelha th, .grelha td { text-align: center; vertical-align: middle; padding: 0.3rem 0.3rem; white-space: nowrap; }
-.grelha thead th {
-  position: sticky; top: 0; z-index: 2; background: var(--ge-cabecalho-tabela); color: var(--ge-cabecalho-tabela-texto);
-  font-size: var(--ge-fs-14); padding-block: 0.6rem; cursor: help;
-}
-.grelha .aluno {
-  position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 500; background: var(--bs-body-bg);
-  min-width: 13rem; padding-inline: 0.75rem;
-}
-.grelha thead .aluno { z-index: 3; background: var(--ge-cabecalho-tabela); cursor: default; }
-.numero { display: inline-block; width: 1.75rem; color: var(--bs-secondary-color); font-weight: 400; font-size: var(--ge-fs-14); }
-.grelha tbody tr:nth-of-type(even) > :not(.calc):not(.prova) { background: var(--ge-zebra); }
-.grelha tbody tr:hover > :not(.calc):not(.prova) { background: var(--bs-tertiary-bg); }
-/* «Sem nota» é sempre o travessão, em cinzento legível */
-.vazio { color: var(--bs-secondary-color); }
-.grelha tbody tr.alterada .aluno { box-shadow: inset 3px 0 0 var(--ge-amarelo); }
-/* Colunas com cor por função: calculadas em cinzento (só leitura), provas em amarelo-claro, o resto em branco */
-.grelha .calc { background: var(--ge-col-calculada); font-weight: 600; min-width: 3.5rem; }
-.grelha .prova { background: var(--ge-col-prova); }
-.grelha thead th.calc { background: var(--ge-col-calculada); color: var(--bs-body-color); }
-.grelha thead th.prova { background: var(--ge-col-prova); color: var(--bs-body-color); }
-.grelha td.mt { border-left: 2px solid var(--ge-borda); }
-.grelha .fim { border-left: 2px solid var(--ge-borda); }
-.negativa { color: var(--bs-danger) !important; }
-
-/* Caixas de nota grandes (40 px), boas para tocar */
-.nota {
-  width: 3.75rem; height: 2.5rem; text-align: center; font: inherit; font-variant-numeric: tabular-nums;
-  border: 1px solid var(--bs-border-color); border-radius: 0.5rem; background: var(--bs-body-bg);
-  transition: border-color 0.1s ease, box-shadow 0.1s ease;
-}
-.nota:focus { outline: none; border-color: var(--ge-azul-marca); box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.3); }
-.nota.invalida { border-color: var(--bs-danger); background: var(--bs-danger-bg-subtle); }
-
-.barra {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
-  padding: 0.65rem 1rem; border-top: 1px solid var(--bs-border-color); background: var(--bs-body-bg);
-}
-.progresso { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--ge-fs-14); color: var(--bs-secondary-color); }
-.progresso-trilho { width: 6rem; height: 0.375rem; border-radius: 1rem; background: var(--bs-secondary-bg); overflow: hidden; }
-.progresso-trilho > span { display: block; height: 100%; background: var(--ge-azul-marca); transition: width 0.2s ease; }
 .estado { font-size: var(--ge-fs-14); font-weight: 500; }
 .estado.por-gravar { color: #8a5a00; }
 .estado.gravado { color: var(--bs-success); }
@@ -553,24 +508,4 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
   border-radius: 0.75rem; font-size: 0.875rem;
   background: #fff4dc; color: #6b4600; border: 1px solid #f6d48f;
 }
-/* Telemóvel: um cartão por aluno (nada de 10 colunas espremidas) */
-.cartoes-notas { max-height: calc(100dvh - 12rem); overflow: auto; }
-.cartao-aluno { padding: 0.75rem 1rem; border-bottom: 1px solid var(--ge-borda); }
-.cartao-aluno:nth-child(even) { background: var(--ge-zebra); }
-.cartao-aluno.alterada { box-shadow: inset 3px 0 0 var(--ge-amarelo); }
-.cartao-nome { margin: 0 0 0.5rem; font-weight: 600; font-size: var(--ge-fs-16); }
-.cartao-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); gap: 0.5rem; }
-.campo { display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; padding: 0.3rem; border-radius: 0.6rem; }
-.campo.prova { background: var(--ge-col-prova); }
-.campo-nome { font-size: var(--ge-fs-14); font-weight: 600; color: var(--bs-secondary-color); text-align: center; }
-.campo .nota { width: 100%; height: 2.75rem; font-size: var(--ge-fs-16); }
-.nota-lida { display: block; text-align: center; line-height: 2.75rem; font-weight: 500; }
-.cartao-medias { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0; }
-.cartao-medias > div {
-  display: flex; align-items: baseline; gap: 0.35rem; padding: 0.25rem 0.6rem; border-radius: 999px;
-  background: var(--ge-col-calculada); font-size: var(--ge-fs-14);
-}
-.cartao-medias dt { font-weight: 600; color: var(--bs-secondary-color); }
-.cartao-medias dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .progresso-trilho > span, .nota { transition: none; } }
 </style>

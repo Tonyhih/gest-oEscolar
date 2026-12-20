@@ -154,21 +154,29 @@ describe('mini pauta na página Notas', () => {
     const r = resumo({ nomesProvas: ['NPP', 'NPT'], ...extra });
     r.disciplinas = [
       { sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12, 9, null], alvo: null,
-        avaliacoes: [{ mac: 11, npp: 13, npt: 12, mt: 12, soMac: false }, { mac: 8, npp: 10, npt: 9, mt: 9, soMac: false }, null] },
+        avaliacoes: [{ ac: [11, 11, null, null, null], mac: 11, npp: 13, npt: 12, mt: 12, soMac: false }, { ac: [8, 7, 9, null, null], mac: 8, npp: 10, npt: 9, mt: 9, soMac: false }, null] },
     ];
     portal.resumos = { a1: r };
     return import('@/views/portal/PortalNotasView.vue').then((m) => mount(m.default, { global: { stubs: { RouterLink: RouterLinkStub } } }));
   }
 
-  it('abre no último trimestre publicado com MAC, PP, PT e MT; «Ano» mostra os três trimestres', async () => {
+  const celulas = (tr) => [tr.find('th').text().replace(/^\d+/, ''), ...tr.findAll('td').map((td) => td.text())];
+
+  it('é a grelha do professor: AV1–AV5, MAC, NPP, NPT e MT; abre no último trimestre publicado; «Ano» mostra os três', async () => {
     const w = await montarNotas();
     const t = w.find('[data-mini-pauta-trimestre]');
-    expect(t.findAll('thead th').map((th) => th.text())).toEqual(['Disciplina', 'MAC', 'PP', 'PT', 'MT']);
-    expect(t.find('tbody tr').findAll('td').map((td) => td.text())).toEqual(['Língua Portuguesa', '8,0', '10,0', '9,0', '9,0']);
-    expect(t.find('tbody tr').findAll('td')[1].classes()).toContain('negativa');
+    expect(t.classes()).toEqual(expect.arrayContaining(['mini-pauta', 'grelha-cartao']));
+    expect(t.findAll('thead th').map((th) => th.text())).toEqual(['Disciplina', 'AV1', 'AV2', 'AV3', 'AV4', 'AV5', 'MAC', 'NPP', 'NPT', 'MT']);
+    const linha = t.find('tbody tr');
+    expect(celulas(linha)).toEqual(['Língua Portuguesa', '8,0', '7,0', '9,0', '—', '—', '8,0', '10,0', '9,0', '9,0']);
+    const tds = linha.findAll('td');
+    expect(tds[5].classes()).toEqual(expect.arrayContaining(['calc', 'negativa']));
+    expect(tds[6].classes()).toContain('prova');
+    expect(tds[8].classes()).toEqual(expect.arrayContaining(['calc', 'mt', 'negativa']));
+    expect(t.find('.barra').text()).toContain('1/1');
     expect(w.find('[data-boletim]').text()).toContain('2.º T');
     await w.find('#vista-1').setValue(true);
-    expect(w.find('[data-mini-pauta-trimestre] tbody tr').findAll('td').map((td) => td.text())).toEqual(['Língua Portuguesa', '11,0', '13,0', '12,0', '12,0']);
+    expect(celulas(w.find('[data-mini-pauta-trimestre] tbody tr')).slice(6)).toEqual(['11,0', '13,0', '12,0', '12,0']);
     await w.find('#vista-ano').setValue(true);
     expect(w.find('[data-mini-pauta-ano]').exists()).toBe(true);
     expect(w.find('[data-mini-pauta-trimestre]').exists()).toBe(false);
@@ -176,6 +184,22 @@ describe('mini pauta na página Notas', () => {
 
   it('no técnico, as provas chamam-se CP1 e CP2', async () => {
     const w = await montarNotas({ nomesProvas: ['CP1', 'CP2'] });
-    expect(w.findAll('[data-mini-pauta-trimestre] thead th').map((th) => th.text())).toEqual(['Disciplina', 'MAC', 'CP1', 'CP2', 'MT']);
+    expect(w.findAll('[data-mini-pauta-trimestre] thead th').map((th) => th.text()).slice(7, 9)).toEqual(['CP1', 'CP2']);
+  });
+
+  it('no telemóvel, um cartão por disciplina, como os cartões do professor', async () => {
+    const antes = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: q.includes('575.98'), addEventListener() {}, removeEventListener() {} });
+    try {
+      const w = await montarNotas();
+      const t = w.find('[data-mini-pauta-trimestre]');
+      expect(t.find('table').exists()).toBe(false);
+      const cartao = t.find('[data-cartao-disciplina]');
+      expect(cartao.find('.cartao-nome').text()).toContain('Língua Portuguesa');
+      expect(cartao.findAll('.campo-nome').map((n) => n.text())).toEqual(['AV1', 'AV2', 'AV3', 'AV4', 'AV5', 'NPP', 'NPT']);
+      expect(cartao.findAll('.cartao-medias dd').map((d) => d.text())).toEqual(['8,0', '9,0']);
+    } finally {
+      window.matchMedia = antes;
+    }
   });
 });

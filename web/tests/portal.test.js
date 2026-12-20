@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agruparAvisos, colunasProvas, contagemFaltasMes, linhasTrimestre, dividirPropinas, faltasPorMes, iniciaisNome, notasUltimoTrimestre, partesPropinas, resumoTrimestres, textoPosicao,
+  agruparAvisos, colunasMiniPauta, colunasProvas, contagemFaltasMes, linhasTrimestre, dividirPropinas, faltasPorMes, iniciaisNome, notasUltimoTrimestre, partesPropinas, resumoTrimestres, textoPosicao, valorMiniPauta,
 } from '@/util/portal.js';
 
 describe('portal do encarregado', () => {
@@ -146,12 +146,12 @@ describe('mini pauta do trimestre no portal', () => {
   it('MAC, as duas provas e a MT de cada disciplina; nulos onde não há nota', () => {
     const d = [
       { sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12.5, null, null],
-        avaliacoes: [{ mac: 12, npp: 13, npt: 12.5, mt: 12.5, soMac: false }, null, null] },
+        avaliacoes: [{ ac: [12, 11, null, 13, null], mac: 12, npp: 13, npt: 12.5, mt: 12.5, soMac: false }, null, null] },
       { sigla: 'MAT', nome: 'Matemática', trimestres: [null, null, null], avaliacoes: [null, null, null] },
     ];
     expect(linhasTrimestre(d, 1)).toEqual([
-      { sigla: 'LP', nome: 'Língua Portuguesa', mac: 12, npp: 13, npt: 12.5, mt: 12.5, soMac: false },
-      { sigla: 'MAT', nome: 'Matemática', mac: null, npp: null, npt: null, mt: null, soMac: false },
+      { sigla: 'LP', nome: 'Língua Portuguesa', ac: [12, 11, null, 13, null], mac: 12, npp: 13, npt: 12.5, mt: 12.5, soMac: false },
+      { sigla: 'MAT', nome: 'Matemática', ac: [null, null, null, null, null], mac: null, npp: null, npt: null, mt: null, soMac: false },
     ]);
     expect(linhasTrimestre(d, 2)[0]).toMatchObject({ mac: null, mt: null });
   });
@@ -164,5 +164,17 @@ describe('mini pauta do trimestre no portal', () => {
     expect(colunasProvas().map((p) => p.curto)).toEqual(['PP', 'PT']);
     expect(colunasProvas(['NPP', 'NPT'])[0].longo).toBe('Prova do professor');
     expect(colunasProvas(['CP1', 'CP2']).map((p) => p.curto)).toEqual(['CP1', 'CP2']);
+  });
+
+  it('colunas da mini pauta iguais às do professor: AV1–AV5 e as provas (nenhuma quando é só MAC)', () => {
+    expect(colunasMiniPauta().map((c) => c.nome)).toEqual(['AV1', 'AV2', 'AV3', 'AV4', 'AV5', 'NPP', 'NPT']);
+    expect(colunasMiniPauta(['CP1', 'CP2']).slice(5).map((c) => c.nome)).toEqual(['CP1', 'CP2']);
+    expect(colunasMiniPauta(['NPP', 'NPT'], { soMac: true }).map((c) => c.nome)).toEqual(['AV1', 'AV2', 'AV3', 'AV4', 'AV5']);
+  });
+
+  it('valor de cada coluna numa linha', () => {
+    const l = { ac: [12, null, 9, null, null], npp: 13, npt: null };
+    expect(['ac1', 'ac2', 'ac3', 'npp', 'npt'].map((c) => valorMiniPauta(l, c))).toEqual([12, null, 9, 13, null]);
+    expect(valorMiniPauta({}, 'ac1')).toBeNull();
   });
 });
