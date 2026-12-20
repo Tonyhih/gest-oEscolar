@@ -292,6 +292,7 @@ export const acessosCtrl = (config) => ({
   codigosAlunosTurma: acao((req, d, u) => acessos.codigosAlunosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),
   pedir: acao((req, d) => acessos.pedirAcesso(req.bd, d.body), 202),
   codigoEncarregado: acao((req, d, u) => acessos.codigoEncarregado(req.bd, u, req.chaveCodigos, d.params.id), 201),
+  utilizadorEncarregado: acao((req, d, u) => acessos.utilizadorEncarregado(req.bd, u, d.params.id, d.body), 201),
   porTelefone: acao((req, d, u) => acessos.procurarPorTelefone(req.bd, u, d.query)),
   estadoTurma: acao((req, d, u) => acessos.estadoAcessosTurma(req.bd, u, d.params.id)),
   codigosTurma: acao((req, d, u) => acessos.codigosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),

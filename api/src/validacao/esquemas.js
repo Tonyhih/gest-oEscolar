@@ -199,7 +199,7 @@ export const encarregadosAluno = z.array(z.object({
   encarregado: uuid, parentesco: texto(2, 40), principal: z.boolean().default(false),
 })).max(5);
 export const encarregado = z.object({
-  nome: texto(3), telefone: texto(9, 20), email: email.optional(), documento: texto(3, 30).optional(), profissao: texto(2, 100).optional(),
+  nome: texto(3), telefone: texto(9, 20).optional(), email: email.optional(), documento: texto(3, 30).optional(), profissao: texto(2, 100).optional(),
 });
 export const filtroPesquisa = z.object({ pesquisa: z.string().trim().max(100).optional() });
 export const professor = z.object({
@@ -224,7 +224,8 @@ export const filtroDistribuicao = z.object({ anoLectivo: uuid.optional() });
 export const atribuicoes = z.array(z.object({ disciplina: uuid, professor: uuid }));
 
 export const matricula = z.object({ aluno: uuid, turma: uuid });
-const encarregadoFicha = z.object({ nome: texto(3), telefone: texto(9, 20), parentesco: texto(2, 40).default('Encarregado(a)') });
+// Sem telemóvel: o acesso ao portal é um utilizador gerado (n.º de processo do educando + dois algarismos)
+const encarregadoFicha = z.object({ nome: texto(3), telefone: texto(9, 20).optional(), parentesco: texto(2, 40).default('Encarregado(a)') });
 // acessoPortal: cria logo o código de activação do encarregado (a ficha da secretaria envia-o marcado)
 export const novaMatricula = z.object({ aluno, encarregado: encarregadoFicha.optional(), turma: uuid, acessoPortal: z.boolean().default(false) });
 export const importacao = z.object({
@@ -326,6 +327,8 @@ export const tfc = z.object({
 });
 export const filtroAno = z.object({ anoLectivo: uuid.optional() });
 export const acessoPortal = z.object({ email });
+// Utilizador do encarregado sem telemóvel: aluno = o educando que dá o nome (opcional; senão, o primeiro)
+export const utilizadorEncarregado = z.object({ aluno: uuid.optional() }).strict();
 const kwanzas = z.number().positive().max(1e9).multipleOf(0.01, 'No máximo 2 casas decimais.');
 export const rubrica = z.object({
   nome: texto(3, 120), tipo: z.enum(['propina', 'emolumento', 'outro']), valor: kwanzas, classe: uuid.optional(),

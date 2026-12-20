@@ -41,7 +41,7 @@ watch(() => route.query.perfil, (novo) => {
 const perfilDiferente = computed(() => erro.value?.codigo === 'PERFIL_DIFERENTE');
 /** Email ou palavra-passe errados: lembra quem cria a conta deste perfil. */
 const semConta = computed(() => erro.value?.estado === 401 && p.value);
-/** O encarregado entra com o número de telemóvel (ou com o email, se a escola o registou). */
+/** O encarregado entra com o número de telemóvel, ou, sem telemóvel, com o utilizador gerado pela escola (LDA-101-0008-01). */
 const encarregado = computed(() => perfil.value === 'encarregado');
 /** O aluno entra com o n.º de processo (ou com o email, se a escola o registou). */
 const aluno = computed(() => perfil.value === 'aluno');
@@ -49,7 +49,7 @@ const aluno = computed(() => perfil.value === 'aluno');
 const comCodigo = computed(() => encarregado.value || aluno.value);
 const quem = computed(() => (aluno.value ? { quem: 'aluno' } : {}));
 // A equipa da escola entra com o utilizador gerado pelo director (PJ…) ou com o email
-const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou email' : aluno.value ? 'N.º de processo ou email' : 'Utilizador ou email'));
+const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou utilizador' : aluno.value ? 'N.º de processo ou email' : 'Utilizador ou email'));
 const exemploCampo = computed(() => (encarregado.value ? '923 456 789' : aluno.value ? 'LDA-101-0008' : 'PJ7K2M9Q ou nome@escola.ao'));
 const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
 const menuAberto = ref(false);

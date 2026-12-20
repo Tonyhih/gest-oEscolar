@@ -81,6 +81,12 @@ async function codigoAcesso(e) {
   const r = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`));
   if (r) { cartao.value = r; executar(); }
 }
+// Sem telemóvel: o sistema gera o utilizador (n.º de processo deste aluno + dois algarismos) e a palavra-passe
+async function utilizadorPortal(e) {
+  if (e.acessoPortal && !confirm(`Gerar outra palavra-passe para ${e.nome}? A actual deixa de servir.`)) return;
+  const r = await accao.correr(() => api.post(`/encarregados/${e.id}/utilizador-portal`, { aluno: props.id }));
+  if (r) { cartao.value = r; executar(); }
+}
 
 // Edição dos dados pessoais
 const edicao = ref(null);
@@ -115,7 +121,7 @@ async function procurarTelefone() {
 }
 async function acrescentarEncarregado() {
   const r = await accao.correr(async () => {
-    const novo = await api.post('/encarregados', { nome: ee.nome, telefone: ee.telefone });
+    const novo = await api.post('/encarregados', { nome: ee.nome, ...(ee.telefone.trim() ? { telefone: ee.telefone } : {}) });
     const lista = aluno.value.encarregados.map((x) => ({ encarregado: x.encarregado.id, parentesco: x.parentesco, principal: x.principal }));
     if (lista.some((x) => x.encarregado === novo.id)) return aluno.value; // já é encarregado deste aluno
     lista.push({ encarregado: novo.id, parentesco: ee.parentesco, principal: lista.length === 0 });
@@ -157,7 +163,7 @@ async function confirmar() {
             <span v-else class="text-body-secondary">Sem matrícula activa</span>
             <span v-if="idade !== null">{{ idade }} anos</span>
             <span v-if="principal">EE: {{ principal.encarregado.nome }}
-              <a :href="`tel:${principal.encarregado.telefone}`">{{ principal.encarregado.telefone }}</a></span>
+              <a v-if="principal.encarregado.telefone" :href="`tel:${principal.encarregado.telefone}`">{{ principal.encarregado.telefone }}</a></span>
             <span v-if="aluno.estado !== 'activo'" class="badge text-bg-secondary">inactivo</span>
           </div>
         </div>
@@ -240,14 +246,24 @@ async function confirmar() {
               <li v-for="e in aluno.encarregados" :key="e.encarregado.id" class="list-group-item">
                 <strong>{{ e.encarregado.nome }}</strong> <span class="text-body-secondary">({{ e.parentesco }})</span>
                 <span v-if="e.principal" class="badge text-bg-success ms-1">principal</span><br />
-                <a :href="`tel:${e.encarregado.telefone}`" class="small">{{ e.encarregado.telefone }}</a>
+                <a v-if="e.encarregado.telefone" :href="`tel:${e.encarregado.telefone}`" class="small">{{ e.encarregado.telefone }}</a>
+                <span v-else class="small text-body-secondary" data-sem-telefone>sem telemóvel</span>
                 <span v-if="ESTADOS_ACESSO[e.encarregado.estadoAcesso]" class="badge ms-2" :class="ESTADOS_ACESSO[e.encarregado.estadoAcesso].classe"
                       data-estado-acesso>{{ ESTADOS_ACESSO[e.encarregado.estadoAcesso].texto }}</span>
-                <template v-if="podeDarAcesso">
+                <!-- Duas formas de dar acesso: com telemóvel (código de activação) ou sem telemóvel (utilizador gerado) -->
+                <template v-if="podeDarAcesso && e.encarregado.telefone">
                   <button v-if="e.encarregado.estadoAcesso === 'activo'" type="button" class="btn btn-sm btn-link p-0 ms-2 small"
                           @click="codigoAcesso(e.encarregado)">Novo código</button>
-                  <button v-else type="button" class="btn btn-sm btn-link p-0 ms-2" @click="codigoAcesso(e.encarregado)">
-                    {{ e.encarregado.estadoAcesso === 'codigo' ? 'Enviar outro código' : 'Dar acesso ao portal' }}</button>
+                  <template v-else>
+                    <button type="button" class="btn btn-sm btn-link p-0 ms-2" @click="codigoAcesso(e.encarregado)">
+                      {{ e.encarregado.estadoAcesso === 'codigo' ? 'Enviar outro código' : 'Dar acesso com o telemóvel' }}</button>
+                    <button type="button" class="btn btn-sm btn-link p-0 ms-2 small" data-criar-utilizador
+                            @click="utilizadorPortal(e.encarregado)">ou criar utilizador</button>
+                  </template>
+                </template>
+                <template v-else-if="podeDarAcesso">
+                  <button type="button" class="btn btn-sm btn-link p-0 ms-2" data-criar-utilizador @click="utilizadorPortal(e.encarregado)">
+                    {{ e.encarregado.estadoAcesso === 'activo' ? 'Nova palavra-passe' : 'Criar utilizador' }}</button>
                 </template>
               </li>
               <li v-if="!aluno.encarregados.length" class="list-group-item text-body-secondary">Sem encarregados registados.</li>
@@ -255,7 +271,7 @@ async function confirmar() {
             <form v-if="ehSecretaria && novoEE" class="card-body border-top" @submit.prevent="acrescentarEncarregado">
               <div class="row g-2">
                 <div class="col-md-5"><label class="form-label small" for="ee-nome">Nome</label><input id="ee-nome" v-model="ee.nome" class="form-control form-control-sm" required /></div>
-                <div class="col-md-4"><label class="form-label small" for="ee-tel">Telefone</label><input id="ee-tel" v-model="ee.telefone" type="tel" class="form-control form-control-sm" required @change="procurarTelefone" /></div>
+                <div class="col-md-4"><label class="form-label small" for="ee-tel">Telefone <span class="text-body-secondary">(se tiver)</span></label><input id="ee-tel" v-model="ee.telefone" type="tel" class="form-control form-control-sm" @change="procurarTelefone" /></div>
                 <div class="col-md-3"><label class="form-label small" for="ee-par">Parentesco</label><input id="ee-par" v-model="ee.parentesco" class="form-control form-control-sm" required /></div>
               </div>
               <p v-if="conhecido" class="small alert alert-info py-1 px-2 mt-2 mb-0" role="status" data-encarregado-conhecido>

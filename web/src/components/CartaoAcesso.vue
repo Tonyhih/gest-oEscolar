@@ -29,7 +29,24 @@ const folhas = ref(null);
 
 <template>
   <div class="cartao-acesso" role="status">
-    <template v-if="acesso.codigo">
+    <!-- Encarregado sem telemóvel: utilizador e palavra-passe gerados (mostrados uma só vez) -->
+    <template v-if="acesso.tipo === 'utilizador'">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <strong>{{ acesso.nova ? 'Palavra-passe nova' : 'Utilizador criado' }} para {{ acesso.encarregado.nome }}</strong>
+          <div class="small text-body-secondary">Para acompanhar {{ nomes }}. Entra com a opção «Encarregado».</div>
+        </div>
+        <button type="button" class="btn-close" aria-label="Fechar" @click="$emit('fechar')"></button>
+      </div>
+      <dl class="credenciais mt-2 mb-2" data-utilizador-encarregado>
+        <dt class="small text-body-secondary">Utilizador</dt><dd class="codigo">{{ acesso.utilizador }}</dd>
+        <dt class="small text-body-secondary">Palavra-passe</dt><dd class="codigo">{{ acesso.palavraPasse }}</dd>
+      </dl>
+      <button type="button" class="btn btn-primary btn-sm" @click="folhas.imprimir([acesso])">Imprimir folha</button>
+      <p class="small text-body-secondary mt-2 mb-0">No primeiro acesso, o encarregado escolhe uma palavra-passe só sua. Esta não volta a aparecer.</p>
+      <FolhasAcesso ref="folhas" />
+    </template>
+    <template v-else-if="acesso.codigo">
       <div class="d-flex justify-content-between align-items-start gap-2">
         <div>
           <strong>Acesso ao portal pronto para {{ acesso.encarregado.nome }}</strong>
@@ -69,6 +86,7 @@ const folhas = ref(null);
 }
 .corpo { display: flex; gap: 1.25rem; align-items: center; margin-top: 0.75rem; }
 .codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.75rem; font-weight: 700; letter-spacing: 0.12em; color: var(--bs-primary); }
+.credenciais dd { margin-bottom: 0.4rem; font-size: 1.35rem; }
 .qr { width: 120px; flex: none; padding: 8px; background: #fff; border-radius: 10px; border: 1px solid var(--ge-borda); }
 .qr img { width: 100%; height: auto; display: block; }
 @media (max-width: 575.98px) { .qr { display: none; } }

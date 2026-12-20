@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { ErroAplicacao, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
-import { normalizarTelefone } from '../util/telefone.js';
+import { normalizarTelefone, telefoneValido } from '../util/telefone.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
 import { problemaPalavraPasse } from '../validacao/palavraPasse.js';
 import { consultaPreparada } from '../infra/ligacao.js';
@@ -56,7 +56,7 @@ const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, e.estado AS esco
 /**
  * Contas que correspondem ao identificador escrito no ecrã de entrada: o email; o nome de utilizador
  * gerado (PJ…, equipa da escola); o número de telemóvel
- * (encarregados); ou o n.º de processo (alunos, cuja conta pode não ter email). O mesmo n.º de processo
+ * (encarregados); o utilizador gerado do encarregado sem telemóvel; ou o n.º de processo (alunos, cuja conta pode não ter email). O mesmo n.º de processo
  * pode existir em escolas diferentes: a palavra-passe decide qual é.
  */
 async function contasDoIdentificador(bd, identificador) {
@@ -72,8 +72,13 @@ async function contasDoIdentificador(bd, identificador) {
   if (porTelefone.length) return porTelefone;
   const processo = identificador.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!processo) return [];
-  return (await bd.query(`${SQL_CONTA} JOIN alunos a ON a.utilizador_id = u.id
+  // Encarregado sem telemóvel: o utilizador gerado (n.º de processo do educando + dois algarismos, ex.: LDA-101-0008-01)
+  const encarregados = /\d{2}$/.test(processo) ? (await bd.query(`${SQL_CONTA}
+    WHERE u.perfil = 'encarregado' AND u.nome_utilizador IS NOT NULL
+      AND regexp_replace(u.nome_utilizador, '[^A-Z0-9]', '', 'g') = $1 LIMIT 5`, [processo])).rows : [];
+  const alunos = (await bd.query(`${SQL_CONTA} JOIN alunos a ON a.utilizador_id = u.id
     WHERE upper(regexp_replace(a.numero_processo, '[^A-Za-z0-9]', '', 'g')) = $1 AND u.perfil = 'aluno' LIMIT 5`, [processo])).rows;
+  return [...encarregados, ...alunos];
 }
 
 /**
@@ -104,7 +109,9 @@ export async function entrar(bd, config, { email, palavraPasse, perfil }) {
   // A mensagem depende só do que foi escrito (e da opção escolhida), nunca de a conta existir
   const como = identificador.includes('@') ? 'email'
     : NOME_UTILIZADOR.test(identificador) && perfil !== 'aluno' ? 'utilizador'
-      : perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
+      // O encarregado sem telemóvel entra com o utilizador gerado (LDA-101-0008-01)
+      : perfil === 'encarregado' && (/[a-z]/i.test(identificador) || !telefoneValido(identificador)) ? 'utilizador'
+        : perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
   // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
   const utilizador = await comBloqueio(bd, chaveEntrada(como, identificador), () => verificarCredenciais(bd, identificador, palavraPasse, como));
   if (perfil && !ENTRADAS[perfil].perfis.includes(utilizador.perfil)) {
