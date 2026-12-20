@@ -190,8 +190,8 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
         </section>
       </div>
 
-      <!-- Quadro de honra: médias de 15 ou mais, por trimestre ou no ano, em todas as turmas (ou numa) -->
-      <QuadroHonra v-if="e.anoLectivo" url="/quadro-honra" class="mb-4" />
+      <!-- Quadro de honra: os melhores alunos da escola inteira (médias de 15 ou mais, por trimestre ou no ano), ou de uma turma -->
+      <QuadroHonra v-if="e.anoLectivo" url="/quadro-honra" ambito="Os melhores alunos da escola" class="mb-4" />
 
       <!-- Início próprio da direcção: pedagógico (director e subdirector pedagógico), finanças e secretaria (director e subdirector administrativo) -->
       <InicioPedagogico v-if="auth.pedagogica && e.anoLectivo" />

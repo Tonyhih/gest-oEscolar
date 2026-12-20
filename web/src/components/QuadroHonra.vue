@@ -19,6 +19,8 @@ const props = defineProps({
   // Etiqueta do aluno destacado: «Eu» para o aluno, «Educando» para o encarregado
   rotuloDestaque: { type: String, default: 'Educando' },
   limite: { type: Number, default: 8 },
+  // Subtítulo quando se vêem todas as turmas: «Os melhores alunos da escola», «... das suas turmas»
+  ambito: { type: String, default: '' },
 });
 
 const escolha = ref(null);   // período escolhido; sem escolha, o que a API decidiu (o último trimestre com notas)
@@ -51,6 +53,7 @@ const id = `qh-${Math.random().toString(36).slice(2, 8)}`;
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
              stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6" /><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1" /></svg>
         Quadro de honra
+        <span v-if="ambito && !turma" class="small fw-normal text-body-secondary">· {{ ambito }}</span>
       </h2>
       <div class="d-flex flex-wrap align-items-center gap-2">
         <select v-if="variasTurmas" v-model="turma" class="form-select form-select-sm w-auto" aria-label="Turma do quadro de honra">

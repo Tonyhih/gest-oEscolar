@@ -165,7 +165,7 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
       </section>
 
       <!-- Quadro de honra das turmas onde lecciona ou que dirige -->
-      <QuadroHonra v-if="a.turmas?.length" url="/quadro-honra" class="mb-4" />
+      <QuadroHonra v-if="a.turmas?.length" url="/quadro-honra" ambito="Os melhores alunos das suas turmas" class="mb-4" />
 
       <h2 class="h5 mb-3">Acesso rápido</h2>
       <div class="atalhos mb-4">
