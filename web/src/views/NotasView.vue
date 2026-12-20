@@ -8,9 +8,9 @@ import { lerNota, nota1 } from '@/util/formatar.js';
 import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import IconeMenu from '@/components/IconeMenu.vue';
 import MiniPautaExcel from '@/components/MiniPautaExcel.vue';
 import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
-import { MOTIVOS_COMUNS, guardarMotivo, lerMotivo, motivoValido } from '@/util/motivoSessao.js';
 
 const props = defineProps({ id: { type: String, required: true }, disciplina: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -21,7 +21,7 @@ const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), 
 const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
 const t = computed(() => turma.dados.value);
 const atribuicao = computed(() => atribuicoes.dados.value.find((a) => a.disciplina === props.disciplina));
-// Disciplina ainda sem professor: a sigla vem da ligação (Corrigir notas ou a lista de disciplinas)
+// Disciplina ainda sem professor: a sigla vem da ligação (acesso mestre ou a lista de disciplinas)
 const route = useRoute();
 const router = useRouter();
 const sigla = computed(() => atribuicao.value?.sigla ?? route.query.sigla ?? 'disciplina');
@@ -57,17 +57,15 @@ const estadoTrimestre = computed(() => {
 });
 const publicada = computed(() => linhas.value[0]?.publicada ?? false);
 const ehProfessorDaDisciplina = computed(() => auth.perfil === 'professor' && atribuicao.value?.professor === auth.utilizador.professorId);
-// O director altera qualquer grelha sem ligar nada; com o trimestre fechado ou publicado, indica o motivo
-// uma vez por sessão (serve para as grelhas seguintes) e cada gravação fica na auditoria com esse motivo
+// Acesso mestre: o director altera qualquer grelha; com o trimestre fechado ou publicado, com justificação
 const mestre = computed(() => auth.mestre);
 // Aberto nesta turma: a grelha diz (conta o prazo prolongado da turma); sem alunos, vale o do ano lectivo
 const abertoNaTurma = computed(() => linhas.value[0]?.aberto ?? Boolean(estadoTrimestre.value?.aberto));
 const bloqueado = computed(() => publicada.value || !abertoNaTurma.value);
 const podeEditar = computed(() => mestre.value || (ehProfessorDaDisciplina.value && !bloqueado.value));
 const precisaJustificacao = computed(() => mestre.value && bloqueado.value);
-const justificacao = ref(lerMotivo());
-watch(justificacao, guardarMotivo);
-const justificacaoValida = computed(() => motivoValido(justificacao.value));
+const justificacao = ref('');
+const justificacaoValida = computed(() => justificacao.value.trim().length >= 10);
 const motivoSoLeitura = computed(() => {
   if (mestre.value) return '';
   if (!ehProfessorDaDisciplina.value) return 'Só o professor desta disciplina lança as notas.';
@@ -104,8 +102,8 @@ const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const temErros = computed(() => linhas.value.some((l) => [...l.ed.ac, l.ed.npp, l.ed.npt].some(erroCelula)));
 const podeCorrigir = computed(() => auth.pedagogica && publicada.value && !mestre.value);
-/** Parâmetros do pedido: o trimestre e, com o trimestre fechado ou publicado, o motivo do director (fica na auditoria). */
-const query = (extra = {}) => ({ ...extra, justificacao: precisaJustificacao.value && justificacao.value.trim() ? justificacao.value.trim() : undefined });
+/** Parâmetros do pedido: o trimestre e, no acesso mestre, a justificação (fica na auditoria). */
+const query = (extra = {}) => ({ ...extra, justificacao: mestre.value && justificacao.value.trim() ? justificacao.value.trim() : undefined });
 
 async function gravar() {
   // Grava a grelha toda de uma vez: as AC, a NPP e a NPT de cada aluno com alguma nota
@@ -115,7 +113,7 @@ async function gravar() {
                    npp: semProvas.value ? null : lerNota(l.ed.npp), npt: semProvas.value ? null : lerNota(l.ed.npt) }));
   if (!corpo.length) return;
   const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, corpo, query({ trimestre: trimestre.value })),
-    mestre.value ? 'Notas gravadas e registadas na auditoria.' : 'Notas gravadas.');
+    mestre.value ? 'Notas gravadas pelo acesso mestre e registadas na auditoria.' : 'Notas gravadas.');
   if (r) grelha.executar();
 }
 
@@ -132,7 +130,7 @@ const miniPauta = () => accao.correr(() => descarregar(`/turmas/${props.id}/disc
   `mini-pauta-${sigla.value}-${trimestre.value}-trimestre.pdf`, { trimestre: trimestre.value }));
 
 // ---------------------------------------------------------------- Mini-pauta em Excel
-// A mesma de «Lançar notas»: também para o director (Corrigir notas). As notas carregadas ficam na grelha por gravar.
+// A mesma de «Lançar notas»: também para o director no acesso mestre. As notas carregadas ficam na grelha por gravar.
 const exameNoTrimestre = computed(() => Boolean(t.value?.avaliacao.classeDeExame) && trimestre.value === 3);
 const colunasExcel = computed(() => [
   ...AC.map((k) => ({ nome: `AV${k + 1}`, campo: `ac${k + 1}`, titulo: `Avaliação contínua ${k + 1}` })),
@@ -230,27 +228,29 @@ async function corrigir() {
         </div>
       </div>
 
-      <!-- Director, trimestre fechado ou publicado: um motivo por sessão, que serve para as grelhas seguintes -->
-      <div v-if="precisaJustificacao" class="alert alert-warning py-2 mestre-aviso" role="status">
-        <label for="mestre-justificacao" class="form-label small fw-semibold mb-1">
-          Motivo das alterações desta sessão (o {{ trimestre }}.º trimestre está {{ publicada ? 'publicado' : 'fechado' }})
-        </label>
-        <div class="d-flex flex-wrap gap-2">
-          <select class="form-select form-select-sm w-auto" aria-label="Motivo mais comum" :value="MOTIVOS_COMUNS.includes(justificacao) ? justificacao : ''"
-                  @change="$event.target.value && (justificacao = $event.target.value)">
-            <option value="">Escolher um motivo…</option>
-            <option v-for="m in MOTIVOS_COMUNS" :key="m" :value="m">{{ m }}</option>
-          </select>
-          <input id="mestre-justificacao" v-model="justificacao" class="form-control form-control-sm flex-grow-1 w-auto" maxlength="500"
-                 placeholder="Ou escreva o motivo" :class="{ 'is-invalid': justificacao && !justificacaoValida }" />
+      <div v-if="mestre" class="alert alert-warning py-2 mestre-aviso" role="status">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <IconeMenu nome="mestre" :tamanho="18" />
+          <strong>Acesso mestre activo.</strong>
+          <span class="small">Está a alterar as notas como director<template v-if="atribuicao"> (professor: {{ atribuicao.professorNome }})</template>.
+            As alterações ficam na auditoria.</span>
+          <button type="button" class="btn btn-sm btn-outline-dark ms-auto" @click="auth.definirMestre(false)">Desligar</button>
         </div>
-        <div class="form-text">Mínimo de 10 caracteres. Fica guardado até sair e vai para a auditoria com cada gravação.</div>
+        <div v-if="precisaJustificacao" class="mt-2">
+          <label for="mestre-justificacao" class="form-label small fw-semibold mb-1">
+            Justificação (obrigatória: o {{ trimestre }}.º trimestre está {{ publicada ? 'publicado' : 'fechado' }})
+          </label>
+          <input id="mestre-justificacao" v-model="justificacao" class="form-control form-control-sm" maxlength="500"
+                 placeholder="Ex.: erro de transcrição da prova trimestral" :class="{ 'is-invalid': justificacao && !justificacaoValida }" />
+          <div class="form-text">Mínimo de 10 caracteres.</div>
+        </div>
       </div>
-      <p v-else-if="mestre && !ehProfessorDaDisciplina" class="small text-body-secondary mb-2" role="status">
-        Está a alterar as notas como director<template v-if="atribuicao"> (professor: {{ atribuicao.professorNome }})</template>.
-        As gravações ficam na auditoria.
-      </p>
-      <div v-else-if="motivoSoLeitura" class="alert alert-secondary py-2 small" role="status">{{ motivoSoLeitura }}</div>
+      <div v-else-if="motivoSoLeitura" class="alert alert-secondary py-2 small" role="status">
+        {{ motivoSoLeitura }}
+        <template v-if="auth.perfil === 'director'">
+          Para alterar, use o <RouterLink :to="{ name: 'mestre' }">acesso mestre</RouterLink>.
+        </template>
+      </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
 
       <EstadoPedido :carregando="grelha.carregando.value" :erro="grelha.erro.value" :vazio="linhas.length === 0"

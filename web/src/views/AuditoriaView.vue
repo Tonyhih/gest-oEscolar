@@ -17,8 +17,8 @@ const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
 const ENTIDADES = { nota: 'Notas', matricula: 'Matrículas', falta: 'Faltas', aluno: 'Alunos', utilizador: 'Utilizadores',
                     turma: 'Turmas', classe: 'Classes', ano_lectivo: 'Anos lectivos', plano_curricular: 'Planos',
                     conselho_notas: 'Conselho de notas' };
-const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', lancar_director: 'Alteração pelo director',
-  lancar_exame_director: 'Exame pelo director', lancar_descritivas_director: 'Descritiva pelo director',
+const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', lancar_director: 'Alteração pelo acesso mestre',
+  lancar_exame_director: 'Exame pelo acesso mestre', lancar_descritivas_director: 'Descritiva pelo acesso mestre',
   exportar_credenciais: 'Lista de acessos (PDF)', repor_palavra_passe: 'Nova palavra-passe', publicar: 'Publicação', criar: 'Criação', anular: 'Anulação',
                  mudar_turma: 'Mudança de turma', desistir: 'Desistência', abrir: 'Abertura', fechar: 'Fecho', reabrir: 'Reabertura', votar: 'Votos',
                  exportar_relatorio_conselho: 'Relatório do conselho', justificar: 'Justificação', exportar_pauta: 'Exportação de pauta', marcar: 'Registo de faltas' };

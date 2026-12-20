@@ -18,7 +18,7 @@ describe('menu lateral', () => {
     const grupos = gruposMenu('director');
     expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Escola']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
-    expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Turmas', 'Distribuição', 'Corrigir notas']);
+    expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Turmas', 'Distribuição', 'Acesso mestre']);
     expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Matrículas', 'Pagamentos', 'Documentos', 'Estágios']);
     expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
     expect(nomes('director')).not.toContain('Painel');
@@ -31,7 +31,7 @@ describe('menu lateral', () => {
     expect(sp).not.toEqual(expect.arrayContaining(['Pagamentos']));
     const sa = nomes('subdirector_administrativo');
     expect(sa).toEqual(expect.arrayContaining(['Matrículas', 'Pagamentos', 'Documentos', 'Alunos']));
-    for (const item of ['Painel', 'Utilizadores', 'Auditoria', 'Corrigir notas']) expect(sa).not.toContain(item);
+    for (const item of ['Painel', 'Utilizadores', 'Auditoria', 'Acesso mestre']) expect(sa).not.toContain(item);
     expect(sa).toContain('Pedidos de acesso');
   });
 

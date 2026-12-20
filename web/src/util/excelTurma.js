@@ -1,4 +1,4 @@
-// Excel da turma inteira (Corrigir notas, director): uma folha por disciplina, lida e gravada de uma vez.
+// Excel da turma inteira (Acesso mestre, director): uma folha por disciplina, lida e gravada de uma vez.
 // As regras das colunas são as da grelha de notas (NotasView): AV1–AV5 e as provas (NPP e NPT, ou CP1 e CP2 no
 // técnico); no 3.º trimestre das classes de exame do ensino geral só há AV (MT = MAC). A PF (exame) fica de fora:
 // grava-se na grelha da disciplina.

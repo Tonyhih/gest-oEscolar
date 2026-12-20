@@ -4,16 +4,14 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
-import { guardarMotivo, lerMotivo } from '@/util/motivoSessao.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Iniciação: avaliação descritiva por aluno e trimestre (RF33)
 const props = defineProps({ id: { type: String, required: true } });
 const accao = useAccao();
-// O director altera também os trimestres publicados, com justificação (fica na auditoria)
+// Acesso mestre do director: altera também os trimestres publicados, com justificação
 const auth = useAutenticacao();
-const justificacao = ref(lerMotivo());
-watch(justificacao, guardarMotivo);
+const justificacao = ref('');
 const publicada = computed(() => Boolean(pauta.dados.value?.publicada));
 const soLeitura = computed(() => publicada.value && !auth.mestre);
 const trimestre = ref(1);
@@ -46,7 +44,7 @@ async function gravar() {
   <EstadoPedido :carregando="turma.carregando.value || pauta.carregando.value" :erro="turma.erro.value ?? pauta.erro.value" @repetir="pauta.executar()">
     <form v-if="turma.dados.value" @submit.prevent="gravar">
       <div v-if="auth.mestre" class="alert alert-warning py-2 small">
-        Está a alterar como director. As alterações ficam na auditoria.
+        <strong>Acesso mestre activo.</strong> As alterações ficam na auditoria.
         <div class="mt-2">
           <label for="d-justificacao" class="form-label mb-1">Justificação <template v-if="publicada">(obrigatória: trimestre publicado)</template><template v-else>(obrigatória se o trimestre estiver fechado)</template></label>
           <input id="d-justificacao" v-model="justificacao" class="form-control form-control-sm" maxlength="500" />

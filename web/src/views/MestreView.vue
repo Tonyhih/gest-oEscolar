@@ -2,13 +2,15 @@
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido } from '@/composables/usePedido.js';
+import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import ExcelTurmaInteira from '@/components/ExcelTurmaInteira.vue';
 
-// Corrigir notas (director): abre e altera as notas de qualquer turma e disciplina da escola, sem ligar nada.
-// As mini-pautas, as pautas e o mapa geral são calculados a partir dessas notas. Nos trimestres fechados ou já
-// publicados, pede um motivo uma vez por sessão; cada gravação fica na auditoria com esse motivo.
+// Botão mestre do director: abre e altera as notas de qualquer turma e disciplina da escola. As mini-pautas,
+// as pautas e o mapa geral são calculados a partir dessas notas. Nos trimestres fechados ou já publicados,
+// cada alteração pede uma justificação, que fica na auditoria.
+const auth = useAutenticacao();
 const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
 const pesquisa = ref('');
 const lista = computed(() => {
@@ -32,16 +34,21 @@ async function abrir(t) {
 </script>
 
 <template>
-  <section class="mestre-topo card shadow-sm mb-3">
+  <section class="mestre-topo card shadow-sm mb-3" :class="{ activo: auth.mestre }">
     <div class="card-body d-flex flex-wrap align-items-center gap-3">
       <span class="mestre-icone" aria-hidden="true"><IconeMenu nome="mestre" :tamanho="28" /></span>
       <div class="flex-grow-1 min-w-0">
-        <h1 class="h4 mb-1">Corrigir notas</h1>
+        <h1 class="h4 mb-1">Acesso mestre</h1>
         <p class="mb-0 small text-body-secondary">
-          Abra a turma e a disciplina e altere as notas na grelha; as mini-pautas, as pautas e o mapa geral actualizam-se com
-          elas. Com o trimestre aberto, grava como o professor. Com o trimestre fechado ou publicado, pede um motivo uma vez
-          por sessão, que fica na <RouterLink :to="{ name: 'auditoria' }">auditoria</RouterLink> com cada gravação.
+          Abre e altera as notas de todas as turmas e disciplinas da escola; as mini-pautas, as pautas e o mapa geral
+          actualizam-se com elas. Nos trimestres fechados ou publicados, cada alteração pede uma justificação, que fica na
+          <RouterLink :to="{ name: 'auditoria' }">auditoria</RouterLink>.
         </p>
+      </div>
+      <div class="form-check form-switch fs-5 mb-0">
+        <input id="mestre-activo" class="form-check-input" type="checkbox" role="switch" :checked="auth.mestre"
+               @change="auth.definirMestre($event.target.checked)" />
+        <label class="form-check-label fs-6 fw-semibold" for="mestre-activo">{{ auth.mestre ? 'Activo' : 'Desligado' }}</label>
       </div>
     </div>
   </section>
@@ -81,7 +88,7 @@ async function abrir(t) {
             </RouterLink>
           </div>
           <!-- Todas as disciplinas da turma num só Excel, gravadas de uma vez -->
-          <ExcelTurmaInteira v-if="disciplinas[t.id]?.length && !t.avaliacao.avaliacaoQualitativa && !t.avaliacao.apenasEstagio"
+          <ExcelTurmaInteira v-if="auth.mestre && disciplinas[t.id]?.length && !t.avaliacao.avaliacaoQualitativa && !t.avaliacao.apenasEstagio"
                              :turma="t" :disciplinas="disciplinas[t.id]" />
         </div>
       </li>
