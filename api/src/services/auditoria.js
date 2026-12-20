@@ -31,10 +31,12 @@ export function listar(bd, u, { utilizador, turma, entidade, de, ate, pagina, li
   if (entidade) { p.push(entidade); filtros.push(`a.entidade = $${p.length}`); }
   if (de) { p.push(de); filtros.push(`a.criado_em >= $${p.length}::date`); }
   if (ate) { p.push(ate); filtros.push(`a.criado_em < $${p.length}::date + 1`); }
+  // LEFT JOIN: a conta do administrador da plataforma não é de nenhuma escola (a RLS esconde-a), mas o que
+  // ele faz numa escola, como mudar o director, fica na auditoria dessa escola
   return paginar(bd, `
-    SELECT a.id::text, a.criado_em AS data, u.nome AS utilizador, a.entidade, a.entidade_id, a.accao,
-           a.antes, a.depois, a.justificacao
-    FROM auditoria a JOIN utilizadores u ON u.id = a.utilizador_id
+    SELECT a.id::text, a.criado_em AS data, coalesce(u.nome, 'Administração da plataforma') AS utilizador,
+           a.entidade, a.entidade_id, a.accao, a.antes, a.depois, a.justificacao
+    FROM auditoria a LEFT JOIN utilizadores u ON u.id = a.utilizador_id
     WHERE ${filtros.join(' AND ')}
     ORDER BY a.criado_em DESC, a.id DESC`, p, { pagina, limite });
 }

@@ -65,6 +65,8 @@ export function criarRotas(config) {
   r.post('/plataforma/escolas', ...AP, v({ body: E.escola }), C.escolas.criar);
   r.patch('/plataforma/escolas/:id', ...AP, v({ params: paramsId, body: E.estadoEscola }), C.escolas.actualizar);
   r.post('/plataforma/escolas/:id/director', ...AP, v({ params: paramsId, body: E.pessoaConta }), C.escolas.criarDirector);
+  r.get('/plataforma/escolas/:id/equipa', ...AP, v({ params: paramsId }), C.escolas.equipa);
+  r.post('/plataforma/escolas/:id/director/mudar', ...AP, v({ params: paramsId, body: E.mudarDirector }), C.escolas.mudarDirector);
 
   // ---------------------------------------------------------- Utilizadores da escola
   r.get('/utilizadores', auth, perfil(...DIR), v({ query: E.filtroUtilizadores.merge(paginacao) }), C.utilizadoresCtrl.listar);

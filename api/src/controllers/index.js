@@ -89,6 +89,8 @@ export const escolas = {
   criar: acao((req, d, u) => plataforma.criarEscola(req.bd, u, d.body), 201),
   actualizar: acao((req, d, u) => plataforma.actualizarEscola(req.bd, u, d.params.id, d.body)),
   criarDirector: acao((req, d, u) => plataforma.criarDirector(req.bd, u, d.params.id, d.body), 201),
+  equipa: acao((req, d) => plataforma.equipaEscola(req.bd, d.params.id)),
+  mudarDirector: acao((req, d, u) => plataforma.mudarDirector(req.bd, u, d.params.id, d.body)),
 };
 
 export const utilizadoresCtrl = {

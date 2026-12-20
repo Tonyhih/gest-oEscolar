@@ -1,5 +1,5 @@
 import { camel, colunas, inserir, paginar } from '../util/sql.js';
-import { conflito, naoEncontrado } from '../middleware/erros.js';
+import { conflito, naoEncontrado, regra } from '../middleware/erros.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from './autenticacao.js';
 import { registar } from './auditoria.js';
 
@@ -9,7 +9,9 @@ export function listarEscolas(bd, { pagina, limite }) {
     SELECT e.id, e.codigo, e.nome, e.provincia, e.municipio, e.natureza, e.ciclos, e.estado,
            (SELECT count(*)::int FROM alunos a WHERE a.escola_id = e.id AND a.estado = 'activo') AS total_alunos,
            (SELECT count(*)::int FROM turmas t JOIN anos_lectivos al ON al.id = t.ano_lectivo_id
-             WHERE t.escola_id = e.id AND al.activo) AS total_turmas
+             WHERE t.escola_id = e.id AND al.activo) AS total_turmas,
+           (SELECT u.nome FROM utilizadores u WHERE u.escola_id = e.id AND u.perfil = 'director' AND u.estado = 'activo'
+             ORDER BY u.criado_em LIMIT 1) AS director_nome
     FROM escolas e ORDER BY e.nome`, [], { pagina, limite });
 }
 
@@ -48,6 +50,90 @@ export async function criarDirector(bd, u, escolaId, { nome, email }) {
     });
     await registar(c, u, { entidade: 'utilizador', entidadeId: director.id, accao: 'criar_director' });
     return { utilizador: publico(director), palavraPasseProvisoria };
+  });
+}
+
+/** Funções da equipa que podem passar a director (e que o director anterior pode ficar a ter). */
+export const PERFIS_EQUIPA = ['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor'];
+
+/**
+ * Para mudar de director: o director actual da escola e as pessoas activas da equipa que o podem substituir.
+ * Só nome, função e nome de utilizador (PJ…): o administrador não precisa de mais dados pessoais.
+ */
+export async function equipaEscola(bd, escolaId) {
+  const { rows: [escola] } = await bd.query('SELECT id, nome FROM escolas WHERE id = $1', [escolaId]);
+  if (!escola) throw naoEncontrado('Escola');
+  const { rows } = await bd.query(`
+    SELECT id, nome, perfil, nome_utilizador FROM utilizadores
+    WHERE escola_id = $1 AND estado = 'activo' AND perfil = ANY($2)
+    ORDER BY perfil = 'director' DESC, array_position($2::text[], perfil), nome`, [escolaId, ['director', ...PERFIS_EQUIPA]]);
+  const pessoa = (r) => ({ id: r.id, nome: r.nome, perfil: r.perfil, nomeUtilizador: r.nome_utilizador ?? null });
+  return {
+    escola: { id: escola.id, nome: escola.nome },
+    directores: rows.filter((r) => r.perfil === 'director').map(pessoa),
+    equipa: rows.filter((r) => r.perfil !== 'director').map(pessoa),
+  };
+}
+
+/**
+ * Mudar de director: o administrador escolhe uma pessoa activa da equipa da escola ou cria uma conta nova.
+ * - O novo director recebe uma palavra-passe provisória (mostrada uma só vez) e tem de a trocar no primeiro
+ *   acesso; deixa de ter palavra-passe gerida, porque a gerada era conhecida do director anterior.
+ *   As sessões que tinha abertas terminam (a versão da sessão muda com o hash).
+ * - O director anterior perde o acesso de director: por omissão a conta fica desactivada; também pode ficar
+ *   na escola com outra função. Em ambos os casos a conta e o histórico (notas, auditoria) ficam e as
+ *   sessões abertas terminam.
+ * - A troca fica na auditoria da escola, para o novo director a ver.
+ */
+export async function mudarDirector(bd, u, escolaId, { novo, anterior }) {
+  return bd.transaccao(async (c) => {
+    // FOR UPDATE: duas trocas ao mesmo tempo na mesma escola esperam uma pela outra
+    const { rows: [escola] } = await c.query('SELECT id FROM escolas WHERE id = $1 FOR UPDATE', [escolaId]);
+    if (!escola) throw naoEncontrado('Escola');
+    const { rows: antigos } = await c.query(
+      `SELECT * FROM utilizadores WHERE escola_id = $1 AND perfil = 'director' AND estado = 'activo' ORDER BY criado_em`, [escolaId]);
+
+    const palavraPasseProvisoria = gerarPalavraPasseProvisoria();
+    const hash = await gerarHash(palavraPasseProvisoria);
+    let director;
+    let funcaoAnterior = null;
+    if (novo.utilizadorId) {
+      if (antigos.some((a) => a.id === novo.utilizadorId)) throw regra('Essa pessoa já é a directora ou o director da escola.');
+      const { rows: [pessoa] } = await c.query(
+        `SELECT * FROM utilizadores WHERE id = $1 AND escola_id = $2 AND estado = 'activo' AND perfil = ANY($3)`,
+        [novo.utilizadorId, escolaId, PERFIS_EQUIPA]);
+      if (!pessoa) throw regra('Escolha uma pessoa activa da equipa desta escola.');
+      funcaoAnterior = pessoa.perfil;
+      ({ rows: [director] } = await c.query(
+        `UPDATE utilizadores SET perfil = 'director', palavra_passe_hash = $2, trocar_palavra_passe = true, senha_gerida = false
+         WHERE id = $1 RETURNING *`, [pessoa.id, hash]));
+    } else {
+      director = await inserir(c, 'utilizadores', {
+        escola_id: escolaId, nome: novo.nome, email: novo.email, perfil: 'director',
+        palavra_passe_hash: hash, trocar_palavra_passe: true,
+      });
+    }
+
+    for (const a of antigos) {
+      if (anterior === 'desactivar') {
+        await c.query(`UPDATE utilizadores SET estado = 'inactivo', sessao_versao = sessao_versao + 1 WHERE id = $1`, [a.id]);
+      } else {
+        await c.query(`UPDATE utilizadores SET perfil = $2, sessao_versao = sessao_versao + 1 WHERE id = $1`, [a.id, anterior]);
+        if (anterior === 'professor') {
+          await c.query(`INSERT INTO professores (escola_id, utilizador_id) SELECT $1, $2
+                         WHERE NOT EXISTS (SELECT 1 FROM professores WHERE utilizador_id = $2)`, [escolaId, a.id]);
+        }
+      }
+    }
+
+    const anteriores = antigos.map((a) => ({ id: a.id, nome: a.nome, ficou: anterior }));
+    // Na auditoria da escola (não na da plataforma), para a direcção da escola ver quem mudou o director
+    await registar(c, { id: u.id, escolaId }, {
+      entidade: 'utilizador', entidadeId: director.id, accao: 'mudar_director',
+      antes: { directores: anteriores.map(({ id, nome }) => ({ id, nome })) },
+      depois: { director: { id: director.id, nome: director.nome, funcaoAnterior }, anteriorFica: anterior },
+    });
+    return { utilizador: publico(director), palavraPasseProvisoria, anteriores };
   });
 }
 
