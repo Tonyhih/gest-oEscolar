@@ -7,7 +7,7 @@ import { colunasDoTrimestre, corpoGravacao, disciplinaDaFolha, linhasComTexto, n
 import { MOTIVOS_COMUNS, guardarMotivo, lerMotivo, motivoValido } from '@/util/motivoSessao.js';
 import { PESOS_AC } from '@/util/avaliacao.js';
 
-// Excel da turma inteira (Corrigir notas, director): um ficheiro com uma folha por disciplina, para preencher
+// Excel da turma inteira (Acesso mestre, director): um ficheiro com uma folha por disciplina, para preencher
 // fora da aplicação e gravar todas as disciplinas de uma vez. Cada disciplina grava-se como na sua grelha
 // (PUT das notas), com o motivo da sessão quando o trimestre está fechado ou publicado: tudo fica na auditoria.
 const props = defineProps({
@@ -39,7 +39,7 @@ async function descarregar() {
         escola: auth.utilizador?.escola?.nome, colunas, linhas: linhasComTexto(await grelhaDe(d), colunas),
         escala: av.value.escalaMaxima ?? 20, minima: av.value.notaMinimaAprovacao ?? 10, pesos: av.value.pesosAc ?? PESOS_AC,
         soMac: semProvas, tecnico: Boolean(av.value.tecnico),
-        depois: 'Depois, em «Corrigir notas», abra a turma e use «Carregar o Excel da turma».',
+        depois: 'Depois, no «Acesso mestre», ligue-o, abra a turma e use «Carregar o Excel da turma».',
       });
     }
     const a = document.createElement('a');

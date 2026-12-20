@@ -934,30 +934,31 @@ let processoKiala = '';
     const folhaTexto = await p.locator('.folha-acesso-equipa').textContent();
     if (!folhaTexto.includes(senhaGerada) || !folhaTexto.includes(pj)) throw new Error('A folha de acesso não tem o utilizador e a palavra-passe');
     ok('director cria uma conta sem email: utilizador PJ e palavra-passe mostrados uma vez, folha para imprimir e lista de acessos sem palavras-passe');
-    await p.getByRole('link', { name: 'Corrigir notas' }).first().click();
+    await p.getByRole('link', { name: 'Acesso mestre' }).first().click();
+    await p.locator('#mestre-activo').check();
+    await p.locator('#menu').getByText('Activo').waitFor();
     const linhaTurma = p.locator('.list-group-item', { hasText: '7.ª A' }).first();
     await linhaTurma.getByRole('button', { name: 'Notas' }).click();
     await linhaTurma.getByRole('link', { name: 'FIS', exact: true }).waitFor();
     await p.screenshot({ path: `${OUT}/30-acesso-mestre.png` });
     await linhaTurma.getByRole('link', { name: 'FIS', exact: true }).click();
-    await p.getByText(/Motivo das alterações desta sessão/).waitFor();
+    await p.getByText('Acesso mestre activo.').waitFor();
     await p.getByLabel('AV1 de Graça Lukeny').fill('15');
     const gravarMestre = p.getByRole('button', { name: 'Gravar notas' });
     if (await gravarMestre.isEnabled()) throw new Error('O acesso mestre gravou sem justificação num trimestre publicado');
-    await p.locator('#mestre-justificacao').fill('Correcção pedida pelo conselho pedagógico');
+    await p.getByLabel(/Justificação \(obrigatória/).fill('Correcção pedida pelo conselho pedagógico');
     await gravarMestre.click();
-    await p.getByText('Notas gravadas e registadas na auditoria.').waitFor();
+    await p.getByText('Notas gravadas pelo acesso mestre e registadas na auditoria.').waitFor();
     await p.screenshot({ path: `${OUT}/31-acesso-mestre-notas.png`, fullPage: true });
-    ok('corrigir notas: o director altera as notas de um trimestre publicado, com o motivo da sessão');
+    ok('acesso mestre: o director altera as notas de um trimestre publicado, com justificação');
     await p.getByRole('link', { name: 'Auditoria' }).first().click();
     await p.getByText('Correcção pedida pelo conselho pedagógico').waitFor();
-    await p.getByText('Alteração pelo director').first().waitFor();
-    ok('a alteração pelo director fica na auditoria com o motivo');
+    await p.getByText('Alteração pelo acesso mestre').first().waitFor();
+    ok('a alteração pelo acesso mestre fica na auditoria com a justificação');
 
     // Acesso mestre: a mesma mini-pauta em Excel (modelo e carregar) nas notas do director
     await p.goBack();
-    // O motivo da sessão continua escrito ao voltar à grelha
-    if (await p.locator('#mestre-justificacao').inputValue() !== 'Correcção pedida pelo conselho pedagógico') throw new Error('O motivo da sessão perdeu-se');
+    await p.getByText('Acesso mestre activo.').waitFor();
     const [modeloMestre] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Descarregar modelo' }).click()]);
     if (!/^mini-pauta-FIS-7A-1T\.xlsx$/.test(modeloMestre.suggestedFilename())) throw new Error(`Modelo do acesso mestre: ${modeloMestre.suggestedFilename()}`);
     {

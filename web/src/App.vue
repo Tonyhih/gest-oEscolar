@@ -103,6 +103,7 @@ async function sair() {
               <li v-for="item in g.itens" :key="item.nome">
                 <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
                   <IconeMenu :nome="item.nome" />{{ item.texto }}
+                  <span v-if="item.nome === 'mestre' && auth.mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
                   <span v-if="item.nome === 'acessos-portal' && pedidosAcesso" class="badge rounded-pill text-bg-warning ms-auto"
                         :aria-label="`${pedidosAcesso} por tratar`">{{ pedidosAcesso }}</span>
                 </RouterLink>

@@ -32,9 +32,10 @@ const TOKEN_INICIAL = ler();
 const gravar = (t) => {
   try { t ? localStorage.setItem(CHAVE, JSON.stringify({ token: t, em: Date.now() })) : localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
 };
-// O antigo interruptor do «acesso mestre» guardava-se aqui; já não existe, mas apaga-se ao sair
-const CHAVE_MESTRE_ANTIGA = 'gestao-escolar.mestre';
-const apagarMestreAntigo = () => { try { sessionStorage.removeItem(CHAVE_MESTRE_ANTIGA); } catch { /* sem armazenamento */ } };
+// Acesso mestre do director (alterar todas as notas): ligado só nesta sessão do separador
+const CHAVE_MESTRE = 'gestao-escolar.mestre';
+const lerMestre = () => { try { return sessionStorage.getItem(CHAVE_MESTRE) === '1'; } catch { return false; } };
+const gravarMestre = (v) => { try { v ? sessionStorage.setItem(CHAVE_MESTRE, '1') : sessionStorage.removeItem(CHAVE_MESTRE); } catch { /* sem armazenamento */ } };
 
 export const NOMES_PERFIL = {
   admin_plataforma: 'Administração da plataforma',
@@ -50,7 +51,7 @@ export const NOMES_PERFIL = {
 
 export const useAutenticacao = defineStore('autenticacao', {
   state: () => ({
-    token: TOKEN_INICIAL, utilizador: null, iniciado: false,
+    token: TOKEN_INICIAL, utilizador: null, iniciado: false, acessoMestre: lerMestre(),
     // Bloqueio do aparelho (util/bloqueio.js): com a sessão guardada e mais de 5 minutos sem uso, pede o PIN
     comPin: temPin(utilizadorDoToken(TOKEN_INICIAL)),
     bloqueado: Boolean(TOKEN_INICIAL) && semUsoHaMuito(),
@@ -64,11 +65,8 @@ export const useAutenticacao = defineStore('autenticacao', {
     pedagogica: (s) => ['director', 'subdirector_pedagogico'].includes(s.utilizador?.perfil),
     /** Direcção administrativa: director e subdirector administrativo (matrículas, propinas, documentos) */
     administrativa: (s) => ['director', 'subdirector_administrativo'].includes(s.utilizador?.perfil),
-    /**
-     * O director altera as notas de qualquer turma e disciplina, sem ligar nada: com o trimestre aberto, como o
-     * professor; fechado ou publicado, com o motivo da sessão (util/motivoSessao.js). Tudo fica na auditoria.
-     */
-    mestre: (s) => s.utilizador?.perfil === 'director',
+    /** Acesso mestre activo: o director altera as notas de qualquer turma e disciplina */
+    mestre: (s) => s.utilizador?.perfil === 'director' && s.acessoMestre,
     /** Palavra-passe gerada pelo sistema e gerida pelo director (o próprio não a troca) */
     senhaGerida: (s) => Boolean(s.utilizador?.senhaGerida),
     uid: (s) => utilizadorDoToken(s.token),
@@ -159,6 +157,11 @@ export const useAutenticacao = defineStore('autenticacao', {
       this.utilizador = await api.get('/auth/eu');
     },
 
+    definirMestre(activo) {
+      this.acessoMestre = Boolean(activo);
+      gravarMestre(this.acessoMestre);
+    },
+
     /** «Sair»: termina a sessão e apaga deste aparelho tudo o que a conta guardou (dados e registos por enviar). */
     async sair() {
       const token = this.token;
@@ -213,7 +216,8 @@ export const useAutenticacao = defineStore('autenticacao', {
 
     /** Sessão expirada ou inválida: o que está guardado fica, para enviar quando a pessoa voltar a entrar. */
     limpar() {
-      apagarMestreAntigo();
+      this.acessoMestre = false;
+      gravarMestre(false);
       apagarMotivo();
       this.token = null;
       this.utilizador = null;

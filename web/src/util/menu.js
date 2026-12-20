@@ -32,8 +32,8 @@ export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
         ...(professor ? [{ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }] : []),
         // Distribuição dos professores pelas disciplinas e turmas
         ...(tem('director', SP, 'coordenador') ? [{ nome: 'distribuicao', texto: 'Distribuição' }] : []),
-        // O director altera as notas de qualquer turma (antes «Acesso mestre»)
-        ...(perfil === 'director' ? [{ nome: 'mestre', texto: 'Corrigir notas' }] : []),
+        // Acesso mestre: o director liga-o para alterar as notas de qualquer turma
+        ...(perfil === 'director' ? [{ nome: 'mestre', texto: 'Acesso mestre' }] : []),
       ],
     },
     {
