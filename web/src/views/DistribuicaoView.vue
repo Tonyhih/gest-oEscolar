@@ -7,7 +7,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Distribuição dos professores pelas disciplinas e turmas do ano (director, subdirector pedagógico e
-// coordenador). Cada turma grava-se à parte; a carga de cada professor soma as horas por semana
+// coordenador). Grava-se tudo o que mudou de uma vez (ou uma turma de cada vez); a carga de cada professor soma as horas por semana
 // (carga horária do plano curricular) das disciplinas que lhe ficam atribuídas.
 const route = useRoute();
 const router = useRouter();
@@ -33,7 +33,8 @@ watch(() => route.query.turma, (q) => { if ((q ?? '') !== filtroTurma.value) fil
 const soPorAtribuir = ref(false);
 const turmasVisiveis = computed(() => dados.dados.value.turmas
   .filter((t) => !filtroTurma.value || t.id === filtroTurma.value)
-  .map((t) => ({ ...t, disciplinas: t.disciplinas.filter((d) => !soPorAtribuir.value || !escolha.value[t.id]?.[d.id]) }))
+  // «Só sem professor» olha para o que está gravado: a linha não desaparece logo que se escolhe o professor
+  .map((t) => ({ ...t, disciplinas: t.disciplinas.filter((d) => !soPorAtribuir.value || !gravado.value[t.id]?.[d.id]) }))
   .filter((t) => t.disciplinas.length));
 
 // «?sem=1» (aviso do início e «Atribuir» do acompanhamento): abre só com as disciplinas sem professor
@@ -76,17 +77,35 @@ const semDistribuicao = computed(() => professores.value.filter((p) => p.estado 
 
 const accao = useAccao();
 const aGravar = ref('');
+const listaDe = (t) => Object.entries(escolha.value[t.id]).filter(([, p]) => p).map(([disciplina, professor]) => ({ disciplina, professor }));
+/** Depois de gravar uma turma: o que a API devolveu passa a ser o gravado. */
+function aceitar(t, r) {
+  const novo = Object.fromEntries(t.disciplinas.map((d) => [d.id, '']));
+  for (const a of r) novo[a.disciplina] = a.professor;
+  gravado.value = { ...gravado.value, [t.id]: novo };
+  escolha.value = { ...escolha.value, [t.id]: { ...novo } };
+}
 async function gravar(t) {
   aGravar.value = t.id;
-  const lista = Object.entries(escolha.value[t.id]).filter(([, p]) => p).map(([disciplina, professor]) => ({ disciplina, professor }));
-  const r = await accao.correr(() => api.put(`/turmas/${t.id}/atribuicoes`, lista), `${t.designacao}: distribuição gravada.`);
+  const r = await accao.correr(() => api.put(`/turmas/${t.id}/atribuicoes`, listaDe(t)), `${t.designacao}: distribuição gravada.`);
   aGravar.value = '';
-  if (r) {
-    const novo = Object.fromEntries(t.disciplinas.map((d) => [d.id, '']));
-    for (const a of r) novo[a.disciplina] = a.professor;
-    gravado.value = { ...gravado.value, [t.id]: novo };
-    escolha.value = { ...escolha.value, [t.id]: { ...novo } };
-  }
+  if (r) aceitar(t, r);
+}
+/** Grava todas as turmas alteradas de uma vez (uma gravação por turma na API, cada uma na auditoria). */
+async function gravarTodas() {
+  const alteradas = dados.dados.value.turmas.filter((t) => mudou(t.id));
+  if (!alteradas.length) return;
+  aGravar.value = 'todas';
+  const falharam = [];
+  await accao.correr(async () => {
+    for (const t of alteradas) {
+      try { aceitar(t, await api.put(`/turmas/${t.id}/atribuicoes`, listaDe(t), { fila: false })); }
+      catch (e) { falharam.push(`${t.designacao} (${e.message})`); }
+    }
+    if (falharam.length) throw new Error(`Não foi possível gravar: ${falharam.join('; ')}.`);
+    return true;
+  }, alteradas.length === 1 ? `${alteradas[0].designacao}: distribuição gravada.` : `${alteradas.length} turmas gravadas.`);
+  aGravar.value = '';
 }
 function repor(t) { escolha.value = { ...escolha.value, [t.id]: { ...gravado.value[t.id] } }; }
 </script>
@@ -95,7 +114,7 @@ function repor(t) { escolha.value = { ...escolha.value, [t.id]: { ...gravado.val
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
       <h1 class="h4 mb-0">Distribuição de professores</h1>
-      <span class="text-body-secondary small">Quem lecciona cada disciplina em cada turma. Grave cada turma depois de escolher.</span>
+      <span class="text-body-secondary small">Quem lecciona cada disciplina em cada turma. Escolha em várias turmas e grave tudo de uma vez.</span>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center">
       <label for="d-ano" class="small">Ano lectivo</label>
@@ -126,6 +145,8 @@ function repor(t) { escolha.value = { ...escolha.value, [t.id]: { ...gravado.val
             <strong :class="semProfessor ? 'text-danger' : 'text-success'">{{ totalDisciplinas - semProfessor }} de {{ totalDisciplinas }}</strong> disciplinas com professor<template v-if="porGravar"> ·
               <span class="text-warning-emphasis fw-semibold">{{ porGravar }} {{ porGravar === 1 ? 'turma por gravar' : 'turmas por gravar' }}</span></template>
           </span>
+          <button v-if="porGravar" type="button" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value" data-gravar-todas @click="gravarTodas">
+            {{ aGravar === 'todas' ? 'A gravar…' : porGravar === 1 ? 'Gravar' : `Gravar as ${porGravar} turmas` }}</button>
         </div>
 
         <p v-if="!turmasVisiveis.length" class="text-body-secondary small mb-0">Todas as disciplinas têm professor.</p>
