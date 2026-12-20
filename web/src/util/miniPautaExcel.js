@@ -5,7 +5,7 @@
 // nome (com dois alunos com o mesmo nome, desempata o n.º da linha; um ficheiro antigo com o n.º de processo
 // também serve) e as notas vão para a grelha, por gravar: o professor revê e grava.
 import { strToU8, zipSync } from 'fflate';
-import { ErroFicheiro, TAMANHO_MAXIMO, descodificar, lerCsv, lerXlsx } from './ficheiroLista.js';
+import { ErroFicheiro, TAMANHO_MAXIMO, descodificar, lerCsv, lerXlsx, lerXlsxFolhas } from './ficheiroLista.js';
 import { macPonderada, mtDe } from './avaliacao.js';
 
 export { ErroFicheiro };
@@ -100,7 +100,8 @@ const arred = (v) => (v === null || v === undefined || Number.isNaN(v) ? null : 
  * @param {boolean} d.tecnico
  * @returns {Uint8Array} o ficheiro .xlsx
  */
-export function modeloMiniPauta(d) {
+/** A folha (XML) da mini-pauta de uma disciplina; modeloMiniPauta e modeloTurmaInteira juntam-nas num livro. */
+function folhaMiniPauta(d) {
   const notas = d.colunas.filter((c) => c.campo !== 'exame');
   const pf = d.colunas.find((c) => c.campo === 'exame');
   // Colunas da folha: N.º, Nome, AV1–AV5, MAC, [provas], MT, [PF]
@@ -163,9 +164,9 @@ export function modeloMiniPauta(d) {
     d.soMac ? 'MT = MAC.' : `MT = (MAC + ${nomesProvas.join(' + ')}) / 3.`,
     iguais ? 'MAC = média das avaliações contínuas lançadas.' : `MAC = média ponderada das avaliações contínuas (pesos ${pesos.join(', ')}%).`,
   ].join(' ');
+  const depois = d.depois ?? 'Depois, em «Lançar notas», escolha a mesma turma, disciplina e trimestre e use «Carregar do Excel».';
   linha(nRegra, [celula(`A${nRegra}`, `Preencha só as colunas das notas (0 a ${d.escala}; com vírgula ou ponto). ${regra} `
-    + 'MAC e MT são calculadas. Não altere o N.º nem o nome do aluno. As células vazias não apagam notas. '
-    + 'Depois, em «Lançar notas», escolha a mesma turma, disciplina e trimestre e use «Carregar do Excel».', S.nota_rodape)], 48);
+    + `MAC e MT são calculadas. Não altere o N.º nem o nome do aluno. As células vazias não apagam notas. ${depois}`, S.nota_rodape)], 48);
 
   const entradas = folha.map((c, k) => (c.campo ? `${letra(k)}${primeira}:${letra(k)}${fimDados}` : null)).filter(Boolean).join(' ');
   const comNotas = `${letra(COL_NOTAS)}${primeira}:${ultima}${fimDados}`;
@@ -184,19 +185,65 @@ export function modeloMiniPauta(d) {
 <pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>
 </worksheet>`;
 
-  const nomeFolha = `Mini-pauta ${d.trimestre}.º T`;
-  return zipSync({
+  return xml;
+}
+
+/** O nome de uma folha do Excel: até 31 caracteres, sem : \\ / ? * [ ] (e sem repetir). */
+function nomeDeFolha(nome, usados) {
+  const base = String(nome ?? '').replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 28) || 'Folha';
+  let n = base;
+  for (let i = 2; usados.has(n.toLowerCase()); i += 1) n = `${base.slice(0, 26)} ${i}`;
+  usados.add(n.toLowerCase());
+  return n;
+}
+
+/** Um livro .xlsx com as folhas dadas: [{ nome, xml }]. */
+function livroExcel(folhas) {
+  const usados = new Set();
+  const nomes = folhas.map((f) => nomeDeFolha(f.nome, usados));
+  const ficheiros = {
     '[Content_Types].xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`),
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${
+  folhas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')
+}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`),
     '_rels/.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
     'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(nomeFolha)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`),
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${
+  nomes.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')
+}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`),
     'xl/_rels/workbook.xml.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${
+  folhas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+}<Relationship Id="rId${folhas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
     'xl/styles.xml': strToU8(ESTILOS),
-    'xl/worksheets/sheet1.xml': strToU8(xml),
-  });
+  };
+  folhas.forEach((f, i) => { ficheiros[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(f.xml); });
+  return zipSync(ficheiros);
+}
+
+/**
+ * Modelo .xlsx da mini-pauta de uma disciplina, com as notas da grelha.
+ * @param {object} d  ver folhaMiniPauta
+ * @returns {Uint8Array} o ficheiro .xlsx
+ */
+export function modeloMiniPauta(d) {
+  return livroExcel([{ nome: `Mini-pauta ${d.trimestre}.º T`, xml: folhaMiniPauta(d) }]);
+}
+
+/**
+ * Excel da turma inteira: um livro com uma folha por disciplina (o nome da folha é a sigla). Cada folha é a
+ * mesma mini-pauta do modelo de uma disciplina, por isso lê-se da mesma maneira.
+ * @param {(object & { sigla: string })[]} lista  os dados de cada folha (ver folhaMiniPauta) com a sigla
+ */
+export function modeloTurmaInteira(lista) {
+  return livroExcel(lista.map((d) => ({ nome: d.sigla, xml: folhaMiniPauta(d) })));
+}
+
+/** Nome do ficheiro do Excel da turma inteira: mini-pautas-7A-1T.xlsx */
+export function nomeModeloTurma(turma, trimestre) {
+  const limpo = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '');
+  return `mini-pautas-${limpo(String(turma ?? '').split('–')[0]) || 'turma'}-${trimestre}T.xlsx`;
 }
 
 /** Nome do ficheiro do modelo: mini-pauta-MAT-7A-1T.xlsx */
@@ -291,6 +338,25 @@ export async function lerFicheiroMiniPauta(ficheiro) {
   if (!zip && /\.(xlsx|xlsm)$/i.test(nome)) throw new ErroFicheiro('Não foi possível abrir o ficheiro Excel. Confirme que é um ficheiro .xlsx.');
   if (!zip && bytes.includes(0)) throw new ErroFicheiro('Escolha um ficheiro Excel (.xlsx) ou CSV.');
   return lerLinhasMiniPauta(zip ? lerXlsx(bytes) : lerCsv(descodificar(bytes)));
+}
+
+/**
+ * Lê o Excel da turma inteira: cada folha com uma mini-pauta (as outras folhas ficam de fora).
+ * @returns {Promise<{ folha: string, dados: ReturnType<typeof lerLinhasMiniPauta> }[]>}
+ */
+export async function lerFicheiroTurmaInteira(ficheiro) {
+  const nome = ficheiro.name ?? '';
+  if (ficheiro.size > TAMANHO_MAXIMO) throw new ErroFicheiro('O ficheiro é demasiado grande (máximo 5 MB).');
+  const bytes = new Uint8Array(await ficheiro.arrayBuffer());
+  if (!(bytes[0] === 0x50 && bytes[1] === 0x4b) || !/\.(xlsx|xlsm)$/i.test(nome)) {
+    throw new ErroFicheiro('Escolha o ficheiro Excel (.xlsx) da turma, com uma folha por disciplina.');
+  }
+  const folhas = [];
+  for (const f of lerXlsxFolhas(bytes)) {
+    try { folhas.push({ folha: f.nome, dados: lerLinhasMiniPauta(f.linhas) }); } catch { /* folha sem mini-pauta */ }
+  }
+  if (!folhas.length) throw new ErroFicheiro('Nenhuma folha do ficheiro tem uma mini-pauta. Use o modelo da turma descarregado nesta página.');
+  return folhas;
 }
 
 /**

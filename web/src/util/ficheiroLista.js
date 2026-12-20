@@ -97,7 +97,7 @@ function primeiraFolha(ficheiros) {
 // Uma lista de alunos real descomprimida fica muito abaixo disto.
 export const DESCOMPRIMIDO_MAXIMO = 50 * 1024 * 1024;
 
-export function lerXlsx(bytes) {
+function abrirXlsx(bytes) {
   let ficheiros;
   let total = 0;
   let grandeDemais = false;
@@ -114,10 +114,13 @@ export function lerXlsx(bytes) {
     if (grandeDemais) throw new ErroFicheiro('O ficheiro Excel é demasiado grande depois de aberto. Guarde só a folha com a lista de alunos e tente de novo.');
     throw new ErroFicheiro('Não foi possível abrir o ficheiro Excel. Confirme que é um ficheiro .xlsx.');
   }
-  const caminho = primeiraFolha(ficheiros);
-  if (!caminho) throw new ErroFicheiro('O ficheiro Excel não tem nenhuma folha.');
   const partilhados = ficheiros['xl/sharedStrings.xml'] ? nos(xml(strFromU8(ficheiros['xl/sharedStrings.xml'])), 'si').map(textoDe) : [];
   const datas = estilosDeData(ficheiros);
+  return { ficheiros, partilhados, datas };
+}
+
+/** As linhas (matriz de células, em texto) de uma folha do .xlsx já aberto. */
+function linhasDaFolha({ ficheiros, partilhados, datas }, caminho) {
   const folha = xml(strFromU8(ficheiros[caminho]));
   return nos(folha, 'row').map((row) => {
     const linha = [];
@@ -136,6 +139,36 @@ export function lerXlsx(bytes) {
     });
     return Array.from(linha, (x) => x ?? '');
   });
+}
+
+/** A primeira folha de um .xlsx, como matriz de células em texto. */
+export function lerXlsx(bytes) {
+  const aberto = abrirXlsx(bytes);
+  const caminho = primeiraFolha(aberto.ficheiros);
+  if (!caminho) throw new ErroFicheiro('O ficheiro Excel não tem nenhuma folha.');
+  return linhasDaFolha(aberto, caminho);
+}
+
+/** Todas as folhas de um .xlsx, pela ordem do livro: [{ nome, linhas }] (Excel da turma inteira). */
+export function lerXlsxFolhas(bytes) {
+  const aberto = abrirXlsx(bytes);
+  const { ficheiros } = aberto;
+  let folhas = [];
+  try {
+    const livro = xml(strFromU8(ficheiros['xl/workbook.xml']));
+    const rels = xml(strFromU8(ficheiros['xl/_rels/workbook.xml.rels']));
+    folhas = nos(livro, 'sheet').map((f) => {
+      const id = f.getAttribute('r:id') ?? [...f.attributes].find((x) => x.localName === 'id')?.value;
+      const alvo = nos(rels, 'Relationship').find((r) => r.getAttribute('Id') === id)?.getAttribute('Target');
+      const caminho = alvo ? (alvo.startsWith('/') ? alvo.slice(1) : `xl/${alvo}`) : null;
+      return { nome: f.getAttribute('name') ?? '', caminho };
+    }).filter((f) => f.caminho && ficheiros[f.caminho]);
+  } catch { folhas = []; }
+  if (!folhas.length) {
+    folhas = Object.keys(ficheiros).filter((f) => /^xl\/worksheets\/[^/]+\.xml$/.test(f)).sort().map((caminho, i) => ({ nome: `Folha${i + 1}`, caminho }));
+  }
+  if (!folhas.length) throw new ErroFicheiro('O ficheiro Excel não tem nenhuma folha.');
+  return folhas.map((f) => ({ nome: f.nome, linhas: linhasDaFolha(aberto, f.caminho) }));
 }
 
 // ---------------------------------------------------------------- Colunas

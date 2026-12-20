@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { usePedido } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import ExcelTurmaInteira from '@/components/ExcelTurmaInteira.vue';
 
 // Corrigir notas (director): abre e altera as notas de qualquer turma e disciplina da escola, sem ligar nada.
 // As mini-pautas, as pautas e o mapa geral são calculados a partir dessas notas. Nos trimestres fechados ou já
@@ -79,6 +80,9 @@ async function abrir(t) {
               {{ d.sigla }}
             </RouterLink>
           </div>
+          <!-- Todas as disciplinas da turma num só Excel, gravadas de uma vez -->
+          <ExcelTurmaInteira v-if="disciplinas[t.id]?.length && !t.avaliacao.avaliacaoQualitativa && !t.avaliacao.apenasEstagio"
+                             :turma="t" :disciplinas="disciplinas[t.id]" />
         </div>
       </li>
     </ul>
