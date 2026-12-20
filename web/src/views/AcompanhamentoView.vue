@@ -77,7 +77,7 @@ async function publicarLote() {
   const nomes = Object.fromEntries(lista.map((t) => [t.id, t.designacao]));
   const r = await publicacao.correr(async () => {
     // Sem rede não fica na fila: quem publica precisa de saber já quais turmas ficaram publicadas
-    const res = await api.post(`/trimestres/${n.value}/publicar`, { turmas: lista.map((t) => t.id) }, { fila: false });
+    const res = await api.post(`/trimestres/${n.value}/publicar`, { turmas: lista.map((t) => t.id) }, undefined, { fila: false });
     // Nenhuma publicada: mostra-se como erro, com o motivo de cada turma
     if (!res.publicadas.length) throw new Error(textoPublicacaoLote(res, nomes));
     return res;

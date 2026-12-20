@@ -79,7 +79,7 @@ const prolongamentos = usePedido(() => (activo.value ? api.get(`/anos-lectivos/$
 const nomeTurma = computed(() => Object.fromEntries(turmas.dados.value.map((t) => [t.id, t.designacao])));
 const pt = reactive({ turma: '', trimestre: 1, ate: '' });
 async function prolongarTurma(turma, trimestre, ate) {
-  const r = await accao.correr(() => api.put(`/turmas/${turma}/trimestres/${trimestre}/prolongamento`, { ate: ate || null }, { fila: false }),
+  const r = await accao.correr(() => api.put(`/turmas/${turma}/trimestres/${trimestre}/prolongamento`, { ate: ate || null }, undefined, { fila: false }),
     ate ? `${nomeTurma.value[turma] ?? 'Turma'}: prazo do ${trimestre}.º trimestre prolongado até ${fData(ate)}.`
       : `${nomeTurma.value[turma] ?? 'Turma'}: prolongamento do ${trimestre}.º trimestre retirado.`);
   if (r) { pt.turma = ''; pt.ate = ''; }

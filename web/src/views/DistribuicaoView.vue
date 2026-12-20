@@ -99,7 +99,7 @@ async function gravarTodas() {
   const falharam = [];
   await accao.correr(async () => {
     for (const t of alteradas) {
-      try { aceitar(t, await api.put(`/turmas/${t.id}/atribuicoes`, listaDe(t), { fila: false })); }
+      try { aceitar(t, await api.put(`/turmas/${t.id}/atribuicoes`, listaDe(t), undefined, { fila: false })); }
       catch (e) { falharam.push(`${t.designacao} (${e.message})`); }
     }
     if (falharam.length) throw new Error(`Não foi possível gravar: ${falharam.join('; ')}.`);
