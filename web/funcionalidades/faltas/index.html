@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Faltas e assiduidade dos alunos | PJschool Angola</title>
+    <meta name="description" content="Faltas por aula, justificação pelo director de turma, faltas disciplinares e avisos ao encarregado. Gestão escolar da assiduidade com o PJschool, em Angola." />
+    <link rel="canonical" href="https://pjschool.tech/funcionalidades/faltas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/funcionalidades/faltas/" />
+    <meta property="og:title" content="Faltas e assiduidade dos alunos | PJschool Angola" />
+    <meta property="og:description" content="Faltas por aula, justificação pelo director de turma, faltas disciplinares e avisos ao encarregado. Gestão escolar da assiduidade com o PJschool, em Angola." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://pjschool.tech/funcionalidades/faltas/#pagina",
+            "url": "https://pjschool.tech/funcionalidades/faltas/",
+            "name": "Faltas e assiduidade dos alunos | PJschool Angola",
+            "description": "Faltas por aula, justificação pelo director de turma, faltas disciplinares e avisos ao encarregado. Gestão escolar da assiduidade com o PJschool, em Angola.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#aplicacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/funcionalidades/faltas/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/funcionalidades/faltas/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Faltas",
+                "item": "https://pjschool.tech/funcionalidades/faltas/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/funcionalidades/faltas/#perguntas",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Uma falta marcada por engano pode ser retirada?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim. O professor desmarca-a e a falta fica anulada, mas não desaparece do registo."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Quem justifica as faltas?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "O director de turma, sempre com o motivo. O portal diz ao encarregado, pelo nome, a quem deve pedir a justificação."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "O que é uma falta vermelha?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "É uma falta disciplinar, marcada pelo professor por indisciplina, com a descrição da ocorrência. Não se justifica e só o director a pode anular."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Faltas</li></ol>
+            </nav>
+            <h1>Faltas e assiduidade dos alunos</h1>
+            <p>O professor marca as faltas por aula, o director de turma justifica-as e o encarregado de educação é avisado no portal quando o educando se aproxima do limite. Nenhuma falta se apaga.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
+              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que o PJschool faz</h2>
+            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Faltas por aula</h3><p>O professor marca as faltas numa lista de caixas. Uma falta desmarcada fica anulada, nunca apagada.</p></li>
+              <li class="pi-cartao"><h3>Justificação pelo director de turma</h3><p>O director de turma justifica as faltas com o motivo, no seu painel, e vê as que estão por justificar.</p></li>
+              <li class="pi-cartao"><h3>Faltas disciplinares</h3><p>A falta vermelha regista a indisciplina com a descrição da ocorrência. Não se justifica, e só o director a anula, com motivo.</p></li>
+              <li class="pi-cartao"><h3>Limite de faltas</h3><p>O director define o limite de faltas injustificadas por disciplina. O aluno perto do limite aparece entre os alunos em risco.</p></li>
+              <li class="pi-cartao"><h3>Avisos no portal</h3><p>O encarregado e o aluno recebem um aviso quando as faltas chegam perto do limite ou quando há uma falta vermelha.</p></li>
+              <li class="pi-cartao"><h3>Resumo por trimestre</h3><p>Os totais de faltas de cada aluno por disciplina e por trimestre, para o director de turma e a direcção.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-passos">
+          <div class="pi-largura">
+            <h2 id="pi-passos">Como as faltas são tratadas</h2>
+            <ol class="pi-passos">
+              <li>O professor marca as faltas da aula no PJschool, no computador ou no telemóvel.</li>
+              <li>O director de turma justifica as faltas com o motivo, quando o encarregado o pede.</li>
+              <li>O encarregado vê as faltas no portal e recebe um aviso quando o educando se aproxima do limite.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>Uma falta marcada por engano pode ser retirada?</summary>
+              <p>Sim. O professor desmarca-a e a falta fica anulada, mas não desaparece do registo.</p></details>
+            <details><summary>Quem justifica as faltas?</summary>
+              <p>O director de turma, sempre com o motivo. O portal diz ao encarregado, pelo nome, a quem deve pedir a justificação.</p></details>
+            <details><summary>O que é uma falta vermelha?</summary>
+              <p>É uma falta disciplinar, marcada pelo professor por indisciplina, com a descrição da ocorrência. Não se justifica e só o director a pode anular.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-outras">
+          <div class="pi-largura">
+            <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
+            <ul class="pi-relacionadas">
+              <li><a href="/funcionalidades/matriculas/">Matrículas e alunos</a></li>
+              <li><a href="/funcionalidades/notas-e-pautas/">Notas e pautas</a></li>
+              <li><a href="/funcionalidades/portal-do-encarregado/">Portal do encarregado</a></li>
+              <li><a href="/funcionalidades/propinas/">Propinas e recibos</a></li>
+              <li><a href="/funcionalidades/documentos-e-certificados/">Documentos e certificados</a></li>
+              <li><a href="/funcionalidades/acompanhamento-pedagogico/">Acompanhamento pedagógico</a></li>
+              <li><a href="/funcionalidades/sem-internet/">Sem internet</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

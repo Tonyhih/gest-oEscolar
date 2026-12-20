@@ -1,0 +1,80 @@
+/* Páginas públicas do PJschool (página inicial e páginas de cada funcionalidade): só HTML e este CSS
+   (sem Bootstrap nem Vue), para abrirem depressa no telemóvel e o Google as ler sem JavaScript.
+   Cores da aplicação: azuis da família #1E88E5 e o amarelo de destaque (src/estilos.css). */
+.pi-pagina {
+  --pi-azul: #1565c0; --pi-azul-profundo: #0d47a1; --pi-azul-claro: #e3f2fd; --pi-amarelo: #fbbc05;
+  --pi-texto: #16233a; --pi-texto-2: #52637a; --pi-fundo: #f8fbff; --pi-cartao: #fff; --pi-borda: #bbdefb;
+  margin: 0; color: var(--pi-texto); background: var(--pi-fundo); line-height: 1.55;
+  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+[data-bs-theme='dark'] .pi-pagina {
+  --pi-texto: #e6edf6; --pi-texto-2: #a9b8cc; --pi-fundo: #0f1726; --pi-cartao: #16213a; --pi-borda: #26406a;
+  --pi-azul-claro: #1b2d4d;
+}
+html:not(.app) body { margin: 0; }
+.pi-pagina * { box-sizing: border-box; }
+.pi-pagina a { color: inherit; }
+.pi-largura { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+.pi-topo { background: var(--pi-azul); color: #fff; }
+.pi-topo .pi-largura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+.pi-marca { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; text-decoration: none; }
+.pi-marca img { border-radius: 10px; }
+.pi-botao {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.6rem 1.25rem;
+  border-radius: 0.75rem; font-weight: 700; text-decoration: none; border: 2px solid transparent;
+}
+.pi-botao-amarelo { background: var(--pi-amarelo); color: #0d2a52 !important; }
+.pi-botao-contorno { border-color: #e3f2fd; color: #fff !important; }
+.pi-botao:focus-visible, .pi-marca:focus-visible, .pi-pagina summary:focus-visible, .pi-pagina a:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 2px; }
+.pi-heroi { background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%); color: #fff; padding: 3rem 0 3.5rem; }
+.pi-heroi h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.15; margin: 0 0 1rem; max-width: 40rem; }
+.pi-heroi p { font-size: 1.125rem; color: #e3f2fd; margin: 0 0 1.75rem; max-width: 40rem; }
+.pi-accoes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.pi-seccao { padding: 3rem 0; }
+.pi-seccao:nth-of-type(even) { background: var(--pi-azul-claro); }
+.pi-seccao h2 { font-size: clamp(1.4rem, 3.5vw, 1.875rem); line-height: 1.2; margin: 0 0 0.5rem; }
+.pi-intro { color: var(--pi-texto-2); margin: 0 0 1.75rem; max-width: 44rem; }
+.pi-grelha { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 0; margin: 0; list-style: none; }
+.pi-cartao { background: var(--pi-cartao); border: 1px solid var(--pi-borda); border-radius: 1rem; padding: 1.25rem; }
+.pi-cartao h3 { font-size: 1.0625rem; margin: 0 0 0.35rem; }
+.pi-cartao p { margin: 0; color: var(--pi-texto-2); font-size: 0.9375rem; }
+.pi-saber-mais { display: inline-block; margin-top: 0.6rem; font-weight: 700; font-size: 0.9375rem; color: var(--pi-azul) !important; text-underline-offset: 3px; }
+[data-bs-theme='dark'] .pi-saber-mais { color: #90caf9 !important; }
+.pi-niveis { width: 100%; border-collapse: collapse; background: var(--pi-cartao); border-radius: 1rem; overflow: hidden; border: 1px solid var(--pi-borda); }
+.pi-niveis th, .pi-niveis td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--pi-borda); }
+.pi-niveis thead th { background: var(--pi-azul); color: #fff; }
+.pi-niveis tr:last-child td { border-bottom: 0; }
+.pi-pagina details { background: var(--pi-cartao); border: 1px solid var(--pi-borda); border-radius: 0.75rem; padding: 0 1.25rem; margin-bottom: 0.75rem; }
+.pi-pagina summary { cursor: pointer; font-weight: 700; padding: 1rem 0; }
+.pi-pagina details p { margin: 0 0 1rem; color: var(--pi-texto-2); }
+.pi-contactos { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.5rem; font-size: 1.0625rem; }
+.pi-contactos a { color: var(--pi-azul); font-weight: 700; }
+[data-bs-theme='dark'] .pi-contactos a { color: #90caf9; }
+.pi-rodape { background: var(--pi-azul-profundo); color: #e3f2fd; padding: 1.5rem 0; font-size: 0.875rem; }
+.pi-rodape .pi-largura { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; }
+.pi-rodape nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+
+/* Páginas de cada funcionalidade */
+.pi-migalhas { margin: 0 0 1rem; font-size: 0.9375rem; color: #e3f2fd; }
+.pi-migalhas ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0; margin: 0; }
+.pi-migalhas li + li::before { content: '›'; margin: 0 0.4rem; }
+.pi-migalhas a { text-underline-offset: 3px; }
+.pi-passos { counter-reset: passo; list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; max-width: 46rem; }
+.pi-passos li { counter-increment: passo; position: relative; padding: 1rem 1.25rem 1rem 3.75rem; background: var(--pi-cartao); border: 1px solid var(--pi-borda); border-radius: 1rem; }
+.pi-passos li::before {
+  content: counter(passo); position: absolute; left: 1.1rem; top: 1rem; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  display: grid; place-items: center; background: var(--pi-azul); color: #fff; font-weight: 800;
+}
+.pi-relacionadas { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
+.pi-relacionadas a {
+  display: inline-flex; min-height: 2.75rem; align-items: center; padding: 0.5rem 1rem; border-radius: 999px;
+  background: var(--pi-cartao); border: 1px solid var(--pi-borda); font-weight: 600; text-decoration: none;
+}
+.pi-relacionadas a:hover { border-color: var(--pi-azul); }
+
+@media (max-width: 575.98px) {
+  .pi-topo .pi-botao { padding: 0.5rem 1rem; }
+  .pi-heroi { padding: 2.25rem 0 2.75rem; }
+  .pi-accoes .pi-botao { flex: 1 1 100%; }
+  .pi-seccao { padding: 2.25rem 0; }
+}

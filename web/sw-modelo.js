@@ -8,6 +8,14 @@ const FICHEIROS = __FICHEIROS__;
 const CACHE = `pjschool-app-${VERSAO}`;
 const BASE = new URL('./', self.location);
 
+/** Ficheiro guardado que responde a uma navegação: a página pública dessa pasta, se existir, senão a aplicação ('./'). */
+function paginaDaNavegacao(caminho) {
+  const relativo = caminho.startsWith(BASE.pathname) ? caminho.slice(BASE.pathname.length) : '';
+  if (!relativo) return './';
+  const candidatos = relativo.endsWith('/') ? [`${relativo}index.html`] : [relativo, `${relativo}/index.html`];
+  return candidatos.find((c) => c.endsWith('index.html') && FICHEIROS.includes(c)) ?? './';
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHEIROS.map((f) => new Request(new URL(f, BASE), { cache: 'reload' })))));
 });
@@ -27,8 +35,10 @@ self.addEventListener('fetch', (e) => {
   // pelo service worker
   if (pedido.method !== 'GET' || url.origin !== self.location.origin || /\/api\/v\d+\//.test(url.pathname)) return;
   if (pedido.mode === 'navigate') {
-    // A página é sempre a desta versão (as rotas usam #, por isso é sempre o index.html)
-    e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(new URL('./', BASE), { ignoreVary: true })) ?? fetch(pedido)));
+    // A página é sempre a desta versão. As rotas da aplicação usam #, por isso é o index.html, excepto nas páginas
+    // públicas que têm o seu próprio index.html (por exemplo /funcionalidades/matriculas/)
+    const pagina = paginaDaNavegacao(url.pathname);
+    e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(new URL(pagina, BASE), { ignoreVary: true })) ?? fetch(pedido)));
     return;
   }
   e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(pedido, { ignoreVary: true })) ?? fetch(pedido)));

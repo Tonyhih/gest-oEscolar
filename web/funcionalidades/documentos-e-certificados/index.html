@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Certificados, declarações e termos escolares | PJschool</title>
+    <meta name="description" content="Certificados dos quatro ciclos, declarações e termos em PDF, com os dados das pautas. A gestão escolar dos documentos da escola em Angola, com o PJschool." />
+    <link rel="canonical" href="https://pjschool.tech/funcionalidades/documentos-e-certificados/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/funcionalidades/documentos-e-certificados/" />
+    <meta property="og:title" content="Certificados, declarações e termos escolares | PJschool" />
+    <meta property="og:description" content="Certificados dos quatro ciclos, declarações e termos em PDF, com os dados das pautas. A gestão escolar dos documentos da escola em Angola, com o PJschool." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://pjschool.tech/funcionalidades/documentos-e-certificados/#pagina",
+            "url": "https://pjschool.tech/funcionalidades/documentos-e-certificados/",
+            "name": "Certificados, declarações e termos escolares | PJschool",
+            "description": "Certificados dos quatro ciclos, declarações e termos em PDF, com os dados das pautas. A gestão escolar dos documentos da escola em Angola, com o PJschool.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#aplicacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/funcionalidades/documentos-e-certificados/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/funcionalidades/documentos-e-certificados/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Documentos e certificados",
+                "item": "https://pjschool.tech/funcionalidades/documentos-e-certificados/"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/funcionalidades/documentos-e-certificados/#perguntas",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Que certificados o PJschool emite?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Os certificados do Ensino Primário, do I Ciclo do Ensino Secundário, do II Ciclo do Ensino Geral e do II Ciclo Técnico-Profissional, segundo os modelos do Ministério da Educação."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "As notas do certificado vêm de onde?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Das notas finais lançadas e publicadas no PJschool e do histórico escolar do aluno, para as classes feitas antes ou noutra escola."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Um certificado emitido pode ser apagado?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Não. Os certificados nunca se apagam e a reimpressão é igual ao original."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Documentos e certificados</li></ol>
+            </nav>
+            <h1>Certificados, declarações e termos em PDF</h1>
+            <p>A secretaria emite os documentos da escola com os dados que já estão no PJschool: certificados dos quatro ciclos, declarações e termos de frequência e aproveitamento, sem copiar notas à mão.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
+              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que o PJschool faz</h2>
+            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Certificados dos quatro ciclos</h3><p>Os modelos do Ensino Primário, do I Ciclo, do II Ciclo geral e do II Ciclo técnico-profissional, com as médias por extenso.</p></li>
+              <li class="pi-cartao"><h3>Numerados e conferidos</h3><p>Cada certificado tem um número, «Verificar dados» mostra o que falta antes de emitir e há um rascunho sem número para conferir.</p></li>
+              <li class="pi-cartao"><h3>Declarações</h3><p>Declaração de frequência, com a classe, a turma e o turno, e declaração com notas, com as médias publicadas e as notas finais por extenso.</p></li>
+              <li class="pi-cartao"><h3>Termo de frequência e aproveitamento</h3><p>O termo no modelo da escola, com dois anos lado a lado e as classificações de cada trimestre.</p></li>
+              <li class="pi-cartao"><h3>Pedidos de documentos</h3><p>Os pedidos feitos à secretaria numa fila: pendente, pronto e entregue, com o aviso por WhatsApp quando o documento está pronto.</p></li>
+              <li class="pi-cartao"><h3>Histórico escolar</h3><p>As notas de classes feitas noutra escola entram no histórico do aluno, para o certificado sair completo.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-passos">
+          <div class="pi-largura">
+            <h2 id="pi-passos">Como se emite um certificado</h2>
+            <ol class="pi-passos">
+              <li>A secretaria abre a ficha do aluno e escolhe o ciclo concluído.</li>
+              <li>«Verificar dados» mostra o que falta e o rascunho permite conferir o documento.</li>
+              <li>O certificado é emitido com número, em PDF, e a reimpressão sai igual ao original.</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>Que certificados o PJschool emite?</summary>
+              <p>Os certificados do Ensino Primário, do I Ciclo do Ensino Secundário, do II Ciclo do Ensino Geral e do II Ciclo Técnico-Profissional, segundo os modelos do Ministério da Educação.</p></details>
+            <details><summary>As notas do certificado vêm de onde?</summary>
+              <p>Das notas finais lançadas e publicadas no PJschool e do histórico escolar do aluno, para as classes feitas antes ou noutra escola.</p></details>
+            <details><summary>Um certificado emitido pode ser apagado?</summary>
+              <p>Não. Os certificados nunca se apagam e a reimpressão é igual ao original.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-outras">
+          <div class="pi-largura">
+            <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
+            <ul class="pi-relacionadas">
+              <li><a href="/funcionalidades/matriculas/">Matrículas e alunos</a></li>
+              <li><a href="/funcionalidades/notas-e-pautas/">Notas e pautas</a></li>
+              <li><a href="/funcionalidades/portal-do-encarregado/">Portal do encarregado</a></li>
+              <li><a href="/funcionalidades/faltas/">Faltas</a></li>
+              <li><a href="/funcionalidades/propinas/">Propinas e recibos</a></li>
+              <li><a href="/funcionalidades/acompanhamento-pedagogico/">Acompanhamento pedagógico</a></li>
+              <li><a href="/funcionalidades/sem-internet/">Sem internet</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
