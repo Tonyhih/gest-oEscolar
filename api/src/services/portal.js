@@ -210,13 +210,14 @@ export async function resumoMatricula(bd, u, aluno, m) {
 
   // Notas: só as MT dos trimestres publicados
   const disciplinas = await disciplinasDaTurma(bd, turma);
-  // Com a MT vêm o MAC e as duas provas (NPP e NPT; CP1 e CP2 no técnico), para a mini pauta do portal
-  const mts = (await bd.query(`SELECT disciplina_id, trimestre, mac, npp, npt, mt, so_mac FROM notas
+  // Com a MT vêm as avaliações contínuas (AV1–AV5), o MAC e as duas provas (NPP e NPT; CP1 e CP2 no técnico),
+  // para a mini pauta do portal (a mesma do professor, só de leitura)
+  const mts = (await bd.query(`SELECT disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, mt, so_mac FROM notas
     WHERE matricula_id = $1 AND trimestre = ANY($2::int[])`, [m.id, publicados])).rows;
   const mt = new Map(mts.map((n) => [`${n.disciplina_id}|${n.trimestre}`, n.mt]));
   const avaliacao = new Map(mts.map((n) => [`${n.disciplina_id}|${n.trimestre}`, n]));
   const num = (v) => (v === null || v === undefined ? null : Number(v));
-  const detalhe = (n) => (n ? { mac: num(n.mac), npp: n.so_mac ? null : num(n.npp), npt: n.so_mac ? null : num(n.npt), mt: num(n.mt),
+  const detalhe = (n) => (n ? { ac: [n.ac1, n.ac2, n.ac3, n.ac4, n.ac5].map(num), mac: num(n.mac), npp: n.so_mac ? null : num(n.npp), npt: n.so_mac ? null : num(n.npt), mt: num(n.mt),
     soMac: Boolean(n.so_mac) } : null);
   const anoFechado = publicados.includes(3);
   const finais = anoFechado
