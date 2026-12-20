@@ -62,11 +62,16 @@ export const filtroUtilizadores = z.object({
 });
 
 // ---------------------------------------------------------------- Estrutura
-const trimestreAno = z.object({ numero: z.number().int().min(1).max(3), inicio: data, fim: data, aberto: z.boolean().default(false) });
+// aberto: só conta quando os trimestres são abertos à mão; prolongadoAte: prazo da escola para lá do fim
+const trimestreAno = z.object({ numero: z.number().int().min(1).max(3), inicio: data, fim: data, aberto: z.boolean().default(false),
+  prolongadoAte: data.nullable().optional() });
 export const anoLectivo = z.object({
   designacao: z.string().regex(/^\d{4}\/\d{4}$/, 'Formato 2026/2027.'),
   trimestres: z.array(trimestreAno).length(3),
+  // Os trimestres abrem e fecham sozinhos pelas datas (por omissão nos anos novos)
+  trimestresPelasDatas: z.boolean().optional(),
 });
+export const prolongamentoTurma = z.object({ ate: data.nullable() });
 export const actualizarAno = anoLectivo.partial();
 
 const configAvaliacao = {

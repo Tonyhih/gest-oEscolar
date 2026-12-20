@@ -81,6 +81,9 @@ export function criarRotas(config) {
   r.get('/anos-lectivos', ...escola, S.listarAnos);
   r.post('/anos-lectivos', auth, perfil(...PED), v({ body: E.anoLectivo }), S.criarAno);
   r.patch('/anos-lectivos/:id', auth, perfil(...PED), v({ params: paramsId, body: E.actualizarAno }), S.actualizarAno);
+  // Prazo de lançamento prolongado só para uma turma (direcção pedagógica)
+  r.get('/anos-lectivos/:id/prolongamentos', auth, perfil(...PED), v({ params: paramsId }), S.listarProlongamentos);
+  r.put('/turmas/:id/trimestres/:n/prolongamento', auth, perfil(...PED), v({ params: E.paramsTurmaTrimestre, body: E.prolongamentoTurma }), S.prolongarTrimestreTurma);
   r.delete('/anos-lectivos/:id', auth, perfil(...PED), v({ params: paramsId }), C.apagarCtrl.ano);
   r.post('/anos-lectivos/:id/activar', auth, perfil(...DIR), v({ params: paramsId }), S.activarAno);
   r.get('/catalogo/classes', ...escola, S.catalogo);

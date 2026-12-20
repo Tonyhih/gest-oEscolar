@@ -21,7 +21,8 @@ const coluna = (campo) => {
 export class RepositorioNotas extends RepositorioBase {
   async estadoTrimestre(turma, trimestre) {
     const r = await this.um(`
-      SELECT t.aberto, EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = $2 AND p.trimestre = $3) AS publicado
+      SELECT trimestre_aberto(t.ano_lectivo_id, t.numero, $2::uuid) AS aberto,
+             EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = $2 AND p.trimestre = $3) AS publicado
       FROM trimestres t WHERE t.ano_lectivo_id = $1 AND t.numero = $3`, [turma.ano_lectivo_id, turma.id, trimestre],
     'notas.estado-trimestre');
     return new EstadoTrimestre(r ?? {});

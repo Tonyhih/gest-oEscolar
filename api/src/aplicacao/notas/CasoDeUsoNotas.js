@@ -42,9 +42,9 @@ export class CasoDeUsoNotas {
     if (activas !== new Set(matriculas).size) throw regra('Há matrículas que não pertencem a esta turma ou não estão activas.');
   }
 
-  /** A grelha de uma disciplina, com o estado de publicação do trimestre. */
+  /** A grelha de uma disciplina, com o estado do trimestre nesta turma (publicado; aberto, com o prazo prolongado da turma). */
   async grelha(turma, disciplinaId, trimestre) {
-    const { publicado } = await this.repositorio.estadoTrimestre(turma, trimestre);
-    return { linhas: await this.repositorio.grelha(turma, disciplinaId, trimestre), publicada: publicado };
+    const { publicado, aberto } = await this.repositorio.estadoTrimestre(turma, trimestre);
+    return { linhas: await this.repositorio.grelha(turma, disciplinaId, trimestre), publicada: publicado, aberto };
   }
 }

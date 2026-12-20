@@ -43,7 +43,7 @@ export async function obter(bd, u, { trimestre: pedido } = {}) {
   const ano = (await bd.query('SELECT id, designacao FROM anos_lectivos WHERE escola_id = $1 AND activo', [u.escolaId])).rows[0];
   if (!ano) return { anoLectivo: null, trimestres: [], trimestre: null, lancamento: null, aproveitamento: null, emRisco: [] };
 
-  const trimestres = (await bd.query('SELECT numero, inicio, fim, aberto FROM trimestres WHERE ano_lectivo_id = $1 ORDER BY numero', [ano.id]))
+  const trimestres = (await bd.query('SELECT numero, inicio, fim, trimestre_aberto(ano_lectivo_id, numero) AS aberto FROM trimestres WHERE ano_lectivo_id = $1 ORDER BY numero', [ano.id]))
     .rows.map((t) => ({ numero: t.numero, inicio: data(t.inicio), fim: data(t.fim), aberto: t.aberto }));
   const n = pedido ?? trimestreCorrente(trimestres);
   const tr = trimestres.find((t) => t.numero === n) ?? null;

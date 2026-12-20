@@ -41,7 +41,7 @@ describe('Caso de uso LancarNotas', () => {
     const { deps, registo } = falsas();
     const r = await new LancarNotas(deps).executar(professor,
       { turmaId: 't1', disciplinaId: 'mat', trimestre: 1, itens: [{ matricula: 'm1', npp: 12, npt: 14 }] });
-    expect(r).toEqual({ linhas: [{ matricula: 'm1', nota_final: null }], publicada: false });
+    expect(r).toEqual({ linhas: [{ matricula: 'm1', nota_final: null }], publicada: false, aberto: true });
     expect(registo.gravadas[0]).toMatchObject({ disciplinaId: 'mat', trimestre: 1, lancadaPor: 'u1',
       colunas: { matriculas: ['m1'], npp: [12], npt: [14] } });
     expect(registo.auditoria[0]).toMatchObject({ executor: 'cliente-da-transaccao', accao: 'lancar', justificacao: null });

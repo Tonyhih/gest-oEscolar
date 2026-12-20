@@ -166,7 +166,9 @@ watch(() => [sel.value.turma, sel.value.disciplina, sel.value.trimestre].join(),
 });
 
 const publicada = computed(() => linhas.value[0]?.publicada ?? false);
-const podeEditar = computed(() => Boolean(estadoTrimestre.value?.aberto) && !publicada.value);
+// Aberto nesta turma: a grelha diz (conta o prazo prolongado da turma); sem alunos, vale o do ano lectivo
+const abertoNaTurma = computed(() => linhas.value[0]?.aberto ?? Boolean(estadoTrimestre.value?.aberto));
+const podeEditar = computed(() => abertoNaTurma.value && !publicada.value);
 /** A PF lança-se mesmo com o 3.º trimestre fechado (o exame é depois), até à publicação. */
 const podePF = computed(() => iPF.value >= 0 && !publicada.value);
 const editavel = (k) => (k === iPF.value ? podePF.value : podeEditar.value);

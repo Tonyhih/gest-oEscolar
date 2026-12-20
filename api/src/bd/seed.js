@@ -83,7 +83,9 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
   // Ano lectivo activo e trimestres
   // As datas são relativas a hoje (ver calendario-demo.js): o 1.º trimestre contém sempre o dia de hoje
   const cal = calendarioDemo();
-  const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: cal.designacao, activo: true });
+  const ano = await inserir('anos_lectivos', { escola_id: escola.id, designacao: cal.designacao, activo: true,
+    // Os dados de demonstração abrem e fecham os trimestres à mão, como as escolas que já existiam (migração 029)
+    trimestres_pelas_datas: false });
   const datas = cal.trimestres;
   for (const [i, [inicio, fim]] of datas.entries()) {
     await inserir('trimestres', {

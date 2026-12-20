@@ -60,7 +60,9 @@ const ehProfessorDaDisciplina = computed(() => auth.perfil === 'professor' && at
 // O director altera qualquer grelha sem ligar nada; com o trimestre fechado ou publicado, indica o motivo
 // uma vez por sessão (serve para as grelhas seguintes) e cada gravação fica na auditoria com esse motivo
 const mestre = computed(() => auth.mestre);
-const bloqueado = computed(() => publicada.value || !estadoTrimestre.value?.aberto);
+// Aberto nesta turma: a grelha diz (conta o prazo prolongado da turma); sem alunos, vale o do ano lectivo
+const abertoNaTurma = computed(() => linhas.value[0]?.aberto ?? Boolean(estadoTrimestre.value?.aberto));
+const bloqueado = computed(() => publicada.value || !abertoNaTurma.value);
 const podeEditar = computed(() => mestre.value || (ehProfessorDaDisciplina.value && !bloqueado.value));
 const precisaJustificacao = computed(() => mestre.value && bloqueado.value);
 const justificacao = ref(lerMotivo());
@@ -70,7 +72,7 @@ const motivoSoLeitura = computed(() => {
   if (mestre.value) return '';
   if (!ehProfessorDaDisciplina.value) return 'Só o professor desta disciplina lança as notas.';
   if (publicada.value) return 'As notas deste trimestre já foram publicadas. As correcções são feitas pelo director.';
-  if (!estadoTrimestre.value?.aberto) return 'Este trimestre está fechado para lançamento.';
+  if (!abertoNaTurma.value) return 'Este trimestre está fechado para lançamento.';
   return '';
 });
 
