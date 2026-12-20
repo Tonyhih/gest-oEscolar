@@ -951,8 +951,8 @@ let processoKiala = '';
     ok('corrigir notas: o director altera as notas de um trimestre publicado, com o motivo da sessão');
     await p.getByRole('link', { name: 'Auditoria' }).first().click();
     await p.getByText('Correcção pedida pelo conselho pedagógico').waitFor();
-    await p.getByText('Alteração pelo acesso mestre').first().waitFor();
-    ok('a alteração pelo acesso mestre fica na auditoria com a justificação');
+    await p.getByText('Alteração pelo director').first().waitFor();
+    ok('a alteração pelo director fica na auditoria com o motivo');
 
     // Acesso mestre: a mesma mini-pauta em Excel (modelo e carregar) nas notas do director
     await p.goBack();
