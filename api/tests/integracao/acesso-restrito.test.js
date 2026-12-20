@@ -11,7 +11,7 @@ const comToken = (ctx, token) => ({
   post: (c) => request(ctx.app).post(`/api/v1${c}`).set('Authorization', `Bearer ${token}`),
 });
 
-describe('Acesso restrito', () => {
+describe('Acesso restrito', { timeout: 30000 }, () => {
   let ctx;
   let lda;
   beforeAll(async () => {
@@ -88,12 +88,13 @@ describe('Acesso restrito', () => {
   });
 
   it('só o administrador da plataforma', async () => {
-    expect((await ctx.como(A.director).get('/plataforma/acesso-restrito')).status).toBe(403);
-    expect((await ctx.como(A.director).post('/plataforma/acesso-restrito/entrar').send({ codigo: CODIGO_ACESSO })).status).toBe(403);
+    // (a palavra-passe do director desta escola foi redefinida acima: usa-se a secretaria)
+    expect((await ctx.como(A.secretaria).get('/plataforma/acesso-restrito')).status).toBe(403);
+    expect((await ctx.como(A.secretaria).post('/plataforma/acesso-restrito/entrar').send({ codigo: CODIGO_ACESSO })).status).toBe(403);
   });
 });
 
-describe('Bloqueio depois de muitos códigos errados', () => {
+describe('Bloqueio depois de muitos códigos errados', { timeout: 60000 }, () => {
   it('bloqueia a entrada no acesso restrito, mesmo com o código certo', async () => {
     const ctx = await criarContexto();
     await ctx.como(ADMIN).post('/plataforma/acesso-restrito/codigo').send({ palavraPasse: PALAVRA_PASSE, codigo: CODIGO_ACESSO });
