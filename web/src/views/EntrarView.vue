@@ -7,6 +7,7 @@ import { useAccao } from '@/composables/usePedido.js';
 import { PERFIS_ENTRADA, ORDEM_PERFIS, ORDEM_ENTRADA, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import MarcaPJ from '@/components/MarcaPJ.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
 import JanelaModal from '@/components/JanelaModal.vue';
 import CarrosselPerfis from '@/components/entrada/CarrosselPerfis.vue';
@@ -156,7 +157,7 @@ const FACTOS = [
         <IconeMenu nome="menu" :tamanho="22" />
       </button>
       <button type="button" class="marca" @click="irPara('inicio')">
-        <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>PJschool
+        <span class="marca-simbolo"><MarcaPJ :tamanho="30" /></span><span>PJ<span class="marca-school">school</span></span>
       </button>
       <nav class="navegacao d-none d-lg-flex" aria-label="Secções">
         <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
@@ -169,7 +170,7 @@ const FACTOS = [
       <div v-if="menuAberto" id="menu-entrada" class="menu-ecra" role="dialog" aria-modal="true" aria-label="Menu">
         <div class="menu-topo">
           <button type="button" class="botao-menu" aria-label="Fechar o menu" @click="menuAberto = false">✕</button>
-          <span class="marca"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>PJschool</span>
+          <span class="marca"><span class="marca-simbolo"><MarcaPJ :tamanho="30" /></span><span>PJ<span class="marca-school">school</span></span></span>
         </div>
         <nav aria-label="Secções" class="menu-seccoes">
           <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
@@ -262,7 +263,7 @@ const FACTOS = [
       </section>
 
       <footer class="rodape-landing">
-        <span class="marca marca-rodape"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="18" /></span>PJschool</span>
+        <span class="marca marca-rodape"><span class="marca-simbolo"><MarcaPJ :tamanho="24" /></span><span>PJ<span class="marca-school">school</span></span></span>
         <span class="small">Gestão escolar para Angola</span>
         <RouterLink :to="{ name: 'privacidade' }" class="small">Política de privacidade</RouterLink>
         <ContactosRodape class="small w-100" />
@@ -391,9 +392,10 @@ const FACTOS = [
   font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.15rem;
 }
 .marca-simbolo {
-  width: 40px; height: 40px; border-radius: 11px; background: var(--ge-amarelo); color: #0d2a52;
+  width: 40px; height: 40px; border-radius: 11px; background: #fff;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
+.marca-school { color: #ef7716; }
 .botao-menu {
   width: 44px; height: 44px; flex: none; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px;
   background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;
