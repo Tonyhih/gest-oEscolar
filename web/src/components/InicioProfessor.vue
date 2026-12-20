@@ -14,6 +14,16 @@ import { vOnda } from '@/directivas/onda.js';
 const area = usePedido(() => api.get('/professores/eu'));
 const a = computed(() => area.dados.value);
 
+// Lembretes da direcção (notas em falta): ficam no topo até o professor os marcar como lidos
+const avisosEquipa = usePedido(() => api.get('/avisos-equipa'), { inicial: { naoLidos: 0, avisos: [] } });
+const lembretes = computed(() => (avisosEquipa.dados.value?.avisos ?? []).filter((x) => !x.lido));
+const quando = (iso) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' });
+async function marcarLido(aviso) {
+  try {
+    avisosEquipa.dados.value = await api.post('/avisos-equipa/lidos', { avisos: [aviso.id] }, undefined, { fila: false });
+  } catch { /* sem rede: o lembrete continua visível e pode marcar-se depois */ }
+}
+
 /** Um cartão por disciplina leccionada em cada turma. */
 const aulas = computed(() => (a.value?.turmas ?? []).flatMap((t) => t.disciplinas.map((d) => ({ turma: t, disciplina: d }))));
 const dirigidas = computed(() => (a.value?.turmas ?? []).filter((t) => t.ehDirectorTurma));
@@ -80,6 +90,21 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
             <div><dt>Disciplinas</dt><dd>{{ a.totais.disciplinas }}</dd></div>
             <div><dt>Alunos</dt><dd>{{ a.totais.alunos }}</dd></div>
           </dl>
+        </div>
+      </section>
+
+      <!-- Lembrete da direcção: notas em falta, até ser marcado como lido -->
+      <section v-for="l in lembretes" :key="l.id" class="lembrete-direccao alert alert-warning mb-4" role="status" :data-aviso="l.id">
+        <div class="d-flex flex-wrap align-items-start gap-2">
+          <div class="flex-grow-1 min-w-0">
+            <h2 class="h6 mb-1">Lembrete da direcção · {{ l.titulo }}</h2>
+            <p class="mb-1">{{ l.mensagem }}</p>
+            <p class="small mb-0 text-body-secondary">Enviado<template v-if="l.enviadoPor"> por {{ l.enviadoPor }}</template> a {{ quando(l.criadoEm) }}.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <RouterLink class="btn btn-sm btn-primary" :to="{ name: 'lancar-notas' }">Lançar notas</RouterLink>
+            <button type="button" class="btn btn-sm btn-outline-dark" @click="marcarLido(l)">Marcar como lido</button>
+          </div>
         </div>
       </section>
 

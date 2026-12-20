@@ -229,6 +229,7 @@ export const certificado = z.object({
 // ---------------------------------------------------------------- Faltas
 export const queryData = z.object({ data });
 export const faltaDisciplinar = z.object({ matricula: uuid, data, ocorrencia: texto(3, 300) });
+export const lembrarProfessores = z.object({ trimestre: trimestre.optional() });
 export const lerAvisos = z.object({ avisos: z.array(uuid).max(100).optional() });
 export const faltasLote = z.array(uuid).max(100);
 export const filtroFaltas = z.object({ aluno: uuid.optional(), trimestre: trimestre.optional() });

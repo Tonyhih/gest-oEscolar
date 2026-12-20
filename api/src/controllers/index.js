@@ -18,6 +18,7 @@ import * as portal from '../services/portal.js';
 import * as declaracoes from '../services/declaracoes.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
+import * as avisosEquipa from '../services/avisosEquipa.js';
 import * as conselho from '../services/conselho.js';
 import * as acessos from '../services/acessos.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
@@ -224,6 +225,11 @@ export const acessosCtrl = (config) => ({
   resolverPedido: acao((req, d, u) => acessos.resolverPedido(req.bd, u, req.chaveCodigos, d.params.id, d.body)),
 });
 
+export const avisosEquipaCtrl = {
+  listar: acao((req, d, u) => avisosEquipa.listar(req.bd, u)),
+  lerAvisos: acao((req, d, u) => avisosEquipa.marcarLidos(req.bd, u, d.body)),
+};
+
 export const portalCtrl = {
   acessoAluno: acao((req, d, u) => portal.acessoAluno(req.bd, u, d.params.id, d.body), 201),
   acessoEncarregado: acao((req, d, u) => portal.acessoEncarregado(req.bd, u, d.params.id, d.body), 201),
@@ -284,6 +290,7 @@ export const financasCtrl = {
 
 export const acompanhamentoCtrl = {
   obter: acao((req, d, u) => acompanhamento.obter(req.bd, u, d.query)),
+  lembrar: acao((req, d, u) => avisosEquipa.lembrarProfessores(req.bd, u, d.body)),
   async aproveitamentoPdf(req, res) {
     const b = await acompanhamento.aproveitamentoPdf(req.bd, req.utilizador, req.dados.query);
     enviarPdf(res, `aproveitamento-${req.dados.query.trimestre ?? 'trimestre'}.pdf`, b);

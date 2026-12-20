@@ -62,6 +62,15 @@ export function textoPublicacaoLote(r, nomes = {}) {
   return partes.join(' ');
 }
 
+/** Resultado do lembrete na app aos professores em atraso (POST /acompanhamento/lembretes). */
+export function textoLembretes(r) {
+  if (!r.avisados && !r.jaAvisados) return 'Nenhum professor com notas em falta para avisar.';
+  const partes = [];
+  if (r.avisados) partes.push(`${plural(r.avisados, 'professor avisado', 'professores avisados')} na app. O lembrete aparece no Início de cada um.`);
+  if (r.jaAvisados) partes.push(`${plural(r.jaAvisados, 'professor já tinha', 'professores já tinham')} sido avisado${r.jaAvisados === 1 ? '' : 's'} hoje.`);
+  return partes.join(' ');
+}
+
 /**
  * As linhas em atraso agrupadas por professor, para lembrar cada um de uma vez:
  * [{ nome, telefoneNormalizado, emFalta, itens: [{ turma, sigla, emFalta }] }], quem tem mais em falta primeiro.

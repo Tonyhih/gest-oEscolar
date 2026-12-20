@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   accoesPedido, atrasosPorProfessor, filtrarLancamento, ligacaoWhatsApp, mensagemDevedor, mensagemProfessor,
-  nivelPercentagem, normalizarTelefone, prazoPedido, textoPrazo, textoVariacao, turmasProntas, textoPublicacaoLote,
+  nivelPercentagem, normalizarTelefone, prazoPedido, textoPrazo, textoVariacao, turmasProntas, textoPublicacaoLote, textoLembretes,
 } from '../src/util/direccao.js';
 
 const linha = (turma, sigla, emFalta, professor, extra = {}) => ({
@@ -93,5 +93,15 @@ describe('publicação em lote', () => {
     expect(textoPublicacaoLote({ publicadas: ['a', 'b'], falhadas: [] })).toBe('2 turmas publicadas. Os encarregados já podem ver as notas.');
     expect(textoPublicacaoLote({ publicadas: [], falhadas: [{ turma: 'c', motivo: 'Faltam 5 notas por lançar neste trimestre.' }] }, { c: '9.ª A' }))
       .toBe('Não foi possível publicar: 9.ª A (Faltam 5 notas por lançar neste trimestre).');
+  });
+});
+
+describe('textoLembretes', () => {
+  it('diz quantos professores foram avisados e quantos já o tinham sido hoje', () => {
+    expect(textoLembretes({ avisados: 3, jaAvisados: 0 })).toBe('3 professores avisados na app. O lembrete aparece no Início de cada um.');
+    expect(textoLembretes({ avisados: 1, jaAvisados: 1 }))
+      .toBe('1 professor avisado na app. O lembrete aparece no Início de cada um. 1 professor já tinha sido avisado hoje.');
+    expect(textoLembretes({ avisados: 0, jaAvisados: 2 })).toBe('2 professores já tinham sido avisados hoje.');
+    expect(textoLembretes({ avisados: 0, jaAvisados: 0 })).toBe('Nenhum professor com notas em falta para avisar.');
   });
 });

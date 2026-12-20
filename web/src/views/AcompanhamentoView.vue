@@ -6,7 +6,7 @@ import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1 } from '@/util/formatar.js';
 import {
   SEPARADORES_ACOMPANHAMENTO as SEPARADORES, atrasosPorProfessor, filtrarLancamento, ligacaoWhatsApp,
-  mensagemProfessor, nivelPercentagem, textoPrazo, textoPublicacaoLote, turmasProntas,
+  mensagemProfessor, nivelPercentagem, textoLembretes, textoPrazo, textoPublicacaoLote, turmasProntas,
 } from '@/util/direccao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
@@ -68,6 +68,17 @@ function marcar(id, sim) {
   if (sim) s.delete(id); else s.add(id);
   desmarcadas.value = s;
 }
+// ---- Lembrete na app a todos os professores em atraso (aparece no Início de cada um, um por dia)
+const comConta = computed(() => professores.value.filter((g) => g.nome));
+const lembretes = useAccao();
+async function avisarTodos() {
+  const quantos = comConta.value.length;
+  if (!quantos) return;
+  if (!confirm(`Enviar um lembrete na app a ${quantos === 1 ? comConta.value[0].nome : `${quantos} professores`}? Cada um vê no Início as turmas e disciplinas que faltam no ${n.value}.º trimestre e o prazo.`)) return;
+  const r = await lembretes.correr(() => api.post('/acompanhamento/lembretes', { trimestre: n.value }, undefined, { fila: false }));
+  if (r) lembretes.sucesso.value = textoLembretes(r);
+}
+
 const publicacao = useAccao();
 async function publicarLote() {
   const lista = escolhidas.value;
@@ -239,6 +250,13 @@ const TEXTO = { bom: 'text-success', medio: 'text-warning-emphasis', fraco: 'tex
         </template>
 
         <template v-else>
+          <div v-if="comConta.length" class="d-flex flex-wrap align-items-center gap-2 mb-2" id="avisar-professores">
+            <span class="small text-body-secondary me-auto">O lembrete na app aparece no Início de cada professor, com o que falta e o prazo.</span>
+            <button type="button" class="btn btn-sm btn-primary" :disabled="lembretes.ocupado.value" @click="avisarTodos">
+              {{ lembretes.ocupado.value ? 'A avisar…' : `Avisar todos na app (${comConta.length})` }}
+            </button>
+          </div>
+          <MensagemAccao :erro="lembretes.erro.value" :sucesso="lembretes.sucesso.value" />
           <p v-if="!professores.length" class="alert alert-success mb-0">Nenhum professor com notas em atraso.</p>
           <ul v-else class="list-group shadow-sm">
             <li v-for="g in professores" :key="g.nome ?? 'sem'" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" :data-professor="g.nome ?? 'sem professor'">
