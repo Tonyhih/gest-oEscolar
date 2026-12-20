@@ -128,7 +128,7 @@ export async function termo(bd, u, alunoId, { anoLectivo }) {
 
 // ======================================================================
 // Certificados (modelos do MED): Ensino Primário (2.ª, 4.ª e 6.ª), I Ciclo (7.ª, 8.ª e 9.ª),
-// II Ciclo geral (10.ª, 11.ª e 12.ª) e II Ciclo técnico-profissional (10.ª a 12.ª, com o estágio)
+// II Ciclo geral (10.ª, 11.ª e 12.ª) e II Ciclo técnico-profissional (10.ª a 13.ª: as notas das disciplinas são da 10.ª à 12.ª; a 13.ª é o estágio)
 // ======================================================================
 
 const CLASSES_CICLO = {

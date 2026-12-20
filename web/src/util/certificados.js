@@ -4,7 +4,7 @@ export const CICLOS = {
   primario: 'Ensino Primário (2.ª, 4.ª e 6.ª classes)',
   i_ciclo: 'I Ciclo do Ensino Secundário (7.ª, 8.ª e 9.ª classes)',
   ii_ciclo_geral: 'II Ciclo do Ensino Secundário Geral (10.ª, 11.ª e 12.ª classes)',
-  ii_ciclo_tecnico: 'II Ciclo Técnico-Profissional (10.ª a 12.ª classes e estágio)',
+  ii_ciclo_tecnico: 'II Ciclo Técnico-Profissional (10.ª a 13.ª classes)',
 };
 export const CICLOS_CURTOS = {
   primario: 'Ensino Primário', i_ciclo: 'I Ciclo', ii_ciclo_geral: 'II Ciclo geral', ii_ciclo_tecnico: 'II Ciclo técnico-profissional',
