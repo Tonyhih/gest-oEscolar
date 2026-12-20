@@ -1,5 +1,6 @@
 <script setup>
 import IconeMenu from '@/components/IconeMenu.vue';
+import ContactosRodape from '@/components/ContactosRodape.vue';
 
 // Moldura das páginas públicas do encarregado (activar a conta, pedir o acesso, recuperar a palavra-passe):
 // o mesmo fundo azul e o mesmo cartão do ecrã de entrada.
@@ -25,7 +26,10 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
         </div>
         <slot />
       </div>
-      <RouterLink :to="{ name: 'privacidade' }" class="rodape">Política de privacidade</RouterLink>
+      <div class="rodape d-flex flex-wrap justify-content-center gap-2 column-gap-3">
+        <RouterLink :to="{ name: 'privacidade' }" class="rodape">Política de privacidade</RouterLink>
+        <ContactosRodape />
+      </div>
     </section>
   </div>
 </template>

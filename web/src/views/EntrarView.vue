@@ -7,6 +7,7 @@ import { useAccao } from '@/composables/usePedido.js';
 import { PERFIS_ENTRADA, ORDEM_PERFIS, ORDEM_ENTRADA, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
+import ContactosRodape from '@/components/ContactosRodape.vue';
 import JanelaModal from '@/components/JanelaModal.vue';
 import CarrosselPerfis from '@/components/entrada/CarrosselPerfis.vue';
 import FaixaMovel from '@/components/entrada/FaixaMovel.vue';
@@ -263,6 +264,7 @@ const FACTOS = [
         <span class="marca marca-rodape"><span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="18" /></span>PJschool</span>
         <span class="small">Gestão escolar para Angola</span>
         <RouterLink :to="{ name: 'privacidade' }" class="small">Política de privacidade</RouterLink>
+        <ContactosRodape class="small w-100" />
       </footer>
     </template>
 
@@ -327,7 +329,10 @@ const FACTOS = [
           <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="perfil ? abrirAjuda(perfil) : (escolher = true)">Como aceder</button>
         </p>
       </div>
-      <RouterLink :to="{ name: 'privacidade' }" class="rodape-formulario">Política de privacidade</RouterLink>
+      <div class="rodape-formulario d-flex flex-wrap justify-content-center gap-2 column-gap-3">
+        <RouterLink :to="{ name: 'privacidade' }" class="rodape-formulario">Política de privacidade</RouterLink>
+        <ContactosRodape />
+      </div>
     </section>
 
     <!-- Escolha do perfil -->
