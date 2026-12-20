@@ -21,6 +21,7 @@
   --ge-azul-profundo: #0d47a1;     /* botão carregado, texto sobre o azul muito claro */
   --ge-azul-claro: #e3f2fd;        /* azul muito claro: cabeçalhos de tabela, moldura, item activo */
   --ge-amarelo: #fbbc05;           /* destaque: só com texto escuro por cima, nunca branco */
+  --ge-amarelo-texto: #ffe9a8;     /* amarelo para letra pequena sobre os azuis escuros (4,8:1 sobre #1565C0) */
   --ge-azul-fundo: #1565c0;        /* fundos azuis sólidos (barra da página pública, notificações) */
 
   /* Menu lateral em 3 cores: fundo azul, item activo azul muito claro, destaque amarelo */
