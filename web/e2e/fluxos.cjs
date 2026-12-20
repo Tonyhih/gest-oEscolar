@@ -755,13 +755,12 @@ let processoKiala = '';
     ok('encarregada vê os contactos da escola e o director de turma');
     await p.close();
 
-    // 6. Painel do director e estágios (13.ª classe)
+    // 6. Transição por classe no Início do director (antes no Painel) e estágios (13.ª classe)
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Painel' }).first().click();
-    await p.getByText('Alunos que transitam, por classe').waitFor();
+    await p.getByRole('heading', { name: /Transição por classe/ }).waitFor();
     await p.getByRole('img', { name: '7.ª classe: 60 % transitam' }).waitFor();
-    ok('painel do director com a transição por classe');
+    ok('início do director com a transição por classe');
     await p.screenshot({ path: `${OUT}/10-painel.png`, fullPage: true });
     await p.close();
 
@@ -788,7 +787,7 @@ let processoKiala = '';
     await p.getByText('Subdirector(a) pedagógico(a)').first().waitFor();
     const menuDe = async () => (await p.locator('#menu .menu-ligacao').allInnerTexts()).map((t) => t.trim());
     let menu = await menuDe();
-    for (const item of ['Painel', 'Turmas', 'Configuração']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector pedagógico`);
+    for (const item of ['Início', 'Turmas', 'Configuração']) if (!menu.includes(item)) throw new Error(`Falta «${item}» no menu do subdirector pedagógico`);
     for (const item of ['Pagamentos', 'Utilizadores', 'Auditoria']) if (menu.includes(item)) throw new Error(`«${item}» não é do subdirector pedagógico`);
     if (!menu.includes('Acompanhamento')) throw new Error('Falta «Acompanhamento» no menu do subdirector pedagógico');
     await p.locator('#titulo-pedagogico').waitFor();
@@ -935,23 +934,21 @@ let processoKiala = '';
     const folhaTexto = await p.locator('.folha-acesso-equipa').textContent();
     if (!folhaTexto.includes(senhaGerada) || !folhaTexto.includes(pj)) throw new Error('A folha de acesso não tem o utilizador e a palavra-passe');
     ok('director cria uma conta sem email: utilizador PJ e palavra-passe mostrados uma vez, folha para imprimir e lista de acessos sem palavras-passe');
-    await p.getByRole('link', { name: 'Acesso mestre' }).first().click();
-    await p.locator('#mestre-activo').check();
-    await p.locator('#menu').getByText('Activo').waitFor();
+    await p.getByRole('link', { name: 'Corrigir notas' }).first().click();
     const linhaTurma = p.locator('.list-group-item', { hasText: '7.ª A' }).first();
     await linhaTurma.getByRole('button', { name: 'Notas' }).click();
     await linhaTurma.getByRole('link', { name: 'FIS', exact: true }).waitFor();
     await p.screenshot({ path: `${OUT}/30-acesso-mestre.png` });
     await linhaTurma.getByRole('link', { name: 'FIS', exact: true }).click();
-    await p.getByText('Acesso mestre activo.').waitFor();
+    await p.getByText(/Motivo das alterações desta sessão/).waitFor();
     await p.getByLabel('AV1 de Graça Lukeny').fill('15');
     const gravarMestre = p.getByRole('button', { name: 'Gravar notas' });
     if (await gravarMestre.isEnabled()) throw new Error('O acesso mestre gravou sem justificação num trimestre publicado');
-    await p.getByLabel(/Justificação \(obrigatória/).fill('Correcção pedida pelo conselho pedagógico');
+    await p.locator('#mestre-justificacao').fill('Correcção pedida pelo conselho pedagógico');
     await gravarMestre.click();
-    await p.getByText('Notas gravadas pelo acesso mestre e registadas na auditoria.').waitFor();
+    await p.getByText('Notas gravadas e registadas na auditoria.').waitFor();
     await p.screenshot({ path: `${OUT}/31-acesso-mestre-notas.png`, fullPage: true });
-    ok('acesso mestre: o director altera as notas de um trimestre publicado, com justificação');
+    ok('corrigir notas: o director altera as notas de um trimestre publicado, com o motivo da sessão');
     await p.getByRole('link', { name: 'Auditoria' }).first().click();
     await p.getByText('Correcção pedida pelo conselho pedagógico').waitFor();
     await p.getByText('Alteração pelo acesso mestre').first().waitFor();
@@ -959,7 +956,8 @@ let processoKiala = '';
 
     // Acesso mestre: a mesma mini-pauta em Excel (modelo e carregar) nas notas do director
     await p.goBack();
-    await p.getByText('Acesso mestre activo.').waitFor();
+    // O motivo da sessão continua escrito ao voltar à grelha
+    if (await p.locator('#mestre-justificacao').inputValue() !== 'Correcção pedida pelo conselho pedagógico') throw new Error('O motivo da sessão perdeu-se');
     const [modeloMestre] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Descarregar modelo' }).click()]);
     if (!/^mini-pauta-FIS-7A-1T\.xlsx$/.test(modeloMestre.suggestedFilename())) throw new Error(`Modelo do acesso mestre: ${modeloMestre.suggestedFilename()}`);
     {
@@ -1005,8 +1003,9 @@ let processoKiala = '';
     await p.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     ok('utilizadores: lista do Excel com n.º de agente gera 2 acessos (1 linha recusada com o motivo) e uma folha por pessoa');
 
-    // Turmas: o director tira ao subdirector pedagógico a autorização de criar turmas
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    // Configuração > Permissões: o director tira ao subdirector pedagógico a autorização de criar turmas
+    await p.getByRole('link', { name: 'Configuração', exact: true }).click();
+    await p.getByRole('tab', { name: 'Permissões' }).click();
     await p.locator('#aut-ped').uncheck();
     await p.getByText('Subdirector pedagógico: já não pode criar turmas.').waitFor();
     await p.screenshot({ path: `${OUT}/32-autorizacao-turmas.png` });
