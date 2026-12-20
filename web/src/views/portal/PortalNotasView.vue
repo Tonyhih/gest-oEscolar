@@ -67,17 +67,17 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
       <MiniPautaAluno v-if="vista !== 'ano'" :disciplinas="r.disciplinas" :trimestre="vista" :nomes-provas="r.nomesProvas"
                       :nota-minima="r.matricula.notaMinimaAprovacao" :titulo="`Mini pauta do ${vista}.º trimestre`" />
       <!-- O ano: a MT de cada trimestre, o exame, a nota final e «Preciso» -->
-      <div v-else class="card shadow-sm">
+      <div v-else class="card shadow-sm grelha-cartao mini-pauta">
         <div class="table-responsive" data-mini-pauta-ano>
-          <table class="table table-sm mb-0 text-center align-middle tabela-notas">
-            <thead><tr><th class="text-start">Disciplina</th><th>1.º T</th><th>2.º T</th><th>3.º T</th><th v-if="r.classeDeExame">Exame</th><th>Final</th>
+          <table class="table table-sm mb-0 grelha tabela-notas">
+            <thead><tr><th class="aluno">Disciplina</th><th>1.º T</th><th>2.º T</th><th>3.º T</th><th v-if="r.classeDeExame" class="prova">Exame</th><th class="calc mt">Final</th>
               <th v-if="porPerigo.length" title="Nota mínima que falta para a positiva">Preciso</th></tr></thead>
             <tbody>
-              <tr v-for="d in r.disciplinas" :key="d.sigla">
-                <td class="text-start">{{ d.nome }}</td>
-                <td v-for="(t, i) in d.trimestres" :key="i" :class="{ negativa: negativa(t) }">{{ nota1(t) }}</td>
-                <td v-if="r.classeDeExame">{{ d.exame ?? '—' }}</td>
-                <td class="fw-semibold" :class="{ negativa: negativa(d.notaFinal) }">{{ d.notaFinal ?? '—' }}</td>
+              <tr v-for="(d, i) in r.disciplinas" :key="d.sigla">
+                <th scope="row" class="aluno"><span class="numero">{{ i + 1 }}</span>{{ d.nome }}</th>
+                <td v-for="(t, k) in d.trimestres" :key="k"><span :class="{ negativa: negativa(t), vazio: t === null }">{{ nota1(t) }}</span></td>
+                <td v-if="r.classeDeExame" class="prova">{{ d.exame ?? '—' }}</td>
+                <td class="calc mt" :class="{ negativa: negativa(d.notaFinal), vazio: d.notaFinal === null || d.notaFinal === undefined }">{{ d.notaFinal ?? '—' }}</td>
                 <td v-if="porPerigo.length" :title="d.alvo ? alvo(d).texto : ''">
                   <span v-if="d.alvo" class="badge" :class="alvo(d).classe">{{ precisaTexto(d) }}</span>
                 </td>
@@ -196,6 +196,8 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
 
 <style scoped>
 .tabela-notas tfoot td { border-top: 2px solid var(--ge-borda); }
+.mini-pauta .tabela-notas tfoot td { background: var(--ge-painel); }
+.mini-pauta .tabela-notas tfoot td:first-child { text-align: left; padding-inline: 0.75rem; }
 .tabela-notas abbr { text-decoration: none; cursor: help; }
 .vistas .btn { white-space: nowrap; }
 .perigo { background: #fffaf0; }

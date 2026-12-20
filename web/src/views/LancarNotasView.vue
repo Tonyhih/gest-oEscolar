@@ -408,7 +408,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                   <th scope="col" :class="{ prova: ehProva(c) }" :title="c.titulo">{{ c.nome }}</th>
                   <th v-if="k === 4" scope="col" class="calc" title="Média das avaliações contínuas">MAC</th>
                 </template>
-                <th scope="col" class="calc" :title="soMac ? 'Média do trimestre (igual ao MAC)' : 'Média do trimestre'">MT</th>
+                <th scope="col" class="calc mt" :title="soMac ? 'Média do trimestre (igual ao MAC)' : 'Média do trimestre'">MT</th>
                 <template v-if="fimDoAno">
                   <th scope="col" class="calc fim" title="Classificação anual: (MT1 + MT2 + MT3) / 3">CAP</th>
                   <th scope="col" class="prova" title="Prova final (exame)">PF</th>

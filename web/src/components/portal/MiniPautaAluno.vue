@@ -39,7 +39,7 @@ const negativas = computed(() => comMt.value.filter((l) => negativa(l.mt)).lengt
               <th scope="col" :class="{ prova: ehProva(c) }" :title="c.titulo">{{ c.nome }}</th>
               <th v-if="k === 4" scope="col" class="calc" title="Média das avaliações contínuas">MAC</th>
             </template>
-            <th scope="col" class="calc" :title="soMac ? 'Média do trimestre (igual ao MAC)' : 'Média do trimestre'">MT</th>
+            <th scope="col" class="calc mt" :title="soMac ? 'Média do trimestre (igual ao MAC)' : 'Média do trimestre'">MT</th>
           </tr>
         </thead>
         <tbody>
