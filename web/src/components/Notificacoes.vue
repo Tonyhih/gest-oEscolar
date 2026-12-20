@@ -28,7 +28,7 @@ import { notificacoes, fechar, pausar, retomar } from '@/util/notificacoes.js';
 .aviso {
   pointer-events: auto; position: relative; overflow: hidden;
   display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.85rem 0.9rem 0.95rem 1rem;
-  border-radius: 12px; background: #16305a; color: #fff; font-size: 0.9rem; line-height: 1.4;
+  border-radius: 12px; background: var(--ge-azul-profundo); color: #fff; font-size: 0.9rem; line-height: 1.4;
   box-shadow: 0 10px 30px rgba(16, 35, 58, 0.25);
 }
 .aviso-icone { flex: none; color: #8fd4a8; margin-top: 1px; }

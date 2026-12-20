@@ -65,7 +65,7 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; });
   box-shadow: 0 24px 60px rgba(10, 22, 42, 0.35); outline: none;
 }
 .janela-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.janela-titulo { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 1.4rem; color: var(--ge-azul); margin: 0; }
+.janela-titulo { font-weight: 800; font-size: var(--ge-fs-24); color: var(--bs-primary); margin: 0; }
 :root[data-bs-theme='dark'] .janela-titulo { color: #fff; }
 @media (max-width: 575.98px) {
   .janela-fundo { padding: 0.75rem; }

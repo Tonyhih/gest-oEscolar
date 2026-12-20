@@ -89,5 +89,5 @@ const abertos = computed(() => props.pedidosDocumentos.pendentes + props.pedidos
 </template>
 
 <style scoped>
-.valor { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+.valor { font-size: var(--ge-fs-24); font-weight: 800; line-height: 1.2; }
 </style>

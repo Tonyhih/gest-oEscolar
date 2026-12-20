@@ -3,8 +3,6 @@ import { createPinia } from 'pinia';
 import 'bootstrap/dist/css/bootstrap.min.css';
 // Letras servidas pela própria aplicação (sem pedidos a terceiros)
 import '@fontsource-variable/inter/wght.css';
-import '@fontsource/plus-jakarta-sans/latin-700.css';
-import '@fontsource/plus-jakarta-sans/latin-800.css';
 import 'bootstrap/js/dist/collapse';
 import './estilos.css';
 import App from './App.vue';

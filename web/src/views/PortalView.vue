@@ -495,7 +495,7 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
   border: 1px solid var(--ge-borda); background: var(--bs-body-bg); white-space: nowrap; font-weight: 500;
 }
 .educando.activo { border-color: var(--ge-azul); background: #eef3fa; box-shadow: inset 0 0 0 1px var(--ge-azul); }
-.educando:not(.activo) .avatar { background: #c9d5e8; color: var(--ge-azul); }
+.educando:not(.activo) .avatar { background: #e3f2fd; color: var(--bs-primary); }
 .min-w-0 { min-width: 0; }
 .portal-separadores { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .portal-separadores .nav-link { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -506,9 +506,9 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
 }
 .indicador:hover, .indicador:focus-visible { border-color: var(--ge-azul); transform: translateY(-1px); }
 .indicador .rotulo { font-size: 0.8rem; color: var(--bs-secondary-color); }
-.indicador .valor { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--ge-azul); line-height: 1.3; }
+.indicador .valor { font-family: var(--bs-body-font-family); font-size: 1.5rem; font-weight: 800; color: var(--bs-primary); line-height: 1.3; }
 .indicador .detalhe { font-size: 0.78rem; color: var(--bs-secondary-color); }
-.hora { min-width: 2.75rem; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ge-azul); }
+.hora { min-width: 2.75rem; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--bs-primary); }
 .mes { padding: 0.4rem 1rem; background: var(--bs-tertiary-bg); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bs-secondary-color); }
 .data-falta { display: inline-block; min-width: 2.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .propina-atraso { background: #fff5f5; }

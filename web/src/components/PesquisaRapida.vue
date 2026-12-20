@@ -137,18 +137,18 @@ defineExpose({ focar: () => entrada.value?.focus() });
 
 <style scoped>
 .caixa { position: relative; display: flex; align-items: center; }
-.lupa { position: absolute; left: 0.75rem; color: #afc0da; pointer-events: none; }
+.lupa { position: absolute; left: 0.75rem; color: #e3f2fd; pointer-events: none; }
 input {
   width: 100%; min-height: 42px; padding: 0 2.25rem 0 2.4rem; border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: #fff; font-size: 0.875rem;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
-input::placeholder { color: #afc0da; }
-input:focus { outline: none; border-color: var(--ge-amarelo); background: rgba(255, 255, 255, 0.11); box-shadow: 0 0 0 3px rgba(242, 179, 61, 0.25); }
+input::placeholder { color: #e3f2fd; }
+input:focus { outline: none; border-color: var(--ge-amarelo); background: rgba(255, 255, 255, 0.11); box-shadow: 0 0 0 3px rgba(251, 188, 5, 0.25); }
 input::-webkit-search-cancel-button { filter: invert(1); opacity: 0.6; }
 .atalho-tecla {
   position: absolute; right: 0.6rem; padding: 0 0.4rem; border-radius: 5px; font-size: 0.7rem; line-height: 1.3rem;
-  background: rgba(255, 255, 255, 0.1); color: #afc0da; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: none;
+  background: rgba(255, 255, 255, 0.1); color: #e3f2fd; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: none;
 }
 
 /* Os resultados ficam por baixo da caixa, dentro do menu (empurram os itens) */
@@ -163,9 +163,9 @@ li.activo::before {
   content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ge-amarelo);
 }
 .nome { font-size: 0.875rem; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
-.extra { font-size: 0.75rem; color: #afc0da; }
+.extra { font-size: 0.75rem; color: #e3f2fd; }
 mark { padding: 0; background: none; color: var(--ge-amarelo); }
-.aviso { margin: 0; padding: 0 0.9rem; font-size: 0.78rem; color: #afc0da; }
+.aviso { margin: 0; padding: 0 0.9rem; font-size: 0.78rem; color: #e3f2fd; }
 .aviso:not(:empty) { padding-block: 0.55rem 0.6rem; }
 ul + .aviso:not(:empty) { padding-top: 0.15rem; }
 .ver-todos { padding: 0; border: 0; background: none; color: var(--ge-amarelo); font-weight: 600; font-size: 0.78rem; }
