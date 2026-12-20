@@ -75,6 +75,16 @@ export function criarRotas(config) {
   r.get('/plataforma/escolas/:id/director/palavra-passe/nota', ...AP, caro, v({ params: paramsId, query: E.notaPedidoPalavraPasse }), C.escolas.notaPedidoPalavraPasse);
   r.get('/plataforma/escolas/:id/director/pedidos', ...AP, v({ params: paramsId }), C.escolas.pedidosPalavraPasse);
   r.get('/plataforma/escolas/:id/director/pedidos/:pedidoId', ...AP, v({ params: E.paramsPedidoPalavraPasse }), C.escolas.pedidoPalavraPasse);
+  // Cobrança e palavras-passe: definições, preço por aluno, notas de cobrança e o registo de pago ou não pago
+  const CB = C.cobrancaCtrl;
+  r.get('/plataforma/definicoes', ...AP, CB.definicoes);
+  r.patch('/plataforma/definicoes', ...AP, v({ body: E.definicoesPlataforma }), CB.actualizarDefinicoes);
+  r.get('/plataforma/cobranca', ...AP, CB.resumo);
+  r.put('/plataforma/escolas/:id/preco-aluno', ...AP, v({ params: paramsId, body: E.precoEscola }), CB.definirPreco);
+  r.post('/plataforma/escolas/:id/notas-cobranca', ...AP, v({ params: paramsId, body: E.novaNotaCobranca }), CB.emitir);
+  r.get('/plataforma/notas-cobranca', ...AP, v({ query: E.filtroNotasCobranca }), CB.listar);
+  r.get('/plataforma/notas-cobranca/:id/pdf', ...AP, caro, v({ params: paramsId }), CB.pdf);
+  r.patch('/plataforma/notas-cobranca/:id/pagamento', ...AP, v({ params: paramsId, body: E.pagamentoNotaCobranca }), CB.pagamento);
 
   // ---------------------------------------------------------- Utilizadores da escola
   r.get('/utilizadores', auth, perfil(...DIR), v({ query: E.filtroUtilizadores.merge(paginacao) }), C.utilizadoresCtrl.listar);

@@ -28,6 +28,7 @@ import * as provas from '../services/provas.js';
 import * as apagar from '../services/apagar.js';
 import * as quadroHonra from '../services/quadroHonra.js';
 import * as logotipo from '../services/logotipo.js';
+import * as cobranca from '../services/cobranca.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -110,6 +111,21 @@ export const escolas = {
     const p = await plataforma.obterPedidoPalavraPasse(req.bd, params.id, params.pedidoId);
     res.set('Cache-Control', 'no-store');
     res.type(p.tipo).attachment(p.nome).send(p.bytes);
+  },
+};
+
+/** Cobrança e palavras-passe (administrador da plataforma). */
+export const cobrancaCtrl = {
+  definicoes: acao((req) => cobranca.definicoes(req.bd)),
+  actualizarDefinicoes: acao((req, d, u) => cobranca.actualizarDefinicoes(req.bd, u, d.body)),
+  resumo: acao((req) => cobranca.resumoEscolas(req.bd)),
+  definirPreco: acao((req, d, u) => cobranca.definirPrecoEscola(req.bd, u, d.params.id, d.body)),
+  emitir: acao((req, d, u) => cobranca.emitirNota(req.bd, u, d.params.id, d.body), 201),
+  listar: acao((req, d) => cobranca.listarNotas(req.bd, d.query)),
+  pagamento: acao((req, d, u) => cobranca.registarPagamento(req.bd, u, d.params.id, d.body)),
+  async pdf(req, res) {
+    const { nome, buffer } = await cobranca.notaPdf(req.bd, req.dados.params.id);
+    enviarPdf(res, nome, buffer);
   },
 };
 

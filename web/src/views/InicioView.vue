@@ -24,6 +24,14 @@ const ehEscola = ['director', 'subdirector_pedagogico', 'subdirector_administrat
           </div>
         </RouterLink>
       </div>
+      <div v-if="auth.perfil === 'admin_plataforma'" class="col-12 col-sm-6 col-lg-3">
+        <RouterLink :to="{ name: 'cobranca' }" class="card h-100 text-decoration-none shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 card-title text-primary">Cobrança e palavras-passe</h2>
+            <p class="card-text small text-body-secondary mb-0">Preço por aluno, notas de cobrança, pago ou não pago e a palavra-passe dos directores.</p>
+          </div>
+        </RouterLink>
+      </div>
     </div>
   </template>
 </template>
