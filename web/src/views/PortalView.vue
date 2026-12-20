@@ -13,6 +13,7 @@ import {
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import AvisosPortal from '@/components/AvisosPortal.vue';
 import QuadroHonra from '@/components/QuadroHonra.vue';
+import QuadroHonraEspecial from '@/components/QuadroHonraEspecial.vue';
 
 // Portal do encarregado de educação e do aluno: só o que a escola já publicou.
 // Em separadores: Resumo · Notas · Faltas · Propinas · Escola. O aluno lê tudo na primeira pessoa
@@ -225,6 +226,8 @@ const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-$
                   </div>
                 </section>
                 <AvisosPortal :aluno="r.aluno.id" @abrir="abrir" />
+                <!-- Quadro de honra especial da escola, com fotografias (só depois de a escola o publicar) -->
+                <QuadroHonraEspecial :aluno="r.aluno.id" :rotulo-destaque="ehAluno ? 'Eu' : 'Educando'" />
                 <!-- Quadro de honra da turma (só com os trimestres publicados) -->
                 <QuadroHonra v-if="r.tipo === 'notas'" :url="`/portal/alunos/${r.aluno.id}/quadro-honra`" :destacar="r.aluno.id"
                              :rotulo-destaque="ehAluno ? 'Eu' : 'Educando'" :limite="5" portal />

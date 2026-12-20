@@ -397,6 +397,24 @@ paths:
       responses:
         '200': { description: '{ disponivel, periodo, trimestresComNotas, limiar, turmas: [{ id, designacao }], alunos: [{ posicao, media, escalaMaxima, disciplinas, aluno: { id, nome }, turma }] }' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /portal/alunos/{id}/quadro-honra-especial:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Pessoas]
+      summary: Quadro de honra especial publicado pela escola, com quem tem fotografia – encarregado, aluno
+      responses:
+        '200': { description: '{ publicado: false } ou { publicado: true, titulo, periodo, publicadoEm, limiar, alunos: [{ posicao, media, escalaMaxima, disciplinas, aluno: { id, nome }, turma: { designacao }, fotografia }] }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /portal/alunos/{id}/quadro-honra-especial/fotografias/{aluno}:
+    get:
+      tags: [Pessoas]
+      summary: Fotografia de um aluno do quadro especial publicado – encarregado, aluno
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: aluno, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: '{ imagem }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /portal/alunos/{id}/boletim:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
@@ -1501,6 +1519,50 @@ paths:
       responses:
         '200': { description: '{ periodo, trimestresComNotas, limiar, turmas: [{ id, designacao }], alunos: [{ posicao, media, escalaMaxima, disciplinas, aluno: { id, nome, numeroProcesso }, turma: { id, designacao } }] }' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /quadro-honra/especial:
+    get:
+      tags: [Turmas e matrículas]
+      summary: Quadro de honra especial do ano activo (para o portal, com fotografias) – director, subdirector pedagógico, secretaria
+      responses:
+        '200': { description: '{ anoLectivo, quadro: { id, periodo, titulo, publicado, publicadoEm } | null, alunos: [... , fotografia], publicados: [...] }' }
+        '422': { $ref: '#/components/responses/Regra' }
+    put:
+      tags: [Turmas e matrículas]
+      summary: Guarda o período e o título do quadro especial (não muda o que já está publicado)
+      responses:
+        '200': { description: 'O quadro' }
+  /quadro-honra/especial/publicar:
+    post:
+      tags: [Turmas e matrículas]
+      summary: Publica no portal a lista de agora (posição, média e turma ficam guardadas)
+      responses:
+        '200': { description: 'O quadro' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /quadro-honra/especial/retirar:
+    post:
+      tags: [Turmas e matrículas]
+      summary: Tira o quadro especial do portal
+      responses:
+        '200': { description: 'O quadro' }
+  /quadro-honra/especial/fotografias/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: Fotografia de um aluno do quadro especial ({ imagem } em data URL)
+      responses:
+        '200': { description: '{ imagem }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    put:
+      tags: [Turmas e matrículas]
+      summary: Guarda a fotografia (JPEG, PNG ou WebP até 70 KB, em data URL); só de alunos que estão no quadro
+      responses:
+        '200': { description: '{ fotografia: true }' }
+        '422': { $ref: '#/components/responses/Regra' }
+    delete:
+      tags: [Turmas e matrículas]
+      summary: Tira a fotografia
+      responses:
+        '200': { description: '{ fotografia: false }' }
   /turmas/{id}/direccao:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

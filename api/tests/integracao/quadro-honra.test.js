@@ -72,8 +72,9 @@ describe('GET /quadro-honra', () => {
   });
 });
 
+const EMAIL = 'joana.quadro@familia.test';
+
 describe('GET /portal/alunos/:id/quadro-honra', () => {
-  const EMAIL = 'joana.quadro@familia.test';
   beforeAll(async () => {
     const joana = await ctx.um(`SELECT e.id FROM encarregados e WHERE e.nome = 'Joana Lukeny'`);
     const r = await ctx.como(A.secretaria).post(`/encarregados/${joana.id}/acesso-portal`).send({ email: EMAIL });
@@ -103,5 +104,63 @@ describe('GET /portal/alunos/:id/quadro-honra', () => {
   it('não vê o quadro pelos alunos que não são seus (404) nem o da escola (403)', async () => {
     expect((await ctx.como(EMAIL).get(`/portal/alunos/${isabel.id}/quadro-honra`)).status).toBe(404);
     expect((await ctx.como(EMAIL).get('/quadro-honra')).status).toBe(403);
+  });
+});
+
+describe('Quadro de honra especial (publicado no portal, com fotografias)', () => {
+  const jpeg = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0]).toString('base64')}`;
+
+  it('só o director, o subdirector pedagógico e a secretaria preparam o quadro', async () => {
+    expect((await ctx.como(A.adao).get('/quadro-honra/especial')).status).toBe(403);
+    expect((await ctx.como(A.subAdministrativo).put('/quadro-honra/especial').send({ periodo: '2', titulo: 'Quadro' })).status).toBe(403);
+    expect((await ctx.como(EMAIL).get('/quadro-honra/especial')).status).toBe(403);
+    const r = await ctx.como(A.secretaria).get('/quadro-honra/especial');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.quadro).toBeNull();
+    expect((await ctx.como(A.secretaria).put(`/quadro-honra/especial/fotografias/${graca.id}`).send({ imagem: jpeg })).status).toBe(422);
+  });
+
+  it('guarda o período e o título; fotografias só dos alunos do quadro e só imagens', async () => {
+    const g = await ctx.como(A.subPedagogico).put('/quadro-honra/especial').send({ periodo: '2', titulo: 'Quadro de honra do 2.º trimestre' });
+    expect(g.status, JSON.stringify(g.body)).toBe(200);
+    expect(g.body).toMatchObject({ periodo: 2, publicado: false });
+
+    expect((await ctx.como(A.secretaria).put(`/quadro-honra/especial/fotografias/${isabel.id}`).send({ imagem: jpeg })).status).toBe(422);
+    const falsa = `data:image/png;base64,${Buffer.from('isto não é uma imagem').toString('base64')}`;
+    expect((await ctx.como(A.secretaria).put(`/quadro-honra/especial/fotografias/${graca.id}`).send({ imagem: falsa })).status).toBe(422);
+    expect((await ctx.como(A.secretaria).put(`/quadro-honra/especial/fotografias/${graca.id}`).send({ imagem: 'http://x.test/a.jpg' })).status).toBe(422);
+
+    const f = await ctx.como(A.secretaria).put(`/quadro-honra/especial/fotografias/${graca.id}`).send({ imagem: jpeg });
+    expect(f.status, JSON.stringify(f.body)).toBe(200);
+    expect((await ctx.como(A.director).get(`/quadro-honra/especial/fotografias/${graca.id}`)).body.imagem).toBe(jpeg);
+
+    const e = await ctx.como(A.director).get('/quadro-honra/especial');
+    expect(e.body.alunos.map((x) => [x.aluno.nome, x.fotografia])).toEqual([['Graça Lukeny', true]]);
+    expect(e.body.publicados).toEqual([]);
+  });
+
+  it('o portal só o vê depois de publicado, com a lista e as fotografias desse momento', async () => {
+    expect((await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial`)).body).toEqual({ publicado: false });
+
+    const p = await ctx.como(A.secretaria).post('/quadro-honra/especial/publicar');
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    expect(p.body.publicado).toBe(true);
+
+    const r = await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial`);
+    expect(r.body).toMatchObject({ publicado: true, titulo: 'Quadro de honra do 2.º trimestre', periodo: 2 });
+    expect(r.body.alunos.map((x) => [x.posicao, x.aluno.nome, x.fotografia])).toEqual([[1, 'Graça Lukeny', true]]);
+    expect(r.body.alunos[0].aluno.numeroProcesso).toBeUndefined();
+    expect((await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial/fotografias/${graca.id}`)).body.imagem).toBe(jpeg);
+    expect((await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial/fotografias/${isabel.id}`)).status).toBe(404);
+    expect((await ctx.como(EMAIL).get(`/portal/alunos/${isabel.id}/quadro-honra-especial`)).status).toBe(404);
+  });
+
+  it('outra escola não vê o quadro; retirar tira-o do portal', async () => {
+    const b = await ctx.como(B.director).get('/quadro-honra/especial');
+    expect(b.body.quadro).toBeNull();
+    expect((await ctx.como(B.director).get(`/quadro-honra/especial/fotografias/${graca.id}`)).status).toBe(422);
+
+    expect((await ctx.como(A.director).post('/quadro-honra/especial/retirar')).body.publicado).toBe(false);
+    expect((await ctx.como(EMAIL).get(`/portal/alunos/${graca.id}/quadro-honra-especial`)).body).toEqual({ publicado: false });
   });
 });

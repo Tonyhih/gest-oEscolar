@@ -21,6 +21,8 @@ const props = defineProps({
   limite: { type: Number, default: 8 },
   // Subtítulo quando se vêem todas as turmas: «Os melhores alunos da escola», «... das suas turmas»
   ambito: { type: String, default: '' },
+  // Direcção e secretaria: ligação para o quadro de honra especial (publicado no portal, com fotografias)
+  ligacaoEspecial: { type: Boolean, default: false },
 });
 
 const escolha = ref(null);   // período escolhido; sem escolha, o que a API decidiu (o último trimestre com notas)
@@ -90,6 +92,9 @@ const id = `qh-${Math.random().toString(36).slice(2, 8)}`;
       <span class="small text-body-secondary">
         Média de {{ q.limiar }} valores ou mais no {{ textoPeriodo(periodo) }}<template v-if="portal">, só com notas publicadas</template>
       </span>
+      <RouterLink v-if="ligacaoEspecial" :to="{ name: 'quadro-honra-especial' }" class="small fw-semibold">
+        Quadro especial para o portal, com fotografias
+      </RouterLink>
       <button v-if="alunos.length > limite" type="button" class="btn btn-sm btn-outline-primary" @click="todos = !todos">
         {{ todos ? 'Mostrar menos' : `Mostrar todos (${alunos.length})` }}
       </button>

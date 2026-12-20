@@ -1,4 +1,5 @@
-import { naoEncontrado } from '../middleware/erros.js';
+import { naoEncontrado, regra } from '../middleware/erros.js';
+import { registar } from './auditoria.js';
 import { listar } from './turmas.js';
 import { alunosPermitidos } from './portal.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
@@ -141,4 +142,184 @@ export async function doPortal(bd, u, alunoId, { periodo } = {}) {
     disponivel: true, periodo: p, trimestresComNotas: comNotas, limiar: LIMIAR,
     turmas: [{ id: t.id, designacao: t.designacao }], alunos,
   };
+}
+
+// ======================================================================
+// Quadro de honra especial: publicado no portal, com fotografias
+// ======================================================================
+// O director, o subdirector pedagógico ou a secretaria escolhem o período e o título, juntam as fotografias dos
+// alunos do quadro (só desses) e publicam. Ao publicar, a lista fica guardada tal como estava (posição, média,
+// turma); o portal mostra essa lista e as fotografias. Os painéis da app continuam com o quadro sem fotografias.
+
+/** Tamanho máximo de uma fotografia (já reduzida no navegador). */
+export const MAX_FOTOGRAFIA = 70000;
+const ASSINATURAS = {
+  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG',
+  'image/webp': (b) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP',
+};
+
+/**
+ * Lê uma fotografia enviada como «data:image/...;base64,...»: só JPEG, PNG ou WebP (confirmado pelos primeiros
+ * bytes, não só pelo tipo declarado) e até MAX_FOTOGRAFIA bytes. Devolve { tipo, base64 }.
+ */
+export function lerFotografia(dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl ?? '');
+  if (!m) throw regra('A fotografia tem de ser uma imagem JPEG, PNG ou WebP.');
+  const bytes = Buffer.from(m[2], 'base64');
+  if (bytes.length === 0 || bytes.length > MAX_FOTOGRAFIA) throw regra('A fotografia é grande demais: reduza-a e tente de novo.');
+  if (!ASSINATURAS[m[1]](bytes)) throw regra('O ficheiro não é uma imagem válida.');
+  return { tipo: m[1], base64: bytes.toString('base64') };
+}
+
+async function anoActivo(bd, u) {
+  const a = (await bd.query('SELECT id, designacao FROM anos_lectivos WHERE escola_id = $1 AND activo', [u.escolaId])).rows[0];
+  if (!a) throw regra('Ainda não há um ano lectivo activo.');
+  return a;
+}
+
+async function quadroDoAno(bd, u, anoId) {
+  return (await bd.query('SELECT * FROM quadros_honra WHERE escola_id = $1 AND ano_lectivo_id = $2', [u.escolaId, anoId])).rows[0] ?? null;
+}
+
+async function comFotografia(bd, quadroId) {
+  if (!quadroId) return new Set();
+  const { rows } = await bd.query('SELECT aluno_id FROM quadro_honra_fotografias WHERE quadro_id = $1', [quadroId]);
+  return new Set(rows.map((r) => r.aluno_id));
+}
+
+const periodoGuardado = (p) => (p === 'ano' ? 'ano' : Number(p));
+
+function formatarQuadro(q) {
+  if (!q) return null;
+  return {
+    id: q.id, periodo: periodoGuardado(q.periodo), titulo: q.titulo, publicado: q.publicado,
+    publicadoEm: q.publicado_em, actualizadoEm: q.actualizado_em,
+  };
+}
+
+/** Os alunos que entram no quadro especial: os do quadro calculado da escola inteira, no período escolhido. */
+async function candidatos(bd, u, periodo) {
+  return (await daEscola(bd, u, { periodo })).alunos;
+}
+
+/**
+ * Estado do quadro especial no ano activo: a configuração, os alunos que entram agora (com ou sem fotografia)
+ * e a lista publicada.
+ */
+export async function especial(bd, u) {
+  const ano = await anoActivo(bd, u);
+  const q = await quadroDoAno(bd, u, ano.id);
+  const periodo = q ? periodoGuardado(q.periodo) : undefined;
+  const fotos = await comFotografia(bd, q?.id);
+  const lista = await candidatos(bd, u, periodo);
+  return {
+    anoLectivo: { id: ano.id, designacao: ano.designacao },
+    quadro: formatarQuadro(q),
+    alunos: lista.map((x) => ({ ...x, fotografia: fotos.has(x.aluno.id) })),
+    publicados: q?.publicado ? q.alunos.map((x) => ({ ...x, fotografia: fotos.has(x.aluno.id) })) : [],
+  };
+}
+
+/** Guarda o período e o título (não muda o que já está publicado: para isso publica-se de novo). */
+export async function guardarEspecial(bd, u, { periodo, titulo }) {
+  const ano = await anoActivo(bd, u);
+  const { rows } = await bd.query(`
+    INSERT INTO quadros_honra (escola_id, ano_lectivo_id, periodo, titulo, actualizado_por)
+    VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (escola_id, ano_lectivo_id)
+    DO UPDATE SET periodo = EXCLUDED.periodo, titulo = EXCLUDED.titulo, actualizado_por = EXCLUDED.actualizado_por, actualizado_em = now()
+    RETURNING *`, [u.escolaId, ano.id, String(periodo), titulo, u.id]);
+  await registar(bd, u, { entidade: 'quadro_honra', entidadeId: rows[0].id, accao: 'configurar', depois: { periodo: String(periodo), titulo } });
+  return formatarQuadro(rows[0]);
+}
+
+async function exigirQuadro(bd, u) {
+  const ano = await anoActivo(bd, u);
+  const q = await quadroDoAno(bd, u, ano.id);
+  if (!q) throw regra('Guarde primeiro o período e o título do quadro de honra especial.');
+  return q;
+}
+
+/** Só se juntam fotografias aos alunos que estão no quadro (no período escolhido). */
+export async function guardarFotografia(bd, u, alunoId, { imagem }) {
+  const q = await exigirQuadro(bd, u);
+  const lista = await candidatos(bd, u, periodoGuardado(q.periodo));
+  if (!lista.some((x) => x.aluno.id === alunoId)) throw regra('Só se juntam fotografias aos alunos que estão no quadro de honra.');
+  const f = lerFotografia(imagem);
+  await bd.query(`
+    INSERT INTO quadro_honra_fotografias (escola_id, quadro_id, aluno_id, tipo, imagem, enviada_por)
+    VALUES ($1, $2, $3, $4, decode($5, 'base64'), $6)
+    ON CONFLICT (quadro_id, aluno_id)
+    DO UPDATE SET tipo = EXCLUDED.tipo, imagem = EXCLUDED.imagem, enviada_por = EXCLUDED.enviada_por, enviada_em = now()`,
+  [u.escolaId, q.id, alunoId, f.tipo, f.base64, u.id]);
+  await registar(bd, u, { entidade: 'quadro_honra', entidadeId: q.id, accao: 'fotografia', depois: { aluno: alunoId } });
+  return { fotografia: true };
+}
+
+export async function apagarFotografia(bd, u, alunoId) {
+  const q = await exigirQuadro(bd, u);
+  await bd.query('DELETE FROM quadro_honra_fotografias WHERE quadro_id = $1 AND aluno_id = $2', [q.id, alunoId]);
+  await registar(bd, u, { entidade: 'quadro_honra', entidadeId: q.id, accao: 'apagar_fotografia', depois: { aluno: alunoId } });
+  return { fotografia: false };
+}
+
+async function lerImagem(bd, quadroId, alunoId) {
+  const r = (await bd.query(`SELECT tipo, encode(imagem, 'base64') AS b64 FROM quadro_honra_fotografias
+    WHERE quadro_id = $1 AND aluno_id = $2`, [quadroId, alunoId])).rows[0];
+  if (!r) throw naoEncontrado('Fotografia');
+  return { imagem: `data:${r.tipo};base64,${r.b64.replace(/\s/g, '')}` };
+}
+
+export async function fotografia(bd, u, alunoId) {
+  const q = await exigirQuadro(bd, u);
+  return lerImagem(bd, q.id, alunoId);
+}
+
+/** Publica no portal: guarda a lista de agora (só os alunos com 15 ou mais no período escolhido). */
+export async function publicarEspecial(bd, u) {
+  const q = await exigirQuadro(bd, u);
+  const lista = (await candidatos(bd, u, periodoGuardado(q.periodo)))
+    .map(({ posicao, media, escalaMaxima, disciplinas, aluno, turma }) => ({
+      posicao, media, escalaMaxima, disciplinas, aluno: { id: aluno.id, nome: aluno.nome }, turma: { designacao: turma.designacao },
+    }));
+  if (!lista.length) throw regra('Ainda não há alunos no quadro de honra deste período: nada a publicar.');
+  const { rows } = await bd.query(`UPDATE quadros_honra SET alunos = $2::jsonb, publicado = true, publicado_em = now(), publicado_por = $3
+    WHERE id = $1 RETURNING *`, [q.id, JSON.stringify(lista), u.id]);
+  await registar(bd, u, { entidade: 'quadro_honra', entidadeId: q.id, accao: 'publicar', depois: { periodo: q.periodo, alunos: lista.length } });
+  return formatarQuadro(rows[0]);
+}
+
+export async function retirarEspecial(bd, u) {
+  const q = await exigirQuadro(bd, u);
+  const { rows } = await bd.query('UPDATE quadros_honra SET publicado = false WHERE id = $1 RETURNING *', [q.id]);
+  await registar(bd, u, { entidade: 'quadro_honra', entidadeId: q.id, accao: 'retirar' });
+  return formatarQuadro(rows[0]);
+}
+
+/** O quadro publicado da escola do aluno, no ano activo (portal). */
+async function publicadoDoPortal(bd, u, alunoId) {
+  const permitidos = await alunosPermitidos(bd, u);
+  if (!permitidos.some((a) => a.id === alunoId)) throw naoEncontrado('Aluno');
+  const q = (await bd.query(`SELECT q.* FROM quadros_honra q JOIN anos_lectivos al ON al.id = q.ano_lectivo_id AND al.activo
+    WHERE q.escola_id = $1 AND q.publicado`, [u.escolaId])).rows[0];
+  return q ?? null;
+}
+
+/** Portal: o quadro especial publicado (lista guardada ao publicar) e quem tem fotografia. */
+export async function especialDoPortal(bd, u, alunoId) {
+  const q = await publicadoDoPortal(bd, u, alunoId);
+  if (!q) return { publicado: false };
+  const fotos = await comFotografia(bd, q.id);
+  return {
+    publicado: true, titulo: q.titulo, periodo: periodoGuardado(q.periodo), publicadoEm: q.publicado_em, limiar: LIMIAR,
+    alunos: q.alunos.map((x) => ({ ...x, fotografia: fotos.has(x.aluno.id) })),
+  };
+}
+
+/** Portal: a fotografia de um aluno do quadro publicado (só dos alunos que lá estão). */
+export async function fotografiaDoPortal(bd, u, alunoId, doAluno) {
+  const q = await publicadoDoPortal(bd, u, alunoId);
+  if (!q || !q.alunos.some((x) => x.aluno.id === doAluno)) throw naoEncontrado('Fotografia');
+  return lerImagem(bd, q.id, doAluno);
 }

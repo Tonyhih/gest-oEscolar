@@ -186,6 +186,11 @@ const periodoQuadro = z.enum(['1', '2', '3', 'ano'], { message: 'Período invál
   .transform((v) => (v === 'ano' ? 'ano' : Number(v)));
 export const queryQuadroHonra = z.object({ periodo: periodoQuadro.optional(), turma: uuid.optional() });
 export const queryQuadroHonraPortal = z.object({ periodo: periodoQuadro.optional() });
+// Quadro de honra especial (publicado no portal, com fotografias)
+export const quadroHonraEspecial = z.object({ periodo: periodoQuadro, titulo: texto(3, 120) });
+// Fotografia já reduzida no navegador, como «data:image/jpeg;base64,...» (o serviço confirma o tipo e o tamanho)
+export const fotografiaQuadro = z.object({ imagem: z.string().max(100000, 'A fotografia é grande demais.') });
+export const paramsAlunoFotografia = z.object({ id: uuid, aluno: uuid });
 // Acesso mestre do director: justificação obrigatória quando o trimestre está fechado ou publicado
 const justificacao = texto(10, 500).optional();
 export const queryJustificacao = z.object({ justificacao });

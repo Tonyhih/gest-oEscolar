@@ -130,6 +130,15 @@ export function criarRotas(config) {
   r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
   // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
   r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), T.quadroHonra);
+  // Quadro de honra especial: o director, o subdirector pedagógico e a secretaria preparam e publicam no portal
+  const QHE = ['director', SP, 'secretaria'];
+  r.get('/quadro-honra/especial', auth, perfil(...QHE), T.quadroEspecial);
+  r.put('/quadro-honra/especial', auth, perfil(...QHE), v({ body: E.quadroHonraEspecial }), T.guardarQuadroEspecial);
+  r.post('/quadro-honra/especial/publicar', auth, perfil(...QHE), T.publicarQuadroEspecial);
+  r.post('/quadro-honra/especial/retirar', auth, perfil(...QHE), T.retirarQuadroEspecial);
+  r.get('/quadro-honra/especial/fotografias/:id', auth, perfil(...QHE), v({ params: paramsId }), T.fotografiaQuadro);
+  r.put('/quadro-honra/especial/fotografias/:id', auth, perfil(...QHE), v({ params: paramsId, body: E.fotografiaQuadro }), T.guardarFotografiaQuadro);
+  r.delete('/quadro-honra/especial/fotografias/:id', auth, perfil(...QHE), v({ params: paramsId }), T.apagarFotografiaQuadro);
   r.get('/distribuicao', auth, perfil(...EST), v({ query: E.filtroDistribuicao }), T.distribuicao);
   r.put('/turmas/:id/atribuicoes', auth, perfil(...EST), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
@@ -271,6 +280,8 @@ export function criarRotas(config) {
   r.get('/portal/educandos', auth, perfil(...PORTAL), C.portalCtrl.educandos);
   r.get('/portal/alunos/:id', auth, perfil(...PORTAL), v({ params: paramsId }), C.portalCtrl.resumo);
   r.get('/portal/alunos/:id/quadro-honra', auth, perfil(...PORTAL), v({ params: paramsId, query: E.queryQuadroHonraPortal }), C.portalCtrl.quadroHonra);
+  r.get('/portal/alunos/:id/quadro-honra-especial', auth, perfil(...PORTAL), v({ params: paramsId }), C.portalCtrl.quadroEspecial);
+  r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, perfil(...PORTAL), v({ params: E.paramsAlunoFotografia }), C.portalCtrl.fotografiaQuadro);
   r.get('/portal/avisos', auth, perfil(...PORTAL), C.portalCtrl.avisos);
   r.post('/portal/avisos/lidos', auth, perfil(...PORTAL), v({ body: E.lerAvisos }), C.portalCtrl.lerAvisos);
   r.get('/portal/alunos/:id/boletim', auth, perfil(...PORTAL), v({ params: paramsId, query: E.queryBoletim }), caro, C.portalCtrl.boletim);
