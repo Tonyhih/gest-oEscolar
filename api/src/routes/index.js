@@ -304,6 +304,7 @@ export function criarRotas(config) {
   r.post('/alunos/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoAluno);
   r.post('/encarregados/:id/acesso-portal', auth, perfil(...SECRETARIA_DIRECCAO), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoEncarregado);
   r.post('/encarregados/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigoEncarregado);
+  r.post('/encarregados/:id/utilizador-portal', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId, body: E.utilizadorEncarregado }), AC.utilizadorEncarregado);
   r.post('/alunos/:id/codigo-acesso', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigoAluno);
   r.post('/turmas/:id/acessos-alunos', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.codigosAlunosTurma);
   r.get('/turmas/:id/acessos-encarregados', auth, perfil(...SECRETARIA_DIRECCAO, 'professor'), v({ params: paramsId }), AC.estadoTurma);

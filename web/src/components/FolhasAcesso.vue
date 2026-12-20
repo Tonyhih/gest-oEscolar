@@ -13,6 +13,7 @@ const qrs = ref({});
 async function imprimir(lista) {
   const mapa = {};
   for (const f of lista) {
+    if (f.tipo === 'utilizador') continue; // sem QR: a palavra-passe não vai num endereço
     const ligacao = f.encarregado ? ligacaoActivacao(f.codigo) : ligacaoActivacaoAluno(f.codigo, f.aluno.numeroProcesso);
     mapa[f.codigo] = await imagemQr(ligacao, { errorCorrectionLevel: 'M' });
   }
@@ -33,7 +34,7 @@ defineExpose({ imprimir });
 <template>
   <Teleport to="body">
     <div class="folhas-impressao" aria-hidden="true">
-      <article v-for="f in folhas" :key="f.codigo" class="folha">
+      <article v-for="f in folhas" :key="f.codigo ?? f.utilizador" class="folha">
         <header>
           <strong class="escola">{{ f.escola.nome }}</strong>
           <span>Acesso ao portal PJschool</span>
@@ -50,6 +51,20 @@ defineExpose({ imprimir });
             <p class="codigo">{{ f.codigo }}</p>
             <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhes este papel.</p>
           </div>
+          <div v-else-if="f.tipo === 'utilizador'" class="texto" data-folha-utilizador>
+            <p class="para">Para: <strong>{{ f.encarregado.nome }}</strong></p>
+            <p class="educandos">Educando(s): {{ f.alunos.map((a) => a.turma ? `${a.nome} (${a.turma})` : a.nome).join(', ') }}</p>
+            <ol>
+              <li>Abra <strong>{{ enderecoBase() }}</strong> e carregue em «Encarregado».</li>
+              <li>Escreva o utilizador e a palavra-passe abaixo.</li>
+              <li>No primeiro acesso, escolha uma palavra-passe só sua.</li>
+            </ol>
+            <p class="sem-qr">Utilizador</p>
+            <p class="codigo">{{ f.utilizador }}</p>
+            <p class="sem-qr">Palavra-passe</p>
+            <p class="codigo">{{ f.palavraPasse }}</p>
+            <p class="validade">Não partilhe este papel. Se o perder, peça à escola uma palavra-passe nova.</p>
+          </div>
           <div v-else class="texto">
             <p class="para">Para: <strong>{{ f.encarregado.nome }}</strong></p>
             <p class="educandos">Educando(s): {{ f.alunos.map((a) => a.turma ? `${a.nome} (${a.turma})` : a.nome).join(', ') }}</p>
@@ -62,7 +77,7 @@ defineExpose({ imprimir });
             <p class="codigo">{{ f.codigo }}</p>
             <p class="validade">Válido até {{ fData(f.expiraEm) }}. Só pode ser usado uma vez. Não partilhe este papel.</p>
           </div>
-          <div class="qr"><img :src="qrs[f.codigo]" alt="Código QR para activar a conta"></div>
+          <div v-if="f.tipo !== 'utilizador'" class="qr"><img :src="qrs[f.codigo]" alt="Código QR para activar a conta"></div>
         </div>
       </article>
     </div>

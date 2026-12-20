@@ -96,6 +96,13 @@ async function gerarCodigo(e) {
   codigos.value = { ...codigos.value, [e.id]: f };
   contactos.executar();
 }
+// Encarregado sem telemóvel: o sistema cria o utilizador (n.º de processo do educando + dois algarismos)
+async function criarUtilizador(e, alunoId) {
+  const f = await accao.correr(() => api.post(`/encarregados/${e.id}/utilizador-portal`, { aluno: alunoId }), `Utilizador criado para ${e.nome}.`);
+  if (!f) return;
+  codigos.value = { ...codigos.value, [e.id]: f };
+  contactos.executar();
+}
 const listaPdf = () => accao.correr(() => descarregar(`/turmas/${turma.value.id}/encarregados/pdf`,
   `reuniao-encarregados-${turma.value.designacao.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`));
 
@@ -386,7 +393,7 @@ const largura = (d) => `${percentagem(d.comMedia, d.alunos) ?? 0}%`;
                             {{ e.nome }}<span v-if="e.parentesco && !/^encarregad/i.test(e.parentesco)" class="text-body-secondary"> ({{ e.parentesco }})</span>
                             <span class="badge ms-1" :class="ESTADOS_ACESSO[e.estadoAcesso].classe">{{ ESTADOS_ACESSO[e.estadoAcesso].texto }}</span>
                           </span>
-                          <span class="d-flex flex-wrap gap-1">
+                          <span v-if="e.telefoneNormalizado" class="d-flex flex-wrap gap-1">
                             <a class="btn btn-sm btn-outline-secondary" :href="`tel:+${e.telefoneNormalizado}`" :title="`Ligar para ${e.nome}`">
                               {{ telefoneLegivel(e.telefoneNormalizado) || e.telefone }}</a>
                             <a class="btn btn-sm btn-outline-success" :href="`https://wa.me/${e.telefoneNormalizado}`" target="_blank" rel="noopener"
@@ -394,7 +401,17 @@ const largura = (d) => `${percentagem(d.comMedia, d.alunos) ?? 0}%`;
                             <button v-if="e.estadoAcesso !== 'activo' && !codigos[e.id]" type="button" class="btn btn-sm btn-outline-primary"
                                     :disabled="accao.ocupado.value" data-enviar-codigo @click="gerarCodigo(e)">Enviar código do portal</button>
                           </span>
-                          <div v-if="codigos[e.id]" class="codigo-novo w-100" role="status">
+                          <span v-else class="d-flex flex-wrap gap-1 align-items-center">
+                            <span class="text-body-secondary">sem telemóvel</span>
+                            <button v-if="e.estadoAcesso !== 'activo' && !codigos[e.id]" type="button" class="btn btn-sm btn-outline-primary"
+                                    :disabled="accao.ocupado.value" data-criar-utilizador @click="criarUtilizador(e, a.id)">Criar utilizador</button>
+                          </span>
+                          <div v-if="codigos[e.id]?.tipo === 'utilizador'" class="codigo-novo w-100" role="status" data-utilizador-encarregado>
+                            Utilizador <strong class="font-monospace">{{ codigos[e.id].utilizador }}</strong>,
+                            palavra-passe <strong class="font-monospace">{{ codigos[e.id].palavraPasse }}</strong>.
+                            Entregue em papel: no primeiro acesso, escolhe uma palavra-passe só sua.
+                          </div>
+                          <div v-else-if="codigos[e.id]" class="codigo-novo w-100" role="status">
                             Código <strong class="font-monospace">{{ codigos[e.id].codigo }}</strong>, válido até {{ fData(codigos[e.id].expiraEm) }}.
                             <a class="btn btn-sm btn-success ms-1" target="_blank" rel="noopener"
                                :href="ligacaoWhatsApp(codigos[e.id].encarregado.telefoneNormalizado, mensagemAcesso(codigos[e.id]))">Enviar por WhatsApp</a>

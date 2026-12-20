@@ -1,5 +1,6 @@
 // Bloqueio do aparelho: a sessão fica guardada (para abrir sem internet), mas para usar a aplicação é
-// preciso o PIN de 6 dígitos ou a impressão digital/rosto ao abrir e depois de 5 minutos sem uso.
+// preciso o PIN de 8 algarismos ou a impressão digital/rosto ao abrir e depois de 5 minutos sem uso.
+// Os PIN antigos, de 6 algarismos, ainda desbloqueiam uma vez: logo a seguir pede-se um PIN novo de 8.
 //
 // É um bloqueio do ecrã neste aparelho, não uma palavra-passe: protege de quem pega no telemóvel ou no
 // computador desbloqueado. O PIN nunca sai do aparelho e não fica guardado: guarda-se só um verificador
@@ -22,11 +23,15 @@ function gravar(uid, dados) {
   try { localStorage.setItem(CHAVE(uid), JSON.stringify(dados)); } catch { /* sem armazenamento */ }
 }
 
-export const PIN_VALIDO = /^\d{6}$/;
+/** Algarismos do PIN em todo o sistema (antes eram 6). */
+export const PIN_TAMANHO = 8;
+const PIN_ANTIGO = 6;
+export const PIN_VALIDO = new RegExp(`^\\d{${PIN_TAMANHO}}$`);
+export const MENSAGEM_PIN = `O PIN tem ${PIN_TAMANHO} algarismos.`;
 
-/** PIN fácil de adivinhar: todos iguais (111111) ou seguidos (123456, 654321). */
+/** PIN fácil de adivinhar: todos iguais (11111111) ou seguidos (12345678, 87654321). */
 export function pinFraco(pin) {
-  if (/^(\d)\1{5}$/.test(pin)) return true;
+  if (/^(\d)\1+$/.test(pin)) return true;
   const d = [...pin].map(Number);
   const passos = d.slice(1).map((x, i) => x - d[i]);
   return passos.every((p) => p === 1) || passos.every((p) => p === -1);
@@ -46,16 +51,20 @@ function iguais(a, b) {
 }
 
 export const temPin = (uid) => Boolean(uid && ler(uid)?.verificador);
+/** Algarismos do PIN guardado neste aparelho (os gravados antes desta versão não dizem: são 6). */
+export const tamanhoPin = (uid) => (ler(uid)?.tamanho ?? PIN_ANTIGO);
+/** O PIN deste aparelho é do formato antigo (6 algarismos): depois de desbloquear, pede-se um novo. */
+export const pinAntigo = (uid) => temPin(uid) && tamanhoPin(uid) !== PIN_TAMANHO;
 export const temDigital = (uid) => Boolean(uid && ler(uid)?.digital);
 export const tentativasRestantes = (uid) => TENTATIVAS - (ler(uid)?.erradas ?? 0);
 
 /** Define (ou muda) o PIN deste utilizador neste aparelho. Mantém a digital, se estiver ligada. */
 export async function definirPin(uid, pin) {
-  if (!PIN_VALIDO.test(pin)) throw new Error('O PIN tem 6 algarismos.');
+  if (!PIN_VALIDO.test(pin)) throw new Error(MENSAGEM_PIN);
   if (pinFraco(pin)) throw new Error('Esse PIN é fácil de adivinhar. Evite algarismos iguais ou seguidos.');
   const sal = crypto.getRandomValues(new Uint8Array(16));
   const verificador = await derivar(pin, sal);
-  gravar(uid, { ...ler(uid), sal: b64(sal), verificador: b64(verificador), erradas: 0 });
+  gravar(uid, { ...ler(uid), sal: b64(sal), verificador: b64(verificador), tamanho: PIN_TAMANHO, erradas: 0 });
 }
 
 /**
@@ -64,7 +73,8 @@ export async function definirPin(uid, pin) {
 export async function verificarPin(uid, pin) {
   const g = ler(uid);
   if (!g?.verificador) return { ok: false, restantes: 0 };
-  const ok = PIN_VALIDO.test(pin) && iguais(new Uint8Array(await derivar(pin, deB64(g.sal))), deB64(g.verificador));
+  const formato = new RegExp(`^\\d{${g.tamanho ?? PIN_ANTIGO}}$`);
+  const ok = formato.test(pin) && iguais(new Uint8Array(await derivar(pin, deB64(g.sal))), deB64(g.verificador));
   const erradas = ok ? 0 : (g.erradas ?? 0) + 1;
   gravar(uid, { ...g, erradas });
   return { ok, restantes: Math.max(TENTATIVAS - erradas, 0) };

@@ -132,7 +132,7 @@ export async function inserirAluno(c, u, dados) {
 /** Insere um encarregado e liga-o ao aluno como principal (dentro de uma transacção). */
 export async function inserirEncarregadoPrincipal(c, u, alunoId, { nome, telefone, parentesco = 'Encarregado(a)' }) {
   // O mesmo número já registado (irmão na escola): liga-se ao encarregado que já existe
-  const ee = (await encarregadoPorTelefone(c, u.escolaId, telefone)) ?? await inserir(c, 'encarregados', { escola_id: u.escolaId, nome, telefone });
+  const ee = (await encarregadoPorTelefone(c, u.escolaId, telefone)) ?? await inserir(c, 'encarregados', { escola_id: u.escolaId, nome, telefone: telefone ?? null });
   await inserir(c, 'aluno_encarregados', {
     escola_id: u.escolaId, aluno_id: alunoId, encarregado_id: ee.id, parentesco, principal: true });
   return ee;

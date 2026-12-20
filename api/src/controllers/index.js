@@ -1,6 +1,7 @@
 // Controladores: lêem o pedido já validado (req.dados), chamam o serviço e respondem.
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
+import { ErroAplicacao } from '../middleware/erros.js';
 import * as autenticacao from '../services/autenticacao.js';
 import * as plataforma from '../services/plataforma.js';
 import * as utilizadores from '../services/utilizadores.js';
@@ -81,7 +82,23 @@ export const sistema = {
 };
 
 export const auth = (config) => ({
-  entrar: acao((req, d) => autenticacao.entrar(req.bd, config, d.body)),
+  entrar: acao(async (req, d) => {
+    try {
+      return await autenticacao.entrar(req.bd, config, d.body);
+    } catch (erro) {
+      // O código de activação escrito como palavra-passe: leva a pessoa à página «Activar a conta»
+      if (erro.estado === 401 && req.chaveCodigos && ['aluno', 'encarregado', undefined].includes(d.body.perfil)) {
+        const activar = await acessos.codigoNoLugarDaPalavraPasse(req.bd, req.chaveCodigos, d.body.email, d.body.palavraPasse);
+        if (activar) {
+          throw new ErroAplicacao(activar.quem === 'aluno'
+            ? 'Isto é o código de activação. Primeiro activa a conta e escolhe a tua palavra-passe.'
+            : 'Isto é o código de activação. Primeiro active a conta e escolha a sua palavra-passe.',
+          409, 'CODIGO_ACTIVACAO', activar);
+        }
+      }
+      throw erro;
+    }
+  }),
   eu: acao((req, d, u) => autenticacao.sessao(u)),
   // Sessão guardada no telemóvel (modo sem internet): troca o token por um novo enquanto ainda vale
   renovar: acao((req, d, u) => autenticacao.iniciarSessao(config, u, { desde: req.sessao.desde })),
@@ -275,6 +292,7 @@ export const acessosCtrl = (config) => ({
   codigosAlunosTurma: acao((req, d, u) => acessos.codigosAlunosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),
   pedir: acao((req, d) => acessos.pedirAcesso(req.bd, d.body), 202),
   codigoEncarregado: acao((req, d, u) => acessos.codigoEncarregado(req.bd, u, req.chaveCodigos, d.params.id), 201),
+  utilizadorEncarregado: acao((req, d, u) => acessos.utilizadorEncarregado(req.bd, u, d.params.id, d.body), 201),
   porTelefone: acao((req, d, u) => acessos.procurarPorTelefone(req.bd, u, d.query)),
   estadoTurma: acao((req, d, u) => acessos.estadoAcessosTurma(req.bd, u, d.params.id)),
   codigosTurma: acao((req, d, u) => acessos.codigosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),

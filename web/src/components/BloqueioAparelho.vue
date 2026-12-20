@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 import {
-  MINUTOS_SEM_USO, PIN_VALIDO, definirPin, desligarDigital, digitalDisponivel, ligarDigital, temDigital, verificarPin,
+  MENSAGEM_PIN, MINUTOS_SEM_USO, PIN_TAMANHO, PIN_VALIDO, definirPin, desligarDigital, digitalDisponivel, ligarDigital, temDigital, verificarPin,
 } from '@/util/bloqueio.js';
 
 // Bloqueio deste aparelho: mudar o PIN e ligar ou desligar a digital/rosto (perfil e portal)
@@ -21,12 +21,13 @@ const feito = ref('');
 const ocupado = ref(false);
 
 onMounted(async () => { podeDigital.value = await digitalDisponivel(); });
-for (const campo of [actual, novo, repetir]) watch(campo, (v) => { const d = v.replace(/\D/g, '').slice(0, 6); if (d !== v) campo.value = d; });
+// O PIN actual pode ainda ser o antigo, de 6 algarismos; o novo tem sempre PIN_TAMANHO (8)
+for (const campo of [actual, novo, repetir]) watch(campo, (v) => { const d = v.replace(/\D/g, '').slice(0, PIN_TAMANHO); if (d !== v) campo.value = d; });
 
 async function guardar() {
   erro.value = '';
   feito.value = '';
-  if (!PIN_VALIDO.test(novo.value)) { erro.value = 'O PIN tem 6 algarismos.'; return; }
+  if (!PIN_VALIDO.test(novo.value)) { erro.value = MENSAGEM_PIN; return; }
   if (novo.value !== repetir.value) { erro.value = 'Os dois PIN novos não são iguais.'; return; }
   ocupado.value = true;
   try {
@@ -86,11 +87,11 @@ async function alternarDigital() {
 
       <form v-if="mudar" novalidate class="mb-2" @submit.prevent="guardar">
         <label for="pin-actual" class="form-label small fw-semibold">PIN actual</label>
-        <input id="pin-actual" v-model="actual" class="form-control mb-2" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
-        <label for="pin-novo-perfil" class="form-label small fw-semibold">PIN novo (6 algarismos)</label>
-        <input id="pin-novo-perfil" v-model="novo" class="form-control mb-2" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+        <input id="pin-actual" v-model="actual" class="form-control mb-2" type="password" inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO">
+        <label for="pin-novo-perfil" class="form-label small fw-semibold">PIN novo ({{ PIN_TAMANHO }} algarismos)</label>
+        <input id="pin-novo-perfil" v-model="novo" class="form-control mb-2" type="password" inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO">
         <label for="pin-repetir-perfil" class="form-label small fw-semibold">Repita o PIN novo</label>
-        <input id="pin-repetir-perfil" v-model="repetir" class="form-control mb-3" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+        <input id="pin-repetir-perfil" v-model="repetir" class="form-control mb-3" type="password" inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO">
         <div class="d-flex gap-2">
           <button class="btn btn-primary" type="submit" :disabled="ocupado">Guardar</button>
           <button class="btn btn-outline-secondary" type="button" @click="mudar = false">Cancelar</button>

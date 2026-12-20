@@ -27,6 +27,8 @@ async function imprimirFolhas() {
   const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com código novo`];
   if (r.jaActivos) partes.push(`${r.jaActivos} já ${r.jaActivos === 1 ? 'tem' : 'têm'} conta`);
   if (r.semEncarregado) partes.push(`${r.semEncarregado} sem encarregado registado`);
+  // Sem telemóvel não há código: o utilizador cria-se na ficha do aluno («Criar utilizador»)
+  if (r.semTelefone?.length) partes.push(`${r.semTelefone.length} sem telemóvel (criar o utilizador na ficha do aluno: ${r.semTelefone.map((x) => x.aluno).join(', ')})`);
   resumo.value = `${partes.join(' · ')}.`;
   if (r.folhas.length) await folhas.value.imprimir(r.folhas);
   estado.executar();

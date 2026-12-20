@@ -37,8 +37,11 @@ const turmaFicha = ref('');
 const ultima = ref(null);
 async function matricular() {
   const aluno = Object.fromEntries(Object.entries(ficha.aluno).filter(([, v]) => v !== ''));
+  // Sem telemóvel, o encarregado vai sem número: o acesso ao portal sai como utilizador e palavra-passe
+  const { telefone, ...semTelefone } = ficha.encarregado;
+  const encarregado = telefone.trim() ? ficha.encarregado : semTelefone;
   const corpo = { aluno, turma: turmaFicha.value,
-    ...(ficha.comEncarregado ? { encarregado: ficha.encarregado, acessoPortal: ficha.acessoPortal } : {}) };
+    ...(ficha.comEncarregado ? { encarregado, acessoPortal: ficha.acessoPortal } : {}) };
   const r = await accao.correr(() => api.post('/matriculas/novas', corpo));
   if (r) {
     ultima.value = r;
@@ -176,7 +179,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
         </div>
         <div v-if="ficha.comEncarregado" class="row g-2 mb-3">
           <div class="col-md-5"><label class="form-label small" for="m-ee-nome">Nome</label><input id="m-ee-nome" v-model="ficha.encarregado.nome" class="form-control" required minlength="3" /></div>
-          <div class="col-md-4"><label class="form-label small" for="m-ee-tel">Telefone</label><input id="m-ee-tel" v-model="ficha.encarregado.telefone" type="tel" class="form-control" required @change="procurarTelefone" /></div>
+          <div class="col-md-4"><label class="form-label small" for="m-ee-tel">Telefone <span class="text-body-secondary">(se tiver)</span></label><input id="m-ee-tel" v-model="ficha.encarregado.telefone" type="tel" class="form-control" @change="procurarTelefone" /></div>
           <div class="col-md-3"><label class="form-label small" for="m-ee-par">Parentesco</label><input id="m-ee-par" v-model="ficha.encarregado.parentesco" class="form-control" required /></div>
           <div v-if="conhecido" class="col-12">
             <p class="small alert alert-info py-1 px-2 mb-0" role="status" data-encarregado-conhecido>
@@ -189,7 +192,8 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
             <div class="form-check">
               <input id="m-acesso" v-model="ficha.acessoPortal" class="form-check-input" type="checkbox" />
               <label class="form-check-label" for="m-acesso">Criar o acesso do encarregado ao portal</label>
-              <div class="form-text mt-0">Sai um código para entregar em papel (com QR) ou enviar por WhatsApp. O encarregado escolhe a palavra-passe.</div>
+              <div v-if="ficha.encarregado.telefone.trim()" class="form-text mt-0">Sai um código para entregar em papel (com QR) ou enviar por WhatsApp. O encarregado escolhe a palavra-passe.</div>
+              <div v-else class="form-text mt-0" data-sem-telefone>Sem telemóvel: o sistema cria o utilizador (n.º de processo do aluno e dois algarismos) e uma palavra-passe para entregar em papel.</div>
             </div>
           </div>
         </div>

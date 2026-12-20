@@ -10,7 +10,7 @@ import { normalizarTelefone } from '../util/telefone.js';
 import { registar } from './auditoria.js';
 import { SQL_DESIGNACAO_TURMA, SQL_ESTADO_ACESSO, encarregadoPorTelefone } from './pessoas.js';
 import { exigirEncarregadoDaTurmaDirigida } from './direccaoTurma.js';
-import { carregarUtilizador, gastarTempo, gerarHash, iniciarSessao } from './autenticacao.js';
+import { carregarUtilizador, gastarTempo, gerarHash, gerarSenha, iniciarSessao } from './autenticacao.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
 
 const VALIDADE_DIAS = 30;
@@ -94,8 +94,9 @@ async function folha(c, u, encarregado, { codigo, expiraEm }) {
       AND m.ano_lectivo_id = (SELECT id FROM anos_lectivos WHERE escola_id = a.escola_id AND activo)
     LEFT JOIN turmas t ON t.id = m.turma_id LEFT JOIN classes cl ON cl.id = t.classe_id
     LEFT JOIN classes_catalogo cc ON cc.codigo = cl.codigo
-    WHERE e.escola_id = $1 AND e.telefone_normalizado = $2 AND a.estado = 'activo' ORDER BY a.nome`,
-  [u.escolaId, encarregado.telefone_normalizado])).rows;
+    WHERE e.escola_id = $1 AND a.estado = 'activo'
+      AND (e.telefone_normalizado = $2 OR ($2::text IS NULL AND e.id = $3)) ORDER BY a.nome`,
+  [u.escolaId, encarregado.telefone_normalizado ?? null, encarregado.id])).rows;
   const escola = (await c.query('SELECT nome FROM escolas WHERE id = $1', [u.escolaId])).rows[0];
   return {
     codigo, expiraEm,
@@ -113,6 +114,7 @@ export async function codigoEncarregado(bd, u, chave, encarregadoId) {
   return bd.transaccao(async (c) => {
     const e = (await c.query('SELECT * FROM encarregados WHERE id = $1 AND escola_id = $2', [encarregadoId, u.escolaId])).rows[0];
     if (!e) throw naoEncontrado('Encarregado');
+    if (!e.telefone_normalizado) throw regra(SEM_TELEFONE);
     await exigirPrimeiraActivacao(c, u, e.utilizador_id);
     return folha(c, u, e, await novoCodigo(c, u, chave, e));
   });
@@ -122,7 +124,84 @@ export async function codigoEncarregado(bd, u, chave, encarregadoId) {
 export async function codigoNaMatricula(c, u, chave, encarregadoId) {
   const e = (await c.query('SELECT * FROM encarregados WHERE id = $1', [encarregadoId])).rows[0];
   if (e.utilizador_id) return folha(c, u, e, { codigo: null, expiraEm: null });
+  if (!e.telefone_normalizado) return criarUtilizadorEncarregado(c, u, e);
   return folha(c, u, e, await novoCodigo(c, u, chave, e));
+}
+
+// ----------------------------------------------------------------------------- Encarregado sem telemóvel
+
+const SEM_TELEFONE = 'Este encarregado não tem telemóvel na ficha. Use «Criar utilizador»: o sistema gera o utilizador '
+  + '(n.º de processo do educando e dois algarismos) e uma palavra-passe para entregar em papel.';
+
+/** «LDA 101/0008» → «LDA-101-0008»: só letras maiúsculas, algarismos e hífenes. */
+const baseUtilizador = (numeroProcesso) => String(numeroProcesso).toUpperCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 44);
+
+/**
+ * Nome de utilizador do encarregado sem telemóvel: o n.º de processo do educando, um hífen e dois algarismos,
+ * a começar em 01 (o segundo encarregado do mesmo aluno fica com 02). Único em toda a plataforma.
+ */
+async function nomeUtilizadorEncarregado(c, numeroProcesso) {
+  const base = baseUtilizador(numeroProcesso) || 'EE';
+  for (let n = 1; n <= 99; n += 1) {
+    const nome = `${base}-${String(n).padStart(2, '0')}`;
+    if (!(await c.query('SELECT 1 FROM utilizadores WHERE nome_utilizador = $1', [nome])).rows.length) return nome;
+  }
+  throw regra('Não foi possível gerar o nome de utilizador deste encarregado.');
+}
+
+/** O educando que dá o nome ao utilizador: o aluno indicado, se for deste encarregado, ou o primeiro dele. */
+async function educandoDoUtilizador(c, e, alunoId) {
+  const alunos = (await c.query(`
+    SELECT a.id, a.numero_processo FROM aluno_encarregados ae JOIN alunos a ON a.id = ae.aluno_id
+    WHERE ae.encarregado_id = $1 ORDER BY ae.principal DESC, a.criado_em`, [e.id])).rows;
+  const a = alunos.find((x) => x.id === alunoId) ?? alunos[0];
+  if (!a) throw regra('Ligue primeiro este encarregado a um aluno.');
+  return a;
+}
+
+/** Folha do utilizador gerado: o que a secretaria entrega em papel (a palavra-passe só aparece agora). */
+async function folhaUtilizador(c, u, e, { utilizador, palavraPasse, nova }) {
+  const base = await folha(c, u, { ...e, telefone_normalizado: null, utilizador_id: true }, { codigo: null, expiraEm: null });
+  return { ...base, tipo: 'utilizador', utilizador, palavraPasse, nova };
+}
+
+/** Cria a conta do encarregado sem telemóvel (dentro de uma transacção). */
+async function criarUtilizadorEncarregado(c, u, e, alunoId) {
+  const aluno = await educandoDoUtilizador(c, e, alunoId);
+  const utilizador = await nomeUtilizadorEncarregado(c, aluno.numero_processo);
+  const palavraPasse = gerarSenha();
+  const id = (await c.query(`
+    INSERT INTO utilizadores (escola_id, nome, perfil, nome_utilizador, palavra_passe_hash, trocar_palavra_passe)
+    VALUES ($1, $2, 'encarregado', $3, $4, true) RETURNING id`,
+  [u.escolaId, e.nome, utilizador, await gerarHash(palavraPasse)])).rows[0].id;
+  await c.query('UPDATE encarregados SET utilizador_id = $2 WHERE id = $1', [e.id, id]);
+  await c.query('UPDATE codigos_acesso SET usado_em = now() WHERE encarregado_id = $1 AND usado_em IS NULL', [e.id]);
+  await registar(c, u, { entidade: 'encarregado', entidadeId: e.id, accao: 'utilizador_portal', depois: { utilizador } });
+  return folhaUtilizador(c, u, e, { utilizador, palavraPasse, nova: false });
+}
+
+/**
+ * Ficha do aluno: «Criar utilizador» para o encarregado sem telemóvel. Se já tem o utilizador gerado,
+ * gera outra palavra-passe (as sessões abertas terminam). O director de turma só cria o primeiro acesso.
+ */
+export async function utilizadorEncarregado(bd, u, encarregadoId, { aluno } = {}) {
+  await exigirEncarregadoDaTurmaDirigida(bd, u, encarregadoId);
+  return bd.transaccao(async (c) => {
+    const e = (await c.query('SELECT * FROM encarregados WHERE id = $1 AND escola_id = $2 FOR UPDATE', [encarregadoId, u.escolaId])).rows[0];
+    if (!e) throw naoEncontrado('Encarregado');
+    if (!e.utilizador_id) return criarUtilizadorEncarregado(c, u, e, aluno);
+    const conta = (await c.query('SELECT id, nome_utilizador, telefone FROM utilizadores WHERE id = $1', [e.utilizador_id])).rows[0];
+    if (!conta?.nome_utilizador) {
+      throw regra('Este encarregado já tem conta no portal com o telemóvel. Para repor a palavra-passe, use «Novo código».');
+    }
+    await exigirPrimeiraActivacao(c, u, conta.id);
+    const palavraPasse = gerarSenha();
+    await c.query(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = true, sessao_versao = sessao_versao + 1
+      WHERE id = $1`, [conta.id, await gerarHash(palavraPasse)]);
+    await registar(c, u, { entidade: 'encarregado', entidadeId: e.id, accao: 'repor_palavra_passe', depois: { utilizador: conta.nome_utilizador } });
+    return folhaUtilizador(c, u, e, { utilizador: conta.nome_utilizador, palavraPasse, nova: true });
+  });
 }
 
 /** Só a secretaria, a direcção e o director da turma tratam dos acessos dos encarregados de uma turma. */
@@ -167,16 +246,44 @@ export async function codigosTurma(bd, u, chave, turmaId) {
     const feitos = new Set();
     let jaActivos = 0;
     let semEncarregado = 0;
+    const semTelefone = [];
     for (const l of await encarregadosDaTurma(c, turmaId)) {
       if (!l.encarregado_id) { semEncarregado += 1; continue; }
       if (l.estado === 'activo') { jaActivos += 1; continue; }
       const e = (await c.query('SELECT * FROM encarregados WHERE id = $1', [l.encarregado_id])).rows[0];
+      // Sem telemóvel, o código não serve: o acesso é o utilizador gerado na ficha do aluno
+      if (!e.telefone_normalizado) { semTelefone.push({ encarregado: e.nome, aluno: l.aluno }); continue; }
       if (feitos.has(e.telefone_normalizado)) continue;
       feitos.add(e.telefone_normalizado);
       folhas.push(await folha(c, u, e, await novoCodigo(c, u, chave, e)));
     }
-    return { turma: t.designacao, folhas, jaActivos, semEncarregado };
+    return { turma: t.designacao, folhas, jaActivos, semEncarregado, semTelefone };
   });
+}
+
+// ----------------------------------------------------------------------------- Código no ecrã de entrada
+
+/**
+ * O código de activação escrito no ecrã de entrada, no lugar da palavra-passe (o erro mais comum: a folha
+ * da escola traz o n.º de processo ou o telemóvel e um código, e a pessoa tenta entrar com os dois).
+ * Se o código for válido, por usar e for desta pessoa, devolve para onde a levar: a página «Activar a conta»
+ * com o identificador e o código. Não cria nem muda nada: a palavra-passe continua a ser escolhida lá.
+ * Quem tem o código já o pode usar na activação, por isso isto não revela nada que ele não abra.
+ */
+export async function codigoNoLugarDaPalavraPasse(bd, chave, identificador, palavraPasse) {
+  if (limpar(palavraPasse).length !== 8 || !/^[A-Za-z0-9-\s]+$/.test(String(palavraPasse).trim())) return null;
+  const ca = (await bd.query(`
+    SELECT a.numero_processo, e.telefone_normalizado
+    FROM codigos_acesso ca LEFT JOIN alunos a ON a.id = ca.aluno_id LEFT JOIN encarregados e ON e.id = ca.encarregado_id
+    WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now()`, [hmac(chave, palavraPasse)])).rows[0];
+  if (!ca) return null;
+  if (ca.numero_processo && limpar(ca.numero_processo) === limpar(identificador)) {
+    return { quem: 'aluno', numeroProcesso: ca.numero_processo, codigo: limpar(palavraPasse).replace(/^(.{4})/, '$1-') };
+  }
+  if (ca.telefone_normalizado && ca.telefone_normalizado === normalizarTelefone(identificador)) {
+    return { quem: 'encarregado', telefone: String(identificador).trim(), codigo: limpar(palavraPasse).replace(/^(.{4})/, '$1-') };
+  }
+  return null;
 }
 
 // ----------------------------------------------------------------------------- Activar e recuperar (públicos)
