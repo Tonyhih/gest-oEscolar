@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { api, configurarCliente, utilizadorDoToken, terminarSessao } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
 import { apagarMotivo } from '@/util/motivoSessao.js';
-import { apagarBloqueio, marcarActividade, semUsoHaMuito, temPin } from '@/util/bloqueio.js';
+import { apagarBloqueio, marcarActividade, pinAntigo, semUsoHaMuito, temPin } from '@/util/bloqueio.js';
 
 const CHAVE = 'gestao-escolar.token';
 /** A sessão fica guardada no aparelho até 7 dias (para abrir sem internet); renova-se sempre que há rede. */
@@ -54,6 +54,8 @@ export const useAutenticacao = defineStore('autenticacao', {
     token: TOKEN_INICIAL, utilizador: null, iniciado: false, acessoMestre: lerMestre(),
     // Bloqueio do aparelho (util/bloqueio.js): com a sessão guardada e mais de 5 minutos sem uso, pede o PIN
     comPin: temPin(utilizadorDoToken(TOKEN_INICIAL)),
+    // PIN de 6 algarismos (antes de passar a 8): desbloqueia, e logo a seguir pede-se um PIN novo
+    pinAntigo: pinAntigo(utilizadorDoToken(TOKEN_INICIAL)),
     bloqueado: Boolean(TOKEN_INICIAL) && semUsoHaMuito(),
   }),
 
@@ -77,7 +79,7 @@ export const useAutenticacao = defineStore('autenticacao', {
     ecraBloqueio: (s) => {
       if (!s.token || !s.utilizador) return null;
       if (s.bloqueado && s.comPin) return 'desbloquear';
-      if (!s.comPin && !s.utilizador.trocarPalavraPasse) return 'criar';
+      if ((!s.comPin || s.pinAntigo) && !s.utilizador.trocarPalavraPasse) return 'criar';
       return null;
     },
     /** Professor que dirige pelo menos uma turma */
@@ -138,6 +140,7 @@ export const useAutenticacao = defineStore('autenticacao', {
       marcarActividade();
       this.bloqueado = false;
       this.comPin = temPin(utilizadorDoToken(token));
+      this.pinAntigo = pinAntigo(utilizadorDoToken(token));
       // Guarda o perfil para abrir sem internet; os dados de outras contas deste aparelho são apagados
       const uid = utilizadorDoToken(token);
       if (uid) {
@@ -199,6 +202,7 @@ export const useAutenticacao = defineStore('autenticacao', {
     pinDefinido() {
       marcarActividade();
       this.comPin = true;
+      this.pinAntigo = false;
       this.bloqueado = false;
     },
 
@@ -223,6 +227,7 @@ export const useAutenticacao = defineStore('autenticacao', {
       this.utilizador = null;
       this.bloqueado = false;
       this.comPin = false;
+      this.pinAntigo = false;
       gravar(null);
     },
   },

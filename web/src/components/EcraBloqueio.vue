@@ -4,8 +4,8 @@ import { useRouter } from 'vue-router';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 import {
-  MINUTOS_SEM_USO, PIN_VALIDO, TENTATIVAS, definirPin, digitalDisponivel, ligarDigital, temDigital,
-  tentativasRestantes, verificarDigital, verificarPin,
+  MENSAGEM_PIN, MINUTOS_SEM_USO, PIN_TAMANHO, PIN_VALIDO, TENTATIVAS, definirPin, digitalDisponivel, ligarDigital, tamanhoPin,
+  temDigital, tentativasRestantes, verificarDigital, verificarPin,
 } from '@/util/bloqueio.js';
 
 // Ecrã por cima de toda a aplicação (a aplicação por baixo fica inactiva):
@@ -28,7 +28,9 @@ const comDigital = ref(temDigital(auth.uid));
 const podeDigital = ref(false);
 const restantes = ref(tentativasRestantes(auth.uid));
 
-const soAlgarismos = (v) => v.replace(/\D/g, '').slice(0, 6);
+// Para desbloquear, o tamanho do PIN guardado (6 nos antigos); para criar, sempre PIN_TAMANHO (8)
+const tamanho = computed(() => (props.modo === 'desbloquear' ? tamanhoPin(auth.uid) : PIN_TAMANHO));
+const soAlgarismos = (v) => v.replace(/\D/g, '').slice(0, tamanho.value);
 watch(pin, (v) => { if (v !== soAlgarismos(v)) pin.value = soAlgarismos(v); });
 watch(confirmacao, (v) => { if (v !== soAlgarismos(v)) confirmacao.value = soAlgarismos(v); });
 
@@ -47,7 +49,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('menu-aberto'));
 // ------------------------------------------------------------------------------------------- Criar o PIN
 async function guardarPin() {
   erro.value = '';
-  if (!PIN_VALIDO.test(pin.value)) { erro.value = 'O PIN tem 6 algarismos.'; return; }
+  if (!PIN_VALIDO.test(pin.value)) { erro.value = MENSAGEM_PIN; return; }
   if (pin.value !== confirmacao.value) { erro.value = 'Os dois PIN não são iguais.'; confirmacao.value = ''; return; }
   ocupado.value = true;
   try {
@@ -78,7 +80,7 @@ async function activarDigital() {
 
 // ------------------------------------------------------------------------------------------- Desbloquear
 async function desbloquearComPin() {
-  if (ocupado.value || pin.value.length !== 6) return;
+  if (ocupado.value || pin.value.length !== tamanho.value) return;
   erro.value = '';
   ocupado.value = true;
   try {
@@ -93,8 +95,8 @@ async function desbloquearComPin() {
     focar();
   }
 }
-// Com os 6 algarismos escritos, verifica logo (sem ter de carregar no botão)
-watch(pin, (v) => { if (props.modo === 'desbloquear' && v.length === 6) desbloquearComPin(); });
+// Com todos os algarismos escritos, verifica logo (sem ter de carregar no botão)
+watch(pin, (v) => { if (props.modo === 'desbloquear' && v.length === tamanho.value) desbloquearComPin(); });
 
 async function desbloquearComDigital() {
   erro.value = '';
@@ -125,10 +127,16 @@ function sair() {
         <span class="avatar-grande mb-3" aria-hidden="true">{{ iniciais }}</span>
         <p class="small text-body-secondary mb-1">{{ nome }} · {{ NOMES_PERFIL[auth.perfil] }}</p>
 
-        <template v-if="modo === 'criar' && passo === 'pin'">
+        <template v-if="modo === 'criar' && passo === 'pin' && auth.pinAntigo">
+          <h1 id="bloqueio-titulo" class="h4 mb-2">Escolha um PIN novo</h1>
+          <p class="text-body-secondary small mb-0" data-pin-antigo>
+            O PIN passou a ter {{ PIN_TAMANHO }} algarismos. Escolha um novo para continuar a proteger a sua conta neste aparelho.
+          </p>
+        </template>
+        <template v-else-if="modo === 'criar' && passo === 'pin'">
           <h1 id="bloqueio-titulo" class="h4 mb-2">Proteja a sua conta neste aparelho</h1>
           <p class="text-body-secondary small mb-0">
-            Escolha um PIN de 6 algarismos. A aplicação pede-o ao abrir e depois de {{ MINUTOS_SEM_USO }} minutos sem uso,
+            Escolha um PIN de {{ PIN_TAMANHO }} algarismos. A aplicação pede-o ao abrir e depois de {{ MINUTOS_SEM_USO }} minutos sem uso,
             para ninguém usar a sua conta se pegar no aparelho.
           </p>
         </template>
@@ -144,12 +152,12 @@ function sair() {
 
       <!-- Criar o PIN -->
       <form v-if="modo === 'criar' && passo === 'pin'" novalidate @submit.prevent="guardarPin">
-        <label for="pin-novo" class="form-label fw-semibold">PIN (6 algarismos)</label>
+        <label for="pin-novo" class="form-label fw-semibold">PIN ({{ PIN_TAMANHO }} algarismos)</label>
         <input id="pin-novo" ref="campo" v-model="pin" class="form-control form-control-lg campo-pin mb-3" type="password"
-               inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" required>
+               inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO" pattern="[0-9]*" required>
         <label for="pin-confirmar" class="form-label fw-semibold">Repita o PIN</label>
         <input id="pin-confirmar" v-model="confirmacao" class="form-control form-control-lg campo-pin mb-3" type="password"
-               inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" required>
+               inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO" pattern="[0-9]*" required>
         <div v-if="erro" class="alert alert-danger py-2 small" role="alert">{{ erro }}</div>
         <button class="btn btn-primary btn-lg w-100" type="submit" :disabled="ocupado">Guardar o PIN</button>
         <p class="small text-body-secondary mt-3 mb-0">
@@ -172,7 +180,7 @@ function sair() {
       <form v-else novalidate @submit.prevent="desbloquearComPin">
         <label for="pin" class="visually-hidden">PIN</label>
         <input id="pin" ref="campo" v-model="pin" class="form-control form-control-lg campo-pin mb-3" type="password"
-               inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" placeholder="••••••"
+               inputmode="numeric" autocomplete="off" :maxlength="tamanho" pattern="[0-9]*" :placeholder="'•'.repeat(tamanho)"
                :disabled="ocupado" aria-describedby="pin-ajuda">
         <div v-if="erro" class="alert alert-danger py-2 small" role="alert">{{ erro }}</div>
         <p v-else id="pin-ajuda" class="small text-body-secondary text-center">
