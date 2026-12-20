@@ -220,7 +220,7 @@ export async function areaDoProfessor(bd, u) {
   const classeDe = new Map(classes.map((c) => [c.id, { codigo: c.codigo, designacao: c.designacao, ordem: c.ordem }]));
   // Estado de cada trimestre em cada turma: publicado (pauta publicada), aberto (aceita notas) ou fechado
   const { rows: tris } = await bd.query(`
-    SELECT t.id AS turma_id, tr.numero, tr.aberto,
+    SELECT t.id AS turma_id, tr.numero, trimestre_aberto(tr.ano_lectivo_id, tr.numero, t.id) AS aberto,
            EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = t.id AND p.trimestre = tr.numero) AS publicado
     FROM turmas t JOIN trimestres tr ON tr.ano_lectivo_id = t.ano_lectivo_id
     WHERE t.escola_id = $1 AND t.id = ANY($2::uuid[]) ORDER BY tr.numero`, [u.escolaId, turmas.map((t) => t.id)]);
@@ -262,7 +262,7 @@ async function notasPorLancar(bd, u, turmas) {
               AND n.mt IS NOT NULL) AS com_media
     FROM atribuicoes a
     JOIN turmas t ON t.id = a.turma_id
-    JOIN trimestres tr ON tr.ano_lectivo_id = t.ano_lectivo_id AND tr.aberto
+    JOIN trimestres tr ON tr.ano_lectivo_id = t.ano_lectivo_id AND trimestre_aberto(tr.ano_lectivo_id, tr.numero, t.id)
     WHERE a.professor_id = $1 AND a.escola_id = $2 AND a.turma_id = ANY($3::uuid[])
       AND NOT EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = a.turma_id AND p.trimestre = tr.numero)
     ORDER BY tr.fim, a.turma_id`, [u.professorId, u.escolaId, [...numericas.keys()]]);

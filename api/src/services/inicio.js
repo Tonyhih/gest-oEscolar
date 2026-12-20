@@ -20,7 +20,7 @@ export async function daEscola(bd, u) {
 
   const dia = hoje();
   const trimestres = (await bd.query(
-    'SELECT numero, inicio, fim, aberto FROM trimestres WHERE ano_lectivo_id = $1 ORDER BY numero', [ano.id])).rows
+    'SELECT numero, inicio, fim, trimestre_aberto(ano_lectivo_id, numero) AS aberto FROM trimestres WHERE ano_lectivo_id = $1 ORDER BY numero', [ano.id])).rows
     .map((t) => ({ numero: t.numero, inicio: data(t.inicio), fim: data(t.fim), aberto: t.aberto }));
   // O trimestre em curso pela data; fora das datas, o último aberto; senão, o último que já começou
   const trimestre = trimestres.find((t) => t.inicio <= dia && dia <= t.fim)

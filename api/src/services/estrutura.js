@@ -6,9 +6,12 @@ import { registar } from './auditoria.js';
 // Anos lectivos e trimestres (RF10)
 // ======================================================================
 
+// aberto: o estado que vale agora (pelas datas ou à mão); abertoManual: o interruptor de quando é à mão
 const SQL_ANO = `
-  SELECT a.id, a.designacao, a.activo,
-         coalesce((SELECT json_agg(json_build_object('numero', t.numero, 'inicio', t.inicio, 'fim', t.fim, 'aberto', t.aberto)
+  SELECT a.id, a.designacao, a.activo, a.trimestres_pelas_datas,
+         coalesce((SELECT json_agg(json_build_object('numero', t.numero, 'inicio', t.inicio, 'fim', t.fim,
+                                                     'aberto', trimestre_aberto(t.ano_lectivo_id, t.numero),
+                                                     'abertoManual', t.aberto, 'prolongadoAte', t.prolongado_ate)
                                     ORDER BY t.numero)
                    FROM trimestres t WHERE t.ano_lectivo_id = a.id), '[]') AS trimestres
   FROM anos_lectivos a`;
@@ -34,13 +37,13 @@ function validarTrimestres(trimestres) {
   return ordenados;
 }
 
-export async function criarAno(bd, u, { designacao, trimestres }) {
+export async function criarAno(bd, u, { designacao, trimestres, trimestresPelasDatas = true }) {
   const ts = validarTrimestres(trimestres);
   const id = await bd.transaccao(async (c) => {
-    const ano = await inserir(c, 'anos_lectivos', { escola_id: u.escolaId, designacao });
+    const ano = await inserir(c, 'anos_lectivos', { escola_id: u.escolaId, designacao, trimestres_pelas_datas: trimestresPelasDatas });
     for (const t of ts) {
       await inserir(c, 'trimestres', { escola_id: u.escolaId, ano_lectivo_id: ano.id, numero: t.numero,
-                                       inicio: t.inicio, fim: t.fim, aberto: t.aberto });
+                                       inicio: t.inicio, fim: t.fim, aberto: t.aberto, prolongado_ate: t.prolongadoAte ?? null });
     }
     await registar(c, u, { entidade: 'ano_lectivo', entidadeId: ano.id, accao: 'criar' });
     return ano.id;
@@ -48,7 +51,7 @@ export async function criarAno(bd, u, { designacao, trimestres }) {
   return obterAno(bd, u, id);
 }
 
-export async function actualizarAno(bd, u, id, { designacao, trimestres }) {
+export async function actualizarAno(bd, u, id, { designacao, trimestres, trimestresPelasDatas }) {
   const ano = await obterAno(bd, u, id);
   const ts = trimestres ? validarTrimestres(trimestres) : null;
   // As notas e as faltas estão partidas pelo ano (migração 026): com matrículas, o ano não muda
@@ -58,13 +61,52 @@ export async function actualizarAno(bd, u, id, { designacao, trimestres }) {
   }
   await bd.transaccao(async (c) => {
     if (designacao) await c.query('UPDATE anos_lectivos SET designacao = $2 WHERE id = $1', [id, designacao]);
+    if (trimestresPelasDatas !== undefined) await c.query('UPDATE anos_lectivos SET trimestres_pelas_datas = $2 WHERE id = $1', [id, trimestresPelasDatas]);
     for (const t of ts ?? []) {
-      await c.query('UPDATE trimestres SET inicio = $3, fim = $4, aberto = $5 WHERE ano_lectivo_id = $1 AND numero = $2',
-        [id, t.numero, t.inicio, t.fim, t.aberto]);
+      // Sem prolongadoAte no pedido, o prazo prolongado fica como estava
+      await c.query(`UPDATE trimestres SET inicio = $3, fim = $4, aberto = $5,
+                       prolongado_ate = CASE WHEN $6::boolean THEN $7::date ELSE prolongado_ate END
+                     WHERE ano_lectivo_id = $1 AND numero = $2`,
+        [id, t.numero, t.inicio, t.fim, t.aberto, t.prolongadoAte !== undefined, t.prolongadoAte ?? null]);
     }
-    await registar(c, u, { entidade: 'ano_lectivo', entidadeId: id, accao: 'actualizar', antes: ano, depois: { designacao, trimestres: ts } });
+    await registar(c, u, { entidade: 'ano_lectivo', entidadeId: id, accao: 'actualizar', antes: ano,
+                           depois: { designacao, trimestres: ts, trimestresPelasDatas } });
   });
   return obterAno(bd, u, id);
+}
+
+/** Prazos prolongados de turmas num ano lectivo: [{ turma, designacao, trimestre, ate }]. */
+export async function listarProlongamentos(bd, u, anoId) {
+  await obterAno(bd, u, anoId);
+  const { rows } = await bd.query(`
+    SELECT p.turma_id AS turma, p.trimestre, p.ate
+    FROM prolongamentos_trimestre p JOIN turmas t ON t.id = p.turma_id
+    WHERE t.ano_lectivo_id = $1 AND p.escola_id = $2 ORDER BY p.trimestre, p.ate`, [anoId, u.escolaId]);
+  return camel(rows);
+}
+
+/**
+ * Prolonga (ou volta a pôr) o prazo de lançamento de um trimestre só para uma turma (M4). Com `ate` nulo,
+ * tira o prolongamento. Fica na auditoria.
+ */
+export async function prolongarTrimestreTurma(bd, u, turmaId, trimestre, ate) {
+  const t = (await bd.query('SELECT id, ano_lectivo_id FROM turmas WHERE id = $1 AND escola_id = $2', [turmaId, u.escolaId])).rows[0];
+  if (!t) throw naoEncontrado('Turma');
+  const tr = (await bd.query('SELECT fim FROM trimestres WHERE ano_lectivo_id = $1 AND numero = $2', [t.ano_lectivo_id, trimestre])).rows[0];
+  if (!tr) throw naoEncontrado('Trimestre');
+  const antes = (await bd.query('SELECT ate FROM prolongamentos_trimestre WHERE turma_id = $1 AND trimestre = $2', [turmaId, trimestre])).rows[0] ?? null;
+  await bd.transaccao(async (c) => {
+    if (ate) {
+      await c.query(`INSERT INTO prolongamentos_trimestre (escola_id, turma_id, trimestre, ate, criado_por) VALUES ($1, $2, $3, $4, $5)
+                     ON CONFLICT (turma_id, trimestre) DO UPDATE SET ate = EXCLUDED.ate, criado_por = EXCLUDED.criado_por, criado_em = now()`,
+        [u.escolaId, turmaId, trimestre, ate, u.id]);
+    } else {
+      await c.query('DELETE FROM prolongamentos_trimestre WHERE turma_id = $1 AND trimestre = $2', [turmaId, trimestre]);
+    }
+    await registar(c, u, { entidade: 'turma', entidadeId: turmaId, accao: 'prolongar_trimestre',
+                           antes: antes && { trimestre, ate: antes.ate }, depois: { trimestre, ate: ate ?? null } });
+  });
+  return { turma: turmaId, trimestre, ate: ate ?? null };
 }
 
 /** Só um ano lectivo activo por escola (o índice único parcial garante-o também na BD). */

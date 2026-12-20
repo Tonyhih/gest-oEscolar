@@ -71,7 +71,7 @@ export async function painel(bd, u, turmaId, { trimestre: pedido } = {}) {
   };
 
   const trimestres = (await bd.query(`
-    SELECT tr.numero, tr.inicio, tr.fim, tr.aberto,
+    SELECT tr.numero, tr.inicio, tr.fim, trimestre_aberto(tr.ano_lectivo_id, tr.numero, $2::uuid) AS aberto,
            EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = $2 AND p.trimestre = tr.numero) AS publicado
     FROM trimestres tr WHERE tr.ano_lectivo_id = $1 ORDER BY tr.numero`, [t.ano_lectivo_id, t.id])).rows
     .map((r) => ({ numero: r.numero, inicio: r.inicio, fim: r.fim, estado: r.publicado ? 'publicado' : r.aberto ? 'aberto' : 'fechado' }));
