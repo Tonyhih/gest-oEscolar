@@ -160,6 +160,8 @@ export function criarRotas(config) {
   r.put('/turmas/:id/avaliacoes-descritivas', auth, perfil('professor', 'director'),
     v({ params: paramsId, query: E.queryLancamento, body: E.descritivasLote }), N.descritivas);
   r.post('/turmas/:id/trimestres/:n/publicar', auth, perfil(...PED, 'professor'), v({ params: E.paramsTurmaTrimestre }), N.publicar);
+  // Publicar o trimestre de várias turmas de uma vez (direcção pedagógica): as mesmas regras, turma a turma
+  r.post('/trimestres/:n/publicar', auth, perfil(...PED), v({ params: E.paramsTrimestre, body: E.publicarVariasTurmas }), N.publicarVarias);
   r.post('/notas/:id/correccoes', auth, perfil(...PED), v({ params: paramsId, body: E.correccao }), N.corrigir);
   r.get('/turmas/:id/pautas/trimestres/:n', ...escola, v({ params: E.paramsTurmaTrimestre, query: E.formatoPautaTrimestral }), caroSeFicheiro, N.pautaTrimestral);
   r.get('/turmas/:id/pautas/final', ...escola, v({ params: paramsId, query: E.formatoPauta }), caroSeFicheiro, N.pautaFinal);

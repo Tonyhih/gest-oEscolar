@@ -37,6 +37,32 @@ export function filtrarLancamento(linhas, { atrasados = false, classe = '' } = {
 }
 
 /**
+ * Turmas prontas a publicar o trimestre: todas as disciplinas com as notas lançadas, com alunos e ainda por
+ * publicar (a publicação em lote do acompanhamento). A API volta a verificar cada turma ao publicar.
+ * @returns {{ id: string, designacao: string, alunos: number }[]}
+ */
+export function turmasProntas(linhas, { classe = '' } = {}) {
+  const turmas = new Map();
+  for (const l of linhas ?? []) {
+    if (classe && l.classe !== classe) continue;
+    if (!turmas.has(l.turma.id)) turmas.set(l.turma.id, { id: l.turma.id, designacao: l.turma.designacao, alunos: l.alunos, publicado: l.publicado, emFalta: 0 });
+    turmas.get(l.turma.id).emFalta += l.emFalta;
+  }
+  return [...turmas.values()].filter((t) => !t.publicado && t.alunos > 0 && t.emFalta === 0)
+    .map(({ id, designacao, alunos }) => ({ id, designacao, alunos }));
+}
+
+/** Texto do resultado da publicação em lote: «3 turmas publicadas. Não foi possível publicar: 9.ª A (Faltam 5 notas…).» */
+export function textoPublicacaoLote(r, nomes = {}) {
+  const partes = [];
+  if (r.publicadas.length) partes.push(`${plural(r.publicadas.length, 'turma publicada', 'turmas publicadas')}. Os encarregados já podem ver as notas.`);
+  if (r.falhadas.length) {
+    partes.push(`Não foi possível publicar: ${r.falhadas.map((f) => `${nomes[f.turma] ?? 'turma'} (${f.motivo.replace(/\.$/, '')})`).join('; ')}.`);
+  }
+  return partes.join(' ');
+}
+
+/**
  * As linhas em atraso agrupadas por professor, para lembrar cada um de uma vez:
  * [{ nome, telefoneNormalizado, emFalta, itens: [{ turma, sigla, emFalta }] }], quem tem mais em falta primeiro.
  */

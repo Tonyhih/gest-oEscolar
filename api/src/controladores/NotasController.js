@@ -53,6 +53,11 @@ export class NotasController {
     res.json(await this.#casos(req.bd).publicarTrimestre.executar(req.utilizador, { turmaId: params.id, trimestre: params.n }));
   };
 
+  publicarVarias = async (req, res) => {
+    const { params, body } = req.dados;
+    res.json(await this.#casos(req.bd).publicarVariasTurmas.executar(req.utilizador, { turmas: body.turmas, trimestre: params.n }));
+  };
+
   corrigir = async (req, res) => {
     const { params, body } = req.dados;
     const r = await this.#casos(req.bd).corrigirNota.executar(req.utilizador, { notaId: params.id, ...body });
