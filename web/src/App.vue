@@ -10,6 +10,7 @@ import EstadoLigacao from '@/components/EstadoLigacao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import { contarFila } from '@/offline/fila.js';
 import { gruposMenu } from '@/util/menu.js';
+import { api } from '@/api/cliente.js';
 import { chaveEcra } from '@/util/ecra.js';
 
 const auth = useAutenticacao();
@@ -19,6 +20,17 @@ const router = useRouter();
 // Menu conforme o perfil, definido num só sítio (util/menu.js); a API volta a verificar as permissões
 const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
   : gruposMenu(auth.perfil, { ehDirectorTurma: auth.ehDirectorTurma })));
+
+// Pedidos de acesso ao portal por tratar: o número aparece no menu (conta-se ao entrar e ao sair da página dos pedidos)
+const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente
+  && ['director', 'subdirector_administrativo', 'secretaria'].includes(auth.perfil));
+const pedidosAcesso = ref(0);
+async function contarPedidosAcesso() {
+  if (!verPedidos.value) { pedidosAcesso.value = 0; return; }
+  try { pedidosAcesso.value = (await api.get('/pedidos-acesso')).length; } catch { /* sem rede: fica o número anterior */ }
+}
+watch(verPedidos, contarPedidosAcesso, { immediate: true });
+watch(() => route.name, (novo, antigo) => { if (antigo === 'acessos-portal' || novo === 'inicio') contarPedidosAcesso(); });
 
 // Pesquisa rápida de alunos: para quem trabalha com as fichas (o professor não pesquisa a escola toda)
 const pesquisaAlunos = computed(() => !auth.trocaPendente
@@ -90,6 +102,8 @@ async function sair() {
               <li v-for="item in g.itens" :key="item.nome">
                 <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
                   <IconeMenu :nome="item.nome" />{{ item.texto }}
+                  <span v-if="item.nome === 'acessos-portal' && pedidosAcesso" class="badge rounded-pill text-bg-warning ms-auto"
+                        :aria-label="`${pedidosAcesso} por tratar`">{{ pedidosAcesso }}</span>
                 </RouterLink>
               </li>
             </ul>
