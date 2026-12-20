@@ -61,6 +61,8 @@ export const rotas = [
     meta: { perfis: ['admin_plataforma', ...TODOS], titulo: 'O meu perfil' } },
   { path: '/direccao-turma', name: 'direccao-turma', component: () => import('@/views/DireccaoTurmaView.vue'),
     meta: { perfis: ['professor'], titulo: 'Direcção de turma' } },
+  { path: '/quadro-honra-especial', name: 'quadro-honra-especial', component: () => import('@/views/QuadroHonraEspecialView.vue'),
+    meta: { perfis: ['director', SP, 'secretaria'], titulo: 'Quadro de honra especial' } },
   { path: '/turmas/:id/ranking', name: 'ranking', component: () => import('@/views/RankingView.vue'), props: true,
     meta: { perfis: TODOS, titulo: 'Ranking' } },
   { path: '/turmas/:id/pautas', name: 'pautas', component: () => import('@/views/PautasView.vue'), props: true,

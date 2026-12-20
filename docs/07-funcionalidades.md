@@ -124,6 +124,12 @@ O aluno tem o seu próprio portal, escrito para ele, na primeira pessoa: «O meu
 
 O encarregado vê as mesmas novidades no portal dele, sobre o educando («Hélder precisa de pelo menos 10,5 no 3.º trimestre»).
 
+### Quadro de honra
+
+Os alunos com média de 15 valores ou mais (7,5 nas classes de escala 0 a 10) aparecem no quadro de honra, por trimestre ou no ano lectivo. A média é a das MT de todas as disciplinas; a do ano junta as MT de todos os trimestres com notas. Só entra quem tem todas as MT que a turma já tem nesse período. O quadro está no início da direcção, dos subdirectores, da secretaria e da coordenação (todas as turmas, com filtro por turma), no início do professor (as turmas onde lecciona ou que dirige) e no portal do encarregado e do aluno (a turma do aluno, só com os trimestres publicados e sem o número de processo dos colegas). Ficam de fora as turmas de avaliação descritiva e as de estágio.
+
+O **quadro de honra especial** é o que a escola decide publicar no portal, com fotografias. O director, o subdirector pedagógico ou a secretaria abrem-no pela ligação no cartão do quadro de honra do início: escolhem o período (um trimestre ou o ano) e o título, juntam as fotografias dos alunos do quadro (só desses; a fotografia é reduzida no navegador e guardada pequena) e publicam. Ao publicar, a lista fica guardada tal como estava; o portal mostra-a com as fotografias até a escola a retirar ou publicar de novo. Nos painéis da app o quadro de honra continua sem fotografias.
+
 ### Ranking da turma
 
 Na página da turma aparecem os 2 alunos com a melhor média do trimestre (média das MT de todas as disciplinas). O ranking completo fica numa página própria. O professor vê o ranking em vez da lista de alunos.

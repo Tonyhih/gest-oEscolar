@@ -8,6 +8,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import CartaoDireccaoTurma from '@/components/CartaoDireccaoTurma.vue';
+import QuadroHonra from '@/components/QuadroHonra.vue';
 import { vOnda } from '@/directivas/onda.js';
 
 // Início do professor: quem é, os números do ano, atalhos e as disciplinas que lecciona.
@@ -162,6 +163,9 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
           </div>
         </div>
       </section>
+
+      <!-- Quadro de honra das turmas onde lecciona ou que dirige -->
+      <QuadroHonra v-if="a.turmas?.length" url="/quadro-honra" ambito="Os melhores alunos das suas turmas" class="mb-4" />
 
       <h2 class="h5 mb-3">Acesso rápido</h2>
       <div class="atalhos mb-4">
