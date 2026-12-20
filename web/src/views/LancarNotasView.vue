@@ -14,9 +14,12 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import DatasProvas from '@/components/DatasProvas.vue';
 import MiniPautaExcel from '@/components/MiniPautaExcel.vue';
 import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
+import FiltroRecolhivel from '@/components/FiltroRecolhivel.vue';
+import { useTelemovel } from '@/composables/useEcra.js';
 
 // Lançar notas: o professor escolhe classe, turma, disciplina e trimestre no filtro e preenche a grelha.
-// Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Ctrl+S grava.
+// Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Tab passa à nota seguinte; Ctrl+S grava.
+// No telemóvel, um cartão por aluno: Enter passa à nota seguinte do mesmo aluno e, no fim, ao aluno seguinte.
 // O que ainda não foi gravado fica guardado neste aparelho e é enviado quando a rede voltar.
 // Colar uma coluna (ou várias, de uma folha de cálculo) preenche os alunos seguintes.
 // A mini-pauta em Excel: descarregar o modelo (já com as notas) e carregá-lo preenchido, para rever e gravar.
@@ -24,6 +27,7 @@ const route = useRoute();
 const auth = useAutenticacao();
 const router = useRouter();
 const accao = useAccao();
+const telemovel = useTelemovel();
 
 // ---------------------------------------------------------------- Filtro
 const area = usePedido(() => api.get('/professores/eu'));
@@ -39,6 +43,9 @@ const sel = ref({ classe: '', turma: '', disciplina: '', trimestre: 0 });
 const turmasDaClasse = computed(() => turmas.value.filter((t) => t.classe?.codigo === sel.value.classe));
 const turma = computed(() => turmas.value.find((t) => t.id === sel.value.turma));
 const disciplina = computed(() => turma.value?.disciplinas.find((d) => d.id === sel.value.disciplina));
+/** O que está escolhido, numa linha (filtro recolhido). */
+const resumoFiltro = computed(() => [turma.value?.designacao, disciplina.value?.nome, sel.value.trimestre ? `${sel.value.trimestre}.º trimestre` : '']
+  .filter(Boolean).join(' · '));
 
 const detalhe = usePedido(() => (sel.value.turma ? api.get(`/turmas/${sel.value.turma}`) : null), { imediato: false });
 const av = computed(() => detalhe.dados.value?.avaliacao);
@@ -79,6 +86,8 @@ const iPF = computed(() => COLUNAS.value.findIndex((c) => c.campo === 'exame'));
 const colunasNota = computed(() => COLUNAS.value.filter((c) => c.campo !== 'exame'));
 /** Valor gravado de uma coluna. */
 const valorDe = (l, campo) => (campo.startsWith('ac') ? l.ac[Number(campo.slice(2)) - 1] : l[campo]);
+/** Cor por função: as provas (NPP, NPT, CP1, CP2, PF) em amarelo-claro; as avaliações contínuas em branco. */
+const ehProva = (c) => ['npp', 'npt', 'exame'].includes(c.campo);
 
 /** Primeira escolha: a da ligação (?turma=&disciplina=&trimestre=) ou a primeira turma e o trimestre aberto. */
 watch([turmas, anos.carregando], () => {
@@ -293,6 +302,12 @@ function focar(linha, coluna) {
   return false;
 }
 function tecla(e, linha, coluna) {
+  // Cartões (telemóvel): Enter segue para a nota seguinte do mesmo aluno; no fim, para o aluno seguinte
+  if (telemovel.value && e.key === 'Enter') {
+    e.preventDefault();
+    if (!focar(linha, coluna + 1)) focar(linha + 1, 0);
+    return;
+  }
   if (e.key === 'Enter' || e.key === 'ArrowDown') {
     e.preventDefault();
     // No fim da coluna, passa ao primeiro aluno da coluna seguinte
@@ -328,38 +343,35 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
 
   <EstadoPedido :carregando="area.carregando.value" :erro="area.erro.value" :vazio="area.dados.value && turmas.length === 0"
                 texto-vazio="Não tem turmas com notas no ano lectivo activo." @repetir="area.executar()">
-    <!-- Filtro -->
-    <section class="filtro card shadow-sm mb-3" aria-label="Filtro">
-      <div class="card-body">
-        <div class="filtro-titulo"><IconeMenu nome="filtro" :tamanho="16" />Filtro</div>
-        <div class="row g-2">
-          <div class="col-6 col-md-3">
-            <label class="form-label" for="f-classe">Classe</label>
-            <select id="f-classe" class="form-select" :value="sel.classe" @change="mudar('classe', $event.target.value, $event)">
-              <option v-for="c in classes" :key="c.codigo" :value="c.codigo">{{ c.designacao }}</option>
-            </select>
-          </div>
-          <div class="col-6 col-md-3">
-            <label class="form-label" for="f-turma">Turma</label>
-            <select id="f-turma" class="form-select" :value="sel.turma" @change="mudar('turma', $event.target.value, $event)">
-              <option v-for="t in turmasDaClasse" :key="t.id" :value="t.id">{{ t.designacao.replace(/^\S+\s/, '') }}</option>
-            </select>
-          </div>
-          <div class="col-6 col-md-3">
-            <label class="form-label" for="f-disciplina">Disciplina</label>
-            <select id="f-disciplina" class="form-select" :value="sel.disciplina" @change="mudar('disciplina', $event.target.value, $event)">
-              <option v-for="d in turma?.disciplinas ?? []" :key="d.id" :value="d.id">{{ d.nome }}</option>
-            </select>
-          </div>
-          <div class="col-6 col-md-3">
-            <label class="form-label" for="f-trimestre">Trimestre</label>
-            <select id="f-trimestre" class="form-select" :value="sel.trimestre" @change="mudar('trimestre', $event.target.value, $event)">
-              <option v-for="x in trimestres" :key="x.numero" :value="x.numero">{{ x.numero }}.º trimestre{{ x.aberto ? '' : ' (fechado)' }}</option>
-            </select>
-          </div>
+    <!-- Filtro: recolhe-se e mostra numa linha o que está escolhido (no telemóvel começa recolhido) -->
+    <FiltroRecolhivel class="filtro" :resumo="resumoFiltro" :aberto="!telemovel">
+      <div class="row g-2">
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-classe">Classe</label>
+          <select id="f-classe" class="form-select" :value="sel.classe" @change="mudar('classe', $event.target.value, $event)">
+            <option v-for="c in classes" :key="c.codigo" :value="c.codigo">{{ c.designacao }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-turma">Turma</label>
+          <select id="f-turma" class="form-select" :value="sel.turma" @change="mudar('turma', $event.target.value, $event)">
+            <option v-for="t in turmasDaClasse" :key="t.id" :value="t.id">{{ t.designacao.replace(/^\S+\s/, '') }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-disciplina">Disciplina</label>
+          <select id="f-disciplina" class="form-select" :value="sel.disciplina" @change="mudar('disciplina', $event.target.value, $event)">
+            <option v-for="d in turma?.disciplinas ?? []" :key="d.id" :value="d.id">{{ d.nome }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label" for="f-trimestre">Trimestre</label>
+          <select id="f-trimestre" class="form-select" :value="sel.trimestre" @change="mudar('trimestre', $event.target.value, $event)">
+            <option v-for="x in trimestres" :key="x.numero" :value="x.numero">{{ x.numero }}.º trimestre{{ x.aberto ? '' : ' (fechado)' }}</option>
+          </select>
         </div>
       </div>
-    </section>
+    </FiltroRecolhivel>
 
     <!-- Datas das provas deste trimestre (não há provas no 3.º trimestre da classe de exame) -->
     <DatasProvas v-if="sel.turma && sel.disciplina && linhas.length && !soMac" :turma="sel.turma" :disciplina="sel.disciplina"
@@ -384,19 +396,19 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                       :conferir="{ disciplina: disciplina?.nome, sigla: disciplina?.sigla, turma: turma?.designacao, trimestre: sel.trimestre }"
                       :pode-carregar="podeEditar || podePF" :aplicar="aplicarExcel" :chave="`${sel.turma}|${sel.disciplina}|${sel.trimestre}`" />
       <form class="card shadow-sm grelha-cartao" :aria-label="`Notas de ${disciplina?.nome ?? ''}`" @submit.prevent="gravar">
-        <div ref="tabela" class="grelha-rolar">
+        <div v-if="!telemovel" ref="tabela" class="grelha-rolar">
           <table class="table table-sm mb-0 grelha">
             <thead>
               <tr>
                 <th scope="col" class="aluno">Aluno</th>
                 <template v-for="(c, k) in colunasNota" :key="c.campo">
-                  <th scope="col" :title="c.titulo">{{ c.nome }}</th>
+                  <th scope="col" :class="{ prova: ehProva(c) }" :title="c.titulo">{{ c.nome }}</th>
                   <th v-if="k === 4" scope="col" class="calc" title="Média das avaliações contínuas">MAC</th>
                 </template>
                 <th scope="col" class="calc" :title="soMac ? 'Média do trimestre (igual ao MAC)' : 'Média do trimestre'">MT</th>
                 <template v-if="fimDoAno">
                   <th scope="col" class="calc fim" title="Classificação anual: (MT1 + MT2 + MT3) / 3">CAP</th>
-                  <th scope="col" title="Prova final (exame)">PF</th>
+                  <th scope="col" class="prova" title="Prova final (exame)">PF</th>
                   <th scope="col" class="calc" title="Classificação final: CAP × 0,4 + PF × 0,6, arredondada à unidade">CF</th>
                 </template>
               </tr>
@@ -406,7 +418,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                 <!-- Na grelha, só o primeiro e o último nome; o nome completo aparece ao passar o rato (e no mapa geral) -->
                 <th scope="row" class="aluno" :title="l.aluno.nome"><span class="numero">{{ i + 1 }}</span>{{ primeiroEUltimoNome(l.aluno.nome) }}</th>
                 <template v-for="(c, k) in colunasNota" :key="c.campo">
-                  <td>
+                  <td :class="{ prova: ehProva(c) }">
                     <input v-if="editavel(k)" v-model="l.ed[k]" class="nota" :class="{ invalida: erroCelula(l.ed[k]) }"
                            inputmode="decimal" autocomplete="off" placeholder=" " :data-l="i" :data-c="k"
                            :aria-label="`${c.titulo} de ${l.aluno.nome}`" :title="erroCelula(l.ed[k])"
@@ -418,7 +430,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                 <td class="calc mt" :class="{ negativa: negativa(mt(l)), vazio: mt(l) === null }">{{ nota1(mt(l)) }}</td>
                 <template v-if="fimDoAno">
                   <td class="calc fim" :class="{ negativa: negativa(cap(l)), vazio: cap(l) === null }" data-coluna="cap">{{ nota1(cap(l)) }}</td>
-                  <td>
+                  <td class="prova">
                     <input v-if="podePF" v-model="l.ed[iPF]" class="nota" :class="{ invalida: erroCelula(l.ed[iPF]) }"
                            inputmode="decimal" autocomplete="off" placeholder=" " :data-l="i" :data-c="iPF"
                            :aria-label="`Prova final (exame) de ${l.aluno.nome}`" :title="erroCelula(l.ed[iPF])"
@@ -432,6 +444,31 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
           </table>
         </div>
 
+        <!-- Telemóvel: um cartão por aluno, com as caixas de nota grandes e as médias calculadas por baixo -->
+        <ol v-else ref="tabela" class="cartoes-notas list-unstyled mb-0">
+          <li v-for="(l, i) in linhas" :key="l.matricula" class="cartao-aluno" :class="{ alterada: porGravar && l.ed.join('|') !== l.original }">
+            <p class="cartao-nome"><span class="numero">{{ i + 1 }}</span>{{ l.aluno.nome }}</p>
+            <div class="cartao-campos">
+              <label v-for="(c, k) in COLUNAS" :key="c.campo" class="campo" :class="{ prova: ehProva(c) }">
+                <span class="campo-nome" :title="c.titulo">{{ c.nome }}</span>
+                <input v-if="editavel(k)" v-model="l.ed[k]" class="nota" :class="{ invalida: erroCelula(l.ed[k]) }"
+                       inputmode="decimal" autocomplete="off" placeholder=" " :data-l="i" :data-c="k"
+                       :aria-label="`${c.titulo} de ${l.aluno.nome}`" :title="erroCelula(l.ed[k])"
+                       :enterkeyhint="k < COLUNAS.length - 1 || i < linhas.length - 1 ? 'next' : 'done'"
+                       @focus="$event.target.select()" @keydown="tecla($event, i, k)" @paste="colar($event, i, k)" />
+                <span v-else class="nota-lida" :class="{ negativa: k >= 5 && negativa(lida(l, k)), vazio: lida(l, k) === null }">{{ nota1(lida(l, k)) }}</span>
+              </label>
+            </div>
+            <dl class="cartao-medias">
+              <div><dt>MAC</dt><dd :class="{ negativa: negativa(mac(l)), vazio: mac(l) === null }">{{ nota1(mac(l)) }}</dd></div>
+              <div><dt>MT</dt><dd :class="{ negativa: negativa(mt(l)), vazio: mt(l) === null }">{{ nota1(mt(l)) }}</dd></div>
+              <template v-if="fimDoAno">
+                <div><dt>CAP</dt><dd :class="{ negativa: negativa(cap(l)), vazio: cap(l) === null }">{{ nota1(cap(l)) }}</dd></div>
+                <div><dt>CF</dt><dd :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }">{{ notaInteira(cf(l)) }}</dd></div>
+              </template>
+            </dl>
+          </li>
+        </ol>
         <div class="barra">
           <span class="progresso" :title="`Alunos com MT: ${completos} de ${linhas.length}`">
             <span class="progresso-trilho"><span :style="{ width: `${(completos / (linhas.length || 1)) * 100}%` }" /></span>
@@ -462,51 +499,54 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
 </template>
 
 <style scoped>
-.filtro-titulo {
-  display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem;
-  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bs-secondary-color);
-}
-.filtro .form-label { font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.25rem; }
+.filtro .form-label { font-size: var(--ge-fs-14); font-weight: 500; margin-bottom: 0.25rem; }
 
 /* A grelha desliza dentro do cartão: o cabeçalho e a barra de gravar ficam sempre visíveis */
 .grelha-cartao { overflow: hidden; }
 .grelha-rolar { max-height: calc(100dvh - 17rem); min-height: 16rem; overflow: auto; }
 .grelha { font-variant-numeric: tabular-nums; }
-.grelha th, .grelha td { text-align: center; vertical-align: middle; padding: 0.2rem 0.25rem; white-space: nowrap; }
+.grelha th, .grelha td { text-align: center; vertical-align: middle; padding: 0.3rem 0.3rem; white-space: nowrap; }
 .grelha thead th {
-  position: sticky; top: 0; z-index: 2; background: var(--ge-cabecalho-tabela);
-  font-size: 0.75rem; letter-spacing: 0.04em; color: var(--bs-secondary-color); padding-block: 0.55rem; cursor: help;
+  position: sticky; top: 0; z-index: 2; background: var(--ge-cabecalho-tabela); color: var(--ge-cabecalho-tabela-texto);
+  font-size: var(--ge-fs-14); padding-block: 0.6rem; cursor: help;
 }
 .grelha .aluno {
   position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 500; background: var(--bs-body-bg);
   min-width: 13rem; padding-inline: 0.75rem;
 }
 .grelha thead .aluno { z-index: 3; background: var(--ge-cabecalho-tabela); cursor: default; }
-.numero { display: inline-block; width: 1.75rem; color: var(--bs-secondary-color); font-weight: 400; font-size: 0.8125rem; }
-.grelha tbody tr:hover > :not(.calc) { background: var(--bs-tertiary-bg); }
-.vazio { color: var(--bs-border-color); }
+.numero { display: inline-block; width: 1.75rem; color: var(--bs-secondary-color); font-weight: 400; font-size: var(--ge-fs-14); }
+.grelha tbody tr:nth-of-type(even) > :not(.calc):not(.prova) { background: var(--ge-zebra); }
+.grelha tbody tr:hover > :not(.calc):not(.prova) { background: var(--bs-tertiary-bg); }
+/* «Sem nota» é sempre o travessão, em cinzento legível */
+.vazio { color: var(--bs-secondary-color); }
 .grelha tbody tr.alterada .aluno { box-shadow: inset 3px 0 0 var(--ge-amarelo); }
-.grelha .calc { background: var(--bs-primary-bg-subtle); font-weight: 600; min-width: 3.5rem; }
+/* Colunas com cor por função: calculadas em cinzento (só leitura), provas em amarelo-claro, o resto em branco */
+.grelha .calc { background: var(--ge-col-calculada); font-weight: 600; min-width: 3.5rem; }
+.grelha .prova { background: var(--ge-col-prova); }
+.grelha thead th.calc { background: var(--ge-col-calculada); color: var(--bs-body-color); }
+.grelha thead th.prova { background: var(--ge-col-prova); color: var(--bs-body-color); }
 .grelha td.mt { border-left: 2px solid var(--ge-borda); }
 .grelha .fim { border-left: 2px solid var(--ge-borda); }
 .negativa { color: var(--bs-danger) !important; }
 
+/* Caixas de nota grandes (40 px), boas para tocar */
 .nota {
-  width: 3.4rem; height: 2.1rem; text-align: center; font: inherit; font-variant-numeric: tabular-nums;
+  width: 3.75rem; height: 2.5rem; text-align: center; font: inherit; font-variant-numeric: tabular-nums;
   border: 1px solid var(--bs-border-color); border-radius: 0.5rem; background: var(--bs-body-bg);
   transition: border-color 0.1s ease, box-shadow 0.1s ease;
 }
-.nota:focus { outline: none; border-color: var(--bs-primary); box-shadow: 0 0 0 3px rgba(28, 61, 110, 0.18); }
+.nota:focus { outline: none; border-color: var(--ge-azul-marca); box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.3); }
 .nota.invalida { border-color: var(--bs-danger); background: var(--bs-danger-bg-subtle); }
 
 .barra {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
   padding: 0.65rem 1rem; border-top: 1px solid var(--bs-border-color); background: var(--bs-body-bg);
 }
-.progresso { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--bs-secondary-color); }
+.progresso { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--ge-fs-14); color: var(--bs-secondary-color); }
 .progresso-trilho { width: 6rem; height: 0.375rem; border-radius: 1rem; background: var(--bs-secondary-bg); overflow: hidden; }
-.progresso-trilho > span { display: block; height: 100%; background: var(--bs-success); transition: width 0.2s ease; }
-.estado { font-size: 0.8125rem; font-weight: 500; }
+.progresso-trilho > span { display: block; height: 100%; background: var(--ge-azul-marca); transition: width 0.2s ease; }
+.estado { font-size: var(--ge-fs-14); font-weight: 500; }
 .estado.por-gravar { color: #8a5a00; }
 .estado.gravado { color: var(--bs-success); }
 .estado.sem-rede { color: var(--bs-danger-text-emphasis); }
@@ -516,12 +556,24 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
   border-radius: 0.75rem; font-size: 0.875rem;
   background: #fff4dc; color: #6b4600; border: 1px solid #f6d48f;
 }
-/* Telemóvel: nome mais estreito, para caberem mais notas */
-@media (max-width: 575.98px) {
-  .grelha .aluno { min-width: 0; max-width: 8.75rem; overflow: hidden; text-overflow: ellipsis; padding-inline: 0.5rem; font-size: 0.875rem; }
-  .numero { width: 1.35rem; }
-  .nota { width: 3rem; }
-  .grelha-rolar { max-height: calc(100dvh - 9rem); }
+/* Telemóvel: um cartão por aluno (nada de 10 colunas espremidas) */
+.cartoes-notas { max-height: calc(100dvh - 12rem); overflow: auto; }
+.cartao-aluno { padding: 0.75rem 1rem; border-bottom: 1px solid var(--ge-borda); }
+.cartao-aluno:nth-child(even) { background: var(--ge-zebra); }
+.cartao-aluno.alterada { box-shadow: inset 3px 0 0 var(--ge-amarelo); }
+.cartao-nome { margin: 0 0 0.5rem; font-weight: 600; font-size: var(--ge-fs-16); }
+.cartao-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); gap: 0.5rem; }
+.campo { display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; padding: 0.3rem; border-radius: 0.6rem; }
+.campo.prova { background: var(--ge-col-prova); }
+.campo-nome { font-size: var(--ge-fs-14); font-weight: 600; color: var(--bs-secondary-color); text-align: center; }
+.campo .nota { width: 100%; height: 2.75rem; font-size: var(--ge-fs-16); }
+.nota-lida { display: block; text-align: center; line-height: 2.75rem; font-weight: 500; }
+.cartao-medias { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0; }
+.cartao-medias > div {
+  display: flex; align-items: baseline; gap: 0.35rem; padding: 0.25rem 0.6rem; border-radius: 999px;
+  background: var(--ge-col-calculada); font-size: var(--ge-fs-14);
 }
+.cartao-medias dt { font-weight: 600; color: var(--bs-secondary-color); }
+.cartao-medias dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .progresso-trilho > span, .nota { transition: none; } }
 </style>

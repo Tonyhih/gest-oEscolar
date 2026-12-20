@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
-import { dataHora } from '@/util/formatar.js';
+import { dataHora, nota1 } from '@/util/formatar.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import { CICLOS, CICLOS_CURTOS, celulaPrevia, cicloSugerido, textoDadoEmFalta, textoFalta } from '@/util/certificados.js';
 
@@ -123,7 +123,7 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
           Pode gerar um <strong>rascunho</strong> para conferir, sem número e sem valor legal.
         </div>
         <div v-else class="alert alert-success small mt-2 mb-2" role="status">
-          Tudo pronto. Média final: <strong>{{ previa.mediaGeral }}</strong> valores · concluiu em {{ previa.anoConclusao }}<template v-if="previa.curso"> · {{ previa.curso.nome }}</template>.
+          Tudo pronto. Média final: <strong>{{ typeof previa.mediaGeral === 'number' ? nota1(previa.mediaGeral) : previa.mediaGeral }}</strong> valores · concluiu em {{ previa.anoConclusao }}<template v-if="previa.curso"> · {{ previa.curso.nome }}</template>.
         </div>
         <div v-if="previa.disciplinas.length || previa.tecnico" class="table-responsive">
           <table class="table table-sm table-bordered text-center small mb-2">

@@ -6,6 +6,8 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import CabecalhoOficial from '@/components/CabecalhoOficial.vue';
+import AssinaturasPauta from '@/components/AssinaturasPauta.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -53,7 +55,9 @@ const imprimir = () => window.print();
 
 <template>
   <RouterLink :to="{ name: 'turma', params: { id } }" class="small nao-imprimir">&larr; Turma</RouterLink>
-  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 my-2">
+  <CabecalhoOficial v-if="p" :titulo="vista === 'final' ? 'Pauta final' : `Pauta do ${vista}.º trimestre`"
+                    :dados="[['Turma', p.turma.designacao], ['Data', new Date().toLocaleDateString('pt-AO')]]" />
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 my-2 nao-imprimir">
     <h1 class="h4 mb-0">Pauta {{ vista === 'final' ? 'final' : `do ${vista}.º trimestre` }}<template v-if="p"> · {{ p.turma.designacao }}</template></h1>
     <div class="btn-group nao-imprimir" role="group" aria-label="Pauta">
       <template v-for="v in [1, 2, 3, 'final']" :key="v">
@@ -89,7 +93,7 @@ const imprimir = () => window.print();
       </div>
 
       <div v-else class="table-responsive card shadow-sm">
-        <table class="table table-sm table-bordered table-hover mb-0 tabela-pauta text-center align-middle">
+        <table class="table table-sm table-bordered table-hover mb-0 tabela-pauta coluna-fixa-2 text-center align-middle">
           <caption class="visually-hidden">Pauta</caption>
           <thead>
             <tr>
@@ -119,6 +123,7 @@ const imprimir = () => window.print();
         <template v-else-if="vista === 'final'">Nota final = média das três MT, arredondada à unidade.</template>
         <template v-else>MT = (MAC + NPP + NPT) / 3.</template>
       </p>
+      <AssinaturasPauta v-if="!qualitativa" />
     </template>
   </EstadoPedido>
 </template>

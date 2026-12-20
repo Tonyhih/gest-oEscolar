@@ -1,0 +1,63 @@
+// Menu lateral: definido só aqui, para ter os mesmos itens, nomes e ordem em todas as páginas.
+// Cada item é uma rota (o item activo vem da rota). A API volta a verificar as permissões.
+
+const SP = 'subdirector_pedagogico';
+const SA = 'subdirector_administrativo';
+const DIRECCAO = ['director', SP, SA, 'coordenador'];
+
+/**
+ * Grupos do menu para um perfil.
+ * @param {string} perfil
+ * @param {{ ehDirectorTurma?: boolean }} [opcoes]
+ * @returns {{ titulo: string | null, itens: { nome: string, texto: string }[] }[]}
+ */
+export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
+  if (!perfil) return [];
+  if (perfil === 'admin_plataforma') return [{ titulo: null, itens: [{ nome: 'escolas', texto: 'Escolas' }] }];
+  if (perfil === 'encarregado' || perfil === 'aluno') {
+    return [{ titulo: null, itens: [{ nome: 'portal', texto: perfil === 'aluno' ? 'O meu portal' : 'Os meus educandos' }] }];
+  }
+
+  const tem = (...perfis) => perfis.includes(perfil);
+  const professor = perfil === 'professor';
+  const grupos = [
+    {
+      titulo: 'Início',
+      itens: tem('director', SP) ? [{ nome: 'painel', texto: 'Painel' }, { nome: 'acompanhamento', texto: 'Acompanhamento' }] : [],
+    },
+    {
+      titulo: 'Turmas e avaliação',
+      itens: [
+        { nome: 'turmas', texto: professor ? 'As minhas turmas' : 'Turmas' },
+        ...(professor && ehDirectorTurma ? [{ nome: 'direccao-turma', texto: 'Direcção de turma' }] : []),
+        ...(professor ? [{ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }] : []),
+        // Distribuição dos professores pelas disciplinas e turmas
+        ...(tem('director', SP, 'coordenador') ? [{ nome: 'distribuicao', texto: 'Distribuição' }] : []),
+      ],
+    },
+    {
+      titulo: 'Secretaria',
+      itens: [
+        ...(tem('director', SA, 'secretaria') ? [{ nome: 'matriculas', texto: 'Matrículas' }] : []),
+        ...(tem(...DIRECCAO, 'secretaria') ? [{ nome: 'alunos', texto: 'Alunos' }] : []),
+        ...(tem('director', SA, 'secretaria') ? [{ nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' }] : []),
+        ...(tem(...DIRECCAO, 'secretaria') ? [{ nome: 'estagios', texto: 'Estágios' }] : []),
+      ],
+    },
+    {
+      titulo: 'Administração',
+      itens: [
+        ...(tem(...DIRECCAO) ? [{ nome: 'configuracao', texto: 'Configuração' }] : []),
+        // Só o director: contas e auditoria
+        ...(perfil === 'director'
+          ? [{ nome: 'mestre', texto: 'Acesso mestre' }, { nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' }]
+          : []),
+      ],
+    },
+    { titulo: 'Conta', itens: professor ? [{ nome: 'perfil', texto: 'Perfil' }] : [] },
+  ];
+  return grupos.filter((g) => g.itens.length);
+}
+
+/** Os itens do menu, sem grupos, pela ordem em que aparecem. */
+export const itensMenu = (perfil, opcoes) => gruposMenu(perfil, opcoes).flatMap((g) => g.itens);

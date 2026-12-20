@@ -94,7 +94,7 @@ const ir = (separador) => ({ name: 'acompanhamento', query: { separador, trimest
 </template>
 
 <style scoped>
-.valor { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+.valor { font-size: var(--ge-fs-24); font-weight: 800; line-height: 1.2; }
 .prazo { font-weight: 600; white-space: normal; text-align: right; }
 .prazo-normal { background: var(--bs-secondary-bg); color: var(--bs-secondary-color); }
 .prazo-breve { background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis); }

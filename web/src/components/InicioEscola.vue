@@ -288,7 +288,7 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
   background: var(--bs-success); color: #fff; font-weight: 700; flex: none;
 }
 .propinas { grid-template-columns: 1fr 1fr; }
-.valor { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-size: 1.35rem; font-weight: 800; line-height: 1.3; }
+.valor { font-size: var(--ge-fs-20); font-weight: 800; line-height: 1.3; }
 .procura { max-width: 16rem; }
 .cartao-turma { transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
 .cartao-turma:hover { border-color: var(--bs-primary-border-subtle); box-shadow: 0 6px 18px rgba(16, 35, 58, 0.07); transform: translateY(-2px); }

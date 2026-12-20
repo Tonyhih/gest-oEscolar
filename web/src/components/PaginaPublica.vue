@@ -32,18 +32,18 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 
 <style scoped>
 .pagina-publica { min-height: 100vh; background: var(--ge-moldura); }
-.topo { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: var(--ge-lateral, #16305a); }
-.marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; }
-.marca-simbolo { width: 36px; height: 36px; border-radius: 10px; background: var(--ge-amarelo); color: #16305a; display: inline-flex; align-items: center; justify-content: center; }
+.topo { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: var(--ge-azul-fundo); }
+.marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; }
+.marca-simbolo { width: 36px; height: 36px; border-radius: 10px; background: var(--ge-amarelo); color: #0d2a52; display: inline-flex; align-items: center; justify-content: center; }
 .palco {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
   min-height: calc(100vh - 60px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;
-  background: radial-gradient(120% 90% at 85% 10%, #24497f 0%, var(--ge-lateral, #16305a) 55%, #10264a 100%);
+  background: radial-gradient(120% 90% at 85% 10%, #1976d2 0%, var(--ge-azul-fundo) 55%, #0d47a1 100%);
 }
 .cartao { width: 100%; max-width: 28rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
 .voltar { text-decoration: none; font-weight: 600; }
-.icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem; background: var(--ge-amarelo); color: #16305a; flex: none; }
-.rodape { color: #c9d5e8; font-size: 0.8125rem; }
+.icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem; background: var(--ge-amarelo); color: #0d2a52; flex: none; }
+.rodape { color: #e3f2fd; font-size: 0.8125rem; }
 @media (max-width: 575.98px) {
   .palco { margin: 0.5rem; padding: 1.25rem 0.75rem; }
   .cartao { padding: 1.5rem 1.25rem; }

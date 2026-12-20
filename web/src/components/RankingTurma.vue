@@ -72,10 +72,10 @@ const negativa = (m) => r.value && m < r.value.minimaAprovacao;
 .min-w-0 { min-width: 0; }
 .item { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--ge-borda); }
 .item:first-child { border-top: 0; }
-.posicao { width: 2.2rem; flex: none; font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; color: var(--bs-secondary-color); }
+.posicao { width: 2.2rem; flex: none; font-weight: 800; color: var(--bs-secondary-color); }
 .avatar-aluno {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%;
-  background: var(--bs-primary-bg-subtle); color: var(--ge-azul); font-weight: 700; font-size: 0.9rem;
+  background: var(--bs-primary-bg-subtle); color: var(--bs-primary); font-weight: 700; font-size: 0.9rem;
 }
 .nome { line-height: 1.25; overflow-wrap: anywhere; }
 @media (max-width: 575.98px) {
@@ -83,11 +83,11 @@ const negativa = (m) => r.value && m < r.value.minimaAprovacao;
   .posicao { width: 1.8rem; }
   .avatar-aluno { width: 2.2rem; height: 2.2rem; font-size: 0.8rem; }
 }
-.media { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
+.media { font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
 /* Medalhas: ouro (amarelo lápis), prata e bronze */
-.ouro { background: linear-gradient(90deg, rgba(242, 179, 61, 0.16), transparent 70%); }
+.ouro { background: linear-gradient(90deg, rgba(251, 188, 5, 0.16), transparent 70%); }
 .ouro .posicao { color: #b07a10; }
-.ouro .avatar-aluno { background: var(--ge-amarelo); color: #16305a; box-shadow: 0 0 0 3px rgba(242, 179, 61, 0.3); }
+.ouro .avatar-aluno { background: var(--ge-amarelo); color: #0d2a52; box-shadow: 0 0 0 3px rgba(251, 188, 5, 0.3); }
 .prata { background: linear-gradient(90deg, rgba(148, 163, 184, 0.16), transparent 70%); }
 .prata .posicao { color: #64748b; }
 .prata .avatar-aluno { background: #cbd5e1; color: #1e293b; box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.3); }

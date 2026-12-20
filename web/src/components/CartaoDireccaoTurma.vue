@@ -36,7 +36,7 @@ const ICONES = { ok: '✓', aviso: '!', perigo: '!', neutro: '·' };
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 .cartao-dt:hover, .cartao-dt:focus-visible { border-color: var(--ge-azul); box-shadow: 0 6px 18px rgb(0 0 0 / 8%); transform: translateY(-1px); }
-.abrir { color: var(--ge-azul); white-space: nowrap; }
+.abrir { color: var(--bs-primary); white-space: nowrap; }
 .item { display: flex; align-items: baseline; gap: 0.45rem; padding: 0.12rem 0; }
 .sinal {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.1rem; height: 1.1rem;

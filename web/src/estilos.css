@@ -1,82 +1,119 @@
 /* Tema do PJschool sobre o Bootstrap 5.3 (tema claro e escuro).
-   Azul académico como cor principal, amarelo lápis como único destaque. */
+   Cores: o azul do HowzitEdu (#1E88E5) e a sua família de azuis, o azul muito claro e o amarelo de destaque.
+   Uma só letra (Inter) e uma escala fixa: 12 / 14 / 16 / 20 / 24 / 32 px.
+   Contraste: todo o texto fica a 4,5:1 ou mais. O branco sobre #1E88E5 só chega a 3,7:1, por isso esse azul
+   aparece onde não há texto pequeno por cima; botões e menu usam o mesmo azul um ou dois tons abaixo. */
 
 :root,
 [data-bs-theme='light'] {
-  --ge-azul: #1c3d6e;
-  --ge-azul-escuro: #16305a;
-  --ge-azul-profundo: #142c50;
-  --ge-amarelo: #f2b33d;
-  --ge-lateral: #16305a;
-  --ge-lateral-texto: #d5deec;
-  --ge-borda: #e3e8ef;
-  --ge-cabecalho-tabela: #f8fafc;
-  /* Moldura: tom claro do azul académico à volta de toda a página, com o conteúdo num painel */
-  --ge-moldura: #dde6f2;
-  --ge-painel: #f7f9fc;
-  --ge-painel-borda: #cfdbec;
+  /* Escala de letra */
+  --ge-fs-12: 0.75rem;
+  --ge-fs-14: 0.875rem;
+  --ge-fs-16: 1rem;
+  --ge-fs-20: 1.25rem;
+  --ge-fs-24: 1.5rem;
+  --ge-fs-32: 2rem;
+
+  /* Azuis (família do azul do HowzitEdu) */
+  --ge-azul-marca: #1e88e5;        /* azul principal: superfícies, ícones, foco, barras de progresso */
+  --ge-azul: #1976d2;              /* botões (branco a 4,6:1) */
+  --ge-azul-escuro: #1565c0;       /* ligações, texto azul, botão ao passar o rato (branco a 5,8:1) */
+  --ge-azul-profundo: #0d47a1;     /* botão carregado, texto sobre o azul muito claro */
+  --ge-azul-claro: #e3f2fd;        /* azul muito claro: cabeçalhos de tabela, moldura, item activo */
+  --ge-amarelo: #fbbc05;           /* destaque: só com texto escuro por cima, nunca branco */
+  --ge-azul-fundo: #1565c0;        /* fundos azuis sólidos (barra da página pública, notificações) */
+
+  /* Menu lateral em 3 cores: fundo azul, item activo azul muito claro, destaque amarelo */
+  --ge-lateral: linear-gradient(180deg, #1e88e5 0, #1565c0 48px, #1565c0 55%, #0d47a1 100%);
+  --ge-lateral-barra: linear-gradient(180deg, #1565c0 0%, #0d47a1 100%);
+  --ge-lateral-texto: #e3f2fd;
+  --ge-menu-activo: #e3f2fd;
+  --ge-menu-activo-texto: #0d47a1;
+
+  --ge-borda: #dbe5f0;
+  --ge-cabecalho-tabela: #e3f2fd;
+  --ge-cabecalho-tabela-texto: #0d47a1;
+  --ge-zebra: #f5f9fe;
+  /* Colunas com cor por função: editável em branco, calculada em cinzento, prova em amarelo-claro */
+  --ge-col-calculada: #eceff1;
+  --ge-col-prova: #fff8e1;
+  /* Moldura: azul muito claro à volta de toda a página, com o conteúdo num painel */
+  --ge-moldura: #e3f2fd;
+  --ge-painel: #f8fbff;
+  --ge-painel-borda: #bbdefb;
 
   --bs-body-font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bs-body-color: #16233a;
   --bs-body-color-rgb: 22, 35, 58;
   --bs-emphasis-color: #0f1a2c;
-  --bs-secondary-color: #5a6b82;
-  --bs-tertiary-bg: #f4f6fa;
-  --bs-tertiary-bg-rgb: 244, 246, 250;
-  --bs-border-color: #d6dde8;
+  --bs-secondary-color: #52637a;
+  --bs-tertiary-bg: #f2f6fb;
+  --bs-tertiary-bg-rgb: 242, 246, 251;
+  --bs-border-color: #d3dde9;
   --bs-border-color-translucent: rgba(22, 35, 58, 0.12);
   --bs-border-radius: 0.5rem;
   --bs-border-radius-sm: 0.375rem;
   --bs-border-radius-lg: 0.875rem;
-  --bs-box-shadow-sm: 0 1px 2px rgba(16, 35, 58, 0.05);
+  --bs-box-shadow-sm: 0 1px 2px rgba(13, 71, 161, 0.06);
 
-  --bs-primary: #1c3d6e;
-  --bs-primary-rgb: 28, 61, 110;
-  --bs-primary-text-emphasis: #142c50;
-  --bs-primary-bg-subtle: #e4ebf5;
-  --bs-primary-border-subtle: #b9c8de;
-  --bs-link-color: #1c3d6e;
-  --bs-link-color-rgb: 28, 61, 110;
-  --bs-link-hover-color: #142c50;
-  --bs-link-hover-color-rgb: 20, 44, 80;
-  --bs-focus-ring-color: rgba(28, 61, 110, 0.25);
+  --bs-primary: #1565c0;
+  --bs-primary-rgb: 21, 101, 192;
+  --bs-primary-text-emphasis: #0d47a1;
+  --bs-primary-bg-subtle: #e3f2fd;
+  --bs-primary-border-subtle: #90caf9;
+  --bs-link-color: #1565c0;
+  --bs-link-color-rgb: 21, 101, 192;
+  --bs-link-hover-color: #0d47a1;
+  --bs-link-hover-color-rgb: 13, 71, 161;
+  --bs-focus-ring-color: rgba(30, 136, 229, 0.3);
 }
 
 /* As cores da aplicação mudam só com o tema da página: a barra lateral usa data-bs-theme="dark"
-   para os seus botões, mas mantém o azul académico. */
+   para os seus botões, mas mantém o azul. */
 :root[data-bs-theme='dark'] {
-  --ge-azul: #2d5a9e;
-  --ge-azul-escuro: #24497f;
-  --ge-lateral: #0f1a2b;
-  --ge-lateral-texto: #c9d5e8;
+  --ge-azul: #1565c0;
+  --ge-azul-escuro: #0d47a1;
+  --ge-azul-fundo: #0a2752;
+  --ge-lateral: linear-gradient(180deg, #0d3a7a 0%, #0a2752 100%);
+  --ge-lateral-barra: linear-gradient(180deg, #0d3a7a 0%, #0a2752 100%);
+  --ge-lateral-texto: #d6e8fb;
+  --ge-menu-activo: #d6e8fb;
+  --ge-menu-activo-texto: #0a2752;
   --ge-borda: #343b45;
-  --ge-cabecalho-tabela: #262b31;
+  --ge-cabecalho-tabela: #1a2a40;
+  --ge-cabecalho-tabela-texto: #cfe3fb;
+  --ge-zebra: #252a30;
+  --ge-col-calculada: #262b31;
+  --ge-col-prova: #3a3218;
   --ge-moldura: #0b121e;
   --ge-painel: #181c21;
   --ge-painel-borda: #26303f;
 }
 
 [data-bs-theme='dark'] {
-  --bs-primary: #7fa3d9;
-  --bs-primary-rgb: 127, 163, 217;
-  --bs-primary-text-emphasis: #b5cbeb;
-  --bs-primary-bg-subtle: #16253c;
-  --bs-primary-border-subtle: #2d4a75;
-  --bs-link-color: #9db9e6;
-  --bs-link-color-rgb: 157, 185, 230;
-  --bs-link-hover-color: #c3d4ef;
-  --bs-link-hover-color-rgb: 195, 212, 239;
-  --bs-focus-ring-color: rgba(127, 163, 217, 0.3);
+  --bs-primary: #64b5f6;
+  --bs-primary-rgb: 100, 181, 246;
+  --bs-primary-text-emphasis: #bbdefb;
+  --bs-primary-bg-subtle: #10263f;
+  --bs-primary-border-subtle: #1e4f86;
+  --bs-link-color: #90caf9;
+  --bs-link-color-rgb: 144, 202, 249;
+  --bs-link-hover-color: #bbdefb;
+  --bs-link-hover-color-rgb: 187, 222, 251;
+  --bs-focus-ring-color: rgba(100, 181, 246, 0.3);
 }
 
 /* Títulos */
-h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
-  font-family: 'Plus Jakarta Sans', var(--bs-body-font-family);
-  letter-spacing: -0.01em;
-}
+/* Uma só letra em todo o sistema; os títulos seguem a escala (32 / 24 / 20 / 16) */
+h1, .h1 { font-size: var(--ge-fs-32); }
+h2, .h2 { font-size: var(--ge-fs-24); }
+h3, .h3 { font-size: var(--ge-fs-20); }
+h4, .h4, h5, .h5 { font-size: var(--ge-fs-20); }
+h6, .h6 { font-size: var(--ge-fs-16); }
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { letter-spacing: -0.01em; }
 main h1 { font-weight: 800; letter-spacing: -0.02em; }
 /* Títulos de página do mesmo tamanho em todos os ecrãs */
-main h1.h4 { font-size: 1.6rem; }
+main h1.h4 { font-size: var(--ge-fs-24); }
 .flex-none { flex: none; }
 main h2 { font-weight: 700; }
 
@@ -87,11 +124,11 @@ main h2 { font-weight: 700; }
   --bs-btn-border-color: var(--ge-azul);
   --bs-btn-hover-bg: var(--ge-azul-escuro);
   --bs-btn-hover-border-color: var(--ge-azul-escuro);
-  --bs-btn-active-bg: var(--ge-azul-profundo, #142c50);
-  --bs-btn-active-border-color: var(--ge-azul-profundo, #142c50);
+  --bs-btn-active-bg: var(--ge-azul-profundo);
+  --bs-btn-active-border-color: var(--ge-azul-profundo);
   --bs-btn-disabled-bg: var(--ge-azul);
   --bs-btn-disabled-border-color: var(--ge-azul);
-  --bs-btn-focus-shadow-rgb: 28, 61, 110;
+  --bs-btn-focus-shadow-rgb: 30, 136, 229;
 }
 .btn-outline-primary {
   --bs-btn-color: var(--bs-primary);
@@ -116,8 +153,8 @@ main h2 { font-weight: 700; }
   --bs-card-cap-bg: transparent;
   --bs-card-cap-padding-y: 0.85rem;
 }
-.card-header { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 700; }
-.card-header .h6, .card-header h2 { font-size: 1rem; font-weight: 700; }
+.card-header { font-weight: 700; }
+.card-header .h6, .card-header h2 { font-size: var(--ge-fs-16); font-weight: 700; }
 .card-header-tabs { font-family: var(--bs-body-font-family); }
 .list-group { --bs-list-group-border-color: var(--ge-borda); --bs-list-group-border-radius: 0.875rem; --bs-list-group-action-color: var(--bs-body-color); }
 .badge { --bs-badge-font-weight: 600; --bs-badge-border-radius: 999px; --bs-badge-padding-x: 0.65em; --bs-badge-padding-y: 0.4em; }
@@ -126,16 +163,28 @@ main h2 { font-weight: 700; }
 .nav-tabs .nav-link.active { font-weight: 600; color: var(--bs-primary); }
 .alert { --bs-alert-border-radius: 0.75rem; }
 
-/* Tabelas: cabeçalho discreto, números alinhados */
-.table { --bs-table-border-color: var(--ge-borda); font-variant-numeric: tabular-nums; }
+/* Tabelas: letra de 14 px no mínimo (também no telemóvel), cabeçalho azul muito claro e fixo ao descer,
+   zebra suave e números de largura fixa */
+.table { --bs-table-border-color: var(--ge-borda); font-size: var(--ge-fs-14); font-variant-numeric: tabular-nums; }
 .table > thead th {
-  font-size: 0.75rem;
+  font-size: var(--ge-fs-14);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--bs-secondary-color);
+  color: var(--ge-cabecalho-tabela-texto);
   background: var(--ge-cabecalho-tabela);
+  vertical-align: middle;
 }
+.table > tbody > tr:nth-of-type(even) > * { --bs-table-bg-type: var(--ge-zebra); }
+/* Numa tabela com deslocamento, o cabeçalho fica à vista ao descer */
+.table-responsive { max-height: min(75vh, 48rem); }
+.table-responsive > .table > thead th { position: sticky; top: 0; z-index: 2; }
+/* Primeira coluna fixa ao deslizar para o lado (pautas e mapas) */
+.coluna-fixa > :not(caption) > tr > :first-child { position: sticky; left: 0; z-index: 1; background-color: var(--bs-body-bg); }
+.coluna-fixa > thead > tr > :first-child { z-index: 3; background: var(--ge-cabecalho-tabela); }
+/* Pautas: o n.º e o nome ficam fixos */
+.coluna-fixa-2 > :not(caption) > tr > :nth-child(1) { position: sticky; left: 0; z-index: 1; width: 3rem; min-width: 3rem; background-color: var(--bs-body-bg); }
+.coluna-fixa-2 > :not(caption) > tr > :nth-child(2) { position: sticky; left: 3rem; z-index: 1; background-color: var(--bs-body-bg); box-shadow: inset -1px 0 0 var(--ge-borda); }
+.coluna-fixa-2 > thead > tr > :nth-child(-n+2) { z-index: 3; background: var(--ge-cabecalho-tabela); }
+@media print { .coluna-fixa > :not(caption) > tr > *, .coluna-fixa-2 > :not(caption) > tr > * { position: static !important; } }
 
 /* Tabelas dentro de cartões: a primeira e a última coluna não encostam à borda */
 @media (min-width: 576px) {
@@ -147,13 +196,13 @@ body { background: var(--ge-moldura); }
 
 /* Indicadores (painel) */
 .indicador { background: var(--bs-body-bg); border: 1px solid var(--ge-borda); border-radius: 0.875rem; padding: 1.1rem 1.25rem; height: 100%; }
-.indicador-rotulo { font-size: 0.8125rem; font-weight: 500; color: var(--bs-secondary-color); }
-.indicador-valor { font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-size: 2rem; font-weight: 800; line-height: 1.15; margin-top: 0.25rem; }
-.indicador-destaque { background: var(--ge-lateral); border-color: var(--ge-lateral); color: #fff; }
-.indicador-destaque .indicador-rotulo { color: #c9d5e8; }
+.indicador-rotulo { font-size: var(--ge-fs-14); font-weight: 500; color: var(--bs-secondary-color); }
+.indicador-valor { font-size: var(--ge-fs-32); font-weight: 800; line-height: 1.15; margin-top: 0.25rem; }
+.indicador-destaque { background: var(--ge-azul-escuro); border-color: var(--ge-azul-escuro); color: #fff; }
+.indicador-destaque .indicador-rotulo { color: var(--ge-azul-claro); }
 
 /* Cores das disciplinas (util/disciplinas.js): tons suaves, com o texto escuro da mesma cor */
-.disc-cor-0 { --disc-fundo: #e4ebf5; --disc-texto: #1c3d6e; }
+.disc-cor-0 { --disc-fundo: #e3f2fd; --disc-texto: #0d47a1; }
 .disc-cor-1 { --disc-fundo: #fdf0d5; --disc-texto: #8a5a00; }
 .disc-cor-2 { --disc-fundo: #dcf2e6; --disc-texto: #17643c; }
 .disc-cor-3 { --disc-fundo: #fbe3de; --disc-texto: #9b3221; }
@@ -169,35 +218,40 @@ body { background: var(--ge-moldura); }
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   min-width: 2.75rem; height: 2.75rem; padding: 0 0.4rem; border-radius: 0.75rem;
   background: var(--disc-fundo); color: var(--disc-texto);
-  font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.02em;
+  font-weight: 800; font-size: var(--ge-fs-14); letter-spacing: 0.02em;
 }
 
-/* Cartão de boas-vindas (início e perfil): azul académico com um toque de amarelo */
+/* Cartão de boas-vindas (início e perfil): azul com um círculo no azul principal e um toque de amarelo */
 .cartao-azul {
   position: relative; overflow: hidden; color: #fff; border-radius: 1rem; padding: 1.5rem;
-  background: linear-gradient(135deg, var(--ge-azul) 0%, var(--ge-azul-profundo, #142c50) 100%);
+  background: linear-gradient(135deg, var(--ge-azul-escuro) 0%, var(--ge-azul-profundo) 100%);
+}
+.cartao-azul::before {
+  content: ''; position: absolute; right: -40px; bottom: -90px; width: 220px; height: 220px; border-radius: 50%;
+  background: var(--ge-azul-marca); opacity: 0.35; pointer-events: none;
 }
 .cartao-azul::after {
   content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%;
-  border: 28px solid rgba(242, 179, 61, 0.18); pointer-events: none;
+  border: 28px solid rgba(251, 188, 5, 0.2); pointer-events: none;
 }
+.cartao-azul > * { position: relative; }
 .cartao-azul h1, .cartao-azul h2 { color: #fff; }
-.cartao-azul .texto-suave { color: #c9d5e8; }
+.cartao-azul .texto-suave { color: var(--ge-azul-claro); }
 .avatar-grande {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 4rem; height: 4rem; border-radius: 1rem; background: var(--ge-amarelo); color: var(--ge-azul-profundo, #142c50);
-  font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-weight: 800; font-size: 1.35rem;
+  width: 4rem; height: 4rem; border-radius: 1rem; background: var(--ge-amarelo); color: var(--ge-azul-profundo);
+  font-weight: 800; font-size: var(--ge-fs-24);
 }
 .etiqueta-clara {
   display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.8125rem; font-weight: 500;
+  background: rgba(255, 255, 255, 0.12); color: #fff; font-size: var(--ge-fs-14); font-weight: 500;
 }
 
-/* Botão amarelo (chamadas para acção sobre o azul) */
+/* Botão amarelo (chamadas para acção sobre o azul): sempre com texto azul-escuro, nunca branco */
 .btn-amarelo {
-  --bs-btn-bg: var(--ge-amarelo); --bs-btn-border-color: var(--ge-amarelo); --bs-btn-color: #16305a;
-  --bs-btn-hover-bg: #f5c25f; --bs-btn-hover-border-color: #f5c25f; --bs-btn-hover-color: #16305a;
-  --bs-btn-active-bg: #e0a22e; --bs-btn-active-border-color: #e0a22e; --bs-btn-active-color: #16305a;
+  --bs-btn-bg: var(--ge-amarelo); --bs-btn-border-color: var(--ge-amarelo); --bs-btn-color: #0d2a52;
+  --bs-btn-hover-bg: #fcca3a; --bs-btn-hover-border-color: #fcca3a; --bs-btn-hover-color: #0d2a52;
+  --bs-btn-active-bg: #e8ad00; --bs-btn-active-border-color: #e8ad00; --bs-btn-active-color: #0d2a52;
   font-weight: 700;
 }
 
@@ -205,7 +259,8 @@ body { background: var(--ge-moldura); }
 html.menu-aberto, html.menu-aberto body { overflow: hidden; }
 
 /* Foco visível para quem navega com o teclado (WCAG 2.2) */
-:focus-visible { outline: 3px solid var(--ge-amarelo); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ge-azul-marca); outline-offset: 2px; }
+.lateral :focus-visible, .cartao-azul :focus-visible { outline-color: var(--ge-amarelo); }
 
 /* Onda ao carregar nos botões do menu (directiva v-onda) */
 .onda-alvo { position: relative; overflow: hidden; isolation: isolate; }
@@ -225,7 +280,7 @@ html.menu-aberto, html.menu-aberto body { overflow: hidden; }
 .grelha-notas td, .grelha-notas th { vertical-align: middle; white-space: nowrap; }
 .grelha-notas .nome { white-space: normal; min-width: 9rem; }
 @media (max-width: 575.98px) {
-  .grelha-notas { font-size: 0.875rem; }
+  .grelha-notas { font-size: var(--ge-fs-14); }
   .grelha-notas input { width: 3.1rem; padding-left: 0.15rem; padding-right: 0.15rem; }
   .grelha-notas .nome { min-width: 6rem; }
   .grelha-notas td, .grelha-notas th { padding-left: 0.2rem; padding-right: 0.2rem; }
@@ -239,6 +294,10 @@ html.menu-aberto, html.menu-aberto body { overflow: hidden; }
   nav, aside, .nao-imprimir { display: none !important; }
   body { background: #fff; }
   .card { border: 0 !important; box-shadow: none !important; }
+  /* Na impressão a tabela sai inteira, sem deslocamento, e com o cabeçalho em todas as folhas */
+  .table-responsive { max-height: none; overflow: visible; }
+  .table > thead th { position: static; background: #e3f2fd !important; color: #0d47a1 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .table > tbody > tr:nth-of-type(even) > * { --bs-table-bg-type: transparent; }
 }
 
 /* Início (professor e escola): números no cartão azul e atalhos de acesso rápido */
@@ -247,25 +306,25 @@ html.menu-aberto, html.menu-aberto body { overflow: hidden; }
   min-width: 5.5rem; padding: 0.6rem 0.9rem; border-radius: 0.75rem; text-align: center;
   background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.numeros dt { font-size: 0.75rem; font-weight: 500; color: #c9d5e8; }
-.numeros dd { margin: 0; font-family: 'Plus Jakarta Sans', var(--bs-body-font-family); font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+.numeros dt { font-size: var(--ge-fs-12); font-weight: 500; color: var(--ge-azul-claro); }
+.numeros dd { margin: 0; font-size: var(--ge-fs-24); font-weight: 800; line-height: 1.2; }
 @media (max-width: 575.98px) { .numeros { width: 100%; } .numeros > div { flex: 1; min-width: 0; } }
 
 .atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem; }
 .atalho {
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
-  padding: 1rem; border-radius: 0.875rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda);
+  min-height: 6.25rem; padding: 1rem; border-radius: 0.875rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda);
   color: var(--bs-body-color); text-decoration: none; font: inherit;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
-.atalho:hover { transform: translateY(-2px); border-color: var(--bs-primary-border-subtle); box-shadow: 0 6px 18px rgba(16, 35, 58, 0.08); }
+.atalho:hover { transform: translateY(-2px); border-color: var(--bs-primary-border-subtle); box-shadow: 0 6px 18px rgba(13, 71, 161, 0.1); }
 .atalho:active { transform: scale(0.98); }
 .atalho-icone {
   display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-bottom: 0.5rem;
   border-radius: 0.7rem; background: var(--disc-fundo); color: var(--disc-texto);
 }
 .atalho-titulo { font-weight: 600; }
-.atalho-texto { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
+.atalho-texto { font-size: var(--ge-fs-14); color: var(--bs-secondary-color); line-height: 1.3; }
 
 @media (prefers-reduced-motion: reduce) {
   .atalho { transition: none; }

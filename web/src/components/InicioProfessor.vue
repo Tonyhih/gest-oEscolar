@@ -193,8 +193,8 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
 .secao-disciplinas { scroll-margin-top: 1rem; border-radius: 1rem; }
 .secao-disciplinas.destacar { animation: realce 1.4s ease; }
 @keyframes realce {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(242, 179, 61, 0); }
-  25% { box-shadow: 0 0 0 6px rgba(242, 179, 61, 0.45); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 188, 5, 0); }
+  25% { box-shadow: 0 0 0 6px rgba(251, 188, 5, 0.45); }
 }
 .lista-falta { display: grid; gap: 0.5rem; }
 .item-falta {

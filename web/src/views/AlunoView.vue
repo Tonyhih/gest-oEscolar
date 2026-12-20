@@ -333,7 +333,7 @@ async function confirmar() {
   min-width: 1.4rem; padding: 0 0.35rem; border-radius: 999px; font-size: 0.75rem; line-height: 1.4rem;
   background: var(--bs-secondary-bg); color: var(--bs-secondary-color); text-align: center;
 }
-.nav-link.active .contagem { background: #e4ebf5; color: var(--ge-azul); }
+.nav-link.active .contagem { background: var(--bs-primary-bg-subtle); color: var(--bs-primary); }
 @media (max-width: 575.98px) {
   .ficha-avatar { width: 44px; height: 44px; font-size: 0.95rem; }
   .ficha-topo h1 { font-size: 1.2rem; }

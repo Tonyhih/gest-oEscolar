@@ -7,6 +7,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import FiltroRecolhivel from '@/components/FiltroRecolhivel.vue';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -24,6 +25,8 @@ const disciplina = ref(route.query.disciplina ?? '');
 watch(minhas, (l) => { if (!disciplina.value && l.length === 1) disciplina.value = l[0].disciplina; });
 watch(disciplina, (d) => router.replace({ query: d ? { disciplina: d } : {} }));
 const dia = ref(hoje());
+const siglaDisciplina = computed(() => minhas.value.find((a) => a.disciplina === disciplina.value)?.sigla ?? '');
+const resumoFiltro = computed(() => [siglaDisciplina.value, fData(dia.value)].filter(Boolean).join(' · '));
 const faltaram = ref(new Set());
 const vermelhas = ref(new Map()); // matrícula → falta vermelha da aula
 const carregandoDia = ref(false);
@@ -92,29 +95,33 @@ async function justificar(f) {
   <section v-if="minhas.length" class="card shadow-sm mb-3" aria-labelledby="t-registo">
     <div class="card-header"><h2 id="t-registo" class="h6 mb-0">Registar faltas de uma aula</h2></div>
     <div class="card-body">
-      <div class="row g-2 mb-2">
-        <div class="col-6 col-md-3"><label class="form-label small" for="f-disc">Disciplina</label>
-          <select id="f-disc" v-model="disciplina" class="form-select form-select-sm">
-            <option value="" disabled>—</option>
-            <option v-for="a in minhas" :key="a.disciplina" :value="a.disciplina">{{ a.sigla }}</option>
-          </select></div>
-        <div class="col-6 col-md-3"><label class="form-label small" for="f-dia">Data da aula</label>
-          <input id="f-dia" v-model="dia" type="date" class="form-control form-control-sm" :max="hoje()" /></div>
-      </div>
+      <FiltroRecolhivel titulo="Aula" :resumo="resumoFiltro">
+        <div class="row g-2">
+          <div class="col-6 col-md-3"><label class="form-label" for="f-disc">Disciplina</label>
+            <select id="f-disc" v-model="disciplina" class="form-select">
+              <option value="" disabled>—</option>
+              <option v-for="a in minhas" :key="a.disciplina" :value="a.disciplina">{{ a.sigla }}</option>
+            </select></div>
+          <div class="col-6 col-md-3"><label class="form-label" for="f-dia">Data da aula</label>
+            <input id="f-dia" v-model="dia" type="date" class="form-control" :max="hoje()" /></div>
+        </div>
+      </FiltroRecolhivel>
       <EstadoPedido :carregando="carregandoDia || turma.carregando.value" :erro="turma.erro.value">
         <template v-if="disciplina && turma.dados.value">
           <p class="small text-body-secondary mb-2">Marque os alunos que <strong>faltaram</strong>. Desmarcar anula a falta.
             A <strong>falta vermelha</strong> é por indisciplina: fica registada logo, com a ocorrência, e o encarregado é avisado.</p>
-          <div class="list-group mb-2">
-            <div v-for="a in turma.dados.value.alunos" :key="a.matricula" class="list-group-item d-flex gap-2 align-items-center"
-                 :class="{ 'list-group-item-danger': faltaram.has(a.matricula) || vermelhas.has(a.matricula) }">
-              <input :id="`fa-${a.matricula}`" class="form-check-input m-0" type="checkbox" :disabled="vermelhas.has(a.matricula)"
+          <!-- Um cartão por aluno: toca-se em toda a linha para marcar a falta; o estado fica escrito à direita -->
+          <ol class="lista-presencas list-unstyled mb-2">
+            <li v-for="(a, i) in turma.dados.value.alunos" :key="a.matricula" class="presenca"
+                :class="{ faltou: faltaram.has(a.matricula) || vermelhas.has(a.matricula) }">
+              <input :id="`fa-${a.matricula}`" class="form-check-input m-0 flex-none" type="checkbox" :disabled="vermelhas.has(a.matricula)"
                      :checked="faltaram.has(a.matricula) || vermelhas.has(a.matricula)" @change="alternar(a.matricula)" />
-              <label class="flex-grow-1" :for="`fa-${a.matricula}`">{{ a.nome }}</label>
+              <label class="presenca-nome" :for="`fa-${a.matricula}`"><span class="numero" aria-hidden="true">{{ i + 1 }}</span>{{ a.nome }}</label>
+              <span class="presenca-estado" aria-hidden="true">{{ faltaram.has(a.matricula) || vermelhas.has(a.matricula) ? 'Faltou' : 'Presente' }}</span>
               <span v-if="vermelhas.has(a.matricula)" class="badge text-bg-danger" :title="vermelhas.get(a.matricula).ocorrencia">Falta vermelha</span>
-              <button v-else type="button" class="btn btn-sm btn-outline-danger py-0" :aria-label="`Falta vermelha a ${a.nome}`" @click="faltaVermelha(a)">Falta vermelha</button>
-            </div>
-          </div>
+              <button v-else type="button" class="btn btn-sm btn-outline-danger" :aria-label="`Falta vermelha a ${a.nome}`" @click="faltaVermelha(a)">Falta vermelha</button>
+            </li>
+          </ol>
           <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value" @click="gravarFaltas">
             Gravar ({{ faltaram.size }} {{ faltaram.size === 1 ? 'falta' : 'faltas' }})
           </button>
@@ -174,3 +181,29 @@ async function justificar(f) {
     </template>
   </section>
 </template>
+
+<style scoped>
+.lista-presencas { border: 1px solid var(--ge-borda); border-radius: 0.875rem; overflow: hidden; }
+.presenca {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: 56px; padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--ge-borda); background: var(--bs-body-bg);
+}
+.presenca:nth-child(even) { background: var(--ge-zebra); }
+.presenca:last-child { border-bottom: 0; }
+.presenca .form-check-input { width: 1.5rem; height: 1.5rem; }
+.presenca-nome { flex: 1 1 10rem; min-width: 0; padding-block: 0.5rem; cursor: pointer; font-size: var(--ge-fs-16); }
+.numero { display: inline-block; width: 1.75rem; color: var(--bs-secondary-color); font-size: var(--ge-fs-14); }
+.presenca-estado {
+  flex: none; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: var(--ge-fs-14); font-weight: 600;
+  background: #e8f5e9; color: #1b5e20;
+}
+.presenca.faltou { background: var(--bs-danger-bg-subtle); }
+.presenca.faltou .presenca-estado { background: var(--bs-danger); color: #fff; }
+:root[data-bs-theme='dark'] .presenca-estado { background: #173d2a; color: #9fdcbb; }
+/* Telemóvel: o nome numa linha e, por baixo, o estado e a falta vermelha */
+@media (max-width: 575.98px) {
+  .presenca { padding: 0.6rem 0.75rem; }
+  .presenca-nome { flex-basis: calc(100% - 2.5rem); }
+  .presenca-estado { margin-left: 2.25rem; }
+}
+</style>

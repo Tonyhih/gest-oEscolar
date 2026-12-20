@@ -82,7 +82,7 @@ defineExpose({ imprimir });
   }
   .folha:nth-child(2n) { break-after: page; }
   .folha header { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm;
-    border-bottom: 2px solid #1c3d6e; padding-bottom: 2mm; margin-bottom: 4mm; font-size: 10pt; color: #1c3d6e; }
+    border-bottom: 2px solid #0d47a1; padding-bottom: 2mm; margin-bottom: 4mm; font-size: 10pt; color: #0d47a1; }
   .folha .escola { font-size: 12pt; }
   .folha .corpo { display: flex; gap: 8mm; align-items: flex-start; }
   .folha .texto { flex: 1; font-size: 10.5pt; line-height: 1.4; }

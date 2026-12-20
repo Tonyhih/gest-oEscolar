@@ -324,7 +324,7 @@ function pdf() {
 .cartao-escolha.grande { display: flex; flex-direction: column; justify-content: flex-start; padding: 1.4rem 1.3rem; }
 .cartao-escolha .icone {
   display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; margin-bottom: 0.75rem;
-  border-radius: 0.8rem; background: var(--bs-primary-bg-subtle); color: var(--ge-azul);
+  border-radius: 0.8rem; background: var(--bs-primary-bg-subtle); color: var(--bs-primary);
 }
 .disciplinas { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .disciplina {

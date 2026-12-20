@@ -57,7 +57,7 @@ const folhas = ref(null);
 <style scoped>
 .cartao-acesso { padding: 1rem 1.1rem; border-radius: 0.9rem; border: 1px solid #c9d8f0; background: #f2f7fd; }
 .corpo { display: flex; gap: 1.25rem; align-items: center; margin-top: 0.75rem; }
-.codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.75rem; font-weight: 700; letter-spacing: 0.12em; color: var(--ge-azul); }
+.codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.75rem; font-weight: 700; letter-spacing: 0.12em; color: var(--bs-primary); }
 .qr { width: 120px; flex: none; padding: 8px; background: #fff; border-radius: 10px; border: 1px solid var(--ge-borda); }
 .qr img { width: 100%; height: auto; display: block; }
 @media (max-width: 575.98px) { .qr { display: none; } }

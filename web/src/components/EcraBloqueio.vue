@@ -195,7 +195,7 @@ function sair() {
   position: fixed; inset: 0; z-index: 2000; overflow-y: auto;
   display: flex; align-items: center; justify-content: center; padding: 1.25rem;
   /* Opaco: nada da página por baixo fica visível */
-  background: linear-gradient(160deg, var(--ge-azul) 0%, var(--ge-azul-profundo, #142c50) 100%);
+  background: linear-gradient(160deg, var(--ge-azul) 0%, var(--ge-azul-profundo) 100%);
 }
 .cartao-bloqueio {
   width: 100%; max-width: 24rem; background: var(--bs-body-bg); border-radius: 1.25rem; padding: 1.75rem 1.5rem;

@@ -38,5 +38,5 @@ async function copiar() {
 
 <style scoped>
 .recuperacao { padding: 0.9rem 1rem; border-radius: 0.75rem; background: #fff7e6; border: 1px solid #f2d48f; }
-.codigo { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; color: #16305a; background: #fff; padding: 0.3rem 0.6rem; border-radius: 0.5rem; border: 1px dashed #d9b45a; }
+.codigo { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; color: #0d2a52; background: #fff; padding: 0.3rem 0.6rem; border-radius: 0.5rem; border: 1px dashed #d9b45a; }
 </style>

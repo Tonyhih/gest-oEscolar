@@ -9,33 +9,15 @@ import PesquisaRapida from '@/components/PesquisaRapida.vue';
 import EstadoLigacao from '@/components/EstadoLigacao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import { contarFila } from '@/offline/fila.js';
+import { gruposMenu } from '@/util/menu.js';
 
 const auth = useAutenticacao();
 const route = useRoute();
 const router = useRouter();
 
-// Menu conforme o perfil (a API volta a verificar as permissões)
-const menu = computed(() => {
-  const p = auth.perfil;
-  if (!auth.autenticado || auth.trocaPendente) return [];
-  if (p === 'admin_plataforma') return [{ nome: 'escolas', texto: 'Escolas' }];
-  if (p === 'encarregado' || p === 'aluno') return [{ nome: 'portal', texto: p === 'aluno' ? 'O meu portal' : 'Os meus educandos' }];
-  const itens = [{ nome: 'turmas', texto: p === 'professor' ? 'As minhas turmas' : 'Turmas' }];
-  if (p === 'professor') itens.push({ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }, { nome: 'perfil', texto: 'Perfil' });
-  if (p === 'professor' && auth.ehDirectorTurma) itens.splice(1, 0, { nome: 'direccao-turma', texto: 'Direcção de turma' });
-  const SP = 'subdirector_pedagogico';
-  const SA = 'subdirector_administrativo';
-  // Distribuição dos professores pelas disciplinas e turmas
-  if (['director', SP, 'coordenador'].includes(p)) itens.push({ nome: 'distribuicao', texto: 'Distribuição' });
-  if (['director', SA, 'secretaria'].includes(p)) itens.push({ nome: 'matriculas', texto: 'Matrículas' }, { nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' });
-  if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'alunos', texto: 'Alunos' });
-  if (['director', SP, SA, 'secretaria', 'coordenador'].includes(p)) itens.push({ nome: 'estagios', texto: 'Estágios' });
-  if (['director', SP, SA, 'coordenador'].includes(p)) itens.push({ nome: 'configuracao', texto: 'Configuração' });
-  if (['director', SP].includes(p)) itens.unshift({ nome: 'painel', texto: 'Painel' }, { nome: 'acompanhamento', texto: 'Acompanhamento' });
-  // Só o director: contas e auditoria
-  if (p === 'director') itens.push({ nome: 'mestre', texto: 'Acesso mestre' }, { nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' });
-  return itens;
-});
+// Menu conforme o perfil, definido num só sítio (util/menu.js); a API volta a verificar as permissões
+const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
+  : gruposMenu(auth.perfil, { ehDirectorTurma: auth.ehDirectorTurma })));
 
 // Pesquisa rápida de alunos: para quem trabalha com as fichas (o professor não pesquisa a escola toda)
 const pesquisaAlunos = computed(() => !auth.trocaPendente
@@ -101,14 +83,17 @@ async function sair() {
       <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
         <PesquisaRapida v-if="pesquisaAlunos" ref="pesquisa" />
         <nav aria-label="Menu principal">
-          <ul class="menu-lateral">
-            <li v-for="item in menu" :key="item.nome">
-              <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
-                <IconeMenu :nome="item.nome" />{{ item.texto }}
-                <span v-if="item.nome === 'mestre' && auth.mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
-              </RouterLink>
-            </li>
-          </ul>
+          <div v-for="g in grupos" :key="g.titulo ?? 'menu'" class="menu-grupo">
+            <p v-if="g.titulo" :id="`grupo-${g.itens[0].nome}`" class="menu-grupo-titulo">{{ g.titulo }}</p>
+            <ul class="menu-lateral" :aria-labelledby="g.titulo ? `grupo-${g.itens[0].nome}` : undefined">
+              <li v-for="item in g.itens" :key="item.nome">
+                <RouterLink v-onda class="menu-ligacao" active-class="activa" :to="{ name: item.nome }">
+                  <IconeMenu :nome="item.nome" />{{ item.texto }}
+                  <span v-if="item.nome === 'mestre' && auth.mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
         </nav>
 
         <div class="utilizador">
@@ -188,31 +173,39 @@ async function sair() {
 .marca { display: flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; min-width: 0; }
 .marca-simbolo {
   width: 40px; height: 40px; flex: none; border-radius: 10px;
-  background: var(--ge-amarelo); color: #16305a;
+  background: var(--ge-amarelo); color: var(--ge-azul-profundo);
   display: flex; align-items: center; justify-content: center;
 }
 .marca-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.marca-nome { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1rem; }
-.marca-escola { font-size: 0.75rem; color: #afc0da; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 20 px em negrito: texto grande, legível também sobre o azul claro do topo do menu */
+.marca-nome { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; }
+.marca-escola { font-size: 0.75rem; color: var(--ge-lateral-texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .botao-menu {
   width: 44px; height: 44px; flex: none; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px;
   background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center;
 }
 
+.menu-grupo + .menu-grupo { margin-top: 1rem; }
+.menu-grupo-titulo {
+  margin: 0 0 0.25rem; padding: 0 0.75rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ge-lateral-texto);
+}
 .menu-lateral { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .menu-ligacao {
   position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem;
-  border-radius: 8px; color: var(--ge-lateral-texto); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+  border-radius: 8px; color: #fff; text-decoration: none; font-size: 1rem; font-weight: 500;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
 }
 .menu-ligacao svg { flex: none; transition: transform 0.2s ease; }
-.menu-ligacao:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.menu-ligacao:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
 .menu-ligacao:hover svg { transform: translateX(2px); }
 /* Ao carregar: o botão afunda ligeiramente */
 .menu-ligacao:active { transform: scale(0.97); }
-/* Item activo: a barra amarela cresce a partir do centro e o ícone dá um pequeno salto */
-.menu-ligacao.activa { color: #fff; font-weight: 600; background: rgba(255, 255, 255, 0.1); }
+/* Item activo (2.ª cor do menu): azul muito claro, com o texto azul-escuro e o ícone no azul principal.
+   A barra amarela (3.ª cor) cresce a partir do centro e o ícone dá um pequeno salto. */
+.menu-ligacao.activa { color: var(--ge-menu-activo-texto); font-weight: 600; background: var(--ge-menu-activo); }
+.menu-ligacao.activa svg { color: var(--ge-azul-marca); }
 .menu-ligacao.activa::before {
   content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
   background: var(--ge-amarelo); animation: barra-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -237,9 +230,9 @@ async function sair() {
 .pagina-enter-active { transition: opacity 0.2s ease, transform 0.2s ease; }
 .pagina-enter-from { opacity: 0; transform: translateY(6px); }
 
-.utilizador { margin-top: auto; padding: 0.875rem; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.utilizador { margin-top: auto; padding: 0.875rem; border-radius: 12px; background: rgba(0, 0, 0, 0.14); }
 .avatar {
-  width: 36px; height: 36px; flex: none; border-radius: 50%; background: #e4ebf5; color: #1c3d6e;
+  width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--ge-menu-activo); color: var(--ge-azul-profundo);
   font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
 }
 .utilizador-perfil { color: inherit; text-decoration: none; border-radius: 10px; margin: -0.25rem; padding: 0.25rem; transition: background-color 0.2s ease; }
@@ -257,13 +250,14 @@ async function sair() {
   /* A barra fica sempre à vista ao deslizar e nunca por baixo da barra de estado do iPhone */
   .lateral {
     width: auto; height: auto; position: sticky; top: 0; z-index: 1030; overflow: visible; border-radius: 0 0 14px 14px;
+    background: var(--ge-lateral-barra);
     margin: -0.5rem 0 0; padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem 0.75rem;
     box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
   }
   .area { border-radius: 14px; }
   .lateral-corpo { display: none; padding-top: 1rem; }
   .lateral.aberta {
-    position: fixed; inset: 0; z-index: 1050; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; overflow-y: auto;
+    background: var(--ge-lateral); position: fixed; inset: 0; z-index: 1050; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; overflow-y: auto;
     padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
     animation: menu-entra 0.22s ease;
   }
