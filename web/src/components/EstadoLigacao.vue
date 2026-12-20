@@ -7,7 +7,7 @@ import { contarFila, descartar, sincronizar, tentarDeNovo } from '@/offline/fila
 const aberto = ref(false);
 const itens = ref([]);
 const confirmacao = ref('');
-const versaoNova = ref(null);
+const versaoNova = ref(window.pjschoolVersaoNova ?? null); // aviso que chegou antes de a aplicação abrir
 function actualizarVersao() {
   window.pjschoolActualizar = true;
   versaoNova.value?.postMessage('ACTUALIZAR');

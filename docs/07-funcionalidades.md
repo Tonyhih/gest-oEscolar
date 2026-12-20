@@ -46,6 +46,9 @@ Estas regras vêm por omissão, e o director pode ajustá-las.
 
 ## 3. Funcionalidades
 
+### Página inicial pública
+Quem abre https://pjschool.tech/ sem sessão vê uma página pública, em HTML simples (sem Vue nem Bootstrap) para abrir depressa e o Google a ler: o que é o PJschool, as funcionalidades, os níveis de ensino, os perfis, perguntas frequentes e os contactos do rodapé, com o título «PJschool | Gestão escolar para escolas em Angola», dados estruturados (schema.org) e a imagem de pré-visualização para o WhatsApp (`partilha.png`). O botão «Entrar» leva a `#/entrar` e só então a aplicação é descarregada. Quem tem uma sessão guardada no aparelho, abre um endereço com rota (`#/…`) ou usa a app instalada vai directo à aplicação (script em linha do `index.html` e `src/paginaInicial.js`).
+
 ### Matrículas e alunos
 - **Ficha de matrícula num só passo,** com os dados do aluno, o encarregado e a turma. O n.º de processo é gerado automaticamente. Se a turma estiver cheia, nada fica gravado.
 - **Importação de listas:** escolher um ficheiro Excel (.xlsx) ou CSV (as colunas são reconhecidas pelos títulos, em qualquer ordem; há um modelo para descarregar) ou colar a lista, e matricular até 100 alunos de uma vez. Mostra uma pré-visualização com os erros de cada linha e o controlo das vagas. É tudo ou nada.

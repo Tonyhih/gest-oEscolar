@@ -3,8 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="PJschool, sistema de gestão escolar: alunos, turmas, notas, faltas e pautas." />
-    <title>PJschool</title>
+    <!-- Página inicial pública: o que o Google e o WhatsApp mostram (o título e a descrição repetem «PJschool»,
+         «gestão escolar» e «Angola», para não se confundir com nomes parecidos) -->
+    <title>PJschool | Gestão escolar para escolas em Angola</title>
+    <meta name="description" content="PJschool é o sistema de gestão escolar para escolas em Angola: matrículas, notas, pautas, faltas, propinas e portal do encarregado, no computador e telemóvel." />
+    <link rel="canonical" href="https://pjschool.tech/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/" />
+    <meta property="og:title" content="PJschool | Gestão escolar para escolas em Angola" />
+    <meta property="og:description" content="Matrículas, notas, pautas, faltas, propinas e portal do encarregado numa só plataforma, no computador e no telemóvel." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/icones/icone.svg" />
     <!-- Aplicação instalável: «Adicionar ao ecrã principal» no telemóvel abre-a como uma app -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -33,8 +48,267 @@
         document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
       } catch { /* sem preferência: tema claro */ }
     </script>
+    <script>
+      // Página inicial pública ou aplicação (ver src/paginaInicial.js). Quem tem uma rota da aplicação no endereço
+      // (#/entrar, #/portal…), uma sessão guardada neste aparelho ou a app instalada vai directo à aplicação:
+      // a classe «app» esconde a página pública antes de ela aparecer.
+      try {
+        const h = location.hash;
+        let sessao = false;
+        try { sessao = Boolean(JSON.parse(localStorage.getItem('gestao-escolar.token'))?.token); } catch { /* sem armazenamento */ }
+        const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        if ((h.startsWith('#/') && h.length > 2) || sessao || instalada) document.documentElement.classList.add('app');
+      } catch { document.documentElement.classList.add('app'); }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://pjschool.tech/#organizacao",
+            "name": "PJschool",
+            "url": "https://pjschool.tech/",
+            "logo": "https://pjschool.tech/icones/icone-512.png",
+            "email": "pauloezequiel62@yahoo.com.br",
+            "telephone": "+244 923 833 743",
+            "areaServed": { "@type": "Country", "name": "Angola" },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "telephone": "+244 923 833 743",
+              "email": "pauloezequiel62@yahoo.com.br",
+              "contactType": "customer service",
+              "areaServed": "AO",
+              "availableLanguage": "Portuguese"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://pjschool.tech/#site",
+            "name": "PJschool",
+            "url": "https://pjschool.tech/",
+            "inLanguage": "pt-AO",
+            "publisher": { "@id": "https://pjschool.tech/#organizacao" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://pjschool.tech/#aplicacao",
+            "name": "PJschool",
+            "url": "https://pjschool.tech/",
+            "description": "Sistema de gestão escolar para escolas em Angola: matrículas, turmas, notas, pautas, faltas, propinas e portal do encarregado e do aluno.",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, Android, iOS, Windows, macOS",
+            "browserRequirements": "Requer JavaScript",
+            "inLanguage": "pt-AO",
+            "image": "https://pjschool.tech/partilha.png",
+            "publisher": { "@id": "https://pjschool.tech/#organizacao" },
+            "featureList": [
+              "Matrículas e fichas dos alunos",
+              "Lançamento de notas com os cálculos do sistema de ensino angolano",
+              "Pautas, mini-pautas e boletins em PDF",
+              "Faltas e justificações",
+              "Propinas e recibos",
+              "Portal do encarregado de educação e do aluno",
+              "Lançamento de notas sem internet"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://pjschool.tech/#perguntas",
+            "mainEntity": [
+              { "@type": "Question", "name": "O que é o PJschool?",
+                "acceptedAnswer": { "@type": "Answer", "text": "O PJschool é um sistema de gestão escolar feito para escolas em Angola. Junta numa só plataforma as matrículas, as turmas, as notas, as pautas, as faltas, as propinas e o portal do encarregado de educação e do aluno." } },
+              { "@type": "Question", "name": "Para que escolas serve o PJschool?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Segue o sistema de ensino angolano: Ensino Primário (Iniciação e 1.ª a 6.ª classe), I Ciclo do Ensino Secundário (7.ª a 9.ª), II Ciclo do Ensino Geral (10.ª a 12.ª) e II Ciclo Técnico-Profissional (10.ª a 13.ª, com estágio e TFC)." } },
+              { "@type": "Question", "name": "O PJschool funciona no telemóvel?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Sim. Abre no navegador do telemóvel e do computador e pode ser instalado como aplicação no ecrã principal." } },
+              { "@type": "Question", "name": "E se a internet falhar?",
+                "acceptedAnswer": { "@type": "Answer", "text": "O professor pode lançar as notas sem rede: ficam guardadas no aparelho e são enviadas quando a rede voltar." } },
+              { "@type": "Question", "name": "Como entram os encarregados de educação?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Com o número de telemóvel, depois de activar a conta com o código dado pela escola. No portal vêem as notas publicadas, as faltas, as propinas e os avisos dos seus educandos." } },
+              { "@type": "Question", "name": "Os dados da escola ficam protegidos?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Cada pessoa só vê o que o seu perfil permite, a ligação é cifrada (HTTPS) e as correcções às notas já publicadas ficam registadas na auditoria, com a justificação." } },
+              { "@type": "Question", "name": "Como começo a usar o PJschool na minha escola?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Fale connosco pelo telefone ou WhatsApp 923 833 743 ou pelo e-mail pauloezequiel62@yahoo.com.br. A escola é registada na plataforma e a direcção recebe a conta do director para começar." } }
+            ]
+          }
+        ]
+      }
+    </script>
+    <style>
+      /* Página inicial pública: só HTML e este CSS (sem Bootstrap nem Vue), para abrir depressa no telemóvel.
+         Cores da aplicação: azuis da família #1E88E5 e o amarelo de destaque (src/estilos.css). */
+      html:not(.app) #app { display: none; }
+      html.app #pagina-inicial { display: none; }
+      #pagina-inicial {
+        --pi-azul: #1565c0; --pi-azul-profundo: #0d47a1; --pi-azul-claro: #e3f2fd; --pi-amarelo: #fbbc05;
+        --pi-texto: #16233a; --pi-texto-2: #52637a; --pi-fundo: #f8fbff; --pi-cartao: #fff; --pi-borda: #bbdefb;
+        margin: 0; color: var(--pi-texto); background: var(--pi-fundo); line-height: 1.55;
+        font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      [data-bs-theme='dark'] #pagina-inicial {
+        --pi-texto: #e6edf6; --pi-texto-2: #a9b8cc; --pi-fundo: #0f1726; --pi-cartao: #16213a; --pi-borda: #26406a;
+        --pi-azul-claro: #1b2d4d;
+      }
+      html:not(.app) body { margin: 0; }
+      #pagina-inicial * { box-sizing: border-box; }
+      #pagina-inicial a { color: inherit; }
+      .pi-largura { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+      .pi-topo { background: var(--pi-azul); color: #fff; }
+      .pi-topo .pi-largura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+      .pi-marca { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; text-decoration: none; }
+      .pi-marca img { border-radius: 10px; }
+      .pi-botao {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.6rem 1.25rem;
+        border-radius: 0.75rem; font-weight: 700; text-decoration: none; border: 2px solid transparent;
+      }
+      .pi-botao-amarelo { background: var(--pi-amarelo); color: #0d2a52 !important; }
+      .pi-botao-contorno { border-color: #e3f2fd; color: #fff !important; }
+      .pi-botao:focus-visible, .pi-marca:focus-visible, #pagina-inicial summary:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 2px; }
+      .pi-heroi { background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%); color: #fff; padding: 3rem 0 3.5rem; }
+      .pi-heroi h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.15; margin: 0 0 1rem; max-width: 40rem; }
+      .pi-heroi p { font-size: 1.125rem; color: #e3f2fd; margin: 0 0 1.75rem; max-width: 40rem; }
+      .pi-accoes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+      .pi-seccao { padding: 3rem 0; }
+      .pi-seccao:nth-of-type(even) { background: var(--pi-azul-claro); }
+      .pi-seccao h2 { font-size: clamp(1.4rem, 3.5vw, 1.875rem); line-height: 1.2; margin: 0 0 0.5rem; }
+      .pi-intro { color: var(--pi-texto-2); margin: 0 0 1.75rem; max-width: 44rem; }
+      .pi-grelha { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 0; margin: 0; list-style: none; }
+      .pi-cartao { background: var(--pi-cartao); border: 1px solid var(--pi-borda); border-radius: 1rem; padding: 1.25rem; }
+      .pi-cartao h3 { font-size: 1.0625rem; margin: 0 0 0.35rem; }
+      .pi-cartao p { margin: 0; color: var(--pi-texto-2); font-size: 0.9375rem; }
+      .pi-niveis { width: 100%; border-collapse: collapse; background: var(--pi-cartao); border-radius: 1rem; overflow: hidden; border: 1px solid var(--pi-borda); }
+      .pi-niveis th, .pi-niveis td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--pi-borda); }
+      .pi-niveis thead th { background: var(--pi-azul); color: #fff; }
+      .pi-niveis tr:last-child td { border-bottom: 0; }
+      #pagina-inicial details { background: var(--pi-cartao); border: 1px solid var(--pi-borda); border-radius: 0.75rem; padding: 0 1.25rem; margin-bottom: 0.75rem; }
+      #pagina-inicial summary { cursor: pointer; font-weight: 700; padding: 1rem 0; }
+      #pagina-inicial details p { margin: 0 0 1rem; color: var(--pi-texto-2); }
+      .pi-contactos { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.5rem; font-size: 1.0625rem; }
+      .pi-contactos a { color: var(--pi-azul); font-weight: 700; }
+      [data-bs-theme='dark'] .pi-contactos a { color: #90caf9; }
+      .pi-rodape { background: var(--pi-azul-profundo); color: #e3f2fd; padding: 1.5rem 0; font-size: 0.875rem; }
+      .pi-rodape .pi-largura { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; }
+      .pi-rodape nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+      @media (max-width: 575.98px) {
+        .pi-topo .pi-botao { padding: 0.5rem 1rem; }
+        .pi-heroi { padding: 2.25rem 0 2.75rem; }
+        .pi-accoes .pi-botao { flex: 1 1 100%; }
+        .pi-seccao { padding: 2.25rem 0; }
+      }
+    </style>
   </head>
   <body>
+    <!-- Página inicial pública (texto para quem procura o PJschool e para o Google). A aplicação fica em #app. -->
+    <div id="pagina-inicial">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg" alt="" width="36" height="36" />PJschool</a>
+          <a class="pi-botao pi-botao-amarelo" href="#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <h1>PJschool: gestão escolar para escolas em Angola</h1>
+            <p>Matrículas, turmas, notas, pautas, faltas, propinas e o portal do encarregado de educação numa só plataforma,
+              feita para o sistema de ensino angolano. Funciona no computador e no telemóvel, mesmo com a internet fraca.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="#/entrar">Entrar no PJschool</a>
+              <a class="pi-botao pi-botao-contorno" href="#/entrar?perfil=encarregado">Sou encarregado de educação</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-funcionalidades">
+          <div class="pi-largura">
+            <h2 id="pi-funcionalidades">O que o PJschool faz pela sua escola</h2>
+            <p class="pi-intro">O PJschool trata do dia a dia da escola, da matrícula ao certificado, e faz os cálculos das notas segundo as regras angolanas.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Matrículas e alunos</h3><p>Ficha de matrícula num só passo, importação de listas em Excel, confirmação no ano seguinte, mudança de turma e ficha completa de cada aluno.</p></li>
+              <li class="pi-cartao"><h3>Notas e pautas</h3><p>O professor lança as avaliações e o PJschool calcula o MAC, a média trimestral, a CAP e a classificação final. Pautas, mini-pautas e boletins em PDF.</p></li>
+              <li class="pi-cartao"><h3>Faltas</h3><p>Faltas por aula, justificação pelo director de turma, faltas disciplinares e o resumo de cada trimestre.</p></li>
+              <li class="pi-cartao"><h3>Propinas e recibos</h3><p>Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e a lista de dívidas por turma.</p></li>
+              <li class="pi-cartao"><h3>Portal do encarregado e do aluno</h3><p>O encarregado entra com o número de telemóvel e acompanha notas, faltas, propinas e avisos. O aluno tem o seu próprio portal.</p></li>
+              <li class="pi-cartao"><h3>Acompanhamento pedagógico</h3><p>A direcção vê o lançamento das notas por turma e por professor, o aproveitamento por classe e disciplina e os alunos em risco.</p></li>
+              <li class="pi-cartao"><h3>Mesmo sem internet</h3><p>As notas lançadas sem rede ficam guardadas no aparelho e são enviadas quando a rede voltar.</p></li>
+              <li class="pi-cartao"><h3>Quadro de honra</h3><p>Os melhores alunos de cada trimestre e do ano, nos painéis da escola e no portal.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-ensino">
+          <div class="pi-largura">
+            <h2 id="pi-ensino">Feito para o sistema de ensino angolano</h2>
+            <p class="pi-intro">Cada classe traz as suas regras de avaliação: escala de 0 a 10 no Primário e de 0 a 20 nos restantes níveis, classes de exame na 6.ª, na 9.ª e na 12.ª e avaliação descritiva na Iniciação. A direcção pode ajustá-las.</p>
+            <table class="pi-niveis">
+              <thead><tr><th scope="col">Nível</th><th scope="col">Classes</th></tr></thead>
+              <tbody>
+                <tr><td>Ensino Primário</td><td>Iniciação e 1.ª a 6.ª</td></tr>
+                <tr><td>I Ciclo do Ensino Secundário</td><td>7.ª a 9.ª</td></tr>
+                <tr><td>II Ciclo, Ensino Geral</td><td>10.ª a 12.ª</td></tr>
+                <tr><td>II Ciclo, Técnico-Profissional</td><td>10.ª a 13.ª (estágio e TFC)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-pessoas">
+          <div class="pi-largura">
+            <h2 id="pi-pessoas">Uma conta para cada pessoa da escola</h2>
+            <p class="pi-intro">Cada pessoa entra com o seu perfil e vê só o que lhe diz respeito.</p>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Direcção</h3><p>Configura o ano lectivo, as classes e as disciplinas, gere a equipa e as turmas, publica as notas e consulta a auditoria.</p></li>
+              <li class="pi-cartao"><h3>Secretaria</h3><p>Matrículas, fichas dos alunos e encarregados, pagamentos, documentos, termos e certificados.</p></li>
+              <li class="pi-cartao"><h3>Professores</h3><p>Lançam as notas numa grelha simples, marcam as faltas e descarregam a mini-pauta.</p></li>
+              <li class="pi-cartao"><h3>Encarregados e alunos</h3><p>Acompanham as notas publicadas, as faltas, as propinas e as próximas provas, no telemóvel.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-perguntas">
+          <div class="pi-largura">
+            <h2 id="pi-perguntas">Perguntas frequentes</h2>
+            <details><summary>O que é o PJschool?</summary>
+              <p>O PJschool é um sistema de gestão escolar feito para escolas em Angola. Junta numa só plataforma as matrículas, as turmas, as notas, as pautas, as faltas, as propinas e o portal do encarregado de educação e do aluno.</p></details>
+            <details><summary>Para que escolas serve o PJschool?</summary>
+              <p>Segue o sistema de ensino angolano: Ensino Primário (Iniciação e 1.ª a 6.ª classe), I Ciclo do Ensino Secundário (7.ª a 9.ª), II Ciclo do Ensino Geral (10.ª a 12.ª) e II Ciclo Técnico-Profissional (10.ª a 13.ª, com estágio e TFC).</p></details>
+            <details><summary>O PJschool funciona no telemóvel?</summary>
+              <p>Sim. Abre no navegador do telemóvel e do computador e pode ser instalado como aplicação no ecrã principal.</p></details>
+            <details><summary>E se a internet falhar?</summary>
+              <p>O professor pode lançar as notas sem rede: ficam guardadas no aparelho e são enviadas quando a rede voltar.</p></details>
+            <details><summary>Como entram os encarregados de educação?</summary>
+              <p>Com o número de telemóvel, depois de activar a conta com o código dado pela escola. No portal vêem as notas publicadas, as faltas, as propinas e os avisos dos seus educandos.</p></details>
+            <details><summary>Os dados da escola ficam protegidos?</summary>
+              <p>Cada pessoa só vê o que o seu perfil permite, a ligação é cifrada (HTTPS) e as correcções às notas já publicadas ficam registadas na auditoria, com a justificação.</p></details>
+            <details><summary>Como começo a usar o PJschool na minha escola?</summary>
+              <p>Fale connosco pelo telefone ou WhatsApp 923 833 743 ou pelo e-mail pauloezequiel62@yahoo.com.br. A escola é registada na plataforma e a direcção recebe a conta do director para começar.</p></details>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Fale connosco</h2>
+            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: 923 833 743</li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="#/entrar">Entrar</a>
+            <a href="#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
     <noscript>Esta aplicação precisa de JavaScript.</noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
