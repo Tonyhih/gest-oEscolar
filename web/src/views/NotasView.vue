@@ -272,11 +272,6 @@ async function corrigir() {
           <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
             <button v-if="podeEditar" type="submit" class="btn btn-primary"
                     :disabled="accao.ocupado.value || temErros || (precisaJustificacao && !justificacaoValida)">Gravar notas</button>
-            <span class="small text-body-secondary">
-              MAC = média ponderada das AV lançadas (pesos da classe; se faltar alguma, os pesos das lançadas são reajustados).
-              <template v-if="semProvas">3.º trimestre da classe de exame: só avaliação contínua, MT = MAC.</template>
-              <template v-else>MT = (MAC + {{ PROVAS[0].nome }} + {{ PROVAS[1].nome }}) / 3.</template><template v-if="podeEditar"> Pode usar vírgula decimal (12,5).</template>
-            </span>
           </div>
         </form>
 
@@ -302,7 +297,7 @@ async function corrigir() {
         </form>
 
         <form v-if="podeExame" class="card shadow-sm mt-3" @submit.prevent="gravarExames">
-          <div class="card-header">Prova final (PF) <span class="small text-body-secondary">· CF = {{ mediaAnual }} × 0,4 + PF × 0,6</span></div>
+          <div class="card-header">Prova final (PF)</div>
           <div class="table-responsive">
             <table class="table table-sm mb-0 grelha-notas">
               <thead><tr><th>Aluno</th><th>PF</th><th>{{ mediaAnual }}</th><th title="Arredondada à unidade">CF</th></tr></thead>

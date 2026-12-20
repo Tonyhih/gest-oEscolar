@@ -489,11 +489,6 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
           </template>
         </div>
       </form>
-      <p v-if="linhas.length && (soMac || fimDoAno || av?.tecnico)" class="small text-body-secondary mt-2 mb-0 regra">
-        <template v-if="soMac">3.º trimestre da classe de exame: só avaliação contínua, MT = MAC. </template>
-        <template v-else-if="av?.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3. </template>
-        <template v-if="fimDoAno">CAP = (MT1 + MT2 + MT3) / 3 · PF: prova final (exame) · CF = CAP × 0,4 + PF × 0,6, arredondada à unidade.</template>
-      </p>
     </EstadoPedido>
   </EstadoPedido>
 </template>

@@ -289,15 +289,9 @@ function pdf() {
               </div>
             </div>
             <p class="small text-body-secondary mt-2 mb-0">
-              <template v-if="m.final">MAC: média das avaliações contínuas ·
-                <template v-if="m.tecnico">CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3 ·</template>
-                <template v-else>CPP: classificação da prova do professor · MT: média do trimestre<template v-if="m.classeDeExame"> (no 3.º, MT = MAC)</template> ·</template>
-                {{ m.nomeMedia }} = (MT1 + MT2 + MT3) / 3<template v-if="m.classeDeExame"> · PF: prova final (exame) · CF = {{ m.nomeMedia }} × 0,4 + PF × 0,6</template>.
-                {{ m.classeDeExame ? 'A CF' : `A ${m.nomeMedia}` }} é arredondada à unidade<template v-if="m.linhas.some((l) => l.votos)"> (v: inclui votos do conselho)</template>.
-                Apto: {{ m.classeDeExame ? 'CF' : m.nomeMedia }} igual ou acima de {{ minima }} · N/Apto: abaixo.</template>
-              <template v-else-if="turma?.tecnico">MAC: média das avaliações contínuas · CP1 e CP2: provas do professor · MT = (MAC + CP1 + CP2) / 3.</template>
-              <template v-else-if="!provasTrimestre.length">MAC: média das avaliações contínuas · no 3.º trimestre da classe de exame, MT = MAC.</template>
-              <template v-else>MAC: média das avaliações contínuas · NPP: prova do professor · NPT: prova trimestral · MT: média do trimestre.</template>
+              <!-- Só a legenda dos sinais e cores da tabela; as fórmulas não aparecem no mapa -->
+              <template v-if="m.final"><template v-if="m.linhas.some((l) => l.votos)">v: inclui votos do conselho de notas. </template>
+                Apto: {{ m.classeDeExame ? 'CF' : m.nomeMedia }} igual ou acima de {{ minima }} · N/Apto: abaixo. </template>
               A vermelho, as notas abaixo de {{ minima }} valores.
             </p>
           </template>

@@ -116,12 +116,10 @@ const imprimir = () => window.print();
           </tbody>
         </table>
       </div>
-      <p class="small text-body-secondary mt-2">
+      <!-- Só a legenda dos sinais da tabela; as fórmulas não aparecem na pauta -->
+      <p v-if="chaves.size || (vista === 'final' && p.linhas.some((l) => Object.keys(l.votos ?? {}).length))" class="small text-body-secondary mt-2">
         <template v-if="chaves.size">* Disciplina-chave. </template>
-        <template v-if="vista === 'final' && p.linhas.some((l) => Object.keys(l.votos ?? {}).length)"><sup class="text-primary">+n</sup> valores votados no conselho de notas. </template>
-        <template v-if="vista === 'final' && p.turma.classeDeExame">Classe de exame: nota final = MFD × 40% + exame × 60%; transita só com todas as disciplinas positivas.</template>
-        <template v-else-if="vista === 'final'">Nota final = média das três MT, arredondada à unidade.</template>
-        <template v-else>MT = (MAC + NPP + NPT) / 3.</template>
+        <template v-if="vista === 'final' && p.linhas.some((l) => Object.keys(l.votos ?? {}).length)"><sup class="text-primary">+n</sup> valores votados no conselho de notas.</template>
       </p>
       <AssinaturasPauta v-if="!qualitativa" />
     </template>
