@@ -13,7 +13,7 @@ import {
 
 // Administração da plataforma: o que cada escola paga por aluno matriculado (notas de cobrança, pago ou não
 // pago) e a auditoria do administrador. O que diz respeito a uma escola fica também na auditoria dessa escola.
-// A palavra-passe dos directores está noutra página, «Acesso restrito», que pede o código de acesso.
+// A palavra-passe dos directores está noutra página, «Acesso restrito», que pede outra vez a palavra-passe do administrador.
 const route = useRoute();
 const router = useRouter();
 const SEPARADORES = ['cobranca', 'auditoria'];

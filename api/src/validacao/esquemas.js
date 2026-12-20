@@ -85,11 +85,8 @@ const precoAluno = z.number({ message: 'Indique o preço por aluno.' }).min(0, '
   .multipleOf(0.01, 'No máximo 2 casas decimais.');
 // A obrigatoriedade do pedido assinado muda-se no acesso restrito (pedidoObrigatorio)
 export const definicoesPlataforma = z.object({ precoAluno }).strict();
-// Acesso restrito: o código de acesso da plataforma (criado ou mudado com a palavra-passe do administrador)
-const codigoAcesso = z.string({ message: 'Escreva o código de acesso.' }).min(6, 'O código de acesso tem de ter pelo menos 6 caracteres.')
-  .max(64, 'O código de acesso pode ter até 64 caracteres.');
-export const definirCodigoAcesso = z.object({ palavraPasse: z.string().min(1, 'Escreva a sua palavra-passe.').max(200), codigo: codigoAcesso }).strict();
-export const entrarAcessoRestrito = z.object({ codigo: z.string().min(1, 'Escreva o código de acesso.').max(64) }).strict();
+// Acesso restrito: entra-se confirmando outra vez a palavra-passe do administrador
+export const entrarAcessoRestrito = z.object({ palavraPasse: z.string().min(1, 'Escreva a sua palavra-passe.').max(200) }).strict();
 export const pedidoObrigatorio = z.object({ pedidoAssinadoObrigatorio: z.boolean() }).strict();
 // null volta a usar o preço da plataforma
 export const precoEscola = z.object({ precoAluno: precoAluno.nullable() }).strict();

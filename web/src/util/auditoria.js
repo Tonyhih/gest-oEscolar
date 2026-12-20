@@ -24,8 +24,7 @@ export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamen
   actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
   preco_aluno_plataforma: 'Preço por aluno da plataforma', definir_preco_aluno: 'Preço por aluno da escola',
   emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar',
-  criar_codigo_acesso: 'Código de acesso criado', mudar_codigo_acesso: 'Código de acesso mudado', abrir_acesso_restrito: 'Acesso restrito aberto',
-  codigo_acesso_errado: 'Código de acesso errado' };
+  abrir_acesso_restrito: 'Acesso restrito aberto', acesso_restrito_recusado: 'Acesso restrito recusado (palavra-passe errada)' };
 
 /** Resumo curto de antes/depois. */
 export const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');

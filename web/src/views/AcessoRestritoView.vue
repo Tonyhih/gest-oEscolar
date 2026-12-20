@@ -6,30 +6,19 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import PalavraPasseDirector from '@/components/PalavraPasseDirector.vue';
 import { dataHora } from '@/util/formatar.js';
-import { problemaCodigoAcesso } from '@/util/acessoRestrito.js';
 
-// «Acesso restrito»: a redefinição da palavra-passe dos directores só abre com o código de acesso da plataforma.
-// O código cria-se (e muda-se) com a palavra-passe do administrador; aberto, fica assim uns minutos nesta sessão.
+// «Acesso restrito»: a redefinição da palavra-passe dos directores só abre depois de o administrador confirmar
+// outra vez a sua palavra-passe (a mesma com que entra na app); aberto, fica assim uns minutos nesta sessão.
 const accao = useAccao();
 const estado = usePedido(() => api.get('/plataforma/acesso-restrito'), { inicial: null, imediato: false });
 
-// ---------------------------------------------------------------- Entrar, criar ou mudar o código
-const entrada = reactive({ codigo: '' });
+// ---------------------------------------------------------------- Entrar
+const entrada = reactive({ palavraPasse: '' });
 async function entrar() {
-  const r = await accao.correr(() => api.post('/plataforma/acesso-restrito/entrar', { codigo: entrada.codigo }, undefined, { fila: false }), 'Acesso restrito aberto.');
-  entrada.codigo = '';
+  const r = await accao.correr(() => api.post('/plataforma/acesso-restrito/entrar', { palavraPasse: entrada.palavraPasse }, undefined, { fila: false }),
+    'Acesso restrito aberto.');
+  entrada.palavraPasse = '';
   if (r) { estado.dados.value = r; carregarEscolas(); }
-}
-
-const novo = reactive({ mostrar: false, palavraPasse: '', codigo: '', repetir: '', erro: '' });
-async function gravarCodigo() {
-  novo.erro = problemaCodigoAcesso(novo.codigo, novo.repetir) ?? '';
-  if (novo.erro) return;
-  const criar = !estado.dados.value?.codigoDefinido;
-  const r = await accao.correr(() => api.post('/plataforma/acesso-restrito/codigo', { palavraPasse: novo.palavraPasse, codigo: novo.codigo }, undefined, { fila: false }),
-    criar ? 'Código de acesso criado.' : 'Código de acesso mudado. Os outros acessos abertos fecharam.');
-  Object.assign(novo, { palavraPasse: '', codigo: '', repetir: '' });
-  if (r) { novo.mostrar = false; estado.dados.value = r; carregarEscolas(); }
 }
 
 async function sair() {
@@ -67,36 +56,20 @@ async function mudarObrigatorio(evento) {
 
   <EstadoPedido :carregando="estado.carregando.value && !estado.dados.value" :erro="estado.erro.value" @repetir="estado.executar()">
     <template v-if="estado.dados.value">
-      <!-- Sem código: criar -->
-      <form v-if="!estado.dados.value.codigoDefinido" class="card card-body shadow-sm form-estreito" @submit.prevent="gravarCodigo">
-        <h2 class="h6">Criar o código de acesso da plataforma</h2>
-        <p class="small">A palavra-passe dos directores só se redefine aqui, depois de escrever este código. Escolha um código com pelo menos 6 caracteres e confirme com a sua palavra-passe.</p>
-        <div class="mb-2"><label class="form-label" for="ar-pp">A sua palavra-passe</label><input id="ar-pp" v-model="novo.palavraPasse" type="password" class="form-control" autocomplete="current-password" required /></div>
-        <div class="mb-2"><label class="form-label" for="ar-novo">Código de acesso</label><input id="ar-novo" v-model="novo.codigo" type="password" class="form-control" autocomplete="new-password" required minlength="6" maxlength="64" /></div>
-        <div class="mb-2"><label class="form-label" for="ar-rep">Repita o código</label><input id="ar-rep" v-model="novo.repetir" type="password" class="form-control" autocomplete="new-password" required /></div>
-        <div v-if="novo.erro" class="text-danger small mb-2">{{ novo.erro }}</div>
-        <div><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Criar código</button></div>
+      <!-- Fechado: confirmar a palavra-passe -->
+      <form v-if="!estado.dados.value.aberto" class="card card-body shadow-sm mb-3 form-estreito" @submit.prevent="entrar">
+        <h2 class="h6">Confirme a sua palavra-passe</h2>
+        <p class="small">Para redefinir a palavra-passe dos directores, escreva outra vez a palavra-passe com que entra como administrador. O acesso fica aberto 15 minutos nesta sessão.</p>
+        <div class="mb-2"><label class="form-label" for="ar-pp">Palavra-passe do administrador</label>
+          <input id="ar-pp" v-model="entrada.palavraPasse" type="password" class="form-control" autocomplete="current-password" required /></div>
+        <div><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !entrada.palavraPasse">Entrar</button></div>
       </form>
-
-      <!-- Fechado: pedir o código -->
-      <template v-else-if="!estado.dados.value.aberto">
-        <form class="card card-body shadow-sm mb-3 form-estreito" @submit.prevent="entrar">
-          <h2 class="h6">Escreva o código de acesso da plataforma</h2>
-          <div class="mb-2"><label class="form-label" for="ar-codigo">Código de acesso</label>
-            <input id="ar-codigo" v-model="entrada.codigo" type="password" class="form-control" autocomplete="off" required /></div>
-          <div class="d-flex gap-2 align-items-center">
-            <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !entrada.codigo">Entrar</button>
-            <button type="button" class="btn btn-link btn-sm" @click="novo.mostrar = !novo.mostrar">Esqueci-me do código</button>
-          </div>
-        </form>
-      </template>
 
       <!-- Aberto -->
       <template v-else>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <p class="small text-body-secondary mb-0">Acesso aberto nesta sessão até {{ dataHora(estado.dados.value.ate) }}.</p>
           <div class="d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="novo.mostrar = !novo.mostrar">Mudar o código</button>
             <button type="button" class="btn btn-sm btn-outline-danger" @click="sair">Fechar o acesso</button>
           </div>
         </div>
@@ -140,19 +113,6 @@ async function mudarObrigatorio(evento) {
                               @fechar="escolaSenha = null" @redefinida="credenciais = $event" @fechado="fechar" />
       </template>
 
-      <!-- Mudar o código (ou esquecido): confirma-se com a palavra-passe do administrador -->
-      <form v-if="estado.dados.value.codigoDefinido && novo.mostrar" class="card card-body shadow-sm mt-3 form-estreito" @submit.prevent="gravarCodigo">
-        <h2 class="h6">Novo código de acesso</h2>
-        <p class="small mb-2">Confirme com a sua palavra-passe. Os acessos abertos com o código antigo fecham.</p>
-        <div class="mb-2"><label class="form-label" for="ar-pp2">A sua palavra-passe</label><input id="ar-pp2" v-model="novo.palavraPasse" type="password" class="form-control" autocomplete="current-password" required /></div>
-        <div class="mb-2"><label class="form-label" for="ar-novo2">Novo código</label><input id="ar-novo2" v-model="novo.codigo" type="password" class="form-control" autocomplete="new-password" required minlength="6" maxlength="64" /></div>
-        <div class="mb-2"><label class="form-label" for="ar-rep2">Repita o código</label><input id="ar-rep2" v-model="novo.repetir" type="password" class="form-control" autocomplete="new-password" required /></div>
-        <div v-if="novo.erro" class="text-danger small mb-2">{{ novo.erro }}</div>
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar código</button>
-          <button type="button" class="btn btn-outline-secondary" @click="novo.mostrar = false">Cancelar</button>
-        </div>
-      </form>
     </template>
   </EstadoPedido>
 </template>

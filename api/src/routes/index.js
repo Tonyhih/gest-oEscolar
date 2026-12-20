@@ -62,11 +62,10 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
   const AP = [auth, perfil('admin_plataforma')];
-  // Acesso restrito: a palavra-passe dos directores só com o código de acesso da plataforma (aberto nesta sessão)
+  // Acesso restrito: a palavra-passe dos directores só depois de o administrador confirmar a sua (aberto nesta sessão)
   const acessoRestrito = exigirAcessoRestrito;
   const AR = C.acessoRestritoCtrl;
   r.get('/plataforma/acesso-restrito', ...AP, AR.estado);
-  r.post('/plataforma/acesso-restrito/codigo', ...AP, v({ body: E.definirCodigoAcesso }), AR.definirCodigo);
   r.post('/plataforma/acesso-restrito/entrar', ...AP, v({ body: E.entrarAcessoRestrito }), AR.entrar);
   r.post('/plataforma/acesso-restrito/sair', ...AP, AR.sair);
   r.patch('/plataforma/acesso-restrito/pedido-obrigatorio', ...AP, exigirAcessoRestrito, v({ body: E.pedidoObrigatorio }), AR.pedidoObrigatorio);

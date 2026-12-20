@@ -115,10 +115,9 @@ export const escolas = {
   },
 };
 
-/** Acesso restrito do administrador da plataforma (código de acesso; palavra-passe dos directores). */
+/** Acesso restrito do administrador da plataforma (palavra-passe confirmada; palavra-passe dos directores). */
 export const acessoRestritoCtrl = {
   estado: acao((req, d, u) => acessoRestrito.estado(req.bd, u, req.sessao)),
-  definirCodigo: acao((req, d, u) => acessoRestrito.definirCodigo(req.bd, u, req.sessao, d.body)),
   entrar: acao((req, d, u) => acessoRestrito.entrar(req.bd, u, req.sessao, d.body)),
   sair: acao((req, d, u) => acessoRestrito.sair(req.bd, u, req.sessao)),
   pedidoObrigatorio: acao((req, d, u) => acessoRestrito.definirPedidoObrigatorio(req.bd, u, d.body)),

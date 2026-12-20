@@ -16,7 +16,7 @@ export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
   if (perfil === 'admin_plataforma') {
     return [{ titulo: null, itens: [
       { nome: 'escolas', texto: 'Escolas' }, { nome: 'cobranca', texto: 'Cobrança' },
-      // A palavra-passe dos directores: página à parte, que pede o código de acesso da plataforma
+      // A palavra-passe dos directores: página à parte, que pede outra vez a palavra-passe do administrador
       { nome: 'acesso-restrito', texto: 'Acesso restrito' },
     ] }];
   }
