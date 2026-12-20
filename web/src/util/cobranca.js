@@ -1,4 +1,4 @@
-// Página «Cobrança e palavras-passe» do administrador da plataforma: textos e contas sem Vue (testáveis).
+// Página «Cobrança» do administrador da plataforma: textos e contas sem Vue (testáveis).
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 

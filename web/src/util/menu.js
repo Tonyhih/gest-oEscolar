@@ -14,7 +14,11 @@ const DIRECCAO = ['director', SP, SA, 'coordenador'];
 export function gruposMenu(perfil, { ehDirectorTurma = false } = {}) {
   if (!perfil) return [];
   if (perfil === 'admin_plataforma') {
-    return [{ titulo: null, itens: [{ nome: 'escolas', texto: 'Escolas' }, { nome: 'cobranca', texto: 'Cobrança e palavras-passe' }] }];
+    return [{ titulo: null, itens: [
+      { nome: 'escolas', texto: 'Escolas' }, { nome: 'cobranca', texto: 'Cobrança' },
+      // A palavra-passe dos directores: página à parte, que pede o código de acesso da plataforma
+      { nome: 'acesso-restrito', texto: 'Acesso restrito' },
+    ] }];
   }
   if (perfil === 'encarregado' || perfil === 'aluno') {
     return [{ titulo: null, itens: [{ nome: 'portal', texto: perfil === 'aluno' ? 'O meu portal' : 'Os meus educandos' }] }];

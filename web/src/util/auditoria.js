@@ -6,7 +6,8 @@ export const ENTIDADES = { nota: 'Notas', matricula: 'Matrículas', falta: 'Falt
   conselho_notas: 'Conselho de notas', nota_cobranca: 'Notas de cobrança' };
 
 /** Tipos da auditoria do administrador da plataforma. */
-export const ENTIDADES_PLATAFORMA = { escola: 'Escolas', utilizador: 'Directores', nota_cobranca: 'Notas de cobrança', plataforma: 'Definições da plataforma' };
+export const ENTIDADES_PLATAFORMA = { escola: 'Escolas', utilizador: 'Directores', nota_cobranca: 'Notas de cobrança', plataforma: 'Definições da plataforma',
+  acesso_restrito: 'Acesso restrito' };
 
 /** Nomes que não estão nas listas de filtros, mas aparecem nos registos. */
 export const OUTRAS_ENTIDADES = { escola: 'Escola', plataforma: 'Plataforma' };
@@ -22,7 +23,9 @@ export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamen
   criar_director: 'Conta do director criada', estado_activo: 'Escola activada', estado_inactivo: 'Escola desactivada',
   actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
   preco_aluno_plataforma: 'Preço por aluno da plataforma', definir_preco_aluno: 'Preço por aluno da escola',
-  emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar' };
+  emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar',
+  criar_codigo_acesso: 'Código de acesso criado', mudar_codigo_acesso: 'Código de acesso mudado', abrir_acesso_restrito: 'Acesso restrito aberto',
+  codigo_acesso_errado: 'Código de acesso errado' };
 
 /** Resumo curto de antes/depois. */
 export const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');

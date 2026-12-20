@@ -29,6 +29,7 @@ import * as apagar from '../services/apagar.js';
 import * as quadroHonra from '../services/quadroHonra.js';
 import * as logotipo from '../services/logotipo.js';
 import * as cobranca from '../services/cobranca.js';
+import * as acessoRestrito from '../services/acessoRestrito.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -114,7 +115,16 @@ export const escolas = {
   },
 };
 
-/** Cobrança e palavras-passe (administrador da plataforma). */
+/** Acesso restrito do administrador da plataforma (código de acesso; palavra-passe dos directores). */
+export const acessoRestritoCtrl = {
+  estado: acao((req, d, u) => acessoRestrito.estado(req.bd, u, req.sessao)),
+  definirCodigo: acao((req, d, u) => acessoRestrito.definirCodigo(req.bd, u, req.sessao, d.body)),
+  entrar: acao((req, d, u) => acessoRestrito.entrar(req.bd, u, req.sessao, d.body)),
+  sair: acao((req, d, u) => acessoRestrito.sair(req.bd, u, req.sessao)),
+  pedidoObrigatorio: acao((req, d, u) => acessoRestrito.definirPedidoObrigatorio(req.bd, u, d.body)),
+};
+
+/** Cobrança (administrador da plataforma). */
 export const cobrancaCtrl = {
   definicoes: acao((req) => cobranca.definicoes(req.bd)),
   actualizarDefinicoes: acao((req, d, u) => cobranca.actualizarDefinicoes(req.bd, u, d.body)),

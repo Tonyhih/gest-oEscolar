@@ -105,3 +105,16 @@ export const disciplinaDe = (ctx, escola, sigla) => ctx.um(`
 export const alunoPorNome = (ctx, nome) => ctx.um(`
   SELECT a.id, m.id AS matricula FROM alunos a JOIN matriculas m ON m.aluno_id = a.id AND m.estado = 'activa'
   WHERE a.nome = $1`, [nome]);
+
+/** Código de acesso da plataforma usado nos testes do acesso restrito. */
+export const CODIGO_ACESSO = 'Acesso#2026';
+
+/**
+ * Cria o código de acesso da plataforma (com a palavra-passe do administrador) e deixa o acesso restrito
+ * aberto na sessão do administrador: as rotas da palavra-passe dos directores precisam dele. Devolve o ctx.
+ */
+export async function comAcessoRestrito(ctx) {
+  const r = await ctx.como(ADMIN).post('/plataforma/acesso-restrito/codigo').send({ palavraPasse: PALAVRA_PASSE, codigo: CODIGO_ACESSO });
+  if (r.status !== 200) throw new Error(`Acesso restrito: ${r.status} ${JSON.stringify(r.body)}`);
+  return ctx;
+}

@@ -5,7 +5,6 @@ import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
-import PalavraPasseDirector from '@/components/PalavraPasseDirector.vue';
 import AuditoriaPlataforma from '@/components/AuditoriaPlataforma.vue';
 import { data as dataCurta, hoje, kz } from '@/util/formatar.js';
 import {
@@ -13,13 +12,13 @@ import {
 } from '@/util/cobranca.js';
 
 // Administração da plataforma: o que cada escola paga por aluno matriculado (notas de cobrança, pago ou não
-// pago), a redefinição da palavra-passe dos directores (com a definição de o pedido assinado ser obrigatório) e
-// a auditoria do administrador. O que diz respeito a uma escola fica também na auditoria dessa escola.
+// pago) e a auditoria do administrador. O que diz respeito a uma escola fica também na auditoria dessa escola.
+// A palavra-passe dos directores está noutra página, «Acesso restrito», que pede o código de acesso.
 const route = useRoute();
 const router = useRouter();
-const SEPARADORES = ['cobranca', 'palavras-passe', 'auditoria'];
+const SEPARADORES = ['cobranca', 'auditoria'];
 const separador = computed(() => (SEPARADORES.includes(route.query.separador) ? route.query.separador : 'cobranca'));
-const mudarSeparador = (s) => router.replace({ query: { ...route.query, separador: s === 'cobranca' ? undefined : s, escola: undefined } });
+const mudarSeparador = (s) => router.replace({ query: { ...route.query, separador: s === 'cobranca' ? undefined : s } });
 
 const accao = useAccao();
 const definicoes = usePedido(() => api.get('/plataforma/definicoes'), { inicial: { precoAluno: 0, pedidoAssinadoObrigatorio: false } });
@@ -92,37 +91,14 @@ async function marcarNaoPaga(n) {
   if (r) recarregar();
 }
 
-// ---------------------------------------------------------------- Palavras-passe
-const escolas = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] } });
-const escolaSenha = ref(null);
-const credenciais = ref(null);
-// Vindo da página Escolas (botão «Palavra-passe do director»): abre logo a escola escolhida
-watch([() => route.query.escola, () => escolas.dados.value.dados], ([id, lista]) => {
-  if (id && lista.length) escolaSenha.value = lista.find((e) => e.id === id && e.directorNome) ?? null;
-}, { immediate: true });
-function fecharSenha() {
-  escolaSenha.value = null;
-  if (route.query.escola) router.replace({ query: { ...route.query, escola: undefined } });
-}
-async function mudarObrigatorio(evento) {
-  const valor = evento.target.checked;
-  const r = await accao.correr(() => api.patch('/plataforma/definicoes', { pedidoAssinadoObrigatorio: valor }, { fila: false }),
-    valor ? 'O pedido assinado passou a ser obrigatório.' : 'O pedido assinado passou a ser opcional.');
-  if (r) definicoes.dados.value = r;
-  else evento.target.checked = !valor;
-}
 </script>
 
 <template>
-  <h1 class="h4 mb-3">Cobrança e palavras-passe</h1>
+  <h1 class="h4 mb-3">Cobrança</h1>
   <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
       <button type="button" class="nav-link" :class="{ active: separador === 'cobranca' }" :aria-current="separador === 'cobranca' ? 'page' : undefined"
               @click="mudarSeparador('cobranca')">Cobrança</button>
-    </li>
-    <li class="nav-item">
-      <button type="button" class="nav-link" :class="{ active: separador === 'palavras-passe' }" :aria-current="separador === 'palavras-passe' ? 'page' : undefined"
-              @click="mudarSeparador('palavras-passe')">Palavras-passe</button>
     </li>
     <li class="nav-item">
       <button type="button" class="nav-link" :class="{ active: separador === 'auditoria' }" :aria-current="separador === 'auditoria' ? 'page' : undefined"
@@ -284,47 +260,6 @@ async function mudarObrigatorio(evento) {
   </template>
 
   <!-- ============================================================ Auditoria -->
-  <AuditoriaPlataforma v-else-if="separador === 'auditoria'" :escolas="resumo.dados.value.escolas" />
+  <AuditoriaPlataforma v-else :escolas="resumo.dados.value.escolas" />
 
-  <!-- ============================================================ Palavras-passe -->
-  <template v-else>
-    <div v-if="credenciais" class="alert alert-warning" role="alert">
-      <strong>Palavra-passe redefinida: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
-      No primeiro acesso, o director escolhe uma palavra-passe só dele. A palavra-passe antiga deixou de servir e as sessões abertas terminaram.
-      <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
-      <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
-    </div>
-
-    <div class="card card-body shadow-sm mb-3">
-      <h2 class="h6">Definições da redefinição</h2>
-      <div class="form-check form-switch">
-        <input id="pp-obrigatorio" class="form-check-input" type="checkbox" role="switch" :checked="definicoes.dados.value.pedidoAssinadoObrigatorio"
-               :disabled="accao.ocupado.value || definicoes.carregando.value" @change="mudarObrigatorio" />
-        <label class="form-check-label" for="pp-obrigatorio">Exigir o pedido assinado e carimbado pelo director para lhe redefinir a palavra-passe</label>
-      </div>
-      <div class="form-text">Desligado, anexar o pedido é opcional. Em todos os casos a palavra-passe provisória é mostrada uma só vez e a redefinição fica na auditoria da escola.</div>
-    </div>
-
-    <h2 class="h6">Directores</h2>
-    <EstadoPedido :carregando="escolas.carregando.value" :erro="escolas.erro.value" :vazio="escolas.dados.value.dados.length === 0" @repetir="escolas.executar()">
-      <div class="table-responsive card shadow-sm">
-        <table class="table table-hover mb-0 align-middle">
-          <thead><tr><th>Escola</th><th>Director</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="e in escolas.dados.value.dados" :key="e.id">
-              <td><strong>{{ e.nome }}</strong><br /><span class="small text-body-secondary">{{ e.codigo }}</span></td>
-              <td>{{ e.directorNome ?? '' }}<span v-if="!e.directorNome" class="badge text-bg-warning">Sem director</span></td>
-              <td class="text-end">
-                <button v-if="e.directorNome" type="button" class="btn btn-sm btn-outline-secondary" @click="credenciais = null; escolaSenha = e">Redefinir palavra-passe</button>
-                <RouterLink v-else :to="{ name: 'escolas' }" class="btn btn-sm btn-link">Criar director em Escolas</RouterLink>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </EstadoPedido>
-
-    <PalavraPasseDirector v-if="escolaSenha" :key="escolaSenha.id" :escola="escolaSenha" :obrigatorio="definicoes.dados.value.pedidoAssinadoObrigatorio"
-                          @fechar="fecharSenha" @redefinida="credenciais = $event" />
-  </template>
 </template>

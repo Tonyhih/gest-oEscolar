@@ -24,7 +24,9 @@ export const rotas = [
   { path: '/plataforma/escolas', name: 'escolas', component: () => import('@/views/EscolasView.vue'),
     meta: { perfis: ['admin_plataforma'], titulo: 'Escolas' } },
   { path: '/plataforma/cobranca', name: 'cobranca', component: () => import('@/views/CobrancaView.vue'),
-    meta: { perfis: ['admin_plataforma'], titulo: 'Cobrança e palavras-passe' } },
+    meta: { perfis: ['admin_plataforma'], titulo: 'Cobrança' } },
+  { path: '/plataforma/acesso-restrito', name: 'acesso-restrito', component: () => import('@/views/AcessoRestritoView.vue'),
+    meta: { perfis: ['admin_plataforma'], titulo: 'Acesso restrito' } },
 
   { path: '/utilizadores', name: 'utilizadores', component: () => import('@/views/UtilizadoresView.vue'),
     meta: { perfis: ['director'], titulo: 'Utilizadores' } },

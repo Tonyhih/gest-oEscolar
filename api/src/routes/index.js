@@ -7,6 +7,7 @@ import {
 import { limitarLogin, limitarPedidos, limitarGeral, limitarCaros } from '../middleware/limites.js';
 import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
+import { exigirAcessoRestrito } from '../services/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';
@@ -61,6 +62,14 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
   const AP = [auth, perfil('admin_plataforma')];
+  // Acesso restrito: a palavra-passe dos directores só com o código de acesso da plataforma (aberto nesta sessão)
+  const acessoRestrito = exigirAcessoRestrito;
+  const AR = C.acessoRestritoCtrl;
+  r.get('/plataforma/acesso-restrito', ...AP, AR.estado);
+  r.post('/plataforma/acesso-restrito/codigo', ...AP, v({ body: E.definirCodigoAcesso }), AR.definirCodigo);
+  r.post('/plataforma/acesso-restrito/entrar', ...AP, v({ body: E.entrarAcessoRestrito }), AR.entrar);
+  r.post('/plataforma/acesso-restrito/sair', ...AP, AR.sair);
+  r.patch('/plataforma/acesso-restrito/pedido-obrigatorio', ...AP, exigirAcessoRestrito, v({ body: E.pedidoObrigatorio }), AR.pedidoObrigatorio);
   r.get('/plataforma/escolas', ...AP, v({ query: paginacao }), C.escolas.listar);
   r.post('/plataforma/escolas', ...AP, v({ body: E.escola }), C.escolas.criar);
   r.patch('/plataforma/escolas/:id', ...AP, v({ params: paramsId, body: E.estadoEscola }), C.escolas.actualizar);
@@ -71,11 +80,11 @@ export function criarRotas(config) {
   r.post('/plataforma/escolas/:id/director', ...AP, v({ params: paramsId, body: E.pessoaConta }), C.escolas.criarDirector);
   r.get('/plataforma/escolas/:id/equipa', ...AP, v({ params: paramsId }), C.escolas.equipa);
   r.post('/plataforma/escolas/:id/director/mudar', ...AP, v({ params: paramsId, body: E.mudarDirector }), C.escolas.mudarDirector);
-  r.post('/plataforma/escolas/:id/director/palavra-passe', ...AP, v({ params: paramsId, body: E.redefinirPalavraPasseDirector }), C.escolas.redefinirPalavraPasseDirector);
-  r.get('/plataforma/escolas/:id/director/palavra-passe/nota', ...AP, caro, v({ params: paramsId, query: E.notaPedidoPalavraPasse }), C.escolas.notaPedidoPalavraPasse);
-  r.get('/plataforma/escolas/:id/director/pedidos', ...AP, v({ params: paramsId }), C.escolas.pedidosPalavraPasse);
-  r.get('/plataforma/escolas/:id/director/pedidos/:pedidoId', ...AP, v({ params: E.paramsPedidoPalavraPasse }), C.escolas.pedidoPalavraPasse);
-  // Cobrança e palavras-passe: definições, preço por aluno, notas de cobrança e o registo de pago ou não pago
+  r.post('/plataforma/escolas/:id/director/palavra-passe', ...AP, acessoRestrito, v({ params: paramsId, body: E.redefinirPalavraPasseDirector }), C.escolas.redefinirPalavraPasseDirector);
+  r.get('/plataforma/escolas/:id/director/palavra-passe/nota', ...AP, acessoRestrito, caro, v({ params: paramsId, query: E.notaPedidoPalavraPasse }), C.escolas.notaPedidoPalavraPasse);
+  r.get('/plataforma/escolas/:id/director/pedidos', ...AP, acessoRestrito, v({ params: paramsId }), C.escolas.pedidosPalavraPasse);
+  r.get('/plataforma/escolas/:id/director/pedidos/:pedidoId', ...AP, acessoRestrito, v({ params: E.paramsPedidoPalavraPasse }), C.escolas.pedidoPalavraPasse);
+  // Cobrança: definições, preço por aluno, notas de cobrança e o registo de pago ou não pago
   const CB = C.cobrancaCtrl;
   r.get('/plataforma/definicoes', ...AP, CB.definicoes);
   r.patch('/plataforma/definicoes', ...AP, v({ body: E.definicoesPlataforma }), CB.actualizarDefinicoes);
