@@ -10,6 +10,7 @@ import IconeMenu from '@/components/IconeMenu.vue';
 import CartaoDireccaoTurma from '@/components/CartaoDireccaoTurma.vue';
 import QuadroHonra from '@/components/QuadroHonra.vue';
 import { vOnda } from '@/directivas/onda.js';
+import { useLogotipo } from '@/composables/useLogotipo.js';
 
 // Início do professor: quem é, os números do ano, atalhos e as disciplinas que lecciona.
 const area = usePedido(() => api.get('/professores/eu'));
@@ -54,6 +55,7 @@ const porLancar = computed(() => (a.value?.pendentes ?? []).filter((p) => p.emFa
 const temTrimestreAberto = computed(() => (a.value?.pendentes ?? []).length > 0);
 /** Notas lançadas neste aparelho que ainda não chegaram ao servidor (sem rede, página fechada...). */
 const auth = useAutenticacao();
+const { imagem: logotipo } = useLogotipo();
 const porEnviar = rascunhosDe(auth.utilizador?.id).filter((r) => r.rotulo?.turmaId);
 function prazo(fecha) {
   const hoje = new Date();
@@ -77,7 +79,9 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
       <!-- Quem sou -->
       <section class="cartao-azul mb-4">
         <div class="d-flex flex-wrap align-items-center gap-3 position-relative" style="z-index: 1">
-          <span class="avatar-grande" aria-hidden="true">{{ iniciais(a.nome) }}</span>
+          <!-- Com logótipo, a escola aparece aqui; sem ele, as iniciais de quem entrou -->
+          <span v-if="logotipo" class="avatar-grande avatar-logotipo"><img :src="logotipo" :alt="`Logótipo de ${a.escola?.nome ?? 'escola'}`" /></span>
+          <span v-else class="avatar-grande" aria-hidden="true">{{ iniciais(a.nome) }}</span>
           <div class="flex-grow-1 min-w-0">
             <p class="texto-suave small mb-1">Professor(a)<template v-if="a.escola"> · {{ a.escola.nome }}</template></p>
             <h1 class="h3 mb-2">Olá, {{ primeiroNome(a.nome) }}</h1>
