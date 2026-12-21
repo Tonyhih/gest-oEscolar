@@ -3,7 +3,7 @@
 import { RepositorioMatriculas } from '../../repositorios/RepositorioMatriculas.js';
 import { registar } from '../../services/auditoria.js';
 import { inserirAluno, inserirEncarregadoPrincipal } from '../../services/pessoas.js';
-import { codigoNaMatricula } from '../../services/acessos.js';
+import { casosDeUsoAcessos } from '../acessos/index.js';
 import { ListarMatriculas } from './ListarMatriculas.js';
 import { Matricular } from './Matricular.js';
 import { ConfirmarMatricula } from './ConfirmarMatricula.js';
@@ -20,7 +20,11 @@ export function dependenciasMatriculas(ligacao) {
     repositorio: new RepositorioMatriculas(ligacao, ligacao.contexto),
     auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     pessoas: { inserirAluno, inserirEncarregadoPrincipal },
-    acessos: { codigoNaMatricula },
+    // O código de acesso do encarregado nasce com a matrícula, dentro da transacção dela
+    acessos: {
+      codigoNaMatricula: (cliente, u, chave, encarregadoId) =>
+        casosDeUsoAcessos(ligacao, { chave }).codigoNaMatricula.executar(cliente, u, encarregadoId),
+    },
   };
 }
 

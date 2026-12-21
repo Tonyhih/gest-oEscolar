@@ -8,6 +8,7 @@ import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { rotasAcessos } from './acessos.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';
 import { FinancasController } from '../controladores/FinancasController.js';
 
@@ -42,14 +43,8 @@ export function criarRotas(config) {
   // «Sair» feito sem rede: o telemóvel envia só o identificador da sessão quando a ligação volta
   r.post('/auth/sair-pendente', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.sairPendente }), A.sairPendente);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
-  // Encarregados: activar a conta com o código da escola, repor a palavra-passe e pedir o acesso (públicas)
-  const AC = C.acessosCtrl(config);
-  r.post('/auth/activar', contextoSistema, limiteEntrada, v({ body: E.activarConta }), AC.activar);
-  r.post('/auth/recuperar', contextoSistema, limiteEntrada, v({ body: E.recuperarConta }), AC.recuperar);
-  // Alunos: activar a conta com o n.º de processo e o código, e repor a palavra-passe (públicas)
-  r.post('/auth/activar-aluno', contextoSistema, limiteEntrada, v({ body: E.activarContaAluno }), AC.activarAluno);
-  r.post('/auth/recuperar-aluno', contextoSistema, limiteEntrada, v({ body: E.recuperarContaAluno }), AC.recuperarAluno);
-  r.post('/auth/pedido-acesso', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.pedidoAcesso }), AC.pedir);
+  // Acessos ao portal (activar, recuperar e pedir o acesso; credenciais; pedidos): routes/acessos.js
+  rotasAcessos(r, { config, auth, limiteEntrada });
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
   const AP = [auth, pode('plataforma.gerir')];
@@ -132,7 +127,6 @@ export function criarRotas(config) {
   r.patch('/alunos/:id', auth, pode('alunos.gerir'), v({ params: paramsId, body: E.actualizarAluno }), P.actualizarAluno);
   r.put('/alunos/:id/encarregados', auth, pode('alunos.gerir'), v({ params: paramsId, body: E.encarregadosAluno }), P.definirEncarregados);
   r.get('/encarregados', auth, pode('encarregados.gerir'), v({ query: E.filtroPesquisa }), P.listarEncarregados);
-  r.get('/encarregados/por-telefone', auth, pode('encarregados.gerir'), v({ query: E.filtroTelefone }), C.acessosCtrl(config).porTelefone);
   r.post('/encarregados', auth, pode('encarregados.gerir'), v({ body: E.encarregado }), P.criarEncarregado);
   r.get('/professores/eu', auth, pode('areaProfessor.ver'), C.turmasCtrl.areaDoProfessor);
   r.get('/professores', auth, pode('professores.ver'), P.listarProfessores);
@@ -288,14 +282,6 @@ export function criarRotas(config) {
   // Portal do encarregado e do aluno
   r.post('/alunos/:id/acesso-portal', auth, pode('portal.darAcesso'), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoAluno);
   r.post('/encarregados/:id/acesso-portal', auth, pode('portal.darAcesso'), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoEncarregado);
-  r.post('/encarregados/:id/codigo-acesso', auth, pode('codigosAcesso.gerar'), v({ params: paramsId }), AC.codigoEncarregado);
-  r.post('/encarregados/:id/utilizador-portal', auth, pode('codigosAcesso.gerar'), v({ params: paramsId, body: E.utilizadorEncarregado }), AC.utilizadorEncarregado);
-  r.post('/alunos/:id/codigo-acesso', auth, pode('codigosAcesso.gerar'), v({ params: paramsId }), AC.codigoAluno);
-  r.post('/turmas/:id/acessos-alunos', auth, pode('codigosAcesso.gerar'), v({ params: paramsId }), AC.codigosAlunosTurma);
-  r.get('/turmas/:id/acessos-encarregados', auth, pode('codigosAcesso.gerar'), v({ params: paramsId }), AC.estadoTurma);
-  r.post('/turmas/:id/acessos-encarregados', auth, pode('codigosAcesso.gerar'), v({ params: paramsId }), AC.codigosTurma);
-  r.get('/pedidos-acesso', auth, pode('pedidosAcesso.gerir'), AC.pedidos);
-  r.post('/pedidos-acesso/:id', auth, pode('pedidosAcesso.gerir'), v({ params: paramsId, body: E.resolverPedido }), AC.resolverPedido);
   r.get('/portal/educandos', auth, pode('portal.ver'), C.portalCtrl.educandos);
   r.get('/portal/alunos/:id', auth, pode('portal.ver'), v({ params: paramsId }), C.portalCtrl.resumo);
   r.get('/portal/alunos/:id/quadro-honra', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryQuadroHonraPortal }), C.portalCtrl.quadroHonra);
