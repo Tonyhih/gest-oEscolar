@@ -1,4 +1,4 @@
-import { conflito } from '../../middleware/erros.js';
+import { conflito } from '../partilhado/erros.js';
 
 /** Estados do pagamento (padrão State): válido → anulado (só o director, com motivo). Anulado é final. */
 export class EstadoPagamento {

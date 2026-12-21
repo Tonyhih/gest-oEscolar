@@ -1,5 +1,5 @@
-import { proibido } from '../../middleware/erros.js';
-import { ehPedagogica } from '../../middleware/autorizacao.js';
+import { proibido } from '../partilhado/erros.js';
+import { ehPedagogica } from '../partilhado/perfis.js';
 
 /** RN08: só o professor atribuído lança notas e faltas nesta disciplina. */
 export function exigirProfessorDaDisciplina(u, turma, disciplinaId) {

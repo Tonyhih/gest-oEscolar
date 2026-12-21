@@ -1,4 +1,4 @@
-import { proibido } from '../../middleware/erros.js';
+import { proibido } from '../partilhado/erros.js';
 
 /** Quem consulta as matrículas: a direcção e a secretaria todas; o professor só as das turmas que dirige. */
 export class AcessoMatriculas {

@@ -1,4 +1,4 @@
-import { regra } from '../../middleware/erros.js';
+import { regra } from '../partilhado/erros.js';
 
 /**
  * Regimes de avaliação (padrão Strategy, docs/08-arquitectura-alvo.md, D2). Cada classe sabe o que se lança

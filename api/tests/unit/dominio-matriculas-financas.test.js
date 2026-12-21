@@ -15,7 +15,7 @@ describe('Estados da matrícula (State)', () => {
     for (const v of ['anulada', 'concluida', 'transferida', 'desistente']) {
       const e = EstadoMatricula.de(v);
       for (const t of ['anular', 'desistir', 'concluir', 'mudarTurma']) {
-        expect(erro(() => e[t]())).toMatchObject({ estado: 422, message: 'A matrícula não está activa.' });
+        expect(erro(() => e[t]())).toMatchObject({ codigo: 'REGRA', message: 'A matrícula não está activa.' });
       }
     }
   });
@@ -65,10 +65,10 @@ describe('Lugares da turma (RN07)', () => {
     expect(t(30).reservar(10).id).toBe('t');
   });
   it('recusa a turma cheia, a lista maior do que as vagas e a turma inactiva', () => {
-    expect(erro(() => t(40).reservar())).toMatchObject({ estado: 409, message: 'A turma está cheia (40 alunos).' });
+    expect(erro(() => t(40).reservar())).toMatchObject({ codigo: 'CONFLITO', message: 'A turma está cheia (40 alunos).' });
     expect(erro(() => t(39).reservar(3)).message).toBe('A turma só tem 1 vaga e a lista tem 3 alunos.');
     expect(erro(() => t(45).reservar(2)).message).toBe('A turma só tem 0 vagas e a lista tem 2 alunos.');
-    expect(erro(() => t(0, { estado: 'inactivo' }).reservar())).toMatchObject({ estado: 422, message: 'A turma está inactiva.' });
+    expect(erro(() => t(0, { estado: 'inactivo' }).reservar())).toMatchObject({ codigo: 'REGRA', message: 'A turma está inactiva.' });
   });
 });
 
@@ -103,8 +103,8 @@ describe('Cobrança e estados (State)', () => {
     expect(p.pagar().valor).toBe('paga');
     expect(p.anular().valor).toBe('anulada');
     expect(EstadoCobranca.de('paga').reabrir().valor).toBe('pendente');
-    expect(erro(() => EstadoCobranca.de('paga').anular())).toMatchObject({ estado: 409 });
-    expect(erro(() => EstadoCobranca.de('anulada').pagar('X'))).toMatchObject({ estado: 409, message: 'Já não está pendente: X.' });
+    expect(erro(() => EstadoCobranca.de('paga').anular())).toMatchObject({ codigo: 'CONFLITO' });
+    expect(erro(() => EstadoCobranca.de('anulada').pagar('X'))).toMatchObject({ codigo: 'CONFLITO', message: 'Já não está pendente: X.' });
     expect(() => EstadoCobranca.de('anulada').reabrir()).toThrow(TypeError);
   });
   it('o pagamento só se anula uma vez', () => {
@@ -126,9 +126,9 @@ describe('Pagamento', () => {
   it('recusa data futura, cobranças que não são do aluno e cobranças já pagas (todas listadas)', () => {
     const op = { data: '2027-02-01', hoje: '2027-02-05', metodo: 'numerario' };
     expect(erro(() => Pagamento.registar([cob('a')], 1, { ...op, data: '2027-03-01' })).message).toBe('A data do pagamento não pode ser futura.');
-    expect(erro(() => Pagamento.registar([cob('a')], 2, op))).toMatchObject({ estado: 404 });
+    expect(erro(() => Pagamento.registar([cob('a')], 2, op))).toMatchObject({ codigo: 'NAO_ENCONTRADO' });
     const e = erro(() => Pagamento.registar([cob('a', { estado: 'paga' }), cob('b', { estado: 'anulada' }), cob('c')], 3, op));
-    expect(e).toMatchObject({ estado: 409, message: 'Já não está pendente: Propina a, Propina b.' });
+    expect(e).toMatchObject({ codigo: 'CONFLITO', message: 'Já não está pendente: Propina a, Propina b.' });
   });
 });
 

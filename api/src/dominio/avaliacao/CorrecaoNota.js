@@ -1,4 +1,4 @@
-import { regra } from '../../middleware/erros.js';
+import { regra } from '../partilhado/erros.js';
 
 const AC = new Set(['ac1', 'ac2', 'ac3', 'ac4', 'ac5']);
 const DIRECTOS = new Set(['mac', 'npp', 'npt']);

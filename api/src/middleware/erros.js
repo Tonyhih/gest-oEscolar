@@ -1,4 +1,5 @@
 import { eventoDoErro } from '../util/eventosSeguranca.js';
+import { Conflito, ErroDominio, NaoEncontrado, RegraViolada, SemPermissao } from '../dominio/partilhado/erros.js';
 
 const CODIGOS = {
   400: 'VALIDACAO', 401: 'NAO_AUTENTICADO', 403: 'PROIBIDO', 404: 'NAO_ENCONTRADO',
@@ -25,6 +26,18 @@ export const proibido = (m = 'Não tem permissão para esta operação.') => new
 export const regra = (m) => new ErroAplicacao(m, 422);
 export const conflito = (m) => new ErroAplicacao(m, 409);
 
+/** Código HTTP de cada erro do domínio (o domínio não sabe de HTTP; a tradução é feita aqui). */
+const ESTADO_DO_DOMINIO = [[RegraViolada, 422], [Conflito, 409], [SemPermissao, 403], [NaoEncontrado, 404]];
+
+/** Converte um erro do domínio no erro da aplicação equivalente; os outros erros ficam como estão. */
+export function paraErroAplicacao(erro) {
+  if (!(erro instanceof ErroDominio)) return erro;
+  const estado = ESTADO_DO_DOMINIO.find(([Classe]) => erro instanceof Classe)?.[1] ?? 422;
+  const traduzido = new ErroAplicacao(erro.message, estado, erro.codigo, erro.detalhes);
+  traduzido.stack = erro.stack;
+  return traduzido;
+}
+
 /** Traduz erros do PostgreSQL em respostas HTTP, sem revelar detalhes internos. */
 function traduzirErroPostgres(erro) {
   switch (erro.code) {
@@ -39,6 +52,7 @@ function traduzirErroPostgres(erro) {
 
 // eslint-disable-next-line no-unused-vars
 export function tratarErros(erro, req, res, next) {
+  erro = paraErroAplicacao(erro);
   if (erro.type === 'entity.parse.failed') erro = new ErroAplicacao('JSON mal formado.', 400);
   if (erro.type === 'entity.too.large') erro = new ErroAplicacao('Pedido demasiado grande.', 413);
   if (!(erro instanceof ErroAplicacao)) erro = traduzirErroPostgres(erro) ?? erro;

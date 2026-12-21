@@ -12,13 +12,8 @@ export const exigirPerfil = (...perfis) => (req, res, next) => {
   next();
 };
 
-export const SUBDIRECTOR_PEDAGOGICO = 'subdirector_pedagogico';
-export const SUBDIRECTOR_ADMINISTRATIVO = 'subdirector_administrativo';
-export const PERFIS_ESCOLA = ['director', SUBDIRECTOR_PEDAGOGICO, SUBDIRECTOR_ADMINISTRATIVO, 'secretaria', 'coordenador', 'professor'];
-export const GESTAO = ['director', 'secretaria'];
-/** Direcção pedagógica: o director e o subdirector pedagógico (notas, pautas, turmas, plano de estudos). */
-export const PEDAGOGICA = ['director', SUBDIRECTOR_PEDAGOGICO];
-/** Direcção administrativa: o director e o subdirector administrativo (matrículas, propinas, documentos). */
-export const ADMINISTRATIVA = ['director', SUBDIRECTOR_ADMINISTRATIVO];
-export const ehPedagogica = (u) => PEDAGOGICA.includes(u.perfil);
-export const ehAdministrativa = (u) => ADMINISTRATIVA.includes(u.perfil);
+// Os perfis e os grupos da direcção são regras do domínio (dominio/partilhado/perfis.js)
+export {
+  SUBDIRECTOR_PEDAGOGICO, SUBDIRECTOR_ADMINISTRATIVO, PERFIS_ESCOLA, GESTAO, PEDAGOGICA, ADMINISTRATIVA,
+  ehPedagogica, ehAdministrativa,
+} from '../dominio/partilhado/perfis.js';

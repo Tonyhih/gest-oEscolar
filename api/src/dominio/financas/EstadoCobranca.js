@@ -1,4 +1,4 @@
-import { conflito } from '../../middleware/erros.js';
+import { conflito } from '../partilhado/erros.js';
 
 /**
  * Estados da cobrança (padrão State): pendente → paga (pagamento) ou anulada (isenção, erro); paga →

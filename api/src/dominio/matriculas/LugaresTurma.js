@@ -1,4 +1,4 @@
-import { conflito, regra } from '../../middleware/erros.js';
+import { conflito, regra } from '../partilhado/erros.js';
 
 /** RN07: uma turma activa com capacidade; reservar lugares recusa se não houver vagas para todos. */
 export class LugaresTurma {

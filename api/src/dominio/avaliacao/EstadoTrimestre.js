@@ -1,4 +1,4 @@
-import { ErroAplicacao, conflito, regra } from '../../middleware/erros.js';
+import { RegraViolada, conflito, regra } from '../partilhado/erros.js';
 
 /** Estado do trimestre de uma turma: aberto para lançamento e/ou já publicado (RF24, RF30). */
 export class EstadoTrimestre {
@@ -27,9 +27,9 @@ export class EstadoTrimestre {
   exigirLancavel(utilizador, justificacao) {
     if (utilizador.perfil !== 'director') return this.exigirEditavel();
     if ((this.#publicado || !this.#aberto) && !justificacao) {
-      throw new ErroAplicacao(
+      throw new RegraViolada(
         `O trimestre está ${this.#publicado ? 'publicado' : 'fechado'}: para alterar as notas, indique a justificação (mínimo de 10 caracteres).`,
-        422, 'JUSTIFICACAO');
+        { codigo: 'JUSTIFICACAO' });
     }
   }
 
