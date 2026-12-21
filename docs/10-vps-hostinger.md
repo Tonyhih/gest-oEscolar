@@ -76,6 +76,11 @@ Não cole o token em conversas, ficheiros ou commits. Enquanto o segredo não ex
 | Variable | `PDF_TRABALHADORES` | `1` (opcional; por omissão 1 por núcleo livre, no máximo 2; `0` gera na thread principal) |
 | Variable | `PDF_FILA_MAX` | `50` (opcional; PDFs à espera antes de responder 503) |
 | Variable | `PDF_TEMPO_MAX_MS` | `30000` (opcional; tempo máximo de um PDF) |
+| Secret (opcional) | `RESEND_API_KEY` | Chave da API do [Resend](https://resend.com) para enviar os emails de confirmação e de recuperação da palavra-passe. Sem ela, a API arranca com o envio desligado e as páginas dizem-no |
+| Variable (opcional) | `APP_URL` | `https://pjschool.tech` (endereço usado nas ligações dos emails) |
+| Variable (opcional) | `EMAIL_REMETENTE` | `PJschool <nao-responder@pjschool.tech>` (o domínio tem de estar verificado no Resend) |
+
+**Emails (Resend):** criar a conta no Resend, juntar o domínio `pjschool.tech` (**Domains → Add domain**) e criar na Cloudflare os registos DNS que o Resend indica (SPF e DKIM; os registos de email ficam «DNS only», sem proxy). Depois de o domínio aparecer como verificado, criar uma chave com permissão só de envio (**API Keys → Create → Sending access**) e guardá-la no GitHub como o segredo `RESEND_API_KEY`. A chave nunca vai para o código nem para os registos.
 
 As variáveis são opcionais: o workflow já traz estes valores por omissão, e uma variável do repositório com o mesmo nome sobrepõe-se. Os dois segredos copiam-se do Render (**gestao-escolar-api → Environment**, botão de mostrar o valor) para o GitHub (**Settings → Secrets and variables → Actions → New repository secret**).
 

@@ -77,11 +77,15 @@ jobs:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_MIGRACOES: ${{ secrets.DATABASE_URL_MIGRACOES }}
+          # Envio de emails (Resend). Sem este segredo, a API arranca com o envio desligado.
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           # Configuração pública (não secreta). Uma variável do repositório com o mesmo nome sobrepõe-se.
           VPS_ID: ${{ vars.VPS_ID || '2289872' }}
           DOMINIOS: ${{ vars.DOMINIOS || 'pjschool.tech, www.pjschool.tech' }}
           CORS_ORIGENS: ${{ vars.CORS_ORIGENS || 'https://pjschool.tech,https://www.pjschool.tech' }}
           JWT_EXPIRA: ${{ vars.JWT_EXPIRA || '7d' }}
+          APP_URL: ${{ vars.APP_URL || 'https://pjschool.tech' }}
+          EMAIL_REMETENTE: ${{ vars.EMAIL_REMETENTE }}
           BD_POOL_MAX: ${{ vars.BD_POOL_MAX }}
           PDF_TRABALHADORES: ${{ vars.PDF_TRABALHADORES }}
           PDF_FILA_MAX: ${{ vars.PDF_FILA_MAX }}

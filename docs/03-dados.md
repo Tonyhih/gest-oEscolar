@@ -103,6 +103,7 @@ erDiagram
 | `020_utilizadores_pj.sql` | `utilizadores.nome_utilizador` (PJ + 6 letras e números, único, gerado por gatilho para a equipa da escola e preenchido nas contas existentes), `senha_gerida` e `senha_cifrada` (palavra-passe gerada, cifrada com AES-256-GCM e chave derivada do segredo da API); uma conta da escola pode não ter email |
 | `021_pedidos_idempotentes.sql` | Tabela `pedidos_idempotentes` (utilizador, chave de envio, método, caminho, estado e resposta): um registo feito sem internet que chegue duas vezes ao servidor é gravado uma só vez; guardada 30 dias |
 | `028_autorizacao_turmas.sql` | `escolas.subpedagogico_cria_turmas` e `subadministrativo_cria_turmas` (por omissão `true`): o director autoriza ou não cada subdirector a criar turmas (RF102) |
+| `037_email_confirmado.sql` | `utilizadores.email_confirmado_em` (volta a `NULL` por gatilho quando o email muda) e tabela `ligacoes_email` (ligações de confirmação do email e de recuperação da palavra-passe: tipo, email para onde foi enviada, `resumo` SHA-256 do código, validade e uso; o código em si nunca é guardado), com RLS pela escola do utilizador |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

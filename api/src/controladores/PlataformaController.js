@@ -1,4 +1,5 @@
 import { casosDeUsoPlataforma } from '../aplicacao/plataforma/index.js';
+import { ligacoesEmail } from '../aplicacao/email/index.js';
 
 /**
  * Controller do administrador da plataforma (Fase 3): escolas, director e equipa, palavra-passe do director.
@@ -22,7 +23,12 @@ export class PlataformaController {
   criar = this.#acao((c, u, d) => c.criar.executar(u, d.body), 201);
   actualizar = this.#acao((c, u, d) => c.actualizar.executar(u, d.params.id, d.body));
   actualizarLocal = this.#acao((c, u, d) => c.actualizarLocal.executar(u, d.params.id, d.body));
-  criarDirector = this.#acao((c, u, d) => c.criarDirector.executar(u, d.params.id, d.body), 201);
+  // O director recebe a ligação para confirmar o email (uma falha no envio não desfaz a conta)
+  criarDirector = async (req, res) => {
+    const r = await this.#casos(req.bd).criarDirector.executar(req.utilizador, req.dados.params.id, req.dados.body);
+    if (r.utilizador?.email) await ligacoesEmail(req.bd).confirmacoesDasContasNovas([r.utilizador.id]);
+    res.status(201).json(r);
+  };
   equipa = this.#acao((c, u, d) => c.equipa.executar(d.params.id));
   mudarDirector = this.#acao((c, u, d) => c.mudarDirector.executar(u, d.params.id, d.body));
   redefinirPalavraPasseDirector = this.#acao((c, u, d) => c.redefinirPalavraPasseDirector.executar(u, d.params.id, d.body));

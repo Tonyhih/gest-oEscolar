@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { api } from '@/api/cliente.js';
-import { usePedido } from '@/composables/usePedido.js';
+import { usePedido, useAccao } from '@/composables/usePedido.js';
+import MensagemAccao from '@/components/MensagemAccao.vue';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import { corDisciplina, iniciais } from '@/util/disciplinas.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -14,6 +15,16 @@ const u = computed(() => auth.utilizador);
 const ehProfessor = auth.perfil === 'professor';
 const area = usePedido(() => (ehProfessor ? api.get('/professores/eu') : Promise.resolve(null)));
 const a = computed(() => area.dados.value);
+
+// Confirmação do email: só um email confirmado serve para recuperar a palavra-passe («Esqueci a palavra-passe»)
+const envio = useAccao();
+const ligacaoEnviada = ref(false);
+async function enviarConfirmacao() {
+  const r = await envio.correr(() => api.post('/auth/email/enviar-confirmacao'));
+  if (!r) return;
+  if (r.estado === 'confirmado') { auth.actualizar().catch(() => {}); return; }
+  ligacaoEnviada.value = true;
+}
 </script>
 
 <template>
@@ -40,10 +51,28 @@ const a = computed(() => area.dados.value);
           <dl class="dados mb-0">
             <dt>Nome</dt><dd>{{ u.nome }}</dd>
             <template v-if="u.nomeUtilizador"><dt>Utilizador</dt><dd class="font-monospace">{{ u.nomeUtilizador }}</dd></template>
-            <dt>Email</dt><dd>{{ u.email ?? "—" }}</dd>
+            <dt>Email</dt>
+            <dd>
+              {{ u.email ?? "—" }}
+              <span v-if="u.email && u.emailConfirmado" class="badge bg-success-subtle text-success-emphasis ms-1">Confirmado</span>
+              <span v-else-if="u.email" class="badge bg-warning-subtle text-warning-emphasis ms-1">Por confirmar</span>
+            </dd>
             <dt>Perfil</dt><dd>{{ NOMES_PERFIL[auth.perfil] }}</dd>
             <template v-if="u.escola"><dt>Escola</dt><dd>{{ u.escola.nome }}</dd></template>
           </dl>
+          <div v-if="u.email && !u.emailConfirmado" class="confirmar-email mt-3">
+            <p class="small mb-2">
+              Confirme o email para poder recuperar a palavra-passe se um dia se esquecer dela.
+              Enviamos uma ligação para <strong>{{ u.email }}</strong>.
+            </p>
+            <p v-if="ligacaoEnviada" class="small text-success mb-2" role="status">
+              Ligação enviada. Abra o email e carregue em «Confirmar o email» (vale 7 dias).
+            </p>
+            <MensagemAccao :erro="envio.erro.value" />
+            <button type="button" class="btn btn-sm btn-outline-primary" :disabled="envio.ocupado.value" @click="enviarConfirmacao">
+              {{ envio.ocupado.value ? 'A enviar…' : ligacaoEnviada ? 'Enviar outra vez' : 'Enviar ligação de confirmação' }}
+            </button>
+          </div>
         </div>
       </section>
 
