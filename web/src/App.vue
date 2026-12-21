@@ -199,7 +199,7 @@ async function sair() {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 0.875rem;
+  padding: 0.75rem 0.875rem 1.25rem;
 }
 .lateral-topo { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.5rem; }
 .lateral-corpo { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1.5rem; }
@@ -298,14 +298,15 @@ async function sair() {
     width: auto; height: auto; position: sticky; top: 0; z-index: 1030; overflow: visible; border-radius: 0 0 14px 14px;
     background: var(--ge-lateral-barra);
     /* 1 rem de lado: o logótipo fica alinhado com o conteúdo da página por baixo */
-    margin: -0.5rem 0 0; padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem;
+    /* Pouco espaço por cima do logótipo (0,3 rem), mais a barra de estado do iPhone quando a há */
+    margin: -0.5rem 0 0; padding: calc(0.3rem + env(safe-area-inset-top)) 1rem 0.6rem;
     box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
   }
   .area { border-radius: 14px; }
   .lateral-corpo { display: none; padding-top: 1rem; }
   .lateral.aberta {
     background: var(--ge-lateral); position: fixed; inset: 0; z-index: 1050; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; overflow-y: auto;
-    padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
+    padding: calc(0.3rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
     animation: menu-entra 0.22s ease;
   }
   .lateral.aberta .lateral-corpo { display: flex; }

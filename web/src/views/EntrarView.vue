@@ -384,14 +384,16 @@ const FACTOS = [
    A barra fica alinhada com a borda dos cartões (heroi, factos, formulário) e a sua altura acompanha o logótipo. */
 .pagina-entrada {
   min-height: 100vh; background: var(--ge-moldura);
-  --logo: 116px; --margem: 0.75rem; --barra-y: 0.75rem;
-  --altura-barra: calc(var(--logo) + 2 * var(--barra-y));
+  --logo: 116px; --margem: 0.75rem; --barra-y: 0.75rem; --barra-topo: 0.4rem;
+  --altura-barra: calc(var(--logo) + var(--barra-topo) + var(--barra-y));
 }
 
 /* Cabeçalho fixo no topo */
 .cabecalho {
   position: sticky; top: 0; z-index: 1030; display: flex; align-items: center; gap: 0.75rem;
-  min-height: var(--altura-barra); padding: var(--barra-y) var(--margem); background: var(--ge-azul-fundo); color: #fff;
+  /* Pouco espaço por cima do logótipo; no iPhone com a aplicação no ecrã principal, nunca por baixo da barra de estado */
+  min-height: var(--altura-barra);
+  padding: max(var(--barra-topo), env(safe-area-inset-top)) var(--margem) var(--barra-y); background: var(--ge-azul-fundo); color: #fff;
   transition: box-shadow 0.2s ease;
 }
 .cabecalho.solido { box-shadow: 0 6px 24px rgba(10, 22, 42, 0.25); }
@@ -570,7 +572,7 @@ const FACTOS = [
 @media (max-width: 575.98px) {
   /* Telemóvel: logótipo até 116 px (só encolhe abaixo de 415 px de largura), a palavra PJschool volta ao lado dele
      e o botão diz só «Entrar». A barra e os cartões têm a mesma margem de 0,5 rem. */
-  .pagina-entrada { --logo: clamp(92px, 28vw, 116px); --margem: 0.5rem; --barra-y: 0.5rem; }
+  .pagina-entrada { --logo: clamp(92px, 28vw, 116px); --margem: 0.5rem; --barra-y: 0.5rem; --barra-topo: 0.2rem; }
   .cabecalho { gap: 0.5rem; }
   .cabecalho .btn { padding: 0.45rem 0.8rem; font-size: 0.9375rem; white-space: nowrap; }
   .marca:not(.marca-rodape) { font-size: clamp(1rem, 4.6vw, 1.25rem); gap: 0.45rem; }
