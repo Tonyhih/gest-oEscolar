@@ -66,7 +66,7 @@ export function criarRotas(config) {
   // ---------------------------------------------------------- Sistema e autenticação
   r.get('/saude', C.sistema.saude);
   // Um só contador por IP para todas as entradas públicas (login, activar e recuperar): quem falha
-  // no login não ganha mais tentativas por mudar de ecrã. Por identificador, ver services/tentativas.js.
+  // no login não ganha mais tentativas por mudar de ecrã. Por identificador, ver aplicacao/tentativas.
   const limiteEntrada = limitarLogin(config.limiteLogin);
   // Entrar, sessão, sair e trocar a palavra-passe: routes/autenticacao.js
   rotasAutenticacao(r, { config, auth, auth2, limiteEntrada });

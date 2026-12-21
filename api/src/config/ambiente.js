@@ -64,7 +64,7 @@ export function lerAmbiente(env = process.env) {
     urlApp: (e.APP_URL ?? e.CORS_ORIGENS.split(',')[0].trim()).replace(/\/+$/, ''),
     // Tentativas falhadas por IP em 15 min, somando login, activação e recuperação. Muitas famílias e escolas
     // saem para a Internet pelo mesmo IP (rede da escola, rede móvel): o bloqueio fino é por conta,
-    // ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo (services/tentativas.js).
+    // ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo (aplicacao/tentativas e dominio/autenticacao/BloqueioEntrada.js).
     limiteLogin: 20,
     // Pedidos de acesso ao portal (públicos): por IP e por hora
     limitePedidos: 10,

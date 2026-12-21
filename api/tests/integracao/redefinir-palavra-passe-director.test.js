@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, comAcessoRestrito, A, B, ADMIN, PALAVRA_PASSE } from './contexto.js';
-import { MAX_FALHAS } from '../../src/services/tentativas.js';
+import { MAX_FALHAS } from '../../src/dominio/autenticacao/index.js';
 
 // Redefinir a palavra-passe do director (administração da plataforma, página Acesso restrito), quando ele a pede
 const login = (ctx, email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse });
