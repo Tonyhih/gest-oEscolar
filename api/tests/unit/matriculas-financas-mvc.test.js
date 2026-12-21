@@ -43,7 +43,7 @@ describe('Casos de uso das matrículas', () => {
     const inactivo = matriculasFalsas({ aluno: 'inactivo' });
     await expect(new Matricular(inactivo.deps).executar(secretaria, { aluno: 'a1', turma: 't9' })).rejects.toThrow('O aluno está inactivo.');
     const cheia = matriculasFalsas({ turma: { capacidade: 10 } });
-    await expect(new Matricular(cheia.deps).executar(secretaria, { aluno: 'a1', turma: 't9' })).rejects.toMatchObject({ estado: 409 });
+    await expect(new Matricular(cheia.deps).executar(secretaria, { aluno: 'a1', turma: 't9' })).rejects.toMatchObject({ codigo: 'CONFLITO' });
     expect(inactivo.registo.criadas.length + cheia.registo.criadas.length).toBe(0);
   });
 
@@ -51,7 +51,7 @@ describe('Casos de uso das matrículas', () => {
     const { deps } = matriculasFalsas();
     deps.repositorio.emTransaccao = async () => { throw Object.assign(new Error('matriculas_uma_activa'), { code: '23505' }); };
     await expect(new Matricular(deps).executar(secretaria, { aluno: 'a1', turma: 't9' }))
-      .rejects.toMatchObject({ estado: 409, message: 'O aluno já tem uma matrícula activa neste ano lectivo.' });
+      .rejects.toMatchObject({ codigo: 'CONFLITO', message: 'O aluno já tem uma matrícula activa neste ano lectivo.' });
   });
 
   it('confirmar conclui a anterior activa e cria a confirmação ligada a ela', async () => {
@@ -149,7 +149,7 @@ describe('Casos de uso das finanças', () => {
     const u = new RegistarPagamento(deps);
     await expect(u.executar(secretaria, { alunoId: 'a1', cobrancas: ['c1'], metodo: 'numerario', dataPagamento: '2026-10-02' }))
       .rejects.toThrow('A data do pagamento não pode ser futura.');
-    await expect(u.executar(secretaria, { alunoId: 'a1', cobrancas: ['c1', 'c2'], metodo: 'numerario' })).rejects.toMatchObject({ estado: 404 });
+    await expect(u.executar(secretaria, { alunoId: 'a1', cobrancas: ['c1', 'c2'], metodo: 'numerario' })).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
     await expect(u.executar(secretaria, { alunoId: 'a1', cobrancas: ['c1'], metodo: 'numerario' }))
       .rejects.toThrow('Já não está pendente: Propina – Setembro 2026.');
     expect(registo.gravados).toEqual([]);

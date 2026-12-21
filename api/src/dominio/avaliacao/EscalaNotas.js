@@ -1,4 +1,4 @@
-import { ErroAplicacao } from '../../middleware/erros.js';
+import { RegraViolada } from '../partilhado/erros.js';
 
 /** Value Object da escala da classe (RN05): as notas vão de 0 ao máximo (10 ou 20). */
 export class EscalaNotas {
@@ -26,7 +26,7 @@ export class EscalaNotas {
       }
     });
     if (detalhes.length) {
-      throw new ErroAplicacao(`Há notas acima da escala da classe (0–${this.#maximo}).`, 422, 'ESCALA', detalhes);
+      throw new RegraViolada(`Há notas acima da escala da classe (0–${this.#maximo}).`, { codigo: 'ESCALA', detalhes });
     }
   }
 }

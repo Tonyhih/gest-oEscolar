@@ -38,7 +38,7 @@ describe('Regimes de avaliação (Strategy)', () => {
   });
   it('descritiva só na Iniciação; exame só nas classes de exame; 13.ª sem publicação', () => {
     expect(() => regimeDaTurma(turma({ avaliacao_qualitativa: true })).exigirDescritiva()).not.toThrow();
-    expect(erro(() => regimeDaTurma(turma()).exigirDescritiva()).estado).toBe(422);
+    expect(erro(() => regimeDaTurma(turma()).exigirDescritiva()).codigo).toBe('REGRA');
     expect(erro(() => regimeDaTurma(turma()).exigirExame()).message).toMatch(/não é classe de exame/);
     expect(() => regimeDaTurma(turma({ classe_de_exame: true })).exigirExame()).not.toThrow();
     expect(erro(() => regimeDaTurma(turma({ apenas_estagio: true })).exigirNotasTrimestrais()).message).toMatch(/13\.ª/);
@@ -74,7 +74,7 @@ describe('EstadoTrimestre', () => {
     expect(() => new EstadoTrimestre({ aberto: true }).exigirLancavel(director)).not.toThrow();
   });
   it('não se publica duas vezes; sem trimestre conta como fechado', () => {
-    expect(erro(() => new EstadoTrimestre({ publicado: true }).exigirPublicavel()).estado).toBe(409);
+    expect(erro(() => new EstadoTrimestre({ publicado: true }).exigirPublicavel()).codigo).toBe('CONFLITO');
     expect(new EstadoTrimestre()).toMatchObject({ aberto: false, publicado: false });
   });
 });
@@ -84,17 +84,17 @@ describe('AcessoNotas', () => {
   it('o professor lança e vê só as suas disciplinas; o director lança todas', () => {
     const p = new AcessoNotas({ perfil: 'professor' });
     expect(() => p.exigirLancamento(t, 'mat')).not.toThrow();
-    expect(erro(() => p.exigirLancamento(t, 'por')).estado).toBe(403);
-    expect(erro(() => p.exigirLeitura(t, 'por')).estado).toBe(403);
+    expect(erro(() => p.exigirLancamento(t, 'por')).codigo).toBe('PROIBIDO');
+    expect(erro(() => p.exigirLeitura(t, 'por')).codigo).toBe('PROIBIDO');
     expect(() => p.exigirLeitura({ ...t, ehDirectorTurma: true }, 'por')).not.toThrow();
     expect(() => new AcessoNotas({ perfil: 'director' }).exigirLancamento(t, 'por')).not.toThrow();
   });
   it('exame: a secretaria lança; descritiva: só professores e director', () => {
     expect(() => new AcessoNotas({ perfil: 'secretaria' }).exigirLancamentoExame(t, 'por')).not.toThrow();
-    expect(erro(() => new AcessoNotas({ perfil: 'secretaria' }).exigirLancamentoDescritivo()).estado).toBe(403);
+    expect(erro(() => new AcessoNotas({ perfil: 'secretaria' }).exigirLancamentoDescritivo()).codigo).toBe('PROIBIDO');
   });
   it('publicação: direcção pedagógica ou director de turma', () => {
-    expect(erro(() => new AcessoNotas({ perfil: 'professor' }).exigirPublicacao(t)).estado).toBe(403);
+    expect(erro(() => new AcessoNotas({ perfil: 'professor' }).exigirPublicacao(t)).codigo).toBe('PROIBIDO');
     expect(() => new AcessoNotas({ perfil: 'professor' }).exigirPublicacao({ ...t, ehDirectorTurma: true })).not.toThrow();
     expect(() => new AcessoNotas({ perfil: 'director' }).exigirPublicacao(t)).not.toThrow();
   });

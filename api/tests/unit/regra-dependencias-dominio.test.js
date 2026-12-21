@@ -8,27 +8,13 @@ import { fileURLToPath } from 'node:url';
 // outras pastas da API.
 //
 // EXCEPCOES_CONHECIDAS são as dependências que já existiam quando a regra entrou (CURRENT_STATE §10.2, P5).
-// A lista só pode encolher: a tarefa F0.7 (classes de erro do domínio) esvazia-a. Uma importação nova de fora
-// do domínio faz o teste falhar; uma excepção que deixou de existir também, para ser apagada daqui.
+// A lista só podia encolher e a tarefa F0.7 esvaziou-a. Uma importação nova de fora do domínio faz o teste falhar.
 
 const RAIZ_API = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DOMINIO = join(RAIZ_API, 'src', 'dominio');
 
-const EXCEPCOES_CONHECIDAS = [
-  'avaliacao/AcessoNotas.js -> middleware/autorizacao.js',
-  'avaliacao/AcessoNotas.js -> middleware/erros.js',
-  'avaliacao/CorrecaoNota.js -> middleware/erros.js',
-  'avaliacao/EscalaNotas.js -> middleware/erros.js',
-  'avaliacao/EstadoTrimestre.js -> middleware/erros.js',
-  'avaliacao/regimes.js -> middleware/erros.js',
-  'financas/EstadoCobranca.js -> middleware/erros.js',
-  'financas/EstadoPagamento.js -> middleware/erros.js',
-  'financas/Pagamento.js -> middleware/erros.js',
-  'matriculas/AcessoMatriculas.js -> middleware/erros.js',
-  'matriculas/EstadoMatricula.js -> middleware/erros.js',
-  'matriculas/LugaresTurma.js -> middleware/erros.js',
-  'matriculas/Matricula.js -> middleware/erros.js',
-];
+// Vazia desde a F0.7: os erros vêm de dominio/partilhado/erros.js e os perfis de dominio/partilhado/perfis.js.
+const EXCEPCOES_CONHECIDAS = [];
 
 /** Todos os ficheiros .js de uma pasta, recursivamente. */
 function ficheirosJs(pasta) {

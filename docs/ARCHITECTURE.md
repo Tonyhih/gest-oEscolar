@@ -390,7 +390,7 @@ Separação apresentação/dados: os componentes recebem dados por *props* e avi
 
 ## 9. Erros com classes do domínio
 
-Problema: 12 ficheiros do domínio importam `middleware/erros.js`, cujos erros levam códigos HTTP (P5).
+Problema: 12 ficheiros do domínio importavam `middleware/erros.js`, cujos erros levam códigos HTTP (P5). **Feito na tarefa F0.7**: `RegraViolada`, `NaoEncontrado`, `SemPermissao` e `Conflito` existem; `ConflitoDeVersao` entra com a F0.10 e `ValidacaoFalhou` quando o domínio precisar dele (hoje a validação dos pedidos é do Zod, fora do domínio). Os perfis da direcção (`ehPedagogica`…) passaram para `dominio/partilhado/perfis.js`.
 
 Proposta:
 - Em `dominio/partilhado/erros.js`, uma hierarquia sem HTTP: `ErroDominio` (base) → `RegraViolada`, `NaoEncontrado`, `SemPermissao`, `Conflito`, `ConflitoDeVersao` (o 409 do modo offline), `ValidacaoFalhou`.

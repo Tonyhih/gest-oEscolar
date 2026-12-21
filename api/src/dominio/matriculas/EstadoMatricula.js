@@ -1,4 +1,4 @@
-import { regra } from '../../middleware/erros.js';
+import { regra } from '../partilhado/erros.js';
 
 /**
  * Estados da matrícula (padrão State, docs/08 D2). Cada estado diz para onde pode ir: só a matrícula

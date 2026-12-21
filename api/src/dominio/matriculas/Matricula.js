@@ -1,4 +1,4 @@
-import { regra } from '../../middleware/erros.js';
+import { regra } from '../partilhado/erros.js';
 import { EstadoMatricula } from './EstadoMatricula.js';
 
 /**

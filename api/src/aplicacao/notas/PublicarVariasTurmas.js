@@ -1,4 +1,4 @@
-import { ErroAplicacao } from '../../middleware/erros.js';
+import { ErroAplicacao, paraErroAplicacao } from '../../middleware/erros.js';
 import { CasoDeUsoNotas } from './CasoDeUsoNotas.js';
 import { PublicarTrimestre } from './PublicarTrimestre.js';
 
@@ -17,8 +17,9 @@ export class PublicarVariasTurmas extends CasoDeUsoNotas {
       try {
         await publicar.executar(u, { turmaId, trimestre });
         publicadas.push(turmaId);
-      } catch (e) {
-        if (!(e instanceof ErroAplicacao) || e.estado >= 500) throw e;
+      } catch (erro) {
+        const e = paraErroAplicacao(erro); // os erros do domínio (por exemplo, já publicado) contam como recusa
+        if (!(e instanceof ErroAplicacao) || e.estado >= 500) throw erro;
         falhadas.push({ turma: turmaId, motivo: e.message });
       }
     }

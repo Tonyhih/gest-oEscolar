@@ -1,4 +1,4 @@
-import { conflito, naoEncontrado, regra } from '../../middleware/erros.js';
+import { conflito, naoEncontrado, regra } from '../partilhado/erros.js';
 import { Dinheiro } from './Dinheiro.js';
 import { EstadoPagamento } from './EstadoPagamento.js';
 
