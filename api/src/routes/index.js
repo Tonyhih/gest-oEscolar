@@ -8,6 +8,7 @@ import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { HistoricoController } from '../controladores/HistoricoController.js';
 import { ProvasController } from '../controladores/ProvasController.js';
 import { AvisosController } from '../controladores/AvisosController.js';
 import { EstagiosController } from '../controladores/EstagiosController.js';
@@ -168,9 +169,10 @@ export function criarRotas(config) {
   const D = new DocumentosController();
   rotasEscola(r, { auth, escola, controller: EC });
   rotasDocumentos(r, { auth, escola, caro, controller: D });
-  r.get('/alunos/:id/historico', auth, pode('historico.gerir'), v({ params: paramsId }), C.historicoCtrl.listar);
+  const HC = new HistoricoController();
+  r.get('/alunos/:id/historico', auth, pode('historico.gerir'), v({ params: paramsId }), HC.listar);
   r.put('/alunos/:id/historico/:classe', auth, pode('historico.gerir'),
-    v({ params: E.paramsHistorico, body: E.historicoClasse }), C.historicoCtrl.definir);
+    v({ params: E.paramsHistorico, body: E.historicoClasse }), HC.definir);
   // Pagamentos e propinas
   const P2 = C.financasCtrl;
   const FC = new FinancasController();

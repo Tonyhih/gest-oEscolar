@@ -5,7 +5,6 @@ import * as auditoria from '../services/auditoria.js';
 import * as painel from '../services/painel.js';
 import * as inicio from '../services/inicio.js';
 import { dadosEscola } from '../services/cabecalhoDocumentos.js';
-import * as historico from '../services/historico.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
@@ -69,11 +68,6 @@ export const painelCtrl = {
 
 export const inicioCtrl = {
   daEscola: acao((req, d, u) => inicio.daEscola(req.bd, u)),
-};
-
-export const historicoCtrl = {
-  listar: acao((req, d, u) => historico.listar(req.bd, u, d.params.id)),
-  definir: acao((req, d, u) => historico.definirClasse(req.bd, u, d.params.id, d.params.classe, d.body)),
 };
 
 export const portalCtrl = {
