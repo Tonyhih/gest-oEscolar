@@ -1,10 +1,11 @@
 name: Testes da API
 
 on:
+  # Os testes da API também lêem dois ficheiros da web (paridade das fórmulas e lista de Angola)
   push:
-    paths: ['api/**', '.github/workflows/api-testes.yml']
+    paths: ['api/**', 'web/src/util/avaliacao.js', 'web/src/util/angola.js', '.github/workflows/api-testes.yml']
   pull_request:
-    paths: ['api/**']
+    paths: ['api/**', 'web/src/util/avaliacao.js', 'web/src/util/angola.js']
 
 jobs:
   testes:
