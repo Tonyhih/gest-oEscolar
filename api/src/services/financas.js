@@ -5,7 +5,7 @@ import { anoActivo } from '../aplicacao/estrutura/partilhado.js';
 import { SQL_DESIGNACAO_TURMA } from '../repositorios/sqlPartilhado.js';
 import { casosDeUsoFinancas } from '../aplicacao/financas/index.js';
 import { ApresentadorFinancas } from '../vistas/financas/ApresentadorFinancas.js';
-import { dadosEscola } from './cabecalhoDocumentos.js';
+import { dadosEscola } from '../aplicacao/cabecalho/index.js';
 import * as pdf from '../pdf/gerador.js';
 import { Dinheiro } from '../dominio/partilhado/Dinheiro.js';
 

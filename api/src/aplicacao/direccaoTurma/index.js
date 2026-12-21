@@ -2,7 +2,7 @@
 // ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioDireccaoTurma, ConsultasDireccaoTurma } from '../../repositorios/RepositorioDireccaoTurma.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
-import { contexto } from '../../services/cabecalhoDocumentos.js';
+import { contexto } from '../cabecalho/index.js';
 import { listaReuniaoPais } from '../../pdf/gerador.js';
 import { obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { naoEncontrado } from '../../dominio/partilhado/erros.js';

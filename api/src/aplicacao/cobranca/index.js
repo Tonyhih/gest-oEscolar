@@ -2,7 +2,7 @@
 // cobrança, pagamentos e a auditoria do administrador. Raiz de composição; corre no contexto da plataforma.
 import { RepositorioCobranca } from '../../repositorios/RepositorioCobranca.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
-import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
+import { dadosEscola } from '../cabecalho/index.js';
 import { notaCobranca } from '../../pdf/gerador.js';
 import {
   ObterDefinicoes, ActualizarDefinicoes, ResumoCobranca, DefinirPrecoEscola, EmitirNotaCobranca, ListarNotasCobranca,

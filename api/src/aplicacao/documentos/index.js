@@ -8,7 +8,7 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.j
 import { obterAluno } from '../pessoas/partilhado.js';
 import { notasDaClasse } from '../historico/index.js';
 import { resumoMatricula } from '../portal/partilhado.js';
-import { contexto, dadosEscola, hoje } from '../../services/cabecalhoDocumentos.js';
+import { contexto, dadosEscola, hoje } from '../cabecalho/index.js';
 import { pauta, termo, certificado, declaracao } from '../../pdf/gerador.js';
 import { ApresentadorPauta } from '../../vistas/notas/ApresentadorPauta.js';
 import { casosDeUsoNotas } from '../notas/index.js';
