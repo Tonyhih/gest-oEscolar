@@ -10,6 +10,7 @@ import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { DireccaoTurmaController } from '../controladores/DireccaoTurmaController.js';
 import { QuadroHonraController } from '../controladores/QuadroHonraController.js';
+import { PainelController } from '../controladores/PainelController.js';
 import { AcompanhamentoController } from '../controladores/AcompanhamentoController.js';
 import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
@@ -162,7 +163,8 @@ export function criarRotas(config) {
   r.post('/estagios', auth, pode('estagios.gerir'), v({ body: E.estagio }), G.criar);
   r.patch('/estagios/:id', auth, pode('estagios.gerir'), v({ params: paramsId, body: E.actualizarEstagio }), G.actualizar);
   r.patch('/estagios/:id/tfc', auth, pode('estagios.tfc'), v({ params: paramsId, body: E.tfc }), G.tfc);
-  r.get('/painel', auth, pode('painel.ver'), v({ query: E.filtroAno }), C.painelCtrl.obter);
+  const PNL = new PainelController();
+  r.get('/painel', auth, pode('painel.ver'), v({ query: E.filtroAno }), PNL.obter);
   const AQ = new AcompanhamentoController();
   r.get('/acompanhamento', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), AQ.obter);
   r.post('/acompanhamento/lembretes', auth, pode('acompanhamento.ver'), v({ body: E.lembrarProfessores }), AV.lembrarProfessores);
