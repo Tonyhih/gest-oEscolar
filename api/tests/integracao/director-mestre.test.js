@@ -118,7 +118,7 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
   });
 
   it('a lista de acessos não tem palavras-passe: diz só se é gerada ou própria, e só da escola do director', async () => {
-    const { credenciais } = await import('../../src/services/utilizadores.js');
+    const { credenciais } = await import('../../src/aplicacao/utilizadores/index.js');
     const criada = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Coordenadora Lista', perfil: 'coordenador' });
     const dir = await ctx.um('SELECT id, escola_id FROM utilizadores WHERE email = $1', [A.director]);
     const linhas = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' });

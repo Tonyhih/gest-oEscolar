@@ -11,6 +11,7 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasUtilizadores } from './utilizadores.js';
 import { rotasCobranca } from './cobranca.js';
 import { rotasPlataforma } from './plataforma.js';
 import { rotasPortal } from './portal.js';
@@ -75,13 +76,7 @@ export function criarRotas(config) {
   rotasCobranca(r, { AP, caro });
 
   // ---------------------------------------------------------- Utilizadores da escola
-  r.get('/utilizadores', auth, pode('utilizadores.gerir'), v({ query: E.filtroUtilizadores.merge(paginacao) }), C.utilizadoresCtrl.listar);
-  r.get('/utilizadores/credenciais/pdf', auth, pode('utilizadores.gerir'), caro, C.utilizadoresCtrl.credenciaisPdf);
-  r.post('/utilizadores', auth, pode('utilizadores.gerir'), v({ body: E.novoUtilizador }), C.utilizadoresCtrl.criar);
-  r.post('/utilizadores/importar', auth, pode('utilizadores.gerir'), caro, v({ body: E.importarUtilizadores }), C.utilizadoresCtrl.importar);
-  r.patch('/utilizadores/:id', auth, pode('utilizadores.gerir'), v({ params: paramsId, body: E.actualizarUtilizador }), C.utilizadoresCtrl.actualizar);
-  r.delete('/utilizadores/:id', auth, pode('utilizadores.gerir'), v({ params: paramsId }), C.apagarCtrl.utilizador);
-  r.post('/utilizadores/:id/repor-palavra-passe', auth, pode('utilizadores.gerir'), v({ params: paramsId }), C.utilizadoresCtrl.reporPalavraPasse);
+  rotasUtilizadores(r, { auth, caro, apagar: C.apagarCtrl.utilizador });
 
   // ---------------------------------------------------------- Estrutura de ensino
   const escola = [auth, pode('escola.consultar')];
