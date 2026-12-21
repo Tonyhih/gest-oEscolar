@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), no contexto de sistema nas entradas públicas e no da escola do utilizador
 // depois. Sem contentor de injecção: as dependências criam-se aqui, à mão.
 import { RepositorioAutenticacao, ConsultasAutenticacao } from '../../repositorios/RepositorioAutenticacao.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { chaveEntrada, comBloqueio } from '../../services/tentativas.js';
 import { comparar, gerarHash, gastarTempo, codigoProvisorio } from '../../infra/seguranca/credenciais.js';
 import { EmissorDeTokens } from '../../infra/seguranca/tokens.js';

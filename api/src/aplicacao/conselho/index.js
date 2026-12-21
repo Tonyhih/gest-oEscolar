@@ -1,7 +1,7 @@
 // Casos de uso do conselho de notas e das vistas anuais (Fase 3): raiz de composição do módulo. Cada pedido
 // monta os seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioConselho } from '../../repositorios/RepositorioConselho.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { contexto } from '../../services/cabecalhoDocumentos.js';

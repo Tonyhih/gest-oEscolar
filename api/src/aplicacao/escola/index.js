@@ -1,7 +1,7 @@
 // Casos de uso dos dados da escola (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre
 // a ligação do pedido (req.bd), já no ContextoEscola do utilizador (ou da plataforma, para o administrador).
 import { RepositorioEscola } from '../../repositorios/RepositorioEscola.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import {
   ObterDadosEscola, ActualizarDadosEscola, AutorizarTurmas, ObterLogotipo, GuardarLogotipo, ApagarLogotipo,
   MAX_LOGOTIPO, lerLogotipo,

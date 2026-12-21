@@ -1,7 +1,7 @@
 // Casos de uso dos pedidos de documentos à secretaria (Fase 3): raiz de composição do módulo. Cada pedido monta
 // os seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioPedidosDocumentos, ConsultasPedidosDocumentos } from '../../repositorios/RepositorioPedidosDocumentos.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { apresentarPedido } from '../../vistas/pedidosDocumentos/apresentador.js';
 import { ListarPedidosDocumentos, CriarPedidoDocumento, MudarEstadoPedidoDocumento } from './PedidosDocumentos.js';
 

@@ -2,7 +2,7 @@
 // do pedido (req.bd), já no ContextoEscola do utilizador. As leituras partilhadas com os outros módulos
 // (turma acessível, disciplinas do plano) estão em acessoTurma.js.
 import { RepositorioTurmas } from '../../repositorios/RepositorioTurmas.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { ListarTurmas, ObterTurma, CriarTurma, ActualizarTurma } from './GestaoTurmas.js';
 import { ListarAtribuicoes, DefinirAtribuicoes, DistribuicaoProfessores } from './Atribuicoes.js';
 import { AreaDoProfessor, RankingTurma } from './AreaProfessor.js';

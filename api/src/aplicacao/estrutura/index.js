@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. As leituras partilhadas com
 // outros módulos (ano activo, coordenação de cursos) estão em partilhado.js.
 import { RepositorioEstrutura } from '../../repositorios/RepositorioEstrutura.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { ListarAnos, CriarAno, ActualizarAno, ActivarAno, ListarProlongamentos, ProlongarTrimestreTurma } from './AnosLectivos.js';
 import { CatalogoClasses, ListarClasses, CriarClasse, ActualizarClasse } from './Classes.js';
 import { ListarCursos, CriarCurso, ActualizarCurso, ListarDisciplinas, CriarDisciplina, ActualizarDisciplina } from './CursosDisciplinas.js';

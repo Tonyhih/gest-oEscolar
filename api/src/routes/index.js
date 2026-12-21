@@ -12,6 +12,7 @@ import { DireccaoTurmaController } from '../controladores/DireccaoTurmaControlle
 import { QuadroHonraController } from '../controladores/QuadroHonraController.js';
 import { PainelController } from '../controladores/PainelController.js';
 import { InicioController } from '../controladores/InicioController.js';
+import { AuditoriaController } from '../controladores/AuditoriaController.js';
 import { AcompanhamentoController } from '../controladores/AcompanhamentoController.js';
 import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
@@ -221,7 +222,8 @@ export function criarRotas(config) {
   rotaReimpressao(r, { auth, caro, controller: D });
 
   // ---------------------------------------------------------- Auditoria
-  r.get('/auditoria', auth, pode('auditoria.ver'), v({ query: E.filtroAuditoria }), C.auditoriaCtrl.listar);
+  const AUD = new AuditoriaController();
+  r.get('/auditoria', auth, pode('auditoria.ver'), v({ query: E.filtroAuditoria }), AUD.listar);
 
   return r;
 }

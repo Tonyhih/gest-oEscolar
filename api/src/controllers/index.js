@@ -1,7 +1,6 @@
 // Controladores: lêem o pedido já validado (req.dados), chamam o serviço e respondem.
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
-import * as auditoria from '../services/auditoria.js';
 import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
@@ -60,6 +59,3 @@ export const financasCtrl = {
   },
 };
 
-export const auditoriaCtrl = {
-  listar: acao((req, d, u) => auditoria.listar(req.bd, u, d.query)),
-};

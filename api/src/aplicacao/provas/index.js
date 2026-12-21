@@ -1,7 +1,7 @@
 // Casos de uso das datas das provas (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre a
 // ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioProvas, ConsultasProvas } from '../../repositorios/RepositorioProvas.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { obterTurmaAcessivel, exigirProfessorDaDisciplina } from '../turmas/acessoTurma.js';
 import { exigirLeituraDisciplina } from '../../dominio/avaliacao/AcessoNotas.js';
 import { camel } from '../../util/sql.js';

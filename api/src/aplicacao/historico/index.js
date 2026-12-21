@@ -1,7 +1,7 @@
 // Casos de uso do histórico escolar (Fase 3, RF49): raiz de composição do módulo. Cada pedido monta os seus
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioHistorico, ConsultasHistorico } from '../../repositorios/RepositorioHistorico.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { obterAluno } from '../pessoas/partilhado.js';
 import { camel } from '../../util/sql.js';
 import { ListarHistorico, DefinirClasseHistorico } from './Historico.js';

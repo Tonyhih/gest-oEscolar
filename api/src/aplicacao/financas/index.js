@@ -1,7 +1,7 @@
 // Casos de uso das cobranças e dos pagamentos (fase 4 da arquitectura-alvo, docs/08). O preçário e os
 // relatórios continuam em services/financas.js (leitura e CRUD simples, sem estados).
 import { RepositorioFinancas } from '../../repositorios/RepositorioFinancas.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { recibo } from '../avisos/index.js';
 import { ObterFichaFinanceira } from './ObterFichaFinanceira.js';
 import { GerarPropinas } from './GerarPropinas.js';
