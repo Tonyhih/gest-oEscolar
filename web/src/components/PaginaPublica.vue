@@ -54,7 +54,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 .rodape { color: #e3f2fd; font-size: 0.8125rem; }
 @media (max-width: 575.98px) {
   .pagina-publica { --logo: clamp(80px, 26vw, 104px); --margem: 0.5rem; --barra-y: 0.5rem; --barra-topo: 0.2rem; }
-  .marca { font-size: clamp(1.25rem, 6vw, 1.6rem); gap: 0.35rem; }
+  .marca { font-size: clamp(1.75rem, 8.5vw, 2.25rem); gap: 0.35rem; }
   .palco { padding: 1.25rem 0.75rem; }
   .cartao { padding: 1.5rem 1.25rem; }
 }

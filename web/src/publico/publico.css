@@ -86,7 +86,8 @@ html:not(.app) body { margin: 0; }
 
 @media (max-width: 575.98px) {
   .pi-topo .pi-botao { padding: 0.5rem 1rem; }
-  .pi-marca { font-size: 1.3rem; gap: 0.35rem; }
+  /* «school» grande ao lado do símbolo, para se ler «PJschool» */
+  .pi-marca { font-size: clamp(1.75rem, 8.5vw, 2.25rem); gap: 0.35rem; }
   /* No telemóvel encolhe só o necessário para o nome e o botão «Entrar» caberem: 104 px a partir de 416 px de largura */
   .pi-marca img { width: clamp(72px, 25vw, 104px); height: clamp(72px, 25vw, 104px); border-radius: 20px; }
   .pi-heroi { padding: 2.25rem 0 2.75rem; }
