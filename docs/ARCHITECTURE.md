@@ -1,6 +1,6 @@
 # Arquitectura-alvo do PJschool (depois da refatoração)
 
-**Data:** 21 de Dezembro de 2026 · **Estado:** proposta, à espera de aprovação
+**Data:** 21 de Dezembro de 2026 · **Estado:** aprovado (21 dez 2026); secções 10 e 12 actualizadas a 21 dez, quando o responsável pediu todas as fases antes do lançamento ([docs/REFACTOR_PLAN.md](REFACTOR_PLAN.md))
 **Fonte:** [docs/CURRENT_STATE.md](CURRENT_STATE.md) (o diagnóstico oficial). Os números entre parênteses, como (P4), remetem para a lista dos 10 problemas mais graves na secção 14 desse documento.
 **Continua:** [docs/08-arquitectura-alvo.md](08-arquitectura-alvo.md), que já aprovou o MVC com classes, o `ContextoEscola`, a RLS e a migração módulo a módulo. Este documento não substitui essas decisões: completa-as com os pilares da POO, o SOLID, os padrões e o front-end.
 
@@ -164,7 +164,7 @@ Cada linha diz o problema do `CURRENT_STATE.md` que o padrão resolve.
 | **Factory** | `regimeDaTurma(turma)` (existe); `Perfil.de(utilizador)` (novo); `casosDeUso<Modulo>(ligacao)` (raízes de composição) | Decidir a subclasse num só sítio em vez de `if` sobre o perfil ou o regime (CURRENT_STATE §10.1) | Parcial |
 | **State** | `EstadoMatricula`, `EstadoCobranca` (a "propina"), `EstadoPagamento`, `EstadoTrimestre` | Transições inválidas; já resolvido. Falta o teste que compara com os gatilhos da `027` (P9) | Existe |
 | **Strategy** | `RegimeAvaliacao` (existe); `Perfil` (novo, secção 1.4) | `if` sobre `classeDeExame`/`tecnico` e sobre listas de perfis (P1, §9.1) | Parcial |
-| **Observer** (eventos do domínio, síncronos) | Os casos de uso publicam eventos (`NotasLancadas`, `TrimestrePublicado`, `PagamentoRegistado`, …) na unidade de trabalho; dois observadores reagem **na mesma transacção**: `ObservadorAuditoria` grava em `auditoria` e `ObservadorAvisos` cria os avisos às famílias (hoje `services/avisos.js`, chamado à mão em `PublicarTrimestre`) | P6: cerca de 110 chamadas manuais a `registar()`; acoplamento dos casos de uso aos avisos | Novo, depois do lançamento |
+| **Observer** (eventos do domínio, síncronos) | Os casos de uso publicam eventos (`NotasLancadas`, `TrimestrePublicado`, `PagamentoRegistado`, …) na unidade de trabalho; dois observadores reagem **na mesma transacção**: `ObservadorAuditoria` grava em `auditoria` e `ObservadorAvisos` cria os avisos às famílias (hoje `services/avisos.js`, chamado à mão em `PublicarTrimestre`) | P6: cerca de 110 chamadas manuais a `registar()`; acoplamento dos casos de uso aos avisos | Novo (Fase 4 do plano) |
 | **Command** (fila offline) | Cada registo da fila em `web/src/offline/` passa a ser um `Comando` com `executar()`, `descricao` e a sua chave de envio. **O formato guardado no IndexedDB não muda** (método, caminho, corpo, chave) | P4: hoje os registos são objectos soltos e não sabem dizer o que são nem reagir a um conflito; o `Comando` de notas leva a versão em que se baseou (secção 5.3) | Novo |
 | **Façade** | `MatricularNovo` (`aplicacao/matriculas/MatricularNovo.js`) já é a fachada da matrícula: aluno, encarregado, matrícula e código de acesso numa transacção. Fica como está e passa a ser a única entrada para matricular um aluno novo | Evitar que outros módulos (importações, portal) repitam a sequência | Existe; não precisa de código novo |
 | **Chain of Responsibility** | A cadeia de middlewares do Express: limites → autenticação → permissão → validação → idempotência → controlador → `tratarErros` | Já resolve; só se documenta a ordem e se move `exigirAcessoRestrito` para `middleware/` | Existe |
@@ -403,14 +403,14 @@ Proposta:
 
 ## 10. TypeScript
 
-**[Aprovação] Decisão: não migrar para TypeScript; acrescentar verificação de tipos gradual, só depois do lançamento.**
+**Decisão (aprovada): não migrar para TypeScript; acrescentar verificação de tipos gradual com `checkJs`, na Fase 3 do plano de refatoração (antes do lançamento).**
 
 Porquê:
-- O lançamento é daqui a 25 dias; mudar o build da API e da web nesta altura cria risco sem ganho para o utilizador.
+- O lançamento é daqui a 25 dias; mudar o build da API e da web para TypeScript nesta altura cria risco sem ganho para o utilizador. O `checkJs` não muda o build.
 - O código já tem anotações JSDoc em muitas classes (`dominio/`, `repositorios/RepositorioBase.js`).
 - O ganho maior do TypeScript está nas fronteiras (domínio, repositórios, módulos de recursos do front-end), não nas vistas.
 
-Como, depois do lançamento: activar `checkJs` com `// @ts-check` em `dominio/` e `aplicacao/` e correr `tsc --noEmit` no CI, sem passo de compilação. Isso exige acrescentar `typescript` às dependências de desenvolvimento. Se correr bem, decide-se então se vale a pena ir mais longe.
+Como, na Fase 3 (tarefa F3.4 de `REFACTOR_PLAN.md`), depois de os módulos estarem em `dominio/` e `aplicacao/`: activar `checkJs` com `// @ts-check` em `dominio/` e `aplicacao/` e correr `tsc --noEmit` no CI, sem passo de compilação. Isso exige acrescentar `typescript` às dependências de desenvolvimento. Se correr bem, decide-se então se vale a pena ir mais longe.
 
 ---
 
@@ -433,11 +433,11 @@ As setas só apontam para dentro. `dominio/` não importa nada de fora dele. Um 
 
 ---
 
-## 12. Antes e depois do lançamento (15 jan 2027)
+## 12. Antes do lançamento (15 jan 2027)
 
-Princípio: antes do lançamento entra só o que **reduz risco** e é **pequeno**; o resto segue o *Strangler Fig* do doc 08, um módulo de cada vez.
+Princípio (actualizado a 21 dez a pedido do responsável): **toda a refatoração se faz antes do lançamento**, em fases sequenciais, cada uma só depois da anterior concluída e cada tarefa num PR aprovado. A ordem, as tarefas e os testes estão em [docs/REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
-### 12.1 Antes do lançamento **[Aprovação]**
+### 12.1 Fase 0: rede de segurança e trabalhos pequenos
 
 | # | Trabalho | Problema | Tamanho |
 |---|---|---|---|
@@ -449,15 +449,20 @@ Princípio: antes do lançamento entra só o que **reduz risco** e é **pequeno*
 | 6 | Teste e2e (Playwright) no CI da web; teste que compara as transições do domínio com os gatilhos da `027`; teste da regra de dependências do domínio | P3, P9 | Pequeno a médio |
 | 7 | `exigirAcessoRestrito` para `middleware/`; partir a dependência circular `documentos.js` ↔ `conselho.js` | P10 | Pequeno |
 
-### 12.2 Depois do lançamento
+### 12.2 Fases 1 a 5, a seguir
 
-1. Migrar os módulos antigos para `aplicacao/` + `repositorios/`, pela ordem do risco: acessos, conselho, documentos e PDFs, turmas e estrutura, faltas, pessoas, portal, plataforma (P2, P8).
-2. `Utilizador` + `Perfil` com `permissoes()` e `painel()`; `exigirPermissao`; o front-end usa as permissões de `/auth/eu` (secção 1.4).
-3. Eventos do domínio com `ObservadorAuditoria` e `ObservadorAvisos` (P6).
-4. Front-end: módulos de recursos, composables (`useGrelhaNotas` primeiro), componentes de apresentação com testes; `App.vue` e `EntrarView.vue` divididos.
-5. Dividir `pdf/documentos.js` por documento, com o catálogo; dividir `routes/index.js` e `validacao/esquemas.js` por módulo.
-6. Verificação de tipos com `checkJs` (secção 10).
-7. Strategy de propinas, quando as comparticipações estiverem definidas; Adapters de pagamentos e SMS, quando houver fornecedor.
+1. Entidades do domínio que faltam (Fase 1).
+2. `Utilizador` + `Perfil` com `permissoes()` e `painel()`; `exigirPermissao`; o front-end usa as permissões de `/auth/eu` (secção 1.4, Fase 2).
+3. Migrar os módulos antigos para `aplicacao/` + `repositorios/`, pela ordem do risco: acessos, conselho, documentos e PDFs, turmas e estrutura, faltas, pessoas, portal, plataforma (P2, P8); dividir `pdf/documentos.js`, `routes/index.js` e `validacao/esquemas.js` por módulo; verificação de tipos com `checkJs` (secção 10) (Fase 3).
+4. Eventos do domínio com `ObservadorAuditoria` e `ObservadorAvisos` (P6); comandos da fila offline (Fase 4).
+5. Front-end: módulos de recursos, composables (`useGrelhaNotas` primeiro), componentes de apresentação com testes; `App.vue` e `EntrarView.vue` divididos (Fase 5).
+
+Nos dois dias antes do lançamento só entram correcções e o ensaio final; o que não estiver migrado continua a funcionar no estilo antigo.
+
+### 12.3 Fica à espera de decisões
+
+- Strategy de propinas, quando as comparticipações estiverem definidas.
+- Adapters de pagamentos e SMS, quando houver fornecedor.
 
 ---
 
@@ -467,6 +472,6 @@ Princípio: antes do lançamento entra só o que **reduz risco** e é **pequeno*
 2. **Fórmulas oficiais na base de dados**; o front-end só pré-visualiza, protegido por um teste de paridade (secção 5.3 a).
 3. **Conflitos offline nas notas**: uma grelha baseada numa versão antiga é recusada (409) e o professor escolhe (secção 5.3 b).
 4. **Ficam de fora por agora:** Adapter de pagamentos, Adapter de SMS e Strategy de propinas (secção 5.2). Para a Strategy é preciso saber o que é uma comparticipação.
-5. **Sem TypeScript agora**; `checkJs` depois do lançamento, com `typescript` como dependência de desenvolvimento (secção 10).
+5. **Sem TypeScript agora**; `checkJs` na Fase 3, antes do lançamento, com `typescript` como dependência de desenvolvimento (secção 10).
 6. **Nomes das pastas em português** (`dominio/`, `aplicacao/`, `repositorios/`, `controladores/`), como no doc 08 (secção 2).
-7. **A lista do que entra antes de 15 de Janeiro** (secção 12.1).
+7. **Todas as fases antes de 15 de Janeiro**, a começar pela lista da Fase 0 (secção 12).
