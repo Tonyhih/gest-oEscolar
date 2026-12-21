@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { RepositorioAcessoRestrito, ConsultasAcessoRestrito } from '../../repositorios/RepositorioAcessoRestrito.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
-import { exigirNaoBloqueado, limparFalhas, registarFalha } from '../../services/tentativas.js';
+import { exigirNaoBloqueado, limparFalhas, registarFalha } from '../tentativas/index.js';
 import { comparar } from '../../infra/seguranca/credenciais.js';
 import { AcessoRestrito, MINUTOS_ABERTO } from '../../dominio/acessoRestrito/index.js';
 import { EstadoAcessoRestrito, AbrirAcessoRestrito, FecharAcessoRestrito, DefinirPedidoObrigatorio } from './AcessoRestrito.js';

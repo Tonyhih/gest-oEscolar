@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import { criarContexto, A, ADMIN, PALAVRA_PASSE } from './contexto.js';
-import { MAX_FALHAS } from '../../src/services/tentativas.js';
+import { MAX_FALHAS } from '../../src/dominio/autenticacao/index.js';
 
 // «Acesso restrito»: a redefinição da palavra-passe dos directores só abre depois de o administrador confirmar
 // outra vez a sua palavra-passe (a mesma com que entra na app)

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { criarContexto, A, PALAVRA_PASSE } from './contexto.js';
 import { definirDestinoEventos } from '../../src/util/eventosSeguranca.js';
-import { MAX_FALHAS } from '../../src/services/tentativas.js';
+import { MAX_FALHAS } from '../../src/dominio/autenticacao/index.js';
 
 // Etapa 08: os eventos de segurança ficam no registo, numa linha JSON cada, sem dados pessoais.
 let ctx;

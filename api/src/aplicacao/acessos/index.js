@@ -7,7 +7,7 @@ import { encarregadoPorTelefone } from '../pessoas/partilhado.js';
 import { exigirEncarregadoDaTurmaDirigida } from '../direccaoTurma/index.js';
 import { codigoProvisorio, gastarTempo, gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
 import { carregarUtilizador, iniciarSessao } from '../autenticacao/index.js';
-import { chaveEntrada, comBloqueio } from '../../services/tentativas.js';
+import { chaveEntrada, comBloqueio } from '../tentativas/index.js';
 import { normalizarTelefone } from '../../util/telefone.js';
 import {
   ProcurarPorTelefone, GerarCodigoEncarregado, CodigoNaMatricula, CriarUtilizadorEncarregado, EstadoAcessosTurma,

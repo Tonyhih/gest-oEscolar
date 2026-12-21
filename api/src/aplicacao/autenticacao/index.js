@@ -3,7 +3,7 @@
 // depois. Sem contentor de injecção: as dependências criam-se aqui, à mão.
 import { RepositorioAutenticacao, ConsultasAutenticacao } from '../../repositorios/RepositorioAutenticacao.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
-import { chaveEntrada, comBloqueio } from '../../services/tentativas.js';
+import { chaveEntrada, comBloqueio } from '../tentativas/index.js';
 import { comparar, gerarHash, gastarTempo, codigoProvisorio } from '../../infra/seguranca/credenciais.js';
 import { EmissorDeTokens } from '../../infra/seguranca/tokens.js';
 import { normalizarTelefone, telefoneValido } from '../../util/telefone.js';
