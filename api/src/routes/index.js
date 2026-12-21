@@ -9,6 +9,7 @@ import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
+import { PedidosDocumentosController } from '../controladores/PedidosDocumentosController.js';
 import { ProvasController } from '../controladores/ProvasController.js';
 import { AvisosController } from '../controladores/AvisosController.js';
 import { EstagiosController } from '../controladores/EstagiosController.js';
@@ -188,7 +189,7 @@ export function criarRotas(config) {
   r.get('/financas/relatorio/pdf', auth, pode('financas.ver'), v({ query: E.queryMes }), caro, P2.relatorioPdf);
 
   // Pedidos de documentos à secretaria
-  const PD = C.pedidosDocumentosCtrl;
+  const PD = new PedidosDocumentosController();
   r.get('/pedidos-documentos', auth, pode('pedidosDocumentos.gerir'), v({ query: E.filtroPedidosDocumentos }), PD.listar);
   r.post('/pedidos-documentos', auth, pode('pedidosDocumentos.gerir'), v({ body: E.pedidoDocumento }), PD.criar);
   r.patch('/pedidos-documentos/:id', auth, pode('pedidosDocumentos.gerir'), v({ params: paramsId, body: E.estadoPedidoDocumento }), PD.mudarEstado);
