@@ -60,7 +60,7 @@ describe('Acompanhamento (domínio)', () => {
 
 describe('ObterAcompanhamento', () => {
   it('sem ano activo devolve tudo vazio', async () => {
-    expect(await new ObterAcompanhamento(acompanhamentoFalso({ ano: undefined }).deps).executar(dir)).toEqual(Acompanhamento.semAno());
+    expect(await new ObterAcompanhamento(acompanhamentoFalso({ ano: null }).deps).executar(dir)).toEqual(Acompanhamento.semAno());
   });
 
   it('lançamento, aproveitamento e risco do trimestre em curso', async () => {
