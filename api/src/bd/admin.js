@@ -1,4 +1,4 @@
-import { gerarHash, gerarPalavraPasseProvisoria } from '../services/autenticacao.js';
+import { gerarHash, gerarPalavraPasseProvisoria } from '../infra/seguranca/credenciais.js';
 
 /**
  * Cria o administrador da plataforma (o primeiro utilizador em produção, onde não há seed).

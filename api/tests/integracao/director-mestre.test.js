@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, B, PALAVRA_PASSE, turmaDe, disciplinaDe, alunoPorNome } from './contexto.js';
-import { gerarSenha } from '../../src/services/autenticacao.js';
+import { gerarSenha } from '../../src/infra/seguranca/credenciais.js';
 import { problemaPalavraPasse } from '../../src/validacao/palavraPasse.js';
 
 let ctx, turmaA7, turmaA9, fis, mat, graca;

@@ -2,7 +2,7 @@
 // Raiz de composição do módulo; corre no contexto da plataforma (todas as escolas).
 import { RepositorioPlataforma } from '../../repositorios/RepositorioPlataforma.js';
 import { registar } from '../../services/auditoria.js';
-import { gerarHash, gerarPalavraPasseProvisoria } from '../../services/autenticacao.js';
+import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { chaveEntrada, limparFalhas } from '../../services/tentativas.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
 import { pedidoPalavraPasseDirector } from '../../pdf/gerador.js';

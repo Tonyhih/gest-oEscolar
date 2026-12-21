@@ -20,7 +20,7 @@ export class Utilizador {
     Object.freeze(this);
   }
 
-  /** O utilizador da sessão (`req.utilizador`, carregado por services/autenticacao.js). */
+  /** O utilizador da sessão (`req.utilizador`, carregado por aplicacao/autenticacao). */
   static daSessao(u) { return new Utilizador(u); }
 
   get id() { return this.#id; }

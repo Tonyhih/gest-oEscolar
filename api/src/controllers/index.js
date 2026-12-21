@@ -1,7 +1,6 @@
 // Controladores: lêem o pedido já validado (req.dados), chamam o serviço e respondem.
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
-import * as autenticacao from '../services/autenticacao.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
@@ -40,35 +39,6 @@ export const sistema = {
     return { estado: 'ok' };
   }),
 };
-
-export const auth = (config) => ({
-  entrar: acao(async (req, d) => {
-    try {
-      return await autenticacao.entrar(req.bd, config, d.body);
-    } catch (erro) {
-      // Um código de activação antigo (dado antes de as contas serem criadas logo): cria a conta agora,
-      // com o código como palavra-passe provisória, e a pessoa escolhe a sua a seguir
-      if (erro.estado === 401 && req.chaveCodigos && ['aluno', 'encarregado', undefined].includes(d.body.perfil)) {
-        const id = await casosDeUsoAcessos(req.bd, { chave: req.chaveCodigos })
-          .entrarComCodigoAntigo.executar(d.body.email, d.body.palavraPasse, d.body.perfil);
-        if (id) return autenticacao.iniciarSessao(config, await autenticacao.carregarUtilizador(req.bd, id));
-      }
-      throw erro;
-    }
-  }),
-  eu: acao((req, d, u) => autenticacao.sessao(u)),
-  // Sessão guardada no telemóvel (modo sem internet): troca o token por um novo enquanto ainda vale
-  renovar: acao((req, d, u) => autenticacao.iniciarSessao(config, u, { desde: req.sessao.desde })),
-  sair: acao((req, d, u) => autenticacao.terminarSessao(req.bd, u, req.sessao), 204),
-  sairPendente: acao((req, d) => autenticacao.terminarSessaoPendente(req.bd, d.body.jti), 204),
-  alterarPalavraPasse: acao(async (req, d, u) => {
-    const sessao = await autenticacao.alterarPalavraPasse(req.bd, config, u, d.body);
-    // Aluno e encarregado: ao trocar a palavra-passe provisória da escola recebem o código de recuperação
-    const codigoRecuperacao = u.trocarPalavraPasse && req.chaveCodigos
-      ? await casosDeUsoAcessos(req.bd, { chave: req.chaveCodigos }).recuperacaoNaPrimeiraEntrada.executar(u) : null;
-    return codigoRecuperacao ? { ...sessao, codigoRecuperacao } : sessao;
-  }),
-});
 
 /** Acesso restrito do administrador da plataforma (palavra-passe confirmada; palavra-passe dos directores). */
 export const acessoRestritoCtrl = {
