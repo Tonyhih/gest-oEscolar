@@ -11,6 +11,7 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasFaltas } from './faltas.js';
 import { rotasEstrutura } from './estrutura.js';
 import { EstruturaController } from '../controladores/EstruturaController.js';
 import { rotasTurmas } from './turmas.js';
@@ -175,15 +176,7 @@ export function criarRotas(config) {
   rotasConselho(r, { auth, escola, caro, caroSeFicheiro });
 
   // ---------------------------------------------------------- Assiduidade
-  const F = C.faltasCtrl;
-  r.put('/turmas/:id/disciplinas/:disciplinaId/faltas', auth, pode('faltas.marcar'),
-    v({ params: td, query: E.queryData, body: E.faltasLote }), F.marcar);
-  r.get('/turmas/:id/faltas/resumo', auth, pode('faltas.verTurma'), v({ params: paramsId, query: E.queryTrimestre }), F.resumo);
-  r.get('/turmas/:id/faltas', auth, pode('faltas.verTurma'), v({ params: paramsId, query: E.filtroFaltas }), F.listar);
-  r.post('/faltas/:id/justificar', auth, pode('faltas.justificar'), v({ params: paramsId, body: E.motivo }), F.justificar);
-  r.post('/turmas/:id/disciplinas/:disciplinaId/faltas-disciplinares', auth, pode('faltas.disciplinar'),
-    v({ params: td, body: E.faltaDisciplinar }), F.disciplinar);
-  r.post('/faltas/:id/anular', auth, pode('faltas.anular'), v({ params: paramsId, body: E.motivo }), F.anularDisciplinar);
+  rotasFaltas(r, { auth });
 
   // ---------------------------------------------------------- Estágio e TFC (13.ª classe) e painel
   const G = C.estagiosCtrl;

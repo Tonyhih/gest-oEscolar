@@ -1,0 +1,99 @@
+import { camel } from '../../util/sql.js';
+import { naoEncontrado, proibido, regra } from '../../middleware/erros.js';
+import { Falta } from '../../dominio/faltas/index.js';
+import { CasoDeUsoFaltas } from './CasoDeUsoFaltas.js';
+
+/**
+ * RF35: regista as faltas de uma aula. `matriculas` são os alunos que faltaram; as faltas injustificadas de
+ * outros alunos nessa aula passam a «anulada» (nunca se apagam). Avisa os encarregados quando passam do limite.
+ */
+export class MarcarFaltas extends CasoDeUsoFaltas {
+  async executar(u, turmaId, disciplinaId, data, matriculas) {
+    const { trimestre } = await this.aulaRegistavel(u, turmaId, disciplinaId, data);
+    const unicas = [...new Set(matriculas)];
+    if ((await this.consultas.contarMatriculasActivas(turmaId, unicas)) !== unicas.length) {
+      throw regra('Há matrículas que não pertencem a esta turma ou não estão activas.');
+    }
+    await this.repositorio.emTransaccao(async (uow) => {
+      await uow.anularFaltasDosOutros(turmaId, disciplinaId, data, unicas);
+      for (const m of unicas) {
+        await uow.gravarFaltaPresenca({ escolaId: u.escolaId, matriculaId: m, disciplinaId, data, trimestre, registadaPor: u.id });
+      }
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: turmaId, accao: 'marcar',
+                                                      depois: { disciplina: disciplinaId, data, matriculas: unicas } });
+      await this.avisos.verificarFaltas(uow.cliente, u.escolaId, disciplinaId, trimestre, unicas);
+    });
+    return camel(await this.consultas.faltasDaAula(turmaId, disciplinaId, data));
+  }
+}
+
+/** RF37: as faltas da turma; o professor que não é director de turma só vê as das suas disciplinas. */
+export class ListarFaltas extends CasoDeUsoFaltas {
+  async executar(u, turmaId, { aluno, trimestre }) {
+    const turma = await this.turmaAcessivel(u, turmaId);
+    const disciplinas = u.perfil === 'professor' && !turma.ehDirectorTurma ? turma.disciplinasDoProfessor : null;
+    return camel(await this.consultas.faltasDaTurma(turmaId, { disciplinas, aluno, trimestre }));
+  }
+}
+
+/** RF36: só o director de turma justifica (regra da Falta). */
+export class JustificarFalta extends CasoDeUsoFaltas {
+  async executar(u, faltaId, { motivo }) {
+    const f = await this.consultas.faltaComTurma(faltaId, u.escolaId);
+    if (!f) throw naoEncontrado('Falta');
+    const mudanca = Falta.daLinha(f).justificar(u, motivo);
+    await this.repositorio.emTransaccao(async (uow) => {
+      await uow.justificarFalta(faltaId, mudanca, u.id);
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: faltaId, accao: 'justificar', justificacao: motivo });
+    });
+    return camel(await this.consultas.faltaFormatada(faltaId));
+  }
+}
+
+/** RF37: totais por aluno e disciplina no trimestre (só o director de turma, entre os professores). */
+export class ResumoFaltas extends CasoDeUsoFaltas {
+  async executar(u, turmaId, trimestre) {
+    const turma = await this.turmaAcessivel(u, turmaId);
+    if (u.perfil === 'professor' && !turma.ehDirectorTurma) throw proibido('Só o director de turma vê o resumo de faltas.');
+    return camel(await this.consultas.resumoDaTurma(turmaId, trimestre));
+  }
+}
+
+/**
+ * Falta vermelha (disciplinar): o professor da disciplina marca-a por indisciplina na aula, com a ocorrência.
+ * Se o aluno já tinha falta de presença nessa aula, passa a disciplinar. O encarregado é avisado no portal.
+ */
+export class MarcarFaltaDisciplinar extends CasoDeUsoFaltas {
+  async executar(u, turmaId, disciplinaId, { matricula, data, ocorrencia }) {
+    const { trimestre } = await this.aulaRegistavel(u, turmaId, disciplinaId, data);
+    const m = await this.consultas.matriculaActiva(matricula, turmaId);
+    if (!m) throw regra('O aluno não pertence a esta turma ou a matrícula não está activa.');
+    const id = await this.repositorio.emTransaccao(async (uow) => {
+      const existente = await uow.faltaNaAula(matricula, disciplinaId, data);
+      Falta.exigirDisciplinarNova(existente ? Falta.daLinha(existente) : null);
+      const faltaId = await uow.gravarFaltaDisciplinar({
+        escolaId: u.escolaId, matriculaId: matricula, disciplinaId, data, trimestre, registadaPor: u.id, ocorrencia,
+      });
+      const disciplina = await uow.nomeDaDisciplina(disciplinaId);
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: faltaId, accao: 'falta_disciplinar', depois: { data, ocorrencia } });
+      await this.avisos.faltaDisciplinar(uow.cliente, u.escolaId, { id: faltaId, alunoId: m.aluno_id, aluno: m.nome, disciplina, data, ocorrencia });
+      await this.avisos.verificarFaltas(uow.cliente, u.escolaId, disciplinaId, trimestre, [matricula]);
+      return faltaId;
+    });
+    return camel(await this.consultas.faltaFormatada(id));
+  }
+}
+
+/** Só o director anula uma falta vermelha (marcada por engano), com motivo (a rota decide quem). */
+export class AnularFaltaDisciplinar extends CasoDeUsoFaltas {
+  async executar(u, faltaId, { motivo }) {
+    const f = await this.consultas.falta(faltaId, u.escolaId);
+    if (!f) throw naoEncontrado('Falta');
+    const mudanca = Falta.daLinha(f).anular(motivo);
+    await this.repositorio.emTransaccao(async (uow) => {
+      await uow.mudarEstado(faltaId, mudanca);
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: faltaId, accao: 'anular_falta_disciplinar', justificacao: motivo });
+    });
+    return { id: faltaId, estado: 'anulada' };
+  }
+}
