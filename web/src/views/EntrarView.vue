@@ -157,7 +157,7 @@ const FACTOS = [
         <IconeMenu nome="menu" :tamanho="22" />
       </button>
       <button type="button" class="marca" @click="irPara('inicio')">
-        <span class="marca-simbolo"><MarcaPJ :tamanho="51" /></span><span>PJ<span class="marca-school">school</span></span>
+        <span class="marca-simbolo"><MarcaPJ :tamanho="87" /></span><span class="marca-palavra">PJ<span class="marca-school">school</span></span>
       </button>
       <nav class="navegacao d-none d-lg-flex" aria-label="Secções">
         <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
@@ -170,7 +170,7 @@ const FACTOS = [
       <div v-if="menuAberto" id="menu-entrada" class="menu-ecra" role="dialog" aria-modal="true" aria-label="Menu">
         <div class="menu-topo">
           <button type="button" class="botao-menu" aria-label="Fechar o menu" @click="menuAberto = false">✕</button>
-          <span class="marca"><span class="marca-simbolo"><MarcaPJ :tamanho="51" /></span><span>PJ<span class="marca-school">school</span></span></span>
+          <span class="marca"><span class="marca-simbolo"><MarcaPJ :tamanho="87" /></span><span>PJ<span class="marca-school">school</span></span></span>
         </div>
         <nav aria-label="Secções" class="menu-seccoes">
           <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
@@ -274,8 +274,8 @@ const FACTOS = [
     <section v-else class="palco-formulario">
       <div class="cartao-entrar">
         <button v-if="!route.query.expirou" type="button" class="btn btn-link btn-sm px-0 mb-2 voltar" @click="passo = 'apresentacao'">&larr; Voltar</button>
-        <div class="d-flex align-items-center gap-3 mb-4">
-          <span class="icone-perfil" aria-hidden="true"><IconeMenu :nome="p?.icone ?? 'escola'" :tamanho="41" /></span>
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+          <span class="icone-perfil" aria-hidden="true"><IconeMenu :nome="p?.icone ?? 'escola'" :tamanho="70" /></span>
           <div class="flex-grow-1">
             <h1 class="h3 mb-0">Entrar</h1>
             <p class="text-body-secondary mb-0">{{ p ? `Como ${p.rotulo.toLowerCase()}` : 'Escolha primeiro o seu perfil.' }}</p>
@@ -389,11 +389,11 @@ const FACTOS = [
 .cabecalho.solido { box-shadow: 0 6px 24px rgba(10, 22, 42, 0.25); }
 .marca {
   display: inline-flex; align-items: center; gap: 0.65rem; border: 0; background: none; padding: 0; color: inherit;
-  font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.6rem;
+  font-family: var(--bs-body-font-family); font-weight: 800; font-size: 2rem;
 }
-/* Logótipo 70% maior (de 40 para 68 px); o símbolo acompanha a caixa */
+/* Logótipo grande (116 px, antes 68 e 40); o símbolo acompanha a caixa */
 .marca-simbolo {
-  width: 68px; height: 68px; border-radius: 16px; background: #101729;
+  width: 116px; height: 116px; border-radius: 26px; background: #101729;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
 .marca-simbolo svg { width: 75%; height: 75%; }
@@ -513,9 +513,9 @@ const FACTOS = [
 }
 .cartao-entrar { width: 100%; max-width: 27rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
 .voltar { text-decoration: none; font-weight: 600; }
-/* Ícone do cartão «Entrar», 70% maior (de 48 para 82 px) */
+/* Ícone do cartão «Entrar» grande (139 px, antes 82 e 48) */
 .icone-perfil {
-  display: inline-flex; align-items: center; justify-content: center; width: 5.1rem; height: 5.1rem; border-radius: 1.35rem;
+  display: inline-flex; align-items: center; justify-content: center; width: 8.7rem; height: 8.7rem; border-radius: 2rem;
   background: var(--ge-amarelo); color: #0d2a52; flex: none;
 }
 .rodape-formulario { color: #e3f2fd; font-size: 0.8125rem; }
@@ -562,8 +562,12 @@ const FACTOS = [
   .cabecalho .btn { padding: 0.4rem 0.7rem; font-size: 0.875rem; white-space: nowrap; }
   /* No telemóvel o logótipo fica grande (até 68 px) e só encolhe em ecrãs estreitos, para o botão caber */
   .marca:not(.marca-rodape) { font-size: 1.15rem; gap: 0.5rem; }
-  .marca-simbolo { width: clamp(52px, 17vw, 68px); height: clamp(52px, 17vw, 68px); border-radius: 14px; }
-  .icone-perfil { width: clamp(3.75rem, 20vw, 5.1rem); height: clamp(3.75rem, 20vw, 5.1rem); }
+  /* Na barra do telemóvel, o logótipo fica com os 116 px e a palavra PJschool sai (não cabia ao lado dele e do botão);
+     o nome continua a ser lido por leitores de ecrã */
+  .cabecalho .marca-palavra { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .menu-topo .marca-simbolo { width: 96px; height: 96px; border-radius: 22px; }
+  /* No cartão, o ícone fica a cerca de 100 px; se o botão «Mudar» não couber, passa para a linha de baixo */
+  .icone-perfil { width: clamp(5.1rem, 28vw, 8.7rem); height: clamp(5.1rem, 28vw, 8.7rem); border-radius: 1.6rem; }
   .heroi, .factos, .palco-formulario { margin: 0.5rem; }
   .cta-final { margin: 0 0.5rem; }
   .seccao { padding: 3rem 1rem; }
