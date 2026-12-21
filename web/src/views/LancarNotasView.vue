@@ -60,27 +60,17 @@ const trimestres = computed(() => {
 const estadoTrimestre = computed(() => trimestres.value.find((x) => x.numero === sel.value.trimestre));
 
 // ---------------------------------------------------------------- Regras da classe
-// Ensino geral: AC1–AC5 (→ MAC), NPP e NPT; MT = (MAC + NPP + NPT) / 3.
-//   Classe de exame, 3.º trimestre: só AC (MT = MAC), e no fim do ano CAP, PF (prova final) e CF.
-// Ensino técnico: AC1–AC5, CP1 e CP2 em todos os trimestres; MT = (MAC + CP1 + CP2) / 3 (CP1 e CP2 vão em npp e npt).
-//   Classe de exame, 3.º trimestre: também CAP, PF e CF.
+// As colunas de cada trimestre vêm da API (avaliacao.grelhas, do regime de avaliação da classe), com soMac
+// (3.º trimestre das classes de exame do geral: só AC e MT = MAC) e fimDoAno (CAP, PF e CF).
 /** As colunas da grelha aberta (fixadas ao carregar, para ficarem certas com as notas em edição). */
 const COLUNAS = ref([]);
 const fimDoAno = ref(false);
 const soMac = ref(false);
 function colunasDe(a, trimestre) {
-  const exame = Boolean(a?.classeDeExame);
-  const tecnico = Boolean(a?.tecnico);
-  soMac.value = exame && !tecnico && trimestre === 3;
-  fimDoAno.value = exame && trimestre === 3;
-  const provas = soMac.value ? []
-    : tecnico ? [{ nome: 'CP1', campo: 'npp', titulo: '1.ª prova do professor' }, { nome: 'CP2', campo: 'npt', titulo: '2.ª prova do professor' }]
-      : [{ nome: 'NPP', campo: 'npp', titulo: 'Prova do professor' }, { nome: 'NPT', campo: 'npt', titulo: 'Prova trimestral' }];
-  return [
-    ...[1, 2, 3, 4, 5].map((k) => ({ nome: `AV${k}`, campo: `ac${k}`, titulo: `Avaliação contínua ${k}` })),
-    ...provas,
-    ...(fimDoAno.value ? [{ nome: 'PF', campo: 'exame', titulo: 'Prova final (exame)' }] : []),
-  ];
+  const g = a?.grelhas?.find((x) => x.trimestre === Number(trimestre));
+  soMac.value = Boolean(g?.soMac);
+  fimDoAno.value = Boolean(g?.fimDoAno);
+  return g?.colunas ?? [];
 }
 /** Índice da coluna da PF (ou -1) e das colunas das notas do trimestre (AC e provas). */
 const iPF = computed(() => COLUNAS.value.findIndex((c) => c.campo === 'exame'));

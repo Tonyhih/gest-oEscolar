@@ -3,6 +3,7 @@ import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import { consultaPreparada } from '../infra/ligacao.js';
+import { regimeDaTurma } from '../dominio/avaliacao/regimes.js';
 
 const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 
@@ -20,6 +21,7 @@ const SQL_TURMA = `
   LEFT JOIN cursos cu ON cu.id = t.curso_id`;
 
 function formatar(t) {
+  const regime = regimeDaTurma(t);
   const {
     designacaoCurta, cursoSigla, escalaMaxima, notaMinimaAprovacao, minimoNegativa, maxNegativas,
     classeDeExame, avaliacaoQualitativa, apenasEstagio, pesosAc, ramo, classeOrdem, classeCodigo, escolaId, ...turma
@@ -28,7 +30,9 @@ function formatar(t) {
     ...turma,
     designacao: [designacaoCurta, cursoSigla, TURNOS[t.turno]].filter(Boolean).join(' – '),
     avaliacao: { escalaMaxima, notaMinimaAprovacao, minimoNegativa, maxNegativas, classeDeExame, avaliacaoQualitativa, apenasEstagio,
-                 pesosAc, ramo, tecnico: ramo === 'tecnico_profissional' },
+                 pesosAc, ramo, tecnico: ramo === 'tecnico_profissional',
+                 // As colunas da grelha de cada trimestre e o nome da média anual vêm do regime da classe (F0.9)
+                 nomeMedia: regime.nomeMedia, grelhas: [1, 2, 3].map((n) => regime.grelhaDoTrimestre(n)) },
   };
 }
 

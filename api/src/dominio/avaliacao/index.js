@@ -7,3 +7,4 @@ export { LancamentoNotas } from './LancamentoNotas.js';
 export { CorrecaoNota } from './CorrecaoNota.js';
 export { RegraTransicao } from './RegraTransicao.js';
 export { Pauta } from './Pauta.js';
+export { arredondarNota, mediaArredondada, notaArredondadaOuNula, classificacaoFinalCurso } from './MediasCertificado.js';
