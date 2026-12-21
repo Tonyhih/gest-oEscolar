@@ -27,7 +27,6 @@ import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
 import * as provas from '../services/provas.js';
 import * as apagar from '../services/apagar.js';
 import * as quadroHonra from '../services/quadroHonra.js';
-import * as logotipo from '../services/logotipo.js';
 import * as cobranca from '../services/cobranca.js';
 import * as acessoRestrito from '../services/acessoRestrito.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
@@ -65,12 +64,6 @@ export const documentosCtrl = {
     const r = await documentos.documentoPdf(req.bd, req.utilizador, req.dados.params.id);
     enviarPdf(res, r.nome, r.pdf);
   },
-  escola: acao((req, d, u) => documentos.obterEscola(req.bd, u)),
-  actualizarEscola: acao((req, d, u) => documentos.actualizarEscola(req.bd, u, d.body)),
-  logotipo: acao((req, d, u) => logotipo.obterLogotipo(req.bd, u.escolaId)),
-  guardarLogotipo: acao((req, d, u) => logotipo.guardarLogotipo(req.bd, u, u.escolaId, d.body)),
-  apagarLogotipo: acao((req, d, u) => logotipo.apagarLogotipo(req.bd, u, u.escolaId)),
-  autorizarTurmas: acao((req, d, u) => documentos.autorizarTurmas(req.bd, u, d.body)),
 };
 
 export const sistema = {
@@ -114,9 +107,6 @@ export const escolas = {
   criar: acao((req, d, u) => plataforma.criarEscola(req.bd, u, d.body), 201),
   actualizar: acao((req, d, u) => plataforma.actualizarEscola(req.bd, u, d.params.id, d.body)),
   actualizarLocal: acao((req, d, u) => plataforma.actualizarLocal(req.bd, u, d.params.id, d.body)),
-  logotipo: acao((req, d) => logotipo.obterLogotipo(req.bd, d.params.id)),
-  guardarLogotipo: acao((req, d, u) => logotipo.guardarLogotipo(req.bd, u, d.params.id, d.body)),
-  apagarLogotipo: acao((req, d, u) => logotipo.apagarLogotipo(req.bd, u, d.params.id)),
   criarDirector: acao((req, d, u) => plataforma.criarDirector(req.bd, u, d.params.id, d.body), 201),
   equipa: acao((req, d) => plataforma.equipaEscola(req.bd, d.params.id)),
   mudarDirector: acao((req, d, u) => plataforma.mudarDirector(req.bd, u, d.params.id, d.body)),
