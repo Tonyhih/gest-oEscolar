@@ -1,9 +1,14 @@
 import { CasoDeUsoNotas } from './CasoDeUsoNotas.js';
 import { LancamentoNotas } from '../../dominio/avaliacao/index.js';
+import { ConflitoDeVersao } from '../../dominio/partilhado/erros.js';
 
-/** RF24, RF25: o professor (ou o director, com acesso mestre) grava a grelha de um trimestre. */
+/**
+ * RF24, RF25: o professor (ou o director, com acesso mestre) grava a grelha de um trimestre.
+ * Com `versao` (a última alteração que a pessoa viu), recusa a gravação se outra pessoa gravou a grelha depois
+ * disso (F0.10); as gravações da própria pessoa não contam, para a fila sem rede poder enviar várias seguidas.
+ */
 export class LancarNotas extends CasoDeUsoNotas {
-  async executar(u, { turmaId, disciplinaId, trimestre, itens, justificacao }) {
+  async executar(u, { turmaId, disciplinaId, trimestre, itens, justificacao, versao }) {
     const { turma, regime, escala, acesso } = await this.turma(u, turmaId);
     acesso.exigirLancamento(turma, disciplinaId);
     regime.exigirNotasNumericas();
@@ -15,6 +20,9 @@ export class LancarNotas extends CasoDeUsoNotas {
     await this.exigirMatriculasDaTurma(turma, lancamento.matriculas);
 
     await this.repositorio.emTransaccao(async (uow) => {
+      if (versao && await uow.grelhaAlteradaPorOutro({ turmaId, disciplinaId, trimestre, versao, utilizadorId: u.id })) {
+        throw new ConflitoDeVersao('Outra pessoa gravou estas notas depois de as abrir. Recarregue a grelha para ver o que mudou, ou grave por cima.');
+      }
       await uow.gravarNotas({ disciplinaId, trimestre, pesosAc: turma.pesos_ac, lancadaPor: u.id, colunas: lancamento.colunas() });
       await this.auditoria.registar(uow.cliente, u, {
         entidade: 'nota', entidadeId: turmaId, accao: acesso.accao('lancar'),

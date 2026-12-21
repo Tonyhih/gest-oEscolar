@@ -46,7 +46,9 @@ export class RepositorioNotas extends RepositorioBase {
                (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 1),
                (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 2),
                (SELECT x.mt FROM notas x WHERE x.matricula_id = m.id AND x.disciplina_id = $2 AND x.trimestre = 3)) AS mts,
-             v.mfd AS cap, v.cf, v.nota_final, v.votos
+             v.mfd AS cap, v.cf, v.nota_final, v.votos,
+             -- Versão da linha para o conflito de versão (F0.10): ISO em UTC, ao milissegundo, igual no pg e no PGlite
+             to_char(n.actualizado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS actualizado_em
       FROM matriculas m
       JOIN alunos a ON a.id = m.aluno_id
       LEFT JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = $3
@@ -158,6 +160,20 @@ export class UnidadeTrabalhoNotas {
    * MAC = média ponderada das AC lançadas (pesos da classe). Uma nota antiga, sem nenhuma AC, mantém o MAC
    * que tinha enquanto o professor não lançar avaliações contínuas nesse trimestre.
    */
+  /**
+   * Alguém que não é `utilizadorId` gravou notas desta grelha depois de `versao`? Compara ao milissegundo,
+   * porque é com essa precisão que o actualizadoEm chega ao navegador.
+   */
+  async grelhaAlteradaPorOutro({ turmaId, disciplinaId, trimestre, versao, utilizadorId }) {
+    const { rows: [r] } = await this.#c.query(`
+      SELECT EXISTS (
+        SELECT 1 FROM notas n JOIN matriculas m ON m.id = n.matricula_id
+        WHERE m.turma_id = $1 AND n.disciplina_id = $2 AND n.trimestre = $3
+          AND date_trunc('milliseconds', n.actualizado_em) > $4::timestamptz
+          AND n.lancada_por IS DISTINCT FROM $5::uuid) AS alterada`, [turmaId, disciplinaId, trimestre, versao, utilizadorId]);
+    return r.alterada;
+  }
+
   async gravarNotas({ disciplinaId, trimestre, pesosAc, lancadaPor, colunas }) {
     await this.#c.query(`
       INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por, ano)

@@ -261,7 +261,9 @@ export const paramsAlunoFotografia = z.object({ id: uuid, aluno: uuid });
 // Acesso mestre do director: justificação obrigatória quando o trimestre está fechado ou publicado
 const justificacao = texto(10, 500).optional();
 export const queryJustificacao = z.object({ justificacao });
-export const queryLancamento = z.object({ trimestre, justificacao });
+// versao (opcional, F0.10): a última alteração da grelha que a pessoa conhece (o maior actualizadoEm das linhas);
+// se outra pessoa gravou depois disso, o servidor responde 409 CONFLITO_VERSAO. Sem versao, grava como antes.
+export const queryLancamento = z.object({ trimestre, justificacao, versao: z.iso.datetime({ offset: true }).optional() });
 // O MAC não é lançado: é a média ponderada das 5 avaliações contínuas (ac). Um "mac" enviado é ignorado.
 export const notasLote = z.array(z.object({
   matricula: uuid, ac: z.array(notaOuNula).length(5).optional(), npp: notaOuNula.optional(), npt: notaOuNula.optional(),
