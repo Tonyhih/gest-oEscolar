@@ -9,6 +9,7 @@ import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { ProvasController } from '../controladores/ProvasController.js';
+import { AvisosController } from '../controladores/AvisosController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasAutenticacao } from './autenticacao.js';
 import { ApagarController } from '../controladores/ApagarController.js';
@@ -45,6 +46,8 @@ export function criarRotas(config) {
   const v = validar;
   // Apagar o que se criou nos painéis da direcção: um handler por tipo, usado nas rotas de cada módulo
   const AC = new ApagarController();
+  // Avisos do portal, da direcção à equipa e o lembrete aos professores
+  const AV = new AvisosController();
 
   // Limites (revisão de segurança, etapa 12): geral por sessão ou IP; PDFs e importações por utilizador
   r.use(limitarGeral(config.limiteGeral ?? { limite: 600, janelaMs: 5 * 60 * 1000 }));
@@ -153,10 +156,10 @@ export function criarRotas(config) {
   r.patch('/estagios/:id/tfc', auth, pode('estagios.tfc'), v({ params: paramsId, body: E.tfc }), G.tfc);
   r.get('/painel', auth, pode('painel.ver'), v({ query: E.filtroAno }), C.painelCtrl.obter);
   r.get('/acompanhamento', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.obter);
-  r.post('/acompanhamento/lembretes', auth, pode('acompanhamento.ver'), v({ body: E.lembrarProfessores }), C.acompanhamentoCtrl.lembrar);
+  r.post('/acompanhamento/lembretes', auth, pode('acompanhamento.ver'), v({ body: E.lembrarProfessores }), AV.lembrarProfessores);
   // Avisos da direcção para a equipa (lembrete de notas em falta), vistos no Início de cada um
-  r.get('/avisos-equipa', auth, pode('avisosEquipa.ver'), C.avisosEquipaCtrl.listar);
-  r.post('/avisos-equipa/lidos', auth, pode('avisosEquipa.ver'), v({ body: E.lerAvisos }), C.avisosEquipaCtrl.lerAvisos);
+  r.get('/avisos-equipa', auth, pode('avisosEquipa.ver'), AV.equipa);
+  r.post('/avisos-equipa/lidos', auth, pode('avisosEquipa.ver'), v({ body: E.lerAvisos }), AV.lerEquipa);
   r.get('/acompanhamento/aproveitamento/pdf', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), caro, C.acompanhamentoCtrl.aproveitamentoPdf);
   r.get('/inicio/escola', auth, pode('inicioEscola.ver'), C.inicioCtrl.daEscola);
 
@@ -198,8 +201,8 @@ export function criarRotas(config) {
   r.get('/portal/alunos/:id/quadro-honra', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryQuadroHonraPortal }), C.portalCtrl.quadroHonra);
   r.get('/portal/alunos/:id/quadro-honra-especial', auth, pode('portal.ver'), v({ params: paramsId }), C.portalCtrl.quadroEspecial);
   r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, pode('portal.ver'), v({ params: E.paramsAlunoFotografia }), C.portalCtrl.fotografiaQuadro);
-  r.get('/portal/avisos', auth, pode('portal.ver'), C.portalCtrl.avisos);
-  r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), C.portalCtrl.lerAvisos);
+  r.get('/portal/avisos', auth, pode('portal.ver'), AV.portal);
+  r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), AV.lerPortal);
   r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, C.financasCtrl.reciboPortal);
   rotaReimpressao(r, { auth, caro, controller: D });
 

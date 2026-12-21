@@ -2,7 +2,7 @@
 // relatórios continuam em services/financas.js (leitura e CRUD simples, sem estados).
 import { RepositorioFinancas } from '../../repositorios/RepositorioFinancas.js';
 import { registar } from '../../services/auditoria.js';
-import { recibo } from '../../services/avisos.js';
+import { recibo } from '../avisos/index.js';
 import { ObterFichaFinanceira } from './ObterFichaFinanceira.js';
 import { GerarPropinas } from './GerarPropinas.js';
 import { CriarCobranca } from './CriarCobranca.js';

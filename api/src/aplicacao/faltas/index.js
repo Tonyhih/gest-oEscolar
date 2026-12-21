@@ -2,7 +2,7 @@
 // do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioFaltas } from '../../repositorios/RepositorioFaltas.js';
 import { registar } from '../../services/auditoria.js';
-import { verificarFaltas, faltaDisciplinar } from '../../services/avisos.js';
+import { verificarFaltas, faltaDisciplinar } from '../avisos/index.js';
 import { obterTurmaAcessivel, exigirProfessorDaDisciplina } from '../turmas/acessoTurma.js';
 import { MarcarFaltas, ListarFaltas, JustificarFalta, ResumoFaltas, MarcarFaltaDisciplinar, AnularFaltaDisciplinar } from './Faltas.js';
 

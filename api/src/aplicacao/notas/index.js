@@ -3,7 +3,7 @@
 import { RepositorioNotas } from '../../repositorios/RepositorioNotas.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { registar } from '../../services/auditoria.js';
-import { notasPublicadas } from '../../services/avisos.js';
+import { notasPublicadas } from '../avisos/index.js';
 import { ObterGrelhaNotas } from './ObterGrelhaNotas.js';
 import { LancarNotas } from './LancarNotas.js';
 import { LancarExames } from './LancarExames.js';

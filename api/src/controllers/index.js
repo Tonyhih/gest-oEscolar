@@ -9,8 +9,6 @@ import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import * as historico from '../services/historico.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
-import * as avisos from '../services/avisos.js';
-import * as avisosEquipa from '../services/avisosEquipa.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
@@ -86,17 +84,10 @@ export const historicoCtrl = {
   definir: acao((req, d, u) => historico.definirClasse(req.bd, u, d.params.id, d.params.classe, d.body)),
 };
 
-export const avisosEquipaCtrl = {
-  listar: acao((req, d, u) => avisosEquipa.listar(req.bd, u)),
-  lerAvisos: acao((req, d, u) => avisosEquipa.marcarLidos(req.bd, u, d.body)),
-};
-
 export const portalCtrl = {
   quadroHonra: acao((req, d, u) => quadroHonra.doPortal(req.bd, u, d.params.id, d.query)),
   quadroEspecial: acao((req, d, u) => quadroHonra.especialDoPortal(req.bd, u, d.params.id)),
   fotografiaQuadro: acao((req, d, u) => quadroHonra.fotografiaDoPortal(req.bd, u, d.params.id, d.params.aluno)),
-  avisos: acao((req, d, u) => avisos.listar(req.bd, u)),
-  lerAvisos: acao((req, d, u) => avisos.marcarLidos(req.bd, u, d.body)),
 };
 
 async function enviarRecibo(req, res, permitidos) {
@@ -130,7 +121,6 @@ export const financasCtrl = {
 
 export const acompanhamentoCtrl = {
   obter: acao((req, d, u) => acompanhamento.obter(req.bd, u, d.query)),
-  lembrar: acao((req, d, u) => avisosEquipa.lembrarProfessores(req.bd, u, d.body)),
   async aproveitamentoPdf(req, res) {
     const b = await acompanhamento.aproveitamentoPdf(req.bd, req.utilizador, req.dados.query);
     enviarPdf(res, `aproveitamento-${req.dados.query.trimestre ?? 'trimestre'}.pdf`, b);
