@@ -8,7 +8,7 @@
 
 const URL_RESEND = 'https://api.resend.com/emails';
 
-let opcoes = { chave: null, remetente: 'PJschool <nao-responder@pjschool.tech>', producao: false, mostrarNaConsola: false,
+let opcoes = { chave: null, remetente: 'PJschool <nao-responder@mail.pjschool.tech>', producao: false, mostrarNaConsola: false,
   urlApp: 'http://localhost:5173' };
 const caixa = [];
 
