@@ -8,7 +8,7 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { obterAluno, SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import * as pdf from '../pdf/gerador.js';
 import { notasDaClasse } from './historico.js';
-import { miniPautaModeloPdf } from './conselho.js';
+import { miniPautaModeloPdf } from '../aplicacao/conselho/index.js';
 import { contexto, dadosEscola, hoje } from './cabecalhoDocumentos.js';
 import { classificacaoFinalCurso, mediaArredondada, notaArredondadaOuNula } from '../dominio/avaliacao/MediasCertificado.js';
 

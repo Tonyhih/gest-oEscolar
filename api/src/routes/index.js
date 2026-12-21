@@ -9,6 +9,7 @@ import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
+import { rotasConselho } from './conselho.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';
 import { FinancasController } from '../controladores/FinancasController.js';
 
@@ -192,21 +193,8 @@ export function criarRotas(config) {
   r.get('/turmas/:id/pautas/trimestres/:n', ...escola, v({ params: E.paramsTurmaTrimestre, query: E.formatoPautaTrimestral }), caroSeFicheiro, N.pautaTrimestral);
   r.get('/turmas/:id/pautas/final', ...escola, v({ params: paramsId, query: E.formatoPauta }), caroSeFicheiro, N.pautaFinal);
 
-  // ---------------------------------------------------------- Conselho de notas (fim do ano)
-  // Vê: quem vê a turma. Gere (abrir, votar, fechar): director de turma ou direcção pedagógica, verificado no serviço.
-  const CN = C.conselhoCtrl;
-  const GERE_CN = [auth, pode('conselho.gerir')];
-  r.get('/turmas/:id/conselho', ...escola, v({ params: paramsId }), CN.obter);
-  r.post('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.abrirConselho }), CN.abrir);
-  r.patch('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.actualizarConselho }), CN.actualizar);
-  r.put('/turmas/:id/conselho/votos', ...GERE_CN, v({ params: paramsId, body: E.votosConselho }), CN.votar);
-  r.post('/turmas/:id/conselho/fechar', ...GERE_CN, v({ params: paramsId }), CN.fechar);
-  r.post('/turmas/:id/conselho/reabrir', auth, pode('conselho.reabrir'), v({ params: paramsId, body: E.motivo }), CN.reabrir);
-  r.get('/turmas/:id/conselho/relatorio', ...escola, v({ params: paramsId, query: E.formatoRelatorio }), caroSeFicheiro, CN.relatorio);
-  r.get('/turmas/:id/disciplinas/:disciplinaId/resultados', ...escola, v({ params: td }), CN.miniPautaAnual);
-  // Mapa geral, visão única: todas as disciplinas (do professor) com as MT dos 3 trimestres e a nota final
-  r.get('/turmas/:id/visao-unica', ...escola, v({ params: paramsId }), CN.visaoUnica);
-  r.get('/turmas/:id/visao-unica/pdf', ...escola, v({ params: paramsId }), caro, CN.visaoUnicaPdf);
+  // ---------------------------------------------------------- Conselho de notas (fim do ano): routes/conselho.js
+  rotasConselho(r, { auth, escola, caro, caroSeFicheiro });
 
   // ---------------------------------------------------------- Assiduidade
   const F = C.faltasCtrl;

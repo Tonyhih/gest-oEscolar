@@ -19,7 +19,7 @@ import * as declaracoes from '../services/declaracoes.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
 import * as avisosEquipa from '../services/avisosEquipa.js';
-import * as conselho from '../services/conselho.js';
+import { miniPautaModeloPdf } from '../aplicacao/conselho/index.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
@@ -52,7 +52,7 @@ export const documentosCtrl = {
   },
   async miniPautaFinal(req, res) {
     const { params } = req.dados;
-    enviarPdf(res, 'mini-pauta-final.pdf', await conselho.miniPautaModeloPdf(req.bd, req.utilizador, params.id, params.disciplinaId));
+    enviarPdf(res, 'mini-pauta-final.pdf', await miniPautaModeloPdf(req.bd, req.utilizador, params.id, params.disciplinaId));
   },
   async termo(req, res) {
     enviarPdf(res, 'termo-frequencia-aproveitamento.pdf', await documentos.termo(req.bd, req.utilizador, req.dados.params.id, req.dados.query));
@@ -231,27 +231,6 @@ export const turmasCtrl = {
 };
 
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
-
-export const conselhoCtrl = {
-  obter: acao((req, d, u) => conselho.obter(req.bd, u, d.params.id)),
-  abrir: acao((req, d, u) => conselho.abrir(req.bd, u, d.params.id, d.body), 201),
-  actualizar: acao((req, d, u) => conselho.actualizar(req.bd, u, d.params.id, d.body)),
-  votar: acao((req, d, u) => conselho.votar(req.bd, u, d.params.id, d.body)),
-  fechar: acao((req, d, u) => conselho.fechar(req.bd, u, d.params.id)),
-  reabrir: acao((req, d, u) => conselho.reabrir(req.bd, u, d.params.id, d.body)),
-  miniPautaAnual: acao((req, d, u) => conselho.miniPautaAnual(req.bd, u, d.params.id, d.params.disciplinaId)),
-  visaoUnica: acao((req, d, u) => conselho.visaoUnica(req.bd, u, d.params.id)),
-  async visaoUnicaPdf(req, res) {
-    enviarPdf(res, 'mapa-geral.pdf', await conselho.visaoUnicaPdf(req.bd, req.utilizador, req.dados.params.id));
-  },
-  async relatorio(req, res) {
-    const { params, query } = req.dados;
-    if (query.formato === 'pdf') {
-      return enviarPdf(res, 'relatorio-conselho-de-notas.pdf', await conselho.relatorioPdf(req.bd, req.utilizador, params.id));
-    }
-    res.json(await conselho.relatorio(req.bd, req.utilizador, params.id));
-  },
-};
 
 // Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
 
