@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import IconeMenu from '@/components/IconeMenu.vue';
+import MarcaPJ from '@/components/MarcaPJ.vue';
 import { vOnda } from '@/directivas/onda.js';
 import Notificacoes from '@/components/Notificacoes.vue';
 import PesquisaRapida from '@/components/PesquisaRapida.vue';
@@ -93,9 +94,9 @@ async function sair() {
         </button>
         <RouterLink class="marca" :to="{ name: 'inicio' }">
           <span v-if="logotipo" class="marca-simbolo marca-logotipo"><img :src="logotipo" :alt="`Logótipo de ${auth.utilizador.escola?.nome ?? 'escola'}`" /></span>
-          <span v-else class="marca-simbolo"><IconeMenu nome="escola" :tamanho="22" /></span>
+          <span v-else class="marca-simbolo"><MarcaPJ :tamanho="30" /></span>
           <span class="marca-texto">
-            <span class="marca-nome">PJschool</span>
+            <span class="marca-nome">PJ<span class="marca-school">school</span></span>
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
         </RouterLink>
@@ -206,9 +207,10 @@ async function sair() {
 .marca { display: flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; min-width: 0; }
 .marca-simbolo {
   width: 40px; height: 40px; flex: none; border-radius: 10px;
-  background: var(--ge-amarelo); color: var(--ge-azul-profundo);
+  background: #fff;
   display: flex; align-items: center; justify-content: center;
 }
+.marca-school { color: #ef7716; }
 .marca-logotipo { background: #fff; padding: 3px; overflow: hidden; }
 .marca-logotipo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .marca-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }

@@ -1,5 +1,6 @@
 <script setup>
 import IconeMenu from '@/components/IconeMenu.vue';
+import MarcaPJ from '@/components/MarcaPJ.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
 
 // Moldura das páginas públicas do encarregado (activar a conta, pedir o acesso, recuperar a palavra-passe):
@@ -11,7 +12,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
   <div class="pagina-publica">
     <header class="topo">
       <RouterLink :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="marca">
-        <span class="marca-simbolo"><IconeMenu nome="escola" :tamanho="20" /></span>PJschool
+        <span class="marca-simbolo"><MarcaPJ :tamanho="27" /></span><span>PJ<span class="marca-school">school</span></span>
       </RouterLink>
     </header>
     <section class="palco">
@@ -38,7 +39,8 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 .pagina-publica { min-height: 100vh; background: var(--ge-moldura); }
 .topo { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: var(--ge-azul-fundo); }
 .marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; }
-.marca-simbolo { width: 36px; height: 36px; border-radius: 10px; background: var(--ge-amarelo); color: #0d2a52; display: inline-flex; align-items: center; justify-content: center; }
+.marca-simbolo { width: 36px; height: 36px; border-radius: 10px; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.marca-school { color: #ef7716; }
 .palco {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
   min-height: calc(100vh - 60px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;

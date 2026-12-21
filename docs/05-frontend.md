@@ -74,13 +74,14 @@ web/src/
   - alvos de toque com pelo menos 44 px no menu;
   - tema escuro automático.
 - **Identidade visual:**
-  - azul académico (#1C3D6E, barra lateral #16305A) como cor principal e amarelo lápis (#F2B33D) só para destaques (menu activo, foco, símbolo);
+  - azul académico (#1C3D6E, barra lateral #16305A) como cor principal e amarelo lápis (#F2B33D) só para destaques (menu activo, foco);
+  - logótipo «Órbita contínua» (`web/src/components/MarcaPJ.vue`): o P laranja (#EF7716) à frente e o J azul-noite (#101729), cuja curva continua num arco à volta do P; aparece num quadrado branco no cabeçalho, no menu lateral e no rodapé, com «PJ» e «school» a laranja; a prancha, as versões horizontais e a filosofia de design estão em `docs/marca/`;
   - letras Inter (texto) e Plus Jakarta Sans (títulos), servidas pela própria aplicação, sem pedidos a terceiros;
   - menu lateral com ícones no computador, que passa a barra de topo com botão de menu no telemóvel;
   - moldura num tom claro do azul (#DDE6F2) à volta de toda a página, com o conteúdo num painel de cantos arredondados;
   - cartões com borda fina, cabeçalhos de tabela discretos e números alinhados em coluna;
   - os tokens estão em `web/src/estilos.css` (variáveis `--ge-*` e as do Bootstrap).
-- **Aplicação instalável:** no telemóvel, «Adicionar ao ecrã principal» (Safari) ou «Instalar aplicação» (Chrome) põe o ícone da escola no ecrã e abre o sistema sem a barra do browser (`web/public/manifest.webmanifest`, ícones em `web/public/icones/`).
+- **Aplicação instalável:** no telemóvel, «Adicionar ao ecrã principal» (Safari) ou «Instalar aplicação» (Chrome) põe o ícone do PJschool no ecrã e abre o sistema sem a barra do browser (`web/public/manifest.webmanifest`, ícones em `web/public/icones/`).
 - **Sem internet (RF98, RF99):**
   - `web/sw-modelo.js` → `dist/sw.js` (gerado no build por `web/sw-plugin.js`): guarda todos os ficheiros da versão publicada e serve a aplicação sem rede; uma versão nova instala-se em segundo plano e o aviso do topo oferece «Actualizar»;
   - `src/api/cliente.js`: cada consulta (GET) fica guardada no IndexedDB por utilizador (`src/offline/armazem.js`); sem rede, responde com a última resposta guardada e mostra o aviso «Sem internet» com a data dos dados; a pesquisa de alunos procura nas listas guardadas (`src/offline/alternativas.js`), que a aplicação descarrega com rede (`src/offline/preparar.js`);
