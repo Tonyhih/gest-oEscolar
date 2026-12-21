@@ -27,7 +27,10 @@ export class Dinheiro {
 
   mais(outro) { return new Dinheiro(this.#centimos + outro.centimos); }
   /** Este valor vezes um número inteiro (por exemplo, o preço por aluno vezes os alunos). */
-  vezes(n) { return new Dinheiro(this.#centimos * n); }
+  vezes(n) {
+    if (!Number.isInteger(Number(n))) throw new TypeError(`Só se multiplica por um número inteiro: ${n}`);
+    return new Dinheiro(this.#centimos * Number(n));
+  }
   /** A percentagem deste valor, arredondada ao cêntimo. */
   percentagem(p) { return new Dinheiro(Math.round(this.#centimos * Number(p) / 100)); }
   igual(outro) { return outro instanceof Dinheiro && outro.centimos === this.#centimos; }
