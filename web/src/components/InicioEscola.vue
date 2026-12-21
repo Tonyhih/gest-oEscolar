@@ -18,7 +18,8 @@ import { useLogotipo } from '@/composables/useLogotipo.js';
 // Início da direcção, secretaria e coordenação: a escola num relance e o que precisa de atenção.
 // Na direcção pedagógica (director e subdirector pedagógico) é o único início: junta o trimestre, as finanças e a
 // transição por classe (antes na página «Painel»); os atalhos e a grelha das turmas saem, porque repetem o menu e
-// a página Turmas. Os outros perfis mantêm os atalhos e as turmas do ano lectivo.
+// a página Turmas. O subdirector administrativo tem o mesmo painel do director (sem os atalhos nem a grelha das
+// turmas), só com as partes das suas páginas. A secretaria e a coordenação mantêm os atalhos e as turmas do ano lectivo.
 const auth = useAutenticacao();
 const { imagem: logotipo } = useLogotipo();
 const perfil = auth.perfil;
@@ -33,14 +34,6 @@ const ATALHOS = {
     { chave: 'pedidos-documentos', titulo: 'Documentos', texto: 'Pedidos por tratar', to: { name: 'pedidos-documentos' } },
     { chave: 'turmas', titulo: 'Turmas', texto: 'Criar e matricular', to: { name: 'turmas' } },
     { chave: 'estagios', titulo: 'Estágios', texto: 'Estágio e TFC', to: { name: 'estagios' } },
-  ],
-  subdirector_administrativo: [
-    { chave: 'matriculas', titulo: 'Matrículas', texto: 'Aluno novo ou lista', to: { name: 'matriculas' } },
-    { chave: 'pagamentos', titulo: 'Pagamentos', texto: 'Preçário, propinas e recibos', to: { name: 'pagamentos' } },
-    { chave: 'pedidos-documentos', titulo: 'Documentos', texto: 'Pedidos à secretaria', to: { name: 'pedidos-documentos' } },
-    { chave: 'alunos', titulo: 'Alunos', texto: 'Processos e documentos', to: { name: 'alunos' } },
-    { chave: 'turmas', titulo: 'Turmas', texto: 'Lotação e matrículas', to: { name: 'turmas' } },
-    { chave: 'configuracao', titulo: 'Dados da escola', texto: 'O que sai nos documentos', to: { name: 'configuracao' } },
   ],
   coordenador: [
     { chave: 'configuracao', titulo: 'Cursos e planos', texto: 'Disciplinas-chave', to: { name: 'configuracao' } },
@@ -204,7 +197,7 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
       <InicioAdministrativo v-if="auth.administrativa" :pedidos-documentos="e.pendencias?.pedidosDocumentos" />
       <TransicaoClasses v-if="auth.pedagogica && e.anoLectivo" />
 
-      <!-- Acesso rápido (não na direcção pedagógica: repete o menu) -->
+      <!-- Acesso rápido: só secretaria e coordenação (a direcção — director e subdirectores — tem o mesmo painel, sem atalhos) -->
       <template v-if="atalhos.length">
       <h2 class="h5 mb-3">Acesso rápido</h2>
       <div class="atalhos mb-4">
@@ -216,8 +209,8 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
       </div>
       </template>
 
-      <!-- Turmas do ano lectivo (na direcção pedagógica estão na página Turmas) -->
-      <section v-if="e.anoLectivo && !auth.pedagogica" aria-labelledby="titulo-turmas">
+      <!-- Turmas do ano lectivo: só secretaria e coordenação (na direcção estão na página Turmas) -->
+      <section v-if="e.anoLectivo && !auth.pedagogica && !auth.administrativa" aria-labelledby="titulo-turmas">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <h2 id="titulo-turmas" class="h5 mb-0">Turmas do ano lectivo</h2>
           <input v-if="e.turmas.length > 6" v-model="procura" type="search" class="form-control form-control-sm procura"
