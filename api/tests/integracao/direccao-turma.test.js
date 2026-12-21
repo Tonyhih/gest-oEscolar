@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome, CAL } from './contexto.js';
-import { motivosDeRisco } from '../../src/services/direccaoTurma.js';
+import { motivosDeRisco } from '../../src/aplicacao/direccaoTurma/index.js';
 
 // Painel do director de turma. 7.ª A (Escola A), dirigida pelo Adão; MT iguais nos 3 trimestres:
 //   Graça 14 em tudo (1 falta injustificada a LP no 1.º T) · Hélder FIS 9 e GEO 8 · Isabel FIS 7

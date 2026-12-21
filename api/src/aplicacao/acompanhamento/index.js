@@ -2,7 +2,7 @@
 // seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioAcompanhamento } from '../../repositorios/RepositorioAcompanhamento.js';
 import { registar } from '../../services/auditoria.js';
-import { motivosDeRisco } from '../../services/direccaoTurma.js';
+import { motivosDeRisco } from '../../dominio/direccaoTurma/index.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
 import { aproveitamentoEscola } from '../../pdf/gerador.js';
 import { camel } from '../../util/sql.js';
