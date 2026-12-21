@@ -10,6 +10,7 @@ import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { ProvasController } from '../controladores/ProvasController.js';
 import { AvisosController } from '../controladores/AvisosController.js';
+import { EstagiosController } from '../controladores/EstagiosController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasAutenticacao } from './autenticacao.js';
 import { ApagarController } from '../controladores/ApagarController.js';
@@ -149,7 +150,7 @@ export function criarRotas(config) {
   rotasFaltas(r, { auth });
 
   // ---------------------------------------------------------- Estágio e TFC (13.ª classe) e painel
-  const G = C.estagiosCtrl;
+  const G = new EstagiosController();
   r.get('/estagios', auth, pode('estagios.gerir'), v({ query: E.filtroAno }), G.listar);
   r.post('/estagios', auth, pode('estagios.gerir'), v({ body: E.estagio }), G.criar);
   r.patch('/estagios/:id', auth, pode('estagios.gerir'), v({ params: paramsId, body: E.actualizarEstagio }), G.actualizar);
