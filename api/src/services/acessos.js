@@ -14,15 +14,17 @@ import { SQL_DESIGNACAO_TURMA, SQL_ESTADO_ACESSO, encarregadoPorTelefone } from 
 import { exigirEncarregadoDaTurmaDirigida } from './direccaoTurma.js';
 import { carregarUtilizador, codigoProvisorio, gastarTempo, gerarHash, gerarSenha, iniciarSessao } from './autenticacao.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
+import { CodigoAcesso } from '../dominio/acessos/CodigoAcesso.js';
 
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I, O, 0 e 1 (confundem-se)
-
+// O formato dos códigos e as regras dos códigos de activação antigos estão no domínio (dominio/acessos/CodigoAcesso.js)
 /** Código legível em grupos de 4: «K7PQ-4XZM». */
-function gerarCodigo(grupos) {
-  const letras = [...randomBytes(grupos * 4)].map((b) => ALFABETO[b % ALFABETO.length]);
-  return Array.from({ length: grupos }, (_, i) => letras.slice(i * 4, i * 4 + 4).join('')).join('-');
-}
-const limpar = (codigo) => String(codigo).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const gerarCodigo = (grupos) => CodigoAcesso.deBytes(randomBytes(grupos * 4), grupos);
+const limpar = (codigo) => CodigoAcesso.limpar(codigo);
+/** Colunas de um código da tabela codigos_acesso (ca) para o CodigoAcesso, sem chocar com as da ficha. */
+const COLUNAS_CODIGO = 'ca.usado_em AS codigo_usado_em, ca.expira_em AS codigo_expira_em, now() AS agora_bd';
+const codigoDaLinha = (ca) => CodigoAcesso.daLinha({
+  usado_em: ca.codigo_usado_em, expira_em: ca.codigo_expira_em, criador_perfil: ca.criador_perfil, escola_estado: ca.escola_estado,
+});
 /** Só o HMAC do código fica na base de dados (a chave deriva do segredo da API). */
 const hmac = (chave, codigo) => createHmac('sha256', chave).update(limpar(codigo)).digest('hex');
 
@@ -346,17 +348,22 @@ export async function entrarComCodigoAntigo(bd, chave, identificador, palavraPas
   if (!provisoria) return null;
   return bd.transaccao(async (c) => {
     const ca = (await c.query(`
-      SELECT ca.id, ca.aluno_id, ca.encarregado_id, ca.escola_id, cr.perfil AS criador_perfil, es.estado AS escola_estado
+      SELECT ca.id, ca.aluno_id, ca.encarregado_id, ca.escola_id, cr.perfil AS criador_perfil, es.estado AS escola_estado,
+             ${COLUNAS_CODIGO}
       FROM codigos_acesso ca JOIN escolas es ON es.id = ca.escola_id LEFT JOIN utilizadores cr ON cr.id = ca.criado_por
-      WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now() FOR UPDATE OF ca`,
+      WHERE ca.codigo_hash = $1 FOR UPDATE OF ca`,
     [hmac(chave, palavraPasse)])).rows[0];
-    if (!ca || ca.escola_estado !== 'activo') return null;
+    if (!ca) return null;
+    const codigo = codigoDaLinha(ca);
+    if (!codigo.serve(ca.agora_bd)) return null;
     const hash = await gerarHash(provisoria);
     const sistema = { escolaId: ca.escola_id };
     // Um código dado por um professor não repõe a palavra-passe de quem já entrou no portal
     const verificar = async (id) => {
       const conta = (await c.query('SELECT estado, trocar_palavra_passe FROM utilizadores WHERE id = $1', [id])).rows[0];
-      if (conta?.estado !== 'activo' || (ca.criador_perfil === 'professor' && !conta.trocar_palavra_passe)) throw ERRO_ANTIGO;
+      if (!codigo.podeReporConta({ estado: conta?.estado, trocarPalavraPasse: conta?.trocar_palavra_passe }, { aceitarProvisoria: true })) {
+        throw ERRO_ANTIGO;
+      }
     };
     try {
       if (ca.aluno_id) {
@@ -422,18 +429,19 @@ async function activarConta(bd, config, chave, { telefone, codigo, palavraPasse 
   const hash = await gerarHash(palavraPasse);
   const r = await bd.transaccao(async (c) => {
     const ca = (await c.query(`
-      SELECT ca.id, e.*, es.estado AS escola_estado, cr.perfil AS criador_perfil
+      SELECT ca.id, e.*, es.estado AS escola_estado, cr.perfil AS criador_perfil, ${COLUNAS_CODIGO}
       FROM codigos_acesso ca JOIN encarregados e ON e.id = ca.encarregado_id JOIN escolas es ON es.id = ca.escola_id
       LEFT JOIN utilizadores cr ON cr.id = ca.criado_por
-      WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now() FOR UPDATE OF ca`, [hmac(chave, codigo)])).rows[0];
+      WHERE ca.codigo_hash = $1 FOR UPDATE OF ca`, [hmac(chave, codigo)])).rows[0];
     // A mesma resposta para código errado, usado, caducado ou de outro número
-    if (!ca || ca.telefone_normalizado !== n || ca.escola_estado !== 'activo') throw ERRO_ACTIVAR();
+    const codigoAntigo = ca && codigoDaLinha(ca);
+    if (!ca || !codigoAntigo.serve(ca.agora_bd) || ca.telefone_normalizado !== n) throw ERRO_ACTIVAR();
 
     let id = ca.utilizador_id;
     if (id) {
       const conta = (await c.query('SELECT estado FROM utilizadores WHERE id = $1', [id])).rows[0];
       // Um código dado por um professor não repõe a palavra-passe de uma conta que já existe
-      if (conta.estado !== 'activo' || ca.criador_perfil === 'professor') throw ERRO_ACTIVAR();
+      if (!codigoAntigo.podeReporConta({ estado: conta.estado })) throw ERRO_ACTIVAR();
       await c.query(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false,
         telefone = coalesce(telefone, $3) WHERE id = $1`, [id, hash, n]);
     } else {
@@ -651,18 +659,19 @@ async function activarContaAluno(bd, config, chave, { numeroProcesso, codigo, pa
   const hash = await gerarHash(palavraPasse);
   const r = await bd.transaccao(async (c) => {
     const ca = (await c.query(`
-      SELECT ca.id AS codigo_id, a.*, es.estado AS escola_estado, cr.perfil AS criador_perfil
+      SELECT ca.id AS codigo_id, a.*, es.estado AS escola_estado, cr.perfil AS criador_perfil, ${COLUNAS_CODIGO}
       FROM codigos_acesso ca JOIN alunos a ON a.id = ca.aluno_id JOIN escolas es ON es.id = ca.escola_id
       LEFT JOIN utilizadores cr ON cr.id = ca.criado_por
-      WHERE ca.codigo_hash = $1 AND ca.usado_em IS NULL AND ca.expira_em > now() FOR UPDATE OF ca`, [hmac(chave, codigo)])).rows[0];
+      WHERE ca.codigo_hash = $1 FOR UPDATE OF ca`, [hmac(chave, codigo)])).rows[0];
     // A mesma resposta para código errado, usado, caducado ou de outro aluno
-    if (!ca || limpar(ca.numero_processo) !== limpar(numeroProcesso) || ca.escola_estado !== 'activo' || ca.estado !== 'activo') {
+    const codigoAntigo = ca && codigoDaLinha(ca);
+    if (!ca || !codigoAntigo.serve(ca.agora_bd) || limpar(ca.numero_processo) !== limpar(numeroProcesso) || ca.estado !== 'activo') {
       throw ERRO_ACTIVAR_ALUNO();
     }
     let id = ca.utilizador_id;
     if (id) {
       const conta = (await c.query('SELECT estado FROM utilizadores WHERE id = $1', [id])).rows[0];
-      if (conta.estado !== 'activo' || ca.criador_perfil === 'professor') throw ERRO_ACTIVAR_ALUNO();
+      if (!codigoAntigo.podeReporConta({ estado: conta.estado })) throw ERRO_ACTIVAR_ALUNO();
       await c.query('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false WHERE id = $1', [id, hash]);
     } else {
       id = (await c.query(`
