@@ -1,5 +1,5 @@
-// Os documentos em PDF, gerados fora da thread principal (PoolPdf). Tem as mesmas funções de
-// pdf/documentos.js, todas assíncronas: os serviços importam daqui e não de documentos.js.
+// Os documentos em PDF, gerados fora da thread principal (PoolPdf). Tem as mesmas funções do catálogo
+// (pdf/documentos/catalogo.js), todas assíncronas: os casos de uso importam daqui e não dos documentos.
 import { poolPdf } from './PoolPdf.js';
 import { ligacaoDoPedido } from '../infra/pedido-actual.js';
 
