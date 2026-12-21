@@ -236,7 +236,7 @@ let processoKiala = '';
     ok('director de turma vê o resumo e as faltas por justificar');
     // registar faltas de MAT
     await p.getByLabel('Disciplina').selectOption({ label: 'MAT' });
-    await p.getByLabel('Joaquim Muteka', { exact: true }).check();
+    await p.getByLabel('Joaquim Muteka').check();
     await p.getByRole('button', { name: /Gravar \(1 falta\)/ }).click();
     await p.getByText(/Faltas de .* gravadas/).waitFor();
     ok('professor regista uma falta');
