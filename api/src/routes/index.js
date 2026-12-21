@@ -11,6 +11,7 @@ import { NotasController } from '../controladores/NotasController.js';
 import { DireccaoTurmaController } from '../controladores/DireccaoTurmaController.js';
 import { QuadroHonraController } from '../controladores/QuadroHonraController.js';
 import { PainelController } from '../controladores/PainelController.js';
+import { InicioController } from '../controladores/InicioController.js';
 import { AcompanhamentoController } from '../controladores/AcompanhamentoController.js';
 import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
@@ -172,7 +173,8 @@ export function criarRotas(config) {
   r.get('/avisos-equipa', auth, pode('avisosEquipa.ver'), AV.equipa);
   r.post('/avisos-equipa/lidos', auth, pode('avisosEquipa.ver'), v({ body: E.lerAvisos }), AV.lerEquipa);
   r.get('/acompanhamento/aproveitamento/pdf', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), caro, AQ.aproveitamentoPdf);
-  r.get('/inicio/escola', auth, pode('inicioEscola.ver'), C.inicioCtrl.daEscola);
+  const INI = new InicioController();
+  r.get('/inicio/escola', auth, pode('inicioEscola.ver'), INI.daEscola);
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola
   const D = new DocumentosController();
