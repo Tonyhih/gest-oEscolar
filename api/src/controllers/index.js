@@ -15,7 +15,6 @@ import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
 import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
-import * as provas from '../services/provas.js';
 import * as quadroHonra from '../services/quadroHonra.js';
 import * as acessoRestrito from '../services/acessoRestrito.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
@@ -98,11 +97,6 @@ export const portalCtrl = {
   fotografiaQuadro: acao((req, d, u) => quadroHonra.fotografiaDoPortal(req.bd, u, d.params.id, d.params.aluno)),
   avisos: acao((req, d, u) => avisos.listar(req.bd, u)),
   lerAvisos: acao((req, d, u) => avisos.marcarLidos(req.bd, u, d.body)),
-};
-
-export const provasCtrl = {
-  obter: acao((req, d, u) => provas.obter(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre)),
-  definir: acao((req, d, u) => provas.definir(req.bd, u, d.params.id, d.params.disciplinaId, d.query.trimestre, d.body)),
 };
 
 async function enviarRecibo(req, res, permitidos) {
