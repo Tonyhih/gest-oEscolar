@@ -1,7 +1,7 @@
 import { camel } from '../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
-import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
+import { SQL_DESIGNACAO_TURMA } from '../repositorios/sqlPartilhado.js';
 
 // Estágio e Trabalho de Fim de Curso da 13.ª classe (RF40–RF43)
 

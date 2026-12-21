@@ -1,5 +1,5 @@
 import { RepositorioBase } from './RepositorioBase.js';
-import { SQL_DESIGNACAO_TURMA, SQL_ESTADO_ACESSO } from '../services/pessoas.js';
+import { SQL_DESIGNACAO_TURMA, SQL_ESTADO_ACESSO } from './sqlPartilhado.js';
 
 // Colunas de um código da tabela codigos_acesso (ca) para o CodigoAcesso, sem chocar com as da ficha
 const COLUNAS_CODIGO = 'ca.usado_em AS codigo_usado_em, ca.expira_em AS codigo_expira_em, now() AS agora_bd';

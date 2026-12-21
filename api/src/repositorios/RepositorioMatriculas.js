@@ -1,7 +1,7 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { inserir } from '../util/sql.js';
 import { naoEncontrado } from '../middleware/erros.js';
-import { SQL_DESIGNACAO_TURMA } from '../services/pessoas.js';
+import { SQL_DESIGNACAO_TURMA } from './sqlPartilhado.js';
 import { LugaresTurma, Matricula } from '../dominio/matriculas/index.js';
 
 // A matrícula como a API a devolve (o JSON não mudou com a fase 4)

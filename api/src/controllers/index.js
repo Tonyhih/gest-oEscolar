@@ -4,7 +4,6 @@
 import * as autenticacao from '../services/autenticacao.js';
 import * as plataforma from '../services/plataforma.js';
 import * as utilizadores from '../services/utilizadores.js';
-import * as pessoas from '../services/pessoas.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
@@ -130,19 +129,6 @@ export const utilizadoresCtrl = {
     res.set('Cache-Control', 'no-store');
     enviarPdf(res, 'lista-de-acessos.pdf', await utilizadores.credenciaisPdf(req.bd, req.utilizador));
   },
-};
-
-export const pessoasCtrl = {
-  listarAlunos: acao((req, d, u) => pessoas.listarAlunos(req.bd, u, d.query)),
-  obterAluno: acao((req, d, u) => pessoas.obterAluno(req.bd, u, d.params.id)),
-  criarAluno: acao((req, d, u) => pessoas.criarAluno(req.bd, u, d.body), 201),
-  actualizarAluno: acao((req, d, u) => pessoas.actualizarAluno(req.bd, u, d.params.id, d.body)),
-  definirEncarregados: acao((req, d, u) => pessoas.definirEncarregados(req.bd, u, d.params.id, d.body)),
-  listarEncarregados: acao((req, d, u) => pessoas.listarEncarregados(req.bd, u, d.query)),
-  criarEncarregado: acao((req, d, u) => pessoas.criarEncarregado(req.bd, u, d.body), 201),
-  listarProfessores: acao((req, d, u) => pessoas.listarProfessores(req.bd, u)),
-  criarProfessor: acao((req, d, u) => pessoas.criarProfessor(req.bd, u, d.body), 201),
-  actualizarProfessor: acao((req, d, u) => pessoas.actualizarProfessor(req.bd, u, d.params.id, d.body)),
 };
 
 export const turmasCtrl = {
