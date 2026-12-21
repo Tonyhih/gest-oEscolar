@@ -7,6 +7,7 @@
     "start": "node src/servidor.js",
     "seed": "node --env-file=.env scripts/seed.js",
     "test": "vitest run",
+    "tipos": "tsc -p tsconfig.json",
     "test:auditoria": "rm -f /tmp/pjschool-auditoria.jsonl && MEDIR_AUDITORIA=/tmp/pjschool-auditoria.jsonl vitest run tests/integracao && node scripts/relatorio-auditoria.js /tmp/pjschool-auditoria.jsonl",
     "migrar": "node --env-file=.env scripts/migrar.js",
     "dev:memoria": "node scripts/dev-memoria.js",
@@ -27,7 +28,9 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^24.19.5",
     "supertest": "^7.3.2",
+    "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
   "type": "module",

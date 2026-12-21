@@ -28,6 +28,7 @@ export function notaNecessaria({ mts, classeDeExame, notaMinima, escalaMaxima, e
   const soma = publicadas.reduce((s, x) => s + x, 0);
   const alvo = notaMinima - 0.5; // arredondado à unidade, ≥ mínimo − 0,5 já é positiva
   let precisa;
+  /** @type {'trimestres'|'exame'|'trimestres_e_exame'} */
   let quando;
   if (!classeDeExame) {
     if (faltam === 0) return null;

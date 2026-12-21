@@ -29,7 +29,8 @@ export class RegimeAvaliacao {
   /** Só estágio e TFC (13.ª classe)? */
   get soEstagio() { return false; }
   /** Neste trimestre só se lança o MAC (e a MT é o MAC)? */
-  soMac() { return false; }
+  /** @param {number} [_trimestre] */
+  soMac(_trimestre) { return false; }
   /** Nomes das duas provas do trimestre. */
   get nomesProvas() { return this.#tecnico ? ['CP1', 'CP2'] : ['NPP', 'NPT']; }
   /** Nome da média anual: CAP nas classes de exame, MF no técnico, MFD nas restantes. */

@@ -63,7 +63,7 @@ export class Falta {
     if (this.#tipo === 'disciplinar') throw regra('As faltas vermelhas (disciplinares) não se justificam; só o director as anula.');
     if (this.#estado !== 'injustificada') throw regra('Só se justificam faltas injustificadas.');
     this.#estado = 'justificada';
-    return { estado: this.#estado, motivo };
+    return { estado: 'justificada', motivo };
   }
 
   /**
@@ -73,7 +73,7 @@ export class Falta {
   anular(motivo) {
     if (this.#tipo !== 'disciplinar' || this.#estado === 'anulada') throw regra('Só se anulam aqui faltas vermelhas activas.');
     this.#estado = 'anulada';
-    return { estado: this.#estado, motivo };
+    return { estado: 'anulada', motivo };
   }
 
   paraLinha() { return { id: this.#id, tipo: this.#tipo, estado: this.#estado }; }

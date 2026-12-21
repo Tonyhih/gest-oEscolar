@@ -32,6 +32,8 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm ci
+      # Verificação de tipos com checkJs (F3.4): o domínio tem de estar sem erros de tipos
+      - run: npm run tipos
       # Os testes de integração medem também a auditoria nas escritas (F0.3, tests/integracao/medir-auditoria.js)
       - run: npm test
         env:

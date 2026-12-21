@@ -13,7 +13,9 @@ export class CalendarioPropinas {
    * @param {string|null} inicioPrimeiroTrimestre  data ISO (sem ela, Setembro)
    */
   constructor(designacao, inicioPrimeiroTrimestre) {
-    [this.anoInicio, this.anoFim] = designacao.split('/').map(Number);
+    const [anoInicio, anoFim] = designacao.split('/').map(Number);
+    this.anoInicio = anoInicio;
+    this.anoFim = anoFim;
     this.mesInicio = inicioPrimeiroTrimestre ? Number(String(inicioPrimeiroTrimestre).slice(5, 7)) : 9;
     Object.freeze(this);
   }

@@ -1,0 +1,19 @@
+{
+  // Fase 3 (F3.4): verificação de tipos com checkJs (ARCHITECTURE §10). O código continua em JavaScript; o tsc
+  // só lê o JSDoc e as inferências e falha o CI se houver um erro de tipos. Começa pelo domínio; a aplicação
+  // entra quando os casos de uso declararem as dependências (ver o relatório da Fase 3).
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "strict": false,
+    "skipLibCheck": true,
+    "maxNodeModuleJsDepth": 0
+  },
+  "include": ["src/dominio/**/*.js"]
+}

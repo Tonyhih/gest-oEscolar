@@ -6,6 +6,9 @@
  * detalhes (por exemplo, as células de uma grelha de notas que estão fora da escala).
  */
 export class ErroDominio extends Error {
+  /** O código estável de cada subclasse (REGRA, CONFLITO...). @type {string|undefined} */
+  static CODIGO;
+
   /**
    * @param {string} mensagem
    * @param {{ codigo?: string, detalhes?: Array }} [opcoes]

@@ -85,14 +85,14 @@ export class ConselhoNotas {
   fechar() {
     this.exigirAberto();
     this.#estado = 'fechado';
-    return { estado: this.#estado };
+    return { estado: 'fechado' };
   }
 
   /** Reabre a acta fechada (quem pode reabrir verifica-se com exigirReabertura). @returns {{ estado: 'aberto' }} */
   reabrir() {
     if (this.#estado !== 'fechado') throw regra('A acta do conselho de notas já está aberta.');
     this.#estado = 'aberto';
-    return { estado: this.#estado };
+    return { estado: 'aberto' };
   }
 
   paraLinha() { return { id: this.#id, estado: this.#estado }; }

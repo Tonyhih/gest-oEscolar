@@ -68,6 +68,7 @@ export const DireccaoTurma = {
 
   /** O lançamento do trimestre (numérico por disciplina, ou descritivo) e se a turma já se pode publicar. */
   lancamento(avaliacao, { alunos, disciplinas, descritivasFeitas, estado }) {
+    /** @type {{ alunos: number, emFalta: number, disciplinas: object[], podePublicar?: boolean } | null} */
     let l = null;
     if (avaliacao === 'numerica') {
       const emFalta = disciplinas.reduce((s, d) => s + (alunos - d.comMedia), 0);

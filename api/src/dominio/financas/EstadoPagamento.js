@@ -10,6 +10,7 @@ export class EstadoPagamento {
   }
   static registar(e) { EstadoPagamento.#estados.set(e.valor, e); }
 
+  /** @returns {string} */
   get valor() { throw new TypeError('Subclasse de EstadoPagamento sem valor.'); }
   get valido() { return false; }
   anular() { throw conflito('O pagamento já está anulado.'); }

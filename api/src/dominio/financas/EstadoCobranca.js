@@ -13,6 +13,7 @@ export class EstadoCobranca {
   }
   static registar(e) { EstadoCobranca.#estados.set(e.valor, e); }
 
+  /** @returns {string} */
   get valor() { throw new TypeError('Subclasse de EstadoCobranca sem valor.'); }
   get pendente() { return false; }
   pagar(descricao) { throw conflito(`Já não está pendente: ${descricao}.`); }
