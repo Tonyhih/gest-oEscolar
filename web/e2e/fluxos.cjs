@@ -440,13 +440,13 @@ let processoKiala = '';
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     await p.locator('[data-grafico-media]').waitFor();
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
-    await p.getByText('Publicados: 1.º trimestre.').waitFor();
     // A mini pauta abre no último trimestre publicado, com o MAC, as provas e a MT
     await p.locator('[data-mini-pauta-trimestre] thead').getByText('MAC').waitFor();
     const mtT1 = await p.locator('[data-mini-pauta-trimestre] tr', { hasText: 'Língua Portuguesa' }).locator('td.mt').innerText();
     if (mtT1.trim() !== '12,5') throw new Error(`MT de LP na mini pauta do 1.º trimestre: esperado 12,5, obtido ${mtT1}`);
     ok('encarregada vê o MAC, a prova do professor, a prova trimestral e a MT do 1.º trimestre');
     await p.locator('label', { hasText: /^Ano$/ }).click();
+    await p.getByText('Publicados: 1.º trimestre.').waitFor(); // o rodapé da vista «Ano»
     const lp = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(0).innerText();
     if (lp.trim() !== '12,5') throw new Error(`MT de LP no portal: esperado 12,5, obtido ${lp}`);
     const t2 = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(1).innerText();
