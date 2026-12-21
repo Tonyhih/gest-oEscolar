@@ -42,7 +42,7 @@ describe('Páginas das funcionalidades', () => {
   it.each(paginas)('$nome: endereço canónico e pré-visualização com o endereço da página', ({ doc, url }) => {
     expect(doc.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(url);
     expect(meta(doc, 'meta[property="og:url"]')).toBe(url);
-    expect(meta(doc, 'meta[property="og:image"]')).toBe(`${SITE}/partilha.png`);
+    expect(meta(doc, 'meta[property="og:image"]')).toBe(`${SITE}/partilha.png?v=2`);
     expect(doc.documentElement.getAttribute('lang')).toBe('pt-AO');
   });
 
