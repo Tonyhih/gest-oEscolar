@@ -2,7 +2,6 @@
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
 import * as auditoria from '../services/auditoria.js';
-import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
 import * as inicio from '../services/inicio.js';
 import { dadosEscola } from '../services/cabecalhoDocumentos.js';
@@ -63,13 +62,6 @@ export const turmasCtrl = {
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
 
 // Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
-
-export const estagiosCtrl = {
-  listar: acao((req, d, u) => estagios.listar(req.bd, u, d.query)),
-  criar: acao((req, d, u) => estagios.criar(req.bd, u, d.body), 201),
-  actualizar: acao((req, d, u) => estagios.actualizar(req.bd, u, d.params.id, d.body)),
-  tfc: acao((req, d, u) => estagios.definirTfc(req.bd, u, d.params.id, d.body)),
-};
 
 export const painelCtrl = {
   obter: acao((req, d, u) => painel.obter(req.bd, u, d.query)),
