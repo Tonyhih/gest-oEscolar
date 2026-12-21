@@ -12,7 +12,7 @@ As formas não se tocam: atravessam-se. Quando uma passa à frente de outra, abr
 
 ## Duas cores, uma temperatura
 
-A paleta é curta e deliberada: um laranja quente, que é luz e movimento; um azul quase preto, que é estrutura e permanência; e um papel ligeiramente morno, que deixa as duas respirar. Não há gradientes nem sombras projectadas. A cor muda por corte, nunca por mistura. O laranja ocupa a periferia e o gesto; o azul ocupa a haste e a base. A proporção entre os dois é calibrada com o cuidado de quem passou anos a observar como uma cor pesa ao lado da outra.
+A paleta é curta e deliberada: um amarelo quente, que é luz e movimento; um azul quase preto, que é estrutura e permanência; e um papel ligeiramente morno, que deixa as duas respirar. Não há gradientes nem sombras projectadas. A cor muda por corte, nunca por mistura. O amarelo ocupa a periferia e o gesto; o azul ocupa a haste e a base. A proporção entre os dois é calibrada com o cuidado de quem passou anos a observar como uma cor pesa ao lado da outra.
 
 ## Escala e ritmo
 
