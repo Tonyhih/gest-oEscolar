@@ -2,7 +2,7 @@ import { inserir, paginar } from '../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { gerarHash, gerarSenha } from './autenticacao.js';
 import { registar } from './auditoria.js';
-import { publico } from './plataforma.js';
+import { publico } from '../vistas/utilizadores/publico.js';
 import { dadosEscola } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
 

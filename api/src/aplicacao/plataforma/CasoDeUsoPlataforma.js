@@ -1,0 +1,52 @@
+import { naoEncontrado } from '../../middleware/erros.js';
+import { lerAnexoDataUrl } from '../../util/anexo.js';
+
+/** Tamanho máximo do pedido assinado (PDF ou fotografia, já reduzida no navegador). */
+export const MAX_PEDIDO = 800000;
+
+/** Valida o ficheiro do pedido assinado: { tipo, bytes }. */
+export function lerPedidoAssinado(ficheiro) {
+  return lerAnexoDataUrl(ficheiro, MAX_PEDIDO, {
+    tipo: 'O pedido assinado tem de ser um PDF ou uma fotografia (JPEG, PNG ou WebP).',
+    grande: 'O pedido assinado é grande demais (até 800 KB): digitalize-o com menos qualidade e tente de novo.',
+    invalido: 'O ficheiro do pedido assinado não é válido.',
+  });
+}
+
+/**
+ * Base dos casos de uso do administrador da plataforma (Fase 3). Dependências (injecção manual pelo construtor):
+ *   repositorio  RepositorioPlataforma da ligação do pedido (consultas e emTransaccao)
+ *   ligacao      a ligação do pedido (cabeçalho dos documentos)
+ *   auditoria    { registar(executor, u, registo) }
+ *   credenciais  { gerarHash(texto), gerarPalavraPasseProvisoria() }
+ *   tentativas   { chaveEntrada(tipo, valor), limparFalhas(c, chaves) }
+ *   cabecalho    { dadosEscola(bd, escolaId) }
+ *   pdf          { pedidoPalavraPasseDirector(d) }
+ *   relogio      { hoje() }
+ *
+ * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
+ */
+export class CasoDeUsoPlataforma {
+  constructor({ repositorio, ligacao, auditoria, credenciais, tentativas, cabecalho, pdf, relogio }) {
+    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, tentativas, cabecalho, pdf, relogio });
+  }
+
+  get consultas() { return this.repositorio.consultas; }
+
+  async exigirEscola(consultas, escolaId, opcoes) {
+    const escola = await consultas.escola(escolaId, opcoes);
+    if (!escola) throw naoEncontrado('Escola');
+    return escola;
+  }
+
+  /** Uma palavra-passe provisória nova e o seu hash. */
+  async provisoria() {
+    const palavraPasseProvisoria = this.credenciais.gerarPalavraPasseProvisoria();
+    return { palavraPasseProvisoria, hash: await this.credenciais.gerarHash(palavraPasseProvisoria) };
+  }
+
+  /** Regista na auditoria da escola (não na da plataforma), para a direcção da escola ver o que mudou. */
+  registarNaEscola(uow, u, escolaId, registo) {
+    return this.auditoria.registar(uow.cliente, { id: u.id, escolaId }, registo);
+  }
+}

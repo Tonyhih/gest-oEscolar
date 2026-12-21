@@ -2,7 +2,6 @@
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
 import * as autenticacao from '../services/autenticacao.js';
-import * as plataforma from '../services/plataforma.js';
 import * as utilizadores from '../services/utilizadores.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
@@ -72,28 +71,6 @@ export const auth = (config) => ({
     return codigoRecuperacao ? { ...sessao, codigoRecuperacao } : sessao;
   }),
 });
-
-export const escolas = {
-  listar: acao((req, d) => plataforma.listarEscolas(req.bd, d.query)),
-  criar: acao((req, d, u) => plataforma.criarEscola(req.bd, u, d.body), 201),
-  actualizar: acao((req, d, u) => plataforma.actualizarEscola(req.bd, u, d.params.id, d.body)),
-  actualizarLocal: acao((req, d, u) => plataforma.actualizarLocal(req.bd, u, d.params.id, d.body)),
-  criarDirector: acao((req, d, u) => plataforma.criarDirector(req.bd, u, d.params.id, d.body), 201),
-  equipa: acao((req, d) => plataforma.equipaEscola(req.bd, d.params.id)),
-  mudarDirector: acao((req, d, u) => plataforma.mudarDirector(req.bd, u, d.params.id, d.body)),
-  redefinirPalavraPasseDirector: acao((req, d, u) => plataforma.redefinirPalavraPasseDirector(req.bd, u, d.params.id, d.body)),
-  async notaPedidoPalavraPasse(req, res) {
-    const { params, query } = req.dados;
-    enviarPdf(res, 'pedido-redefinicao-palavra-passe-director.pdf', await plataforma.notaPedidoPalavraPasse(req.bd, params.id, query));
-  },
-  pedidosPalavraPasse: acao((req, d) => plataforma.listarPedidosPalavraPasse(req.bd, d.params.id)),
-  async pedidoPalavraPasse(req, res) {
-    const { params } = req.dados;
-    const p = await plataforma.obterPedidoPalavraPasse(req.bd, params.id, params.pedidoId);
-    res.set('Cache-Control', 'no-store');
-    res.type(p.tipo).attachment(p.nome).send(p.bytes);
-  },
-};
 
 /** Acesso restrito do administrador da plataforma (palavra-passe confirmada; palavra-passe dos directores). */
 export const acessoRestritoCtrl = {
