@@ -56,6 +56,16 @@ html:not(.app) body { margin: 0; }
 .pi-rodape .pi-largura { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; }
 .pi-rodape nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
 
+/* Instalar o PJschool (botão no topo e secção #instalar, ligados por src/publico/botaoInstalar.js) */
+.pi-pagina button.pi-botao { font: inherit; font-weight: 700; cursor: pointer; background-color: transparent; }
+.pi-pagina button.pi-botao-amarelo { background: var(--pi-amarelo); }
+.pi-pagina [hidden] { display: none !important; }
+.pi-instalar-botao { margin: 0 0 1.5rem; }
+.pi-instalar-feito { margin: 0 0 1.5rem; font-weight: 700; color: var(--pi-azul); }
+[data-bs-theme='dark'] .pi-instalar-feito { color: #90caf9; }
+.pi-passo-este { border: 2px solid var(--pi-azul); }
+[data-bs-theme='dark'] .pi-passo-este { border-color: #90caf9; }
+
 /* Páginas de cada funcionalidade */
 .pi-migalhas { margin: 0 0 1rem; font-size: 0.9375rem; color: #e3f2fd; }
 .pi-migalhas ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0; margin: 0; }
