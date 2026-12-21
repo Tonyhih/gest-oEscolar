@@ -49,7 +49,7 @@ describe('Pedidos de documentos', () => {
   });
 
   it('criar: aluno da escola; «outro» precisa de descrição; o texto é limpo', async () => {
-    expect((await erro(new CriarPedidoDocumento(pedidosFalsos({ aluno: undefined }).deps).executar(sec, { aluno: 'x', tipo: 'termo' }))).codigo).toBe('NAO_ENCONTRADO');
+    expect((await erro(new CriarPedidoDocumento(pedidosFalsos({ aluno: null }).deps).executar(sec, { aluno: 'x', tipo: 'termo' }))).codigo).toBe('NAO_ENCONTRADO');
     expect((await erro(new CriarPedidoDocumento(pedidosFalsos().deps).executar(sec, { aluno: 'a1', tipo: 'outro', descricao: ' a ' }))).message)
       .toBe('Diga que documento foi pedido.');
     const { deps, registo } = pedidosFalsos();
