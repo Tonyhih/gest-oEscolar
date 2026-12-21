@@ -4,6 +4,8 @@
   "POST /auth/sair": "esperado: terminar a sessão não altera dados da escola",
   "POST /auth/sair-pendente": "esperado: terminar a sessão não altera dados da escola",
   "POST /auth/pedido-acesso": "por decidir: pedido público de acesso ao portal; fica na tabela pedidos_acesso, mas não na auditoria",
+  "POST /auth/email/esqueci": "esperado: só envia uma ligação (fica em ligacoes_email); a recuperação em si (/auth/email/repor) fica na auditoria",
+  "POST /auth/email/enviar-confirmacao": "esperado: só envia uma ligação (fica em ligacoes_email); a confirmação (/auth/email/confirmar) fica na auditoria",
   "POST /plataforma/acesso-restrito/sair": "esperado: fechar o acesso restrito não altera dados",
   "POST /avisos-equipa/lidos": "esperado: marcar avisos como lidos",
   "POST /portal/avisos/lidos": "esperado: marcar avisos como lidos",
