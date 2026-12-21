@@ -29,13 +29,13 @@ const escala = computed(() => t.value?.avaliacao.escalaMaxima ?? 20);
 const minima = computed(() => t.value?.avaliacao.notaMinimaAprovacao ?? 10);
 const pesos = computed(() => t.value?.avaliacao.pesosAc ?? PESOS_AC);
 const AC = [0, 1, 2, 3, 4];
-// Regras da classe: no técnico as provas são CP1 e CP2; no 3.º trimestre das classes de exame do geral só há MAC (MT = MAC)
+// Regras da classe, vindas da API (avaliacao.grelhas, do regime de avaliação): as provas do trimestre (NPP e NPT,
+// ou CP1 e CP2 no técnico), se só há MAC (3.º trimestre das classes de exame do geral) e se há PF
 const tecnico = computed(() => Boolean(t.value?.avaliacao.tecnico));
-const PROVAS = computed(() => (tecnico.value
-  ? [{ campo: 'npp', nome: 'CP1', titulo: '1.ª prova do professor' }, { campo: 'npt', nome: 'CP2', titulo: '2.ª prova do professor' }]
-  : [{ campo: 'npp', nome: 'NPP', titulo: 'Nota da prova do professor' }, { campo: 'npt', nome: 'NPT', titulo: 'Nota da prova trimestral' }]));
-const semProvas = computed(() => Boolean(t.value?.avaliacao.classeDeExame) && !tecnico.value && trimestre.value === 3);
-const mediaAnual = computed(() => (t.value?.avaliacao.classeDeExame ? 'CAP' : tecnico.value ? 'MF' : 'MFD'));
+const grelhaDoTrimestre = computed(() => t.value?.avaliacao.grelhas?.find((g) => g.trimestre === trimestre.value));
+const PROVAS = computed(() => (grelhaDoTrimestre.value?.colunas ?? []).filter((c) => c.campo === 'npp' || c.campo === 'npt'));
+const semProvas = computed(() => Boolean(grelhaDoTrimestre.value?.soMac));
+const mediaAnual = computed(() => t.value?.avaliacao.nomeMedia ?? 'MFD');
 
 // O trimestre vem do endereço ao mudar de disciplina, para continuar no mesmo
 const trimestre = ref([1, 2, 3].includes(Number(route.query.trimestre)) ? Number(route.query.trimestre) : 1);
@@ -131,7 +131,7 @@ const miniPauta = () => accao.correr(() => descarregar(`/turmas/${props.id}/disc
 
 // ---------------------------------------------------------------- Mini-pauta em Excel
 // A mesma de «Lançar notas»: também para o director no acesso mestre. As notas carregadas ficam na grelha por gravar.
-const exameNoTrimestre = computed(() => Boolean(t.value?.avaliacao.classeDeExame) && trimestre.value === 3);
+const exameNoTrimestre = computed(() => Boolean(grelhaDoTrimestre.value?.fimDoAno));
 const colunasExcel = computed(() => [
   ...AC.map((k) => ({ nome: `AV${k + 1}`, campo: `ac${k + 1}`, titulo: `Avaliação contínua ${k + 1}` })),
   ...(semProvas.value ? [] : PROVAS.value),

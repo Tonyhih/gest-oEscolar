@@ -10,8 +10,7 @@ import * as pdf from '../pdf/gerador.js';
 import { notasDaClasse } from './historico.js';
 import { miniPautaModeloPdf } from './conselho.js';
 import { contexto, dadosEscola, hoje } from './cabecalhoDocumentos.js';
-
-const arredondar = (x) => Math.round(Math.round(x * 100) / 100);
+import { classificacaoFinalCurso, mediaArredondada, notaArredondadaOuNula } from '../dominio/avaliacao/MediasCertificado.js';
 
 export { contexto, dadosEscola } from './cabecalhoDocumentos.js';
 
@@ -125,7 +124,6 @@ const CAMPOS_ALUNO = {
   municipioNaturalidade: 'município de naturalidade', provinciaNaturalidade: 'província de naturalidade',
   documentoNumero: 'número do B.I./passaporte', documentoEmissaoLocal: 'local de emissão do B.I.', documentoEmissaoData: 'data de emissão do B.I.',
 };
-const media = (valores) => arredondar(valores.reduce((s, v) => s + Number(v), 0) / valores.length);
 
 /** Curso do aluno no II Ciclo: o da matrícula mais recente da 10.ª à 13.ª classe. */
 async function cursoDoAluno(bd, alunoId) {
@@ -226,7 +224,7 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
       id, nome, componente, notas: valores,
       // «—» no certificado: a disciplina não existe nessa classe
       existe: codigos.map((c) => existe.has(`${id}|${c}`)),
-      media: presentes.length && presentes.length === devidas ? media(presentes) : null,
+      media: presentes.length && presentes.length === devidas ? mediaArredondada(presentes) : null,
       // Disciplina de opção sem nenhuma nota: o aluno escolheu outra
       naoFrequentada: componente === 'opcao' && presentes.length === 0,
     };
@@ -239,7 +237,7 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
   }
   const contam = disciplinas.filter((d) => !d.naoFrequentada);
   const completas = contam.length > 0 && contam.every((d) => d.media !== null);
-  let mediaGeral = completas ? media(contam.map((d) => d.media)) : null;
+  let mediaGeral = completas ? mediaArredondada(contam.map((d) => d.media)) : null;
 
   const emFalta = [];
   for (const c of codigos) {
@@ -263,12 +261,12 @@ export async function previaCertificado(bd, u, alunoId, ciclo) {
   let anoEstagio = null;
   if (ciclo === 'ii_ciclo_tecnico') {
     const est = await estagioDoAluno(bd, alunoId);
-    const nec = est?.nota === null || est?.nota === undefined ? null : arredondar(Number(est.nota));
-    const pap = est?.tfc_nota === null || est?.tfc_nota === undefined ? null : arredondar(Number(est.tfc_nota));
+    const nec = notaArredondadaOuNula(est?.nota);
+    const pap = notaArredondadaOuNula(est?.tfc_nota);
     if (nec === null) emFalta.push('nota do estágio curricular (NEC)');
     if (pap === null) emFalta.push('nota da prova de aptidão profissional (PAP: nota do TFC)');
     const ma = mediaGeral;
-    const cfc = ma !== null && pap !== null && nec !== null ? arredondar((4 * ma + pap + nec) / 6) : null;
+    const cfc = classificacaoFinalCurso({ ma, pap, nec });
     tecnico = { ma, pap, nec, cfc };
     mediaGeral = cfc;
     anoEstagio = est?.ano ?? null;

@@ -35,6 +35,28 @@ export class RegimeAvaliacao {
   /** Nome da média anual: CAP nas classes de exame, MF no técnico, MFD nas restantes. */
   get nomeMedia() { return this.#classeDeExame ? 'CAP' : this.#tecnico ? 'MF' : 'MFD'; }
 
+  /**
+   * A grelha de notas de um trimestre: as colunas que se lançam (AV1–AV5, as duas provas e, no fim do ano
+   * das classes de exame, a PF), se a MT é só o MAC (soMac) e se há CAP, PF e CF (fimDoAno). Os ecrãs de
+   * notas usam isto em vez de decidirem as colunas sozinhos (F0.9).
+   */
+  grelhaDoTrimestre(trimestre) {
+    const numero = Number(trimestre);
+    const soMac = this.soMac(numero);
+    const fimDoAno = this.#classeDeExame && numero === 3;
+    const provas = soMac ? [] : this.#tecnico
+      ? [{ nome: 'CP1', campo: 'npp', titulo: '1.ª prova do professor' }, { nome: 'CP2', campo: 'npt', titulo: '2.ª prova do professor' }]
+      : [{ nome: 'NPP', campo: 'npp', titulo: 'Prova do professor' }, { nome: 'NPT', campo: 'npt', titulo: 'Prova trimestral' }];
+    return {
+      trimestre: numero, soMac, fimDoAno,
+      colunas: [
+        ...[1, 2, 3, 4, 5].map((k) => ({ nome: `AV${k}`, campo: `ac${k}`, titulo: `Avaliação contínua ${k}` })),
+        ...provas,
+        ...(fimDoAno ? [{ nome: 'PF', campo: 'exame', titulo: 'Prova final (exame)' }] : []),
+      ],
+    };
+  }
+
   /** RN12 e RN16: só se lançam notas numéricas onde as há. */
   exigirNotasNumericas() {}
   /** RF33: a avaliação descritiva só existe na Iniciação. */
