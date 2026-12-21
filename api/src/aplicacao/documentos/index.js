@@ -1,0 +1,68 @@
+// Casos de uso dos documentos oficiais (Fase 3): raiz de composição do módulo. Cada pedido monta os seus
+// sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. Mini-pautas, pautas e termo em
+// PDF; certificados e declarações numerados; reimpressão do que foi emitido.
+import { RepositorioDocumentos } from '../../repositorios/RepositorioDocumentos.js';
+import { registar } from '../../services/auditoria.js';
+import { decidirTransicao } from '../../services/avaliacao.js';
+import { disciplinasDaTurma, obterTurmaAcessivel } from '../../services/turmas.js';
+import { obterAluno } from '../../services/pessoas.js';
+import { notasDaClasse } from '../../services/historico.js';
+import { resumoMatricula } from '../../services/portal.js';
+import { contexto, dadosEscola, hoje } from '../../services/cabecalhoDocumentos.js';
+import { pauta, termo, certificado, declaracao } from '../../pdf/gerador.js';
+import { ApresentadorPauta } from '../../vistas/notas/ApresentadorPauta.js';
+import { casosDeUsoNotas } from '../notas/index.js';
+import { casosDeUsoConselho } from '../conselho/index.js';
+import { MiniPautaTrimestre, PautaPdf } from './Pautas.js';
+import { TermoPdf } from './Termo.js';
+import { PreviaCertificado, EmitirCertificado } from './Certificados.js';
+import { EmitirDeclaracao } from './Declaracoes.js';
+import { ObterDocumento, ListarDocumentos, DocumentoPdf } from './Emitidos.js';
+
+export { MiniPautaTrimestre, PautaPdf, TermoPdf, PreviaCertificado, EmitirCertificado, EmitirDeclaracao, ObterDocumento, ListarDocumentos, DocumentoPdf };
+
+/** As dependências dos casos de uso dos documentos, sobre a ligação do pedido. */
+export function dependenciasDocumentos(ligacao) {
+  const notas = casosDeUsoNotas(ligacao);
+  return {
+    repositorio: new RepositorioDocumentos(ligacao, ligacao.contexto),
+    ligacao,
+    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
+    alunos: { obterAluno },
+    turmas: { obterTurmaAcessivel, disciplinasDaTurma },
+    notas: {
+      obterGrelha: (u, args) => notas.obterGrelha.executar(u, args),
+      pautaTrimestral: (u, args) => notas.pautaTrimestral.executar(u, args),
+      pautaFinal: (u, args) => notas.pautaFinal.executar(u, args),
+      apresentarPauta: (p) => ApresentadorPauta.json(p),
+    },
+    conselho: {
+      miniPautaModeloPdf: (u, turmaId, disciplinaId, ate) =>
+        casosDeUsoConselho(ligacao).miniPautaModeloPdf.executar(u, turmaId, disciplinaId, ate),
+    },
+    historico: { notasDaClasse },
+    portal: { resumoMatricula },
+    transicao: { decidirTransicao },
+    cabecalho: { contexto, dadosEscola, hoje },
+    pdf: { pauta, termo, certificado, declaracao },
+  };
+}
+
+/** Os casos de uso dos documentos de um pedido. Cada um é criado só quando é pedido. */
+export function casosDeUsoDocumentos(ligacao) {
+  const deps = dependenciasDocumentos(ligacao);
+  return {
+    get miniPauta() { return new MiniPautaTrimestre(deps); },
+    get pautaPdf() { return new PautaPdf(deps); },
+    get termo() { return new TermoPdf(deps); },
+    get previaCertificado() { return new PreviaCertificado(deps); },
+    get emitirCertificado() { return new EmitirCertificado(deps); },
+    get emitirDeclaracao() { return new EmitirDeclaracao(deps); },
+    get obter() { return new ObterDocumento(deps); },
+    get listar() { return new ListarDocumentos(deps); },
+    get pdf() { return new DocumentoPdf(deps); },
+  };
+}
+
+/** Para o NotasController: a pauta da turma em PDF (de um trimestre ou a final). */
+export const pautaPdf = (bd, u, turmaId, trimestre) => casosDeUsoDocumentos(bd).pautaPdf.executar(u, turmaId, trimestre);

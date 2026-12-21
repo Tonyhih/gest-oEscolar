@@ -1,7 +1,7 @@
 import { casosDeUsoNotas } from '../aplicacao/notas/index.js';
 import { ApresentadorNotas } from '../vistas/notas/ApresentadorNotas.js';
 import { ApresentadorPauta } from '../vistas/notas/ApresentadorPauta.js';
-import { pautaPdf } from '../services/documentos.js';
+import { pautaPdf } from '../aplicacao/documentos/index.js';
 
 /**
  * Controller das notas e pautas (fase 2 da arquitectura-alvo): lê o pedido já validado (req.dados), chama

@@ -11,6 +11,8 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasDocumentos, rotaReimpressao } from './documentos.js';
+import { DocumentosController } from '../controladores/DocumentosController.js';
 import { EscolaController } from '../controladores/EscolaController.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';
 import { FinancasController } from '../controladores/FinancasController.js';
@@ -226,15 +228,9 @@ export function criarRotas(config) {
   r.get('/inicio/escola', auth, pode('inicioEscola.ver'), C.inicioCtrl.daEscola);
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola
-  const D = C.documentosCtrl;
+  const D = new DocumentosController();
   rotasEscola(r, { auth, escola, controller: EC });
-  r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta', ...escola, v({ params: td, query: E.queryTrimestre }), caro, D.miniPauta);
-  r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', ...escola, v({ params: td }), caro, D.miniPautaFinal);
-  r.get('/alunos/:id/termo', auth, pode('documentos.emitir'), v({ params: paramsId, query: E.queryAnoLectivo }), caro, D.termo);
-  r.get('/alunos/:id/certificados/previa', auth, pode('documentos.emitir'), v({ params: paramsId, query: E.queryCiclo }), D.previa);
-  r.post('/alunos/:id/certificados', auth, pode('documentos.emitir'), v({ params: paramsId, body: E.certificado }), caro, D.emitir);
-  r.post('/alunos/:id/declaracoes', auth, pode('documentos.emitir'), v({ params: paramsId, body: E.declaracao }), caro, D.declaracao);
-  r.get('/alunos/:id/documentos', auth, pode('documentos.emitir'), v({ params: paramsId }), D.listar);
+  rotasDocumentos(r, { auth, escola, caro, controller: D });
   r.get('/alunos/:id/historico', auth, pode('historico.gerir'), v({ params: paramsId }), C.historicoCtrl.listar);
   r.put('/alunos/:id/historico/:classe', auth, pode('historico.gerir'),
     v({ params: E.paramsHistorico, body: E.historicoClasse }), C.historicoCtrl.definir);
@@ -276,7 +272,7 @@ export function criarRotas(config) {
   r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), C.portalCtrl.lerAvisos);
   r.get('/portal/alunos/:id/boletim', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryBoletim }), caro, C.portalCtrl.boletim);
   r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, C.financasCtrl.reciboPortal);
-  r.get('/documentos/:id/pdf', auth, pode('documentos.emitir'), v({ params: paramsId }), caro, D.pdf);
+  rotaReimpressao(r, { auth, caro, controller: D });
 
   // ---------------------------------------------------------- Auditoria
   r.get('/auditoria', auth, pode('auditoria.ver'), v({ query: E.filtroAuditoria }), C.auditoriaCtrl.listar);
