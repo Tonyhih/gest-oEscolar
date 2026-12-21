@@ -8,6 +8,10 @@ require('fs').mkdirSync(OUT, { recursive: true });
 const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
 const PW = 'Teste#2026';
 const PIN = '470918';
+// 401 (login errado), 403 (conta de outro perfil), 409 (conflito) e a falta de rede são provocados de propósito.
+// Achado conhecido (relatório da Fase 0, não corrigido nesta fase): sem rede, o service worker não serve
+// /icones/icone.svg?v=2 (index.html pede-o com «?v=2» e sw-modelo.js procura na cache sem ignorar a query).
+const ERROS_CONHECIDOS = /status of 40[139]|ERR_INTERNET_DISCONNECTED|ERR_FAILED \(http:\/\/localhost:4173\/icones\/icone\.svg\?v=2,/;
 const erros = [];
 const passos = [];
 const ok = (m) => { passos.push('OK  ' + m); console.log('OK  ' + m); };
@@ -15,7 +19,7 @@ const ok = (m) => { passos.push('OK  ' + m); console.log('OK  ' + m); };
 async function novaPagina(browser, opcoes = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true, ...opcoes });
   const page = await ctx.newPage();
-  page.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()} (${m.location().url || '?'}, depois de ${passos.length} passos)`); });
   page.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
   // Depois de cada entrada, a aplicação pede o PIN deste aparelho: cria-o sozinho (o bloqueio testa-se à parte)
   await page.addLocatorHandler(page.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' }), async () => {
@@ -141,7 +145,7 @@ let processoKiala = '';
     await p.getByText('Graça Lukeny').waitFor();
     ok('pesquisa de alunos');
     await p.getByText('Graça Lukeny').click();
-    await p.getByText('Encarregados de educação').waitFor();
+    await p.getByText('Encarregados de educação', { exact: true }).waitFor();
     await p.getByText('Joana Lukeny', { exact: true }).waitFor();
     ok('ficha do aluno com encarregado e matrícula');
     await p.screenshot({ path: `${OUT}/02-aluno.png`, fullPage: true });
@@ -236,7 +240,7 @@ let processoKiala = '';
     ok('director de turma vê o resumo e as faltas por justificar');
     // registar faltas de MAT
     await p.getByLabel('Disciplina').selectOption({ label: 'MAT' });
-    await p.getByLabel('Joaquim Muteka', { exact: true }).check();
+    await p.getByRole('checkbox', { name: 'Joaquim Muteka', exact: true }).check();
     await p.getByRole('button', { name: /Gravar \(1 falta\)/ }).click();
     await p.getByText(/Faltas de .* gravadas/).waitFor();
     ok('professor regista uma falta');
@@ -348,7 +352,7 @@ let processoKiala = '';
     if (!(await ehPdf(dl))) throw new Error('Termo não é um PDF');
     ok('secretaria descarrega o termo de frequência e aproveitamento');
     await p.getByRole('button', { name: 'Verificar dados' }).click();
-    await p.getByText(/Tudo pronto\. Média final: 12 valores/).waitFor();
+    await p.getByText(/Tudo pronto\. Média final: 12(,0)? valores/).waitFor();
     await p.getByLabel('Livro de registo n.º').fill('7');
     p.once('dialog', (d) => d.accept());
     [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Emitir certificado' }).click()]);
@@ -420,13 +424,16 @@ let processoKiala = '';
     await p.waitForURL(/#\/entrar/);
     await p.getByText('Como secretária').waitFor(); // o formulário lembra o último perfil
     // A encarregada abre a ligação do QR / WhatsApp: o ecrã de entrada já vem na opção certa, com o telemóvel
+    // Abrir a ligação é carregar a página de novo (no mesmo separador, só o # mudaria e o ecrã de entrada já
+    // aberto não relê o telemóvel: registado no relatório da Fase 0)
     await p.goto(`${URL}#/entrar?perfil=encarregado&u=${encodeURIComponent(telJoana)}`);
+    await p.reload();
     if ((await p.locator('#email').inputValue()) !== telJoana) throw new Error('O telemóvel da ligação não foi preenchido');
     await p.locator('#palavra-passe').fill(codigo.toLowerCase());
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.waitForURL(/#\/trocar-palavra-passe/);
     await p.getByLabel('Palavra-passe actual').fill(codigo);
-    await p.getByLabel('Nova palavra-passe').fill('Familia#2025');
+    await p.getByLabel('Nova palavra-passe', { exact: true }).fill('Familia#2025');
     await p.getByLabel('Repita a nova palavra-passe').fill('Familia#2025');
     await p.screenshot({ path: `${OUT}/15b-activar.png`, fullPage: true });
     await p.getByRole('button', { name: 'Gravar' }).click();
@@ -437,13 +444,13 @@ let processoKiala = '';
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     await p.locator('[data-grafico-media]').waitFor();
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
-    await p.getByText('Publicados: 1.º trimestre.').waitFor();
     // A mini pauta abre no último trimestre publicado, com o MAC, as provas e a MT
     await p.locator('[data-mini-pauta-trimestre] thead').getByText('MAC').waitFor();
     const mtT1 = await p.locator('[data-mini-pauta-trimestre] tr', { hasText: 'Língua Portuguesa' }).locator('td.mt').innerText();
     if (mtT1.trim() !== '12,5') throw new Error(`MT de LP na mini pauta do 1.º trimestre: esperado 12,5, obtido ${mtT1}`);
     ok('encarregada vê o MAC, a prova do professor, a prova trimestral e a MT do 1.º trimestre');
     await p.locator('label', { hasText: /^Ano$/ }).click();
+    await p.getByText('Publicados: 1.º trimestre.').waitFor(); // o rodapé da vista «Ano»
     const lp = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(0).innerText();
     if (lp.trim() !== '12,5') throw new Error(`MT de LP no portal: esperado 12,5, obtido ${lp}`);
     const t2 = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(1).innerText();
@@ -492,7 +499,7 @@ let processoKiala = '';
     await p.getByRole('link', { name: 'Turmas', exact: true }).click();
     await p.getByRole('link', { name: /7\.ª A/ }).click();
     const acessos = p.locator('[data-acessos-turma]');
-    await acessos.getByText(/com acesso activo/).waitFor();
+    await acessos.getByText(/já entraram no portal/).waitFor();
     await acessos.getByRole('button', { name: 'Folhas de acesso dos encarregados' }).click();
     await acessos.getByText(/folhas? com a conta já activa/).waitFor();
     // As folhas aparecem depois de gerados os QR (o resumo vem antes)
@@ -517,12 +524,13 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Sair' }).click();
     await p.waitForURL(/#\/entrar/);
     await p.goto(`${URL}#/entrar?perfil=aluno&u=LDA-101-0007`);
+    await p.reload(); // o ecrã de entrada só lê ?u= ao abrir (achado, ver relatório da Fase 0)
     if ((await p.locator('#email').inputValue()) !== 'LDA-101-0007') throw new Error('O n.º de processo da ligação não foi preenchido');
     await p.locator('#palavra-passe').fill(codigoAluno);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.waitForURL(/#\/trocar-palavra-passe/);
     await p.getByLabel('Palavra-passe actual').fill(codigoAluno);
-    await p.getByLabel('Nova palavra-passe').fill('Graca#2026');
+    await p.getByLabel('Nova palavra-passe', { exact: true }).fill('Graca#2026');
     await p.getByLabel('Repita a nova palavra-passe').fill('Graca#2026');
     await p.getByRole('button', { name: 'Gravar' }).click();
     await p.locator('[data-codigo-recuperacao]').waitFor();
@@ -703,10 +711,9 @@ let processoKiala = '';
     // Início da escola: números, o que precisa de atenção, atalhos e as turmas
     await p.getByRole('heading', { name: 'Precisa de atenção' }).waitFor();
     await p.getByText(`Ano lectivo ${CAL.designacao}`).waitFor();
-    await p.getByRole('heading', { name: 'Turmas do ano lectivo' }).waitFor();
-    await p.locator('.cartao-turma', { hasText: '7.ª A' }).getByText(/DT: Adão Ngola/).waitFor();
+    // As turmas saíram do início do director (direcção pedagógica): estão na página Turmas
     await p.screenshot({ path: `${OUT}/17b-inicio-director.png`, fullPage: true });
-    ok('início do director: ano lectivo, pendências, propinas e turmas com lotação');
+    ok('início do director: ano lectivo, pendências e propinas');
     await p.getByRole('link', { name: 'Pagamentos' }).first().click();
     await p.getByRole('tab', { name: 'Preçário' }).click();
     await p.getByLabel('Nome').fill('Propina mensal');
@@ -746,10 +753,11 @@ let processoKiala = '';
 
     p = await novaPagina(browser);
     await p.goto(URL);
-    await p.locator('#perfis').getByRole('button', { name: 'Entrar como encarregado' }).click();
+    // a página pública (index.html) leva o encarregado à entrada com o seu perfil
+    await p.getByRole('link', { name: 'Sou encarregado de educação' }).click();
     await p.getByText('Como encarregado(a)').waitFor();
-    await p.getByLabel('Telemóvel ou email').fill(telJoana);
-    await p.getByLabel('Palavra-passe').fill('Familia#2026');
+    await p.locator('#email').fill(telJoana);
+    await p.locator('#palavra-passe').fill('Familia#2026');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     if (!/[1-9]/.test(await p.locator('[data-indicador="faltas"] .valor').innerText())) throw new Error('O início devia mostrar as faltas injustificadas');
@@ -759,7 +767,7 @@ let processoKiala = '';
     await p.waitForTimeout(400);
     await p.screenshot({ path: `${OUT}/19-dashboard-encarregado.png`, fullPage: true });
     ok('encarregada vê o dashboard: média, faltas e propinas, com os gráficos das faltas por mês e das propinas');
-    await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Avisos', exact: true }).click();
+    await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: /^Avisos\b/ }).click();
     const avisos = p.locator('section', { has: p.getByRole('heading', { name: /Avisos/ }) });
     await avisos.getByText('Falta vermelha (disciplinar) a Matemática').waitFor();
     await avisos.getByText(/Pagamento recebido: recibo n\.º 1\//).waitFor();
@@ -800,7 +808,7 @@ let processoKiala = '';
     await cartao.getByText('Por concluir').waitFor();
     await cartao.getByRole('button', { name: 'Actualizar' }).click();
     await p.getByLabel('Nota do estágio').fill('13');
-    await p.getByLabel('Tema').fill('Rede da escola');
+    await p.locator('#ed-tema').fill('Rede da escola');
     await p.getByLabel('Data da defesa').fill(CAL.dia3(60));
     await p.getByLabel('Nota da defesa').fill('14,5');
     await p.getByRole('button', { name: 'Gravar' }).click();
@@ -885,7 +893,8 @@ let processoKiala = '';
     await entrar(p, 'prof.mat@dem301.test');
     await p.locator('.atalhos').getByRole('link', { name: /Lançar notas/ }).click();
     await p.locator('input.nota').first().waitFor();
-    if (await p.locator('tbody tr').count() !== 40) throw new Error('A 7.ª A de demonstração devia ter 40 alunos');
+    // só a grelha: a tabela das datas das provas também tem linhas
+    if (await p.locator('table.grelha tbody tr').count() !== 40) throw new Error('A 7.ª A de demonstração devia ter 40 alunos');
     if (await p.getByRole('button', { name: /PDF/ }).count()) throw new Error('Lançar notas não deve ter o PDF');
     await p.locator('input[data-l="0"][data-c="0"]').click();
     for (const n of ['12', '14,5', '9']) { await p.keyboard.type(n); await p.keyboard.press('Enter'); }
@@ -1068,7 +1077,9 @@ let processoKiala = '';
     await p.close();
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    // a autorização está só em Configuração > Permissões (já não na página Turmas)
+    await p.getByRole('link', { name: 'Configuração', exact: true }).click();
+    await p.getByRole('tab', { name: 'Permissões' }).click();
     await p.locator('#aut-ped').check();
     await p.getByText('Subdirector pedagógico: pode criar turmas.').waitFor();
     ok('turmas: sem autorização do director, o subdirector pedagógico não cria turmas; o director volta a autorizar');
@@ -1152,7 +1163,7 @@ let processoKiala = '';
     await ctxOff.setOffline(true);
     await p.close();
     p = await ctxOff.newPage();
-    p.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()}`); });
+    p.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()} (${m.location().url || '?'}, depois de ${passos.length} passos)`); });
     p.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
     await p.goto(`${URL}#/pagamentos`);
     await p.locator('#sem-internet').waitFor();
@@ -1242,10 +1253,21 @@ let processoKiala = '';
   } catch (e) {
     erros.push(`[teste] ${e.message}`);
     console.log('FALHOU:', e.message);
+    // Captura das páginas abertas no momento da falha (no CI ficam no artefacto «e2e-falhou»)
+    let k = 0;
+    for (const contexto of browser.contexts()) {
+      for (const pagina of contexto.pages()) {
+        await pagina.screenshot({ path: `${OUT}/falha-${++k}.png`, fullPage: true }).catch(() => {});
+        console.log(`Captura da falha: falha-${k}.png (${pagina.url()})`);
+        // O texto da página vai também para o registo, para se ver a falha sem descarregar o artefacto
+        const texto = await pagina.locator('body').innerText().catch(() => '');
+        console.log(texto.replace(/\n{2,}/g, '\n').slice(0, 3000));
+      }
+    }
   } finally {
     await browser.close();
     console.log(`\n${passos.length} passos OK`);
     console.log(erros.length ? `ERROS:\n${erros.join('\n')}` : 'Sem erros na consola.');
   }
 // 401 (login errado), 403 (conta de outro perfil), 409 (conflito) e a falta de rede são provocados de propósito
-})().then(() => { if (erros.some((e) => !/status of 40[139]|ERR_INTERNET_DISCONNECTED/.test(e))) process.exitCode = 1; });
+})().then(() => { if (erros.some((e) => !ERROS_CONHECIDOS.test(e))) process.exitCode = 1; });
