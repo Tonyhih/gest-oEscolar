@@ -1,8 +1,9 @@
 import { camel } from '../util/sql.js';
-import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import * as avisos from './avisos.js';
 import { registar } from './auditoria.js';
 import { exigirProfessorDaDisciplina, obterTurmaAcessivel } from './turmas.js';
+import { Falta } from '../dominio/faltas/index.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -30,8 +31,8 @@ const SQL_FALTA = `
 export async function marcar(bd, u, turmaId, disciplinaId, data, matriculas) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
   exigirProfessorDaDisciplina(u, turma, disciplinaId);
-  if (turma.apenas_estagio) throw regra('A 13.ª classe é só de estágio.');
-  if (data > hoje()) throw regra('Não pode registar faltas numa data futura.');
+  Falta.exigirTurmaComAulas(turma);
+  Falta.exigirDataRegistavel(data, hoje());
   const trimestre = await trimestreDaData(bd, turma, data);
   const unicas = [...new Set(matriculas)];
   const { rows } = await bd.query(
@@ -79,11 +80,9 @@ export async function justificar(bd, u, faltaId, { motivo }) {
   const f = (await bd.query(`SELECT f.*, m.turma_id FROM faltas f JOIN matriculas m ON m.id = f.matricula_id
                              WHERE f.id = $1 AND f.escola_id = $2`, [faltaId, u.escolaId])).rows[0];
   if (!f) throw naoEncontrado('Falta');
-  if (!u.turmasDirigidas.includes(f.turma_id)) throw proibido('Só o director de turma pode justificar faltas.');
-  if (f.tipo === 'disciplinar') throw regra('As faltas vermelhas (disciplinares) não se justificam; só o director as anula.');
-  if (f.estado !== 'injustificada') throw regra('Só se justificam faltas injustificadas.');
+  const mudanca = Falta.daLinha(f).justificar(u, motivo);
   await bd.transaccao(async (c) => {
-    await c.query(`UPDATE faltas SET estado = 'justificada', motivo = $2, justificada_por = $3 WHERE id = $1`, [faltaId, motivo, u.id]);
+    await c.query(`UPDATE faltas SET estado = $4, motivo = $2, justificada_por = $3 WHERE id = $1`, [faltaId, mudanca.motivo, u.id, mudanca.estado]);
     await registar(c, u, { entidade: 'falta', entidadeId: faltaId, accao: 'justificar', justificacao: motivo });
   });
   return camel((await bd.query(`${SQL_FALTA} WHERE f.id = $1`, [faltaId])).rows[0]);
@@ -119,8 +118,8 @@ export async function resumo(bd, u, turmaId, trimestre) {
 export async function marcarDisciplinar(bd, u, turmaId, disciplinaId, { matricula, data, ocorrencia }) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
   exigirProfessorDaDisciplina(u, turma, disciplinaId);
-  if (turma.apenas_estagio) throw regra('A 13.ª classe é só de estágio.');
-  if (data > hoje()) throw regra('Não pode registar faltas numa data futura.');
+  Falta.exigirTurmaComAulas(turma);
+  Falta.exigirDataRegistavel(data, hoje());
   const trimestre = await trimestreDaData(bd, turma, data);
   const m = (await bd.query(`SELECT m.id, a.id AS aluno_id, a.nome FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
                              WHERE m.id = $1 AND m.turma_id = $2 AND m.estado = 'activa'`, [matricula, turmaId])).rows[0];
@@ -128,7 +127,7 @@ export async function marcarDisciplinar(bd, u, turmaId, disciplinaId, { matricul
   const id = await bd.transaccao(async (c) => {
     const existente = (await c.query('SELECT id, tipo, estado FROM faltas WHERE matricula_id = $1 AND disciplina_id = $2 AND data = $3 FOR UPDATE',
       [matricula, disciplinaId, data])).rows[0];
-    if (existente?.tipo === 'disciplinar' && existente.estado !== 'anulada') throw conflito('O aluno já tem falta vermelha nesta aula.');
+    Falta.exigirDisciplinarNova(existente ? Falta.daLinha(existente) : null);
     const { rows } = await c.query(`
       INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, tipo, ocorrencia, ano)
       VALUES ($1, $2, $3, $4, $5, $6, 'disciplinar', $7, (SELECT ano FROM matriculas WHERE id = $2))
@@ -148,9 +147,9 @@ export async function marcarDisciplinar(bd, u, turmaId, disciplinaId, { matricul
 export async function anularDisciplinar(bd, u, faltaId, { motivo }) {
   const f = (await bd.query('SELECT * FROM faltas WHERE id = $1 AND escola_id = $2', [faltaId, u.escolaId])).rows[0];
   if (!f) throw naoEncontrado('Falta');
-  if (f.tipo !== 'disciplinar' || f.estado === 'anulada') throw regra('Só se anulam aqui faltas vermelhas activas.');
+  const mudanca = Falta.daLinha(f).anular(motivo);
   await bd.transaccao(async (c) => {
-    await c.query(`UPDATE faltas SET estado = 'anulada', motivo = $2 WHERE id = $1`, [faltaId, motivo]);
+    await c.query(`UPDATE faltas SET estado = $3, motivo = $2 WHERE id = $1`, [faltaId, mudanca.motivo, mudanca.estado]);
     await registar(c, u, { entidade: 'falta', entidadeId: faltaId, accao: 'anular_falta_disciplinar', justificacao: motivo });
   });
   return { id: faltaId, estado: 'anulada' };
