@@ -5,7 +5,6 @@ import * as autenticacao from '../services/autenticacao.js';
 import * as plataforma from '../services/plataforma.js';
 import * as utilizadores from '../services/utilizadores.js';
 import * as pessoas from '../services/pessoas.js';
-import * as faltas from '../services/faltas.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
@@ -165,15 +164,6 @@ export const turmasCtrl = {
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
 
 // Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
-
-export const faltasCtrl = {
-  marcar: acao((req, d, u) => faltas.marcar(req.bd, u, d.params.id, d.params.disciplinaId, d.query.data, d.body)),
-  listar: acao((req, d, u) => faltas.listar(req.bd, u, d.params.id, d.query)),
-  justificar: acao((req, d, u) => faltas.justificar(req.bd, u, d.params.id, d.body)),
-  resumo: acao((req, d, u) => faltas.resumo(req.bd, u, d.params.id, d.query.trimestre)),
-  disciplinar: acao((req, d, u) => faltas.marcarDisciplinar(req.bd, u, d.params.id, d.params.disciplinaId, d.body), 201),
-  anularDisciplinar: acao((req, d, u) => faltas.anularDisciplinar(req.bd, u, d.params.id, d.body)),
-};
 
 export const estagiosCtrl = {
   listar: acao((req, d, u) => estagios.listar(req.bd, u, d.query)),
