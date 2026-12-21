@@ -3,7 +3,7 @@
 // transacções com as funções no fim deste ficheiro.
 import { RepositorioAvisos, ConsultasAvisos } from '../../repositorios/RepositorioAvisos.js';
 import { registar } from '../../services/auditoria.js';
-import * as acompanhamento from '../../services/acompanhamento.js';
+import * as acompanhamento from '../acompanhamento/index.js';
 import { alunosPermitidos } from '../portal/partilhado.js';
 import { camel } from '../../util/sql.js';
 import { dataCurta, kwanzas } from '../../util/extenso.js';
