@@ -2,7 +2,6 @@
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
 import * as auditoria from '../services/auditoria.js';
-import * as painel from '../services/painel.js';
 import * as inicio from '../services/inicio.js';
 import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
@@ -32,10 +31,6 @@ export const sistema = {
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
 
 // Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
-
-export const painelCtrl = {
-  obter: acao((req, d, u) => painel.obter(req.bd, u, d.query)),
-};
 
 export const inicioCtrl = {
   daEscola: acao((req, d, u) => inicio.daEscola(req.bd, u)),
