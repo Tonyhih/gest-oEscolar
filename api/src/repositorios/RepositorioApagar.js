@@ -113,7 +113,7 @@ export class RepositorioApagar extends RepositorioBase {
   /** @param {(uow: ConsultasApagar) => Promise<any>} fn */
   async emTransaccao(fn) {
     try {
-      return await this.transaccao((cliente) => fn(new ConsultasApagar(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+      return await this.transaccao((cliente, eventos) => fn(new ConsultasApagar(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
     } catch (e) {
       throw traduzir(e);
     }

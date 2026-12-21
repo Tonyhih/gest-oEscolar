@@ -1,5 +1,6 @@
 import { ContextoEscola } from '../infra/contexto-escola.js';
 import { LigacaoBase } from '../infra/ligacao.js';
+import { EventosDaOperacao, PublicadorEventos } from '../dominio/partilhado/eventos.js';
 
 /**
  * Base de todos os repositórios (docs/08-arquitectura-alvo.md, D2): não há repositório sem ContextoEscola,
@@ -10,17 +11,32 @@ import { LigacaoBase } from '../infra/ligacao.js';
  *     listar() { return this.todos('SELECT * FROM turmas WHERE escola_id = $1 ORDER BY nome', [this.escolaId]); }
  *   }
  *   new RepositorioTurmas(req.bd, req.contexto).listar();
+ *
+ * Unidade de trabalho e eventos (Fase 4, F4.1): `transaccao(fn)` dá a fn o cliente da transacção e a lista dos
+ * eventos da operação. Os eventos registados publicam-se no fim, dentro da mesma transacção e antes do COMMIT, no
+ * publicador recebido no construtor (a raiz de composição do módulo passa-o):
+ *
+ *   new RepositorioNotas(ligacao, ligacao.contexto, { publicador });
+ *   repo.transaccao(async (cliente, eventos) => { ...; eventos.registar(new TrimestrePublicado(u, { turmaId, trimestre })); });
  */
 export class RepositorioBase {
   #ligacao;
   #contexto;
+  #publicador;
 
-  constructor(ligacao, contexto) {
+  /**
+   * @param {LigacaoBase} ligacao
+   * @param {ContextoEscola} contexto
+   * @param {{ publicador?: PublicadorEventos | null }} [opcoes]
+   */
+  constructor(ligacao, contexto, { publicador = null } = {}) {
     if (!(contexto instanceof ContextoEscola)) throw new TypeError('Um repositório precisa de um ContextoEscola.');
     if (contexto.tipo === 'nenhum') throw new TypeError('Um repositório precisa de uma escola (ou do contexto da plataforma).');
     if (!(ligacao instanceof LigacaoBase)) throw new TypeError('Um repositório precisa da ligação do pedido.');
+    if (publicador !== null && !(publicador instanceof PublicadorEventos)) throw new TypeError('O publicador tem de ser um PublicadorEventos.');
     this.#ligacao = ligacao;
     this.#contexto = contexto;
+    this.#publicador = publicador;
   }
 
   get contexto() { return this.#contexto; }
@@ -47,9 +63,25 @@ export class RepositorioBase {
     return (await this.todos(sql, parametros, nome))[0] ?? null;
   }
 
-  /** Corre fn(cliente) numa transacção, no contexto do repositório. */
+  /** O publicador dos eventos do repositório (null se o módulo ainda não usa eventos). */
+  get publicador() { return this.#publicador; }
+
+  /**
+   * Corre fn(cliente, eventos) numa transacção, no contexto do repositório (a unidade de trabalho). Se fn correr
+   * bem, os eventos registados publicam-se ainda dentro da transacção, com { cliente }; se fn ou um observador
+   * falhar, nada fica gravado.
+   * @template T
+   * @param {(cliente: any, eventos: EventosDaOperacao) => Promise<T>} fn
+   * @returns {Promise<T>}
+   */
   transaccao(fn) {
     this.#confirmar();
-    return this.#ligacao.transaccao(fn);
+    const publicador = this.#publicador;
+    return this.#ligacao.transaccao(async (cliente) => {
+      const eventos = new EventosDaOperacao();
+      const resultado = await fn(cliente, eventos);
+      await eventos.publicar(publicador, { cliente });
+      return resultado;
+    });
   }
 }

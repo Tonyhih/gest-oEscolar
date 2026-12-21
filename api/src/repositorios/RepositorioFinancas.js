@@ -59,7 +59,7 @@ export class RepositorioFinancas extends RepositorioBase {
   }
 
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new UnidadeTrabalhoFinancas(cliente, this.escolaId)));
+    return this.transaccao((cliente, eventos) => fn(new UnidadeTrabalhoFinancas(cliente, this.escolaId), eventos));
   }
 }
 

@@ -320,6 +320,6 @@ export class RepositorioAcessos extends RepositorioBase {
 
   /** @param {(uow: ConsultasAcessos) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(ConsultasAcessos.doCliente(cliente)));
+    return this.transaccao((cliente, eventos) => fn(ConsultasAcessos.doCliente(cliente), eventos));
   }
 }

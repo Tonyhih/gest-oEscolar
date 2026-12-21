@@ -263,6 +263,6 @@ export class RepositorioTurmas extends RepositorioBase {
 
   /** @param {(uow: ConsultasTurmas) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasTurmas(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasTurmas(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }

@@ -138,6 +138,6 @@ export class RepositorioPlataforma extends RepositorioBase {
 
   /** @param {(uow: ConsultasPlataforma) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasPlataforma(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasPlataforma(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }
