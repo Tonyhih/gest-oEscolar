@@ -707,10 +707,9 @@ let processoKiala = '';
     // Início da escola: números, o que precisa de atenção, atalhos e as turmas
     await p.getByRole('heading', { name: 'Precisa de atenção' }).waitFor();
     await p.getByText(`Ano lectivo ${CAL.designacao}`).waitFor();
-    await p.getByRole('heading', { name: 'Turmas do ano lectivo' }).waitFor();
-    await p.locator('.cartao-turma', { hasText: '7.ª A' }).getByText(/DT: Adão Ngola/).waitFor();
+    // As turmas saíram do início do director (direcção pedagógica): estão na página Turmas
     await p.screenshot({ path: `${OUT}/17b-inicio-director.png`, fullPage: true });
-    ok('início do director: ano lectivo, pendências, propinas e turmas com lotação');
+    ok('início do director: ano lectivo, pendências e propinas');
     await p.getByRole('link', { name: 'Pagamentos' }).first().click();
     await p.getByRole('tab', { name: 'Preçário' }).click();
     await p.getByLabel('Nome').fill('Propina mensal');
