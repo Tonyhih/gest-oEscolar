@@ -1,0 +1,126 @@
+import { naoEncontrado } from '../../middleware/erros.js';
+import { Equipa } from '../../dominio/equipa/index.js';
+import { publico } from '../../vistas/utilizadores/publico.js';
+
+/**
+ * Base dos casos de uso da equipa (Fase 3). Dependências (injecção manual pelo construtor):
+ *   repositorio  RepositorioUtilizadores da ligação do pedido (consultas e emTransaccao)
+ *   ligacao      a ligação do pedido (cabeçalho dos documentos)
+ *   auditoria    { registar(executor, u, registo) }
+ *   credenciais  { gerarHash(texto), gerarSenha() }
+ *   cabecalho    { dadosEscola(bd, escolaId) }
+ *   pdf          { listaCredenciais(d) }
+ *   relogio      { hoje() }
+ *
+ * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
+ */
+export class CasoDeUsoEquipa {
+  constructor({ repositorio, ligacao, auditoria, credenciais, cabecalho, pdf, relogio }) {
+    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, cabecalho, pdf, relogio });
+  }
+
+  get consultas() { return this.repositorio.consultas; }
+
+  /**
+   * Nova palavra-passe gerida: fixa (o utilizador não a troca) e guardada só em hash. É devolvida uma única
+   * vez, para o director a entregar; ninguém a pode ler depois. Se se perder, gera-se outra.
+   */
+  async senhaGerida() {
+    const palavraPasse = this.credenciais.gerarSenha();
+    return {
+      palavraPasse,
+      campos: { palavra_passe_hash: await this.credenciais.gerarHash(palavraPasse), trocar_palavra_passe: false, senha_gerida: true },
+    };
+  }
+}
+
+/** RF07: a equipa da escola, com o nome de utilizador gerado (PJ…). */
+export class ListarEquipa extends CasoDeUsoEquipa {
+  executar(u, filtros) { return this.consultas.equipa(u.escolaId, filtros); }
+}
+
+/**
+ * RF07: cria um utilizador na escola do director, com o nome de utilizador (gerado na base de dados) e a
+ * palavra-passe gerida; um professor recebe logo a ficha em professores.
+ */
+export class CriarUtilizador extends CasoDeUsoEquipa {
+  async executar(u, { nome, email, perfil }) {
+    const { palavraPasse, campos } = await this.senhaGerida();
+    return this.repositorio.emTransaccao(async (uow) => {
+      const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome, email: email ?? null, perfil, ...campos });
+      if (perfil === 'professor') await uow.inserirProfessor({ escola_id: u.escolaId, utilizador_id: novo.id });
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: novo.id, accao: 'criar', depois: publico(novo) });
+      return { utilizador: publico(novo), palavraPasse };
+    });
+  }
+}
+
+/**
+ * Importa uma lista (do Excel) e gera as credenciais de cada pessoa. As linhas com problemas ficam de fora,
+ * com o motivo (regra da Equipa); as outras são criadas numa só transacção. As palavras-passe só agora.
+ */
+export class ImportarEquipa extends CasoDeUsoEquipa {
+  async executar(u, linhas) {
+    const emails = linhas.map((l) => l.email?.toLowerCase()).filter(Boolean);
+    const { aCriar, recusadas } = Equipa.separarImportacao(linhas, {
+      agentes: await this.consultas.numerosDeAgente(u.escolaId), emails: await this.consultas.emailsComConta(emails),
+    });
+    // Os hashes calculam-se antes (em paralelo), para a transacção ser curta
+    const senhas = await Promise.all(aCriar.map(() => this.senhaGerida()));
+    const criados = await this.repositorio.emTransaccao(async (uow) => {
+      const res = [];
+      for (const [i, l] of aCriar.entries()) {
+        const { palavraPasse, campos } = senhas[i];
+        const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome: l.nome, email: l.email ?? null, perfil: l.perfil, ...campos });
+        if (l.perfil === 'professor') await uow.inserirProfessor({ escola_id: u.escolaId, utilizador_id: novo.id, numero_agente: l.numeroAgente });
+        res.push({ linha: l.linha, utilizador: publico(novo), numeroAgente: l.numeroAgente ?? null, palavraPasse });
+      }
+      if (res.length) {
+        await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', accao: 'importar', depois: { contas: res.length, recusadas: recusadas.length } });
+      }
+      return res;
+    });
+    return { criados, recusadas };
+  }
+}
+
+/** RF09: alterar o nome ou desactivar. O histórico (notas lançadas) mantém-se. */
+export class ActualizarUtilizador extends CasoDeUsoEquipa {
+  async executar(u, id, { nome, estado }) {
+    Equipa.exigirNaoSeDesactivar(u, id, estado);
+    return this.repositorio.emTransaccao(async (uow) => {
+      const antes = await uow.utilizador(id, u.escolaId);
+      if (!antes) throw naoEncontrado('Utilizador');
+      if (antes.perfil === 'director' && antes.estado !== 'activo' && estado === 'activo') {
+        Equipa.exigirReactivacaoPermitida(antes, estado, await uow.outroDirectorActivo(u.escolaId, id));
+      }
+      const depois = await uow.actualizarNomeEstado(id, u.escolaId, { nome, estado });
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: id, accao: 'actualizar', antes: publico(antes), depois: publico(depois) });
+      return publico(depois);
+    });
+  }
+}
+
+/** RF08: palavra-passe gerida nova para uma conta da equipa; as sessões abertas dessa conta terminam. */
+export class ReporPalavraPasse extends CasoDeUsoEquipa {
+  async executar(u, id) {
+    Equipa.exigirOutraConta(u, id);
+    const { palavraPasse, campos } = await this.senhaGerida();
+    return this.repositorio.emTransaccao(async (uow) => {
+      const r = await uow.reporPalavraPasse(id, u.escolaId, campos);
+      if (!r) throw naoEncontrado('Utilizador');
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: id, accao: 'repor_palavra_passe' });
+      return { nomeUtilizador: r.nome_utilizador, palavraPasse };
+    });
+  }
+}
+
+/** Lista de acessos da equipa em PDF (só o director), sem palavras-passe. Cada exportação fica na auditoria. */
+export class ListaDeAcessosPdf extends CasoDeUsoEquipa {
+  async executar(u) {
+    Equipa.exigirDirector(u);
+    const linhas = (await this.consultas.equipaParaAcessos(u.escolaId, u.id)).map(Equipa.linhaDeAcesso);
+    await this.auditoria.registar(null, u, { entidade: 'utilizador', accao: 'exportar_credenciais', depois: { contas: linhas.length } });
+    return this.pdf.listaCredenciais({ escola: await this.cabecalho.dadosEscola(this.ligacao, u.escolaId), hoje: this.relogio.hoje(), director: u.nome, linhas });
+  }
+}

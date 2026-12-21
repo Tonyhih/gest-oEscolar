@@ -2,7 +2,6 @@
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
 import * as autenticacao from '../services/autenticacao.js';
-import * as utilizadores from '../services/utilizadores.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
@@ -77,18 +76,6 @@ export const acessoRestritoCtrl = {
   entrar: acao((req, d, u) => acessoRestrito.entrar(req.bd, u, req.sessao, d.body)),
   sair: acao((req, d, u) => acessoRestrito.sair(req.bd, u, req.sessao)),
   pedidoObrigatorio: acao((req, d, u) => acessoRestrito.definirPedidoObrigatorio(req.bd, u, d.body)),
-};
-
-export const utilizadoresCtrl = {
-  listar: acao((req, d, u) => utilizadores.listar(req.bd, u, d.query)),
-  criar: acao((req, d, u) => utilizadores.criar(req.bd, u, d.body), 201),
-  importar: acao((req, d, u) => utilizadores.importar(req.bd, u, d.body.linhas), 201),
-  actualizar: acao((req, d, u) => utilizadores.actualizar(req.bd, u, d.params.id, d.body)),
-  reporPalavraPasse: acao((req, d, u) => utilizadores.reporPalavraPasse(req.bd, u, d.params.id)),
-  async credenciaisPdf(req, res) {
-    res.set('Cache-Control', 'no-store');
-    enviarPdf(res, 'lista-de-acessos.pdf', await utilizadores.credenciaisPdf(req.bd, req.utilizador));
-  },
 };
 
 export const turmasCtrl = {
