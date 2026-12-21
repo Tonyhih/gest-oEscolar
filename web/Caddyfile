@@ -46,7 +46,7 @@
 		@imutaveis path /assets/*
 		header @imutaveis Cache-Control "public, max-age=31536000, immutable"
 		# no-transform: a Cloudflare não injecta scripts (ex.: Web Analytics) nem altera estas respostas
-		@semCache path / /index.html /sw.js /manifest.webmanifest /sitemap.xml /funcionalidades/*
+		@semCache path / /index.html /sw.js /manifest.webmanifest /sitemap.xml /.well-known/assetlinks.json /funcionalidades/*
 		header @semCache Cache-Control "no-cache, no-transform"
 		try_files {path} {path}index.html /index.html
 		file_server
