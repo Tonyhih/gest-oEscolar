@@ -2,7 +2,7 @@
 
 **Data:** 21 de Dezembro de 2026 · **Estado:** proposta, à espera de aprovação
 **Baseado em:** [docs/CURRENT_STATE.md](CURRENT_STATE.md) (problemas P1 a P10, secção 14), [docs/ARCHITECTURE.md](ARCHITECTURE.md) (aprovado a 21 dez) e [AGENTS.md](../AGENTS.md).
-**Equipa:** 5 pessoas. **Lançamento:** 15 de Janeiro de 2027. **Dados:** ainda não há escolas reais, só dados de teste.
+**Execução:** a Fase 0 é feita já, pelo agente, uma tarefa por PR, cada uma aprovada pelo António antes de ser junta. **Lançamento:** 15 de Janeiro de 2027. **Dados:** ainda não há escolas reais, só dados de teste.
 
 Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é pequena, cabe num PR e tem um critério verificável. As regras de trabalho estão no `AGENTS.md`: passos pequenos, sistema sempre a funcionar, um PR por tarefa, nada se junta sem aprovação do responsável.
 
@@ -25,22 +25,22 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 
 | Fase | Quando | Tema | Pilar / princípio |
 |---|---|---|---|
-| **0** | **21 dez – 14 jan (antes do lançamento)** | Rede de segurança e os 7 trabalhos aprovados | Base para todos; I e D do SOLID (erros), encapsulamento (`Dinheiro`) |
+| **0** | **Já, a seguir à aprovação deste plano** | Rede de segurança e os 7 trabalhos aprovados | Base para todos; I e D do SOLID (erros), encapsulamento (`Dinheiro`) |
 | 1 | Depois do lançamento | Entidades do domínio que faltam | Abstracção, encapsulamento |
 | 2 | Depois da Fase 1 | `Utilizador` + `Perfil` e Factory | Polimorfismo, composição; O e L |
 | 3 | Depois da Fase 2 | Camadas, Repository e injecção nos módulos antigos | S, I, D |
 | 4 | Depois da Fase 3 | Observer, Command, Strategy e State | O, S |
 | 5 | Depois da Fase 4 | Façade, Chain of Responsibility, Adapter e front-end | S, D (front-end) |
 
-**Divisão da equipa por módulos (fixa em todas as fases):**
+**Módulos (servem para agrupar as tarefas e os PRs em todas as fases):**
 
-| Pessoa | Módulo | Inclui (hoje) |
-|---|---|---|
-| A | Académico | notas e pautas (`aplicacao/notas/`), avaliação, conselho (`services/conselho.js`), faltas, provas, estágios, quadro de honra, documentos e PDFs |
-| B | Financeiro | finanças dos alunos (`aplicacao/financas/`, `services/financas.js`), cobrança da plataforma (`services/cobranca.js`) |
-| C | Utilizadores | autenticação, acessos e códigos (`services/acessos.js`), utilizadores, plataforma e acesso restrito, pessoas, estrutura |
-| D | Sincronização | modo offline (`web/src/offline/`, `web/src/api/cliente.js`), idempotência, PWA/APK, portal |
-| E | Transversal | testes, CI, revisão dos PRs dos outros, front-end partilhado (`App.vue`, componentes) |
+| Módulo | Inclui (hoje) |
+|---|---|
+| Académico | notas e pautas (`aplicacao/notas/`), avaliação, conselho (`services/conselho.js`), faltas, provas, estágios, quadro de honra, documentos e PDFs |
+| Financeiro | finanças dos alunos (`aplicacao/financas/`, `services/financas.js`), cobrança da plataforma (`services/cobranca.js`) |
+| Utilizadores | autenticação, acessos e códigos (`services/acessos.js`), utilizadores, plataforma e acesso restrito, pessoas, estrutura |
+| Sincronização | modo offline (`web/src/offline/`, `web/src/api/cliente.js`), idempotência, PWA/APK, portal |
+| Transversal | testes, CI, front-end partilhado (`App.vue`, componentes) |
 
 ---
 
@@ -59,7 +59,7 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 | F0.4 | Teste das transições: compara as transições de `EstadoMatricula`, `EstadoCobranca` e `EstadoPagamento` com os gatilhos de `migrations/027_transicoes_estado.sql` | `api/tests/integracao/`, `dominio/matriculas/`, `dominio/financas/` | — | Financeiro | P9 |
 | F0.5 | Teste de paridade das fórmulas: uma tabela de casos (geral, técnico, classe de exame, só MAC, pesos diferentes, metades) corre pela vista SQL e por `web/src/util/avaliacao.js`; os resultados têm de ser iguais | `api/tests/`, `web/src/util/avaliacao.js`, `migrations/010`, `015`, `024` | — | Académico | P1 |
 | F0.6 | e2e no CI: o `web/e2e/fluxos.cjs` (Playwright, já usado) corre no `web.yml` contra a API com dados fictícios | `.github/workflows/web.yml`, `web/package.json` | — | Transversal | P3 |
-| F0.7 | Classes de erro do domínio em `dominio/partilhado/erros.js`; `tratarErros` traduz-as; os 12 ficheiros do domínio passam a usá-las; a lista de excepções de F0.2 fica vazia. O JSON de erro não muda | `api/src/dominio/**`, `middleware/erros.js` | F0.2 | Transversal (com A e B nos seus ficheiros) | P5 |
+| F0.7 | Classes de erro do domínio em `dominio/partilhado/erros.js`; `tratarErros` traduz-as; os 12 ficheiros do domínio passam a usá-las; a lista de excepções de F0.2 fica vazia. O JSON de erro não muda | `api/src/dominio/**`, `middleware/erros.js` | F0.2 | Transversal (com Académico e Financeiro) | P5 |
 | F0.8 | `Dinheiro` passa para `dominio/partilhado/`; `services/financas.js` e `services/cobranca.js` deixam os conversores próprios e `Number` | `dominio/financas/Dinheiro.js`, `services/financas.js`, `services/cobranca.js` | F0.7 | Financeiro | P7 |
 | F0.9 | A API acrescenta ao detalhe da turma as colunas de cada trimestre, vindas do `RegimeAvaliacao`; `LancarNotasView.vue` e `NotasView.vue` deixam de decidir as colunas; `services/documentos.js` deixa de fazer médias e lê-as da vista | `dominio/avaliacao/regimes.js`, `services/turmas.js`, `services/documentos.js`, `web/src/views/LancarNotasView.vue`, `NotasView.vue` | F0.5, F0.6 | Académico | P1 |
 | F0.10 | Conflito de versão na grelha de notas: campo opcional com a última alteração conhecida; o servidor responde 409 (`ConflitoDeVersao`) se a grelha mudou; a fila mostra o registo como recusado, com a escolha de recarregar ou forçar | `aplicacao/notas/LancarNotas.js`, `repositorios/RepositorioNotas.js`, `web/src/offline/fila.js`, `web/src/views/LancarNotasView.vue` | F0.6, F0.7 | Sincronização (com Académico) | P4 |
@@ -78,18 +78,16 @@ flowchart LR
   F04[F0.4 transições]
 ```
 
-### 2.2 Calendário proposto **[Aprovação]**
+### 2.2 Ordem de execução **[Aprovação]**
 
-| Semana | Tarefas | Notas |
+A Fase 0 faz-se **já**, de seguida, sem calendário por semanas: uma tarefa de cada vez, cada uma num PR que o António aprova antes de ser junto. A ordem segue as dependências do diagrama:
+
+| Ordem | Tarefas | Notas |
 |---|---|---|
-| 21 – 24 dez | F0.1, F0.2, F0.4, F0.5, F0.6 (redes de segurança, em paralelo) | Só testes e CI: nada muda para o utilizador |
-| 26 dez – 2 jan | F0.3, F0.7, F0.11 | Época de festas: menos pessoas disponíveis |
-| 3 – 9 jan | F0.8, F0.9, F0.10 | As que mudam código de produção |
-| 10 – 12 jan | Folga para atrasos; correcções do que os testes encontrarem | |
-| **13 jan** | **Congelamento**: só correcções de erros até ao lançamento | Proposta |
-| 13 – 14 jan | Ensaio completo com dados de teste: e2e, PWA e APK num Android, modo offline | |
-
-Se o calendário apertar, cortam-se tarefas por esta ordem (as últimas são as primeiras a sair): F0.11, F0.8, F0.9. **F0.10 e as redes de segurança (F0.1 a F0.6) não se cortam.**
+| 1 | F0.2, F0.1, F0.4, F0.5, F0.6 | Redes de segurança: só testes e CI, nada muda para o utilizador |
+| 2 | F0.3, F0.7, F0.11 | |
+| 3 | F0.8, F0.9, F0.10 | As que mudam código de produção; cada uma publica o site ao ser junta (`vps.yml`) |
+| 4 | Ensaio completo com dados de teste: e2e, PWA e APK num Android, modo offline | Depois da última tarefa; fecha a Fase 0 |
 
 ### 2.3 Testes necessários
 São as próprias tarefas F0.1 a F0.6. Além disso: cada tarefa de F0.7 a F0.11 passa nos testes de integração existentes **sem os alterar**, e F0.10 tem testes novos (API: 409 com versão antiga, gravação normal sem o campo; web: registo recusado na fila).
@@ -99,17 +97,17 @@ São as próprias tarefas F0.1 a F0.6. Além disso: cada tarefa de F0.7 a F0.11 
 - A lista de excepções de F0.2 está vazia.
 - A lista de lacunas de F0.3 tem uma decisão para cada rota (corrigida ou aceite com motivo).
 - Os workflows `api-testes.yml`, `web.yml` e `seguranca.yml` estão verdes em `main`.
-- O ensaio de 13 – 14 jan correu sem erros bloqueantes.
+- O ensaio final (§2.2, ordem 4) correu sem erros bloqueantes.
 
 ### 2.5 Riscos e mitigação
 
 | Risco | Mitigação |
 |---|---|
-| Prazo curto, com festas pelo meio | Redes de segurança primeiro (não mexem em produção); ordem de corte definida em §2.2 |
+| Mudanças de produção feitas depressa, umas atrás das outras | Redes de segurança primeiro (não mexem em produção); um PR por tarefa, com os testes a passar antes de seguir para a próxima |
 | F0.3 encontra muitas rotas sem auditoria | Regista-se a lista; antes do lançamento corrigem-se só as de notas, pagamentos e contas; as outras vão para a Fase 4 (Observer) |
 | F0.10 muda o que o professor vê | Campo opcional: versões antigas da app gravam como hoje; mensagem clara; testado no e2e |
 | e2e lento ou instável no CI | Corre num job à parte; uma falha investiga-se, nunca se desliga (AGENTS.md §10) |
-| Publicação automática em `main` (`vps.yml`) | Cada PR que mexa em `api/` ou `web/` só se junta com aprovação; depois do congelamento, só correcções |
+| Publicação automática em `main` (`vps.yml`) | Cada PR que mexa em `api/` ou `web/` só se junta com aprovação |
 
 ---
 
@@ -144,7 +142,7 @@ Nesta fase as entidades são **usadas pelos serviços antigos** (o serviço cria
 |---|---|---|---|---|
 | F2.1 | `Utilizador` e `Perfil` com as 9 subclasses; `Perfil.de(utilizador)` | `dominio/utilizadores/` | Fase 1 | Utilizadores |
 | F2.2 | `perfil.permissoes()` com as mesmas regras das listas actuais (`middleware/autorizacao.js`, `routes/index.js`); teste que compara rota a rota a lista antiga com a permissão nova | `dominio/utilizadores/`, `api/tests/` | F2.1 | Utilizadores |
-| F2.3 | Middleware `exigirPermissao(accao)`; as rotas passam de `exigirPerfil` para ele, um módulo por PR | `middleware/`, `routes/index.js` | F2.2 | Utilizadores, com cada dono de módulo |
+| F2.3 | Middleware `exigirPermissao(accao)`; as rotas passam de `exigirPerfil` para ele, um módulo por PR | `middleware/`, `routes/index.js` | F2.2 | Utilizadores, com cada módulo |
 | F2.4 | `perfil.painel()`; `services/inicio.js` deixa de testar listas | `services/inicio.js` | F2.1 | Utilizadores |
 | F2.5 | `GET /auth/eu` acrescenta `permissoes` (campo opcional); `web/src/util/menu.js`, `router/index.js` e `InicioView.vue` usam-no | `services/autenticacao.js`, `web/src/` | F2.3 | Sincronização (front-end) |
 
@@ -193,7 +191,7 @@ Tarefas transversais da fase:
 | ID | Tarefa | Ficheiros | Depende de | Módulo |
 |---|---|---|---|---|
 | F4.1 | Eventos do domínio publicados na unidade de trabalho (`TrimestrePublicado`, `NotasLancadas`, `PagamentoRegistado`…) | `dominio/partilhado/eventos.js`, `repositorios/RepositorioBase.js` | Fase 3 | Transversal |
-| F4.2 | `ObservadorAuditoria` na mesma transacção; os casos de uso deixam de chamar `registar()`, um módulo por PR | `aplicacao/observadores/` | F4.1 | Cada dono de módulo |
+| F4.2 | `ObservadorAuditoria` na mesma transacção; os casos de uso deixam de chamar `registar()`, um módulo por PR | `aplicacao/observadores/` | F4.1 | Cada módulo |
 | F4.3 | `ObservadorAvisos`: os avisos às famílias saem de `PublicarTrimestre` e dos outros casos de uso | `aplicacao/observadores/`, `services/avisos.js` | F4.1 | Académico |
 | F4.4 | Comandos da fila completos (`ComandoGravarGrelha`, `ComandoRegistarPagamento`…), cada um sabe descrever-se e reagir a um 409 | `web/src/offline/comandos.js` | F1.6 | Sincronização |
 | F4.5 | Liskov nos regimes: `permiteNotasNumericas`, `permiteExame`… e o caso de uso recusa | `dominio/avaliacao/regimes.js`, `aplicacao/notas/` | Fase 3 | Académico |
@@ -229,16 +227,14 @@ Tarefas transversais da fase:
 
 ## 8. Resumo do que tem de estar pronto antes de 15 de Janeiro de 2027
 
-Toda a **Fase 0** (secção 2): F0.1 a F0.6 obrigatórias; F0.7 a F0.11 pela ordem de corte de §2.2. As Fases 1 a 5 começam depois do lançamento, uma de cada vez.
+Toda a **Fase 0** (secção 2), feita já, pela ordem de §2.2. As Fases 1 a 5 começam depois do lançamento, uma de cada vez, como em ARCHITECTURE §12.2.
 
 ## 9. Decisões que precisam da aprovação do António
 
 1. **Os 7 trabalhos aprovados para antes do lançamento entram na Fase 0**, para respeitar ao mesmo tempo a ordem das fases e a lista de ARCHITECTURE §12.1.
 2. **Sem lint (ESLint) por agora**, porque não está em ARCHITECTURE.md. Se o quiser, entra numa tarefa própria da Fase 0, com a dependência justificada.
-3. **Calendário da Fase 0, com congelamento a 13 de Janeiro** e ensaio a 13 – 14 de Janeiro (§2.2).
-4. **Ordem de corte** se o prazo apertar: F0.11, depois F0.8, depois F0.9 (§2.2).
-5. **Divisão da equipa** por módulos (secção 1).
+3. **A Fase 0 faz-se já**, pela ordem de §2.2, um PR por tarefa, com um ensaio completo no fim (incluindo a APK num Android).
 
 ## 10. Primeira tarefa recomendada
 
-**F0.2: teste da regra de dependências do domínio.** É pequena (um teste, sem mexer em código de produção), não depende de nada, protege já todo o código novo e é a base de F0.7 (classes de erro). Pode correr em paralelo com F0.1, F0.4, F0.5 e F0.6, uma por pessoa.
+**F0.2: teste da regra de dependências do domínio.** É pequena (um teste, sem mexer em código de produção), não depende de nada, protege já todo o código novo e é a base de F0.7 (classes de erro). A seguir vêm F0.1, F0.4, F0.5 e F0.6, também só testes.
