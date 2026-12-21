@@ -4,7 +4,7 @@ import { RepositorioConselho } from '../../repositorios/RepositorioConselho.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
-import { contexto } from '../../services/cabecalhoDocumentos.js';
+import { contexto } from '../cabecalho/index.js';
 import { miniPautaModelo, mapaGeralUnico, relatorioConselho } from '../../pdf/gerador.js';
 import { ehPedagogica } from '../../dominio/partilhado/perfis.js';
 import { ObterConselho, AbrirConselho, ActualizarConselho, FecharConselho, ReabrirConselho, VotarConselho } from './Acta.js';

@@ -1,7 +1,7 @@
 // Controladores: lêem o pedido já validado (req.dados), chamam o serviço e respondem.
 // Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
 
-import { dadosEscola } from '../services/cabecalhoDocumentos.js';
+import { dadosEscola } from '../aplicacao/cabecalho/index.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';

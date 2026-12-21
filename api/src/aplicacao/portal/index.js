@@ -7,7 +7,7 @@ import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/cr
 import { notaNecessaria } from '../../dominio/avaliacao/NotaNecessaria.js';
 import { proximas } from '../provas/index.js';
 import { fichaFinanceira } from '../../services/financas.js';
-import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
+import { dadosEscola } from '../cabecalho/index.js';
 import { boletim } from '../../pdf/gerador.js';
 import { DarAcessoEncarregado, DarAcessoAluno } from './Contas.js';
 import { Educandos, ResumoAluno, BoletimPdf } from './Resumo.js';

@@ -4,7 +4,7 @@ import { RepositorioPlataforma } from '../../repositorios/RepositorioPlataforma.
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { chaveEntrada, limparFalhas } from '../tentativas/index.js';
-import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
+import { dadosEscola } from '../cabecalho/index.js';
 import { pedidoPalavraPasseDirector } from '../../pdf/gerador.js';
 import { ListarEscolas, CriarEscola, MudarEstadoEscola, MudarLocalEscola } from './Escolas.js';
 import {

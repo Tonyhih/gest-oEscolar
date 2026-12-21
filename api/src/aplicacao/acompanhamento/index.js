@@ -3,7 +3,7 @@
 import { RepositorioAcompanhamento } from '../../repositorios/RepositorioAcompanhamento.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { motivosDeRisco } from '../../dominio/direccaoTurma/index.js';
-import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
+import { dadosEscola } from '../cabecalho/index.js';
 import { aproveitamentoEscola } from '../../pdf/gerador.js';
 import { camel } from '../../util/sql.js';
 import { trimestreCorrente as corrente } from '../../dominio/acompanhamento/index.js';

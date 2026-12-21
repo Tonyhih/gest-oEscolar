@@ -4,7 +4,7 @@ import { RepositorioUtilizadores, ConsultasUtilizadores } from '../../repositori
 import { Equipa } from '../../dominio/equipa/index.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
-import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
+import { dadosEscola } from '../cabecalho/index.js';
 import { listaCredenciais } from '../../pdf/gerador.js';
 import { ListarEquipa, CriarUtilizador, ImportarEquipa, ActualizarUtilizador, ReporPalavraPasse, ListaDeAcessosPdf } from './Equipa.js';
 
