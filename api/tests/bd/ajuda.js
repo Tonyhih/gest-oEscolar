@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
-import { semear } from '../../src/bd/seed.js';
+import { semear } from '../../scripts/demonstracao/seed.js';
 
 // numeric chega como texto do PGlite; convertemos como faz src/config/bd.js
 const num = (v) => (v === null ? null : Number(v));

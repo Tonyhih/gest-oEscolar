@@ -3,9 +3,9 @@
 // Os dados perdem-se quando o processo termina.
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../src/bd/migracoes.js';
-import { semear, semearDemonstracao } from '../src/bd/seed.js';
+import { semear, semearDemonstracao } from './demonstracao/seed.js';
 import { criarApp } from '../src/app.js';
-import { criarHistoricoICiclo } from '../src/bd/historico-demo.js';
+import { criarHistoricoICiclo } from './demonstracao/historico-demo.js';
 import { concederPermissoes, PAPEL_APP } from '../src/bd/permissoes.js';
 import { adaptarPglite } from '../src/infra/bd-pglite.js';
 

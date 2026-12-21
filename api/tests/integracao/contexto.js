@@ -1,10 +1,10 @@
 import request from 'supertest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
-import { semear, semearDemonstracao } from '../../src/bd/seed.js';
+import { semear, semearDemonstracao } from '../../scripts/demonstracao/seed.js';
 import { criarApp } from '../../src/app.js';
 import { concederPermissoes, PAPEL_APP } from '../../src/bd/permissoes.js';
-import { calendarioDemo } from '../../src/bd/calendario-demo.js';
+import { calendarioDemo } from '../../scripts/demonstracao/calendario-demo.js';
 import { adaptarPglite } from '../../src/infra/bd-pglite.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { medirAuditoria } from './medir-auditoria.js';

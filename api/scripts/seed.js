@@ -1,6 +1,6 @@
 import pg from 'pg';
 import { usarPapelPlataforma } from '../src/bd/permissoes.js';
-import { semear, semearDemonstracao } from '../src/bd/seed.js';
+import { semear, semearDemonstracao } from './demonstracao/seed.js';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('O seed tem dados fictícios e não corre em produção.');

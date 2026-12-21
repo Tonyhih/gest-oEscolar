@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pg from 'pg';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 import { concederPermissoes, usarPapelPlataforma } from '../../src/bd/permissoes.js';
-import { semear } from '../../src/bd/seed.js';
+import { semear } from '../../scripts/demonstracao/seed.js';
 import { criarBdPostgres } from '../../src/config/bd.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { comContexto } from '../../src/infra/ligacao.js';

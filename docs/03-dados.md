@@ -3,7 +3,7 @@
 **Projeto:** PJschool, sistema de gestão escolar (Angola, várias escolas)
 **Estado:** proposta para aprovação
 **Data:** 2026-11-08
-**Código:** [api/migrations/001_inicial.sql](../api/migrations/001_inicial.sql) · [api/src/bd/seed.js](../api/src/bd/seed.js) · testes em [api/tests/](../api/tests/)
+**Código:** [api/migrations/001_inicial.sql](../api/migrations/001_inicial.sql) · [api/scripts/demonstracao/seed.js](../api/scripts/demonstracao/seed.js) · testes em [api/tests/](../api/tests/)
 
 ---
 
@@ -200,7 +200,7 @@ Cada aluno representa um caso de teste:
 
 Na escala 0–10 (6.ª classe), os valores são metade dos da tabela.
 
-**Datas relativas a hoje.** O ano lectivo do seed não tem datas fixas: calcula-se a partir do dia em que o seed corre ([api/src/bd/calendario-demo.js](../api/src/bd/calendario-demo.js)). Assim os dados não envelhecem: o 1.º trimestre é o único aberto e contém sempre o dia de hoje.
+**Datas relativas a hoje.** O ano lectivo do seed não tem datas fixas: calcula-se a partir do dia em que o seed corre ([api/scripts/demonstracao/calendario-demo.js](../api/scripts/demonstracao/calendario-demo.js)). Assim os dados não envelhecem: o 1.º trimestre é o único aberto e contém sempre o dia de hoje.
 
 | | Datas |
 |---|---|
