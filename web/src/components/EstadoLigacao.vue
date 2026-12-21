@@ -2,7 +2,8 @@
 // Aviso do modo sem internet: dados guardados, registos por enviar (e os recusados pelo servidor).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ligacao } from '@/offline/estado.js';
-import { contarFila, descartar, sincronizar, tentarDeNovo } from '@/offline/fila.js';
+import { contarFila, descartar, gravarPorCima, sincronizar, tentarDeNovo } from '@/offline/fila.js';
+import { CONFLITO_VERSAO } from '@/util/versaoGrelha.js';
 
 const aberto = ref(false);
 const itens = ref([]);
@@ -23,6 +24,7 @@ async function actualizar() { itens.value = await contarFila().catch(() => []); 
 async function alternar() { aberto.value = !aberto.value; if (aberto.value) await actualizar(); }
 async function enviar() { await sincronizar().catch(() => {}); await actualizar(); }
 async function repetir(i) { await tentarDeNovo(i).catch(() => {}); await actualizar(); }
+async function porCima(i) { await gravarPorCima(i).catch(() => {}); await actualizar(); }
 async function apagar(i) {
   if (!confirm(`Apagar «${i.descricao}» deste telemóvel? Não será enviado.`)) return;
   await descartar(i);
@@ -78,12 +80,16 @@ onBeforeUnmount(() => {
           <div class="d-flex flex-wrap gap-2 align-items-center">
             <span class="me-auto"><strong>{{ i.descricao }}</strong> <span class="text-body-secondary">· {{ quando(i.criadoEm) }}</span></span>
             <template v-if="i.estado === 'erro'">
-              <button type="button" class="btn btn-sm btn-outline-secondary" @click="repetir(i)">Tentar de novo</button>
+              <!-- Outra pessoa gravou as mesmas notas: tentar de novo dava o mesmo erro; a escolha é gravar por cima ou apagar -->
+              <button v-if="i.codigo === CONFLITO_VERSAO" type="button" class="btn btn-sm btn-outline-secondary" @click="porCima(i)">Gravar por cima</button>
+              <button v-else type="button" class="btn btn-sm btn-outline-secondary" @click="repetir(i)">Tentar de novo</button>
               <button type="button" class="btn btn-sm btn-outline-danger" @click="apagar(i)">Apagar</button>
             </template>
             <span v-else class="badge text-bg-light">Por enviar</span>
           </div>
           <div v-if="i.erro" class="text-danger mt-1">{{ i.erro }}</div>
+          <div v-if="i.codigo === CONFLITO_VERSAO" class="text-body-secondary small mt-1">
+            Para recarregar, apague este registo e abra outra vez a grelha: verá as notas gravadas pela outra pessoa.</div>
         </li>
       </ul>
     </div>

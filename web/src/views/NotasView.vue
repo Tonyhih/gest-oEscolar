@@ -11,6 +11,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MiniPautaExcel from '@/components/MiniPautaExcel.vue';
 import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
+import { CONFLITO_VERSAO, versaoDaGrelha } from '@/util/versaoGrelha.js';
 
 const props = defineProps({ id: { type: String, required: true }, disciplina: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -40,10 +41,14 @@ const mediaAnual = computed(() => t.value?.avaliacao.nomeMedia ?? 'MFD');
 // O trimestre vem do endereço ao mudar de disciplina, para continuar no mesmo
 const trimestre = ref([1, 2, 3].includes(Number(route.query.trimestre)) ? Number(route.query.trimestre) : 1);
 const linhas = ref([]);
+/** A última alteração da grelha que esta página conhece (conflito de versão, F0.10). */
+const versao = ref(null);
 const grelha = usePedido(async () => {
   const r = await api.get(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, { trimestre: trimestre.value });
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
   linhas.value = r.map((l) => ({ ...l, ed: { ac: l.ac.map(txt), npp: txt(l.npp), npt: txt(l.npt), exame: txt(l.exame) } }));
+  // A versão que esta grelha conhece: se outra pessoa gravar depois, o servidor recusa e a pessoa escolhe (F0.10)
+  versao.value = versaoDaGrelha(r);
   return r;
 }, { inicial: [] });
 watch(trimestre, () => grelha.executar());
@@ -105,14 +110,16 @@ const podeCorrigir = computed(() => auth.pedagogica && publicada.value && !mestr
 /** Parâmetros do pedido: o trimestre e, no acesso mestre, a justificação (fica na auditoria). */
 const query = (extra = {}) => ({ ...extra, justificacao: mestre.value && justificacao.value.trim() ? justificacao.value.trim() : undefined });
 
-async function gravar() {
+/** Com porCima, grava sem a versão (depois de a pessoa escolher «Gravar por cima» num conflito de versão). */
+async function gravar({ porCima = false } = {}) {
   // Grava a grelha toda de uma vez: as AC, a NPP e a NPT de cada aluno com alguma nota
   const corpo = linhas.value
     .filter((l) => l.ed.ac.some((a) => a !== '') || l.ed.npp !== '' || l.ed.npt !== '' || l.id)
     .map((l) => ({ matricula: l.matricula, ac: l.ed.ac.map(lerNota),
                    npp: semProvas.value ? null : lerNota(l.ed.npp), npt: semProvas.value ? null : lerNota(l.ed.npt) }));
   if (!corpo.length) return;
-  const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, corpo, query({ trimestre: trimestre.value })),
+  const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, corpo,
+    query({ trimestre: trimestre.value, versao: versao.value && porCima !== true ? versao.value : undefined })),
     mestre.value ? 'Notas gravadas pelo acesso mestre e registadas na auditoria.' : 'Notas gravadas.');
   if (r) grelha.executar();
 }
@@ -252,6 +259,11 @@ async function corrigir() {
         </template>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+      <!-- Conflito de versão (F0.10): outra pessoa gravou estas notas depois de a página as abrir -->
+      <div v-if="accao.erro.value?.codigo === CONFLITO_VERSAO" class="d-flex flex-wrap gap-2 mb-3" data-conflito-versao>
+        <button type="button" class="btn btn-sm btn-primary" @click="accao.erro.value = null; grelha.executar()">Recarregar (perde o que não gravou)</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" @click="gravar({ porCima: true })">Gravar por cima</button>
+      </div>
 
       <EstadoPedido :carregando="grelha.carregando.value" :erro="grelha.erro.value" :vazio="linhas.length === 0"
                     texto-vazio="A turma não tem alunos." @repetir="grelha.executar()">

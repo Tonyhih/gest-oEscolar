@@ -38,7 +38,7 @@ async function correr() {
         enviados += 1;
       } catch (e) {
         if (e.codigo === 'SEM_LIGACAO' || e.codigo === 'EM_CURSO' || e.estado === 401 || e.estado === 429 || e.estado >= 500) break;
-        await armazem.porNaFila({ ...item, estado: 'erro', erro: e.message });
+        await armazem.porNaFila({ ...item, estado: 'erro', erro: e.message, codigo: e.codigo ?? null });
       }
     }
   } finally {
@@ -54,9 +54,18 @@ async function correr() {
 
 /** Volta a pôr na fila um registo recusado (depois de a pessoa corrigir o que faltava, por exemplo). */
 export async function tentarDeNovo(item) {
-  await armazem.porNaFila({ ...item, estado: 'pendente', erro: null });
+  await armazem.porNaFila({ ...item, estado: 'pendente', erro: null, codigo: null });
   await contarFila();
   return sincronizar();
+}
+
+/**
+ * Grava por cima um registo recusado por conflito de versão (F0.10): volta a enviá-lo sem a versão, e o servidor
+ * aceita-o como antes. Só a pessoa decide isto, depois de ver que outra pessoa gravou as mesmas notas.
+ */
+export function gravarPorCima(item) {
+  const { versao: _v, ...query } = item.query ?? {};
+  return tentarDeNovo({ ...item, query, codigo: null });
 }
 
 export async function descartar(item) {

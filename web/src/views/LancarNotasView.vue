@@ -17,6 +17,7 @@ import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
 import FiltroRecolhivel from '@/components/FiltroRecolhivel.vue';
 import { useTelemovel } from '@/composables/useEcra.js';
 import '@/estilos/mini-pauta.css';
+import { CONFLITO_VERSAO, versaoDaGrelha } from '@/util/versaoGrelha.js';
 
 // Lançar notas: o professor escolhe classe, turma, disciplina e trimestre no filtro e preenche a grelha.
 // Enter ou ↓ passa ao aluno seguinte na mesma coluna; ↑ volta ao anterior; Tab passa à nota seguinte; Ctrl+S grava.
@@ -64,6 +65,8 @@ const estadoTrimestre = computed(() => trimestres.value.find((x) => x.numero ===
 // (3.º trimestre das classes de exame do geral: só AC e MT = MAC) e fimDoAno (CAP, PF e CF).
 /** As colunas da grelha aberta (fixadas ao carregar, para ficarem certas com as notas em edição). */
 const COLUNAS = ref([]);
+/** A última alteração da grelha que esta página conhece (conflito de versão, F0.10). */
+const versao = ref(null);
 const fimDoAno = ref(false);
 const soMac = ref(false);
 function colunasDe(a, trimestre) {
@@ -129,6 +132,8 @@ const grelha = usePedido(async () => {
   chave.value = chaveRascunho(auth.utilizador?.id, t, d, trimestre);
   recuperadas.value = aplicarRascunho(lerRascunho(chave.value), novas);
   linhas.value = novas;
+  // A versão que esta grelha conhece: se outra pessoa gravar depois, o servidor recusa e a pessoa escolhe (F0.10)
+  versao.value = versaoDaGrelha(r);
   return r;
 }, { inicial: [], imediato: false });
 
@@ -220,7 +225,8 @@ const completos = computed(() => linhas.value.filter((l) => mt(l) !== null).leng
 // ---------------------------------------------------------------- Rede
 const semRede = ref(false);
 const online = ref(navigator.onLine);
-async function gravar() {
+/** Grava a grelha. Com porCima, grava sem a versão (depois de a pessoa escolher «Gravar por cima» num conflito). */
+async function gravar({ porCima = false } = {}) {
   if (!porGravar.value || temErros.value || accao.ocupado.value) return;
   const corpo = podeEditar.value ? notasAlteradas.value.map((l) => ({
     matricula: l.matricula, ac: l.ed.slice(0, 5).map(lerNota),
@@ -236,7 +242,8 @@ async function gravar() {
   guardarNoAparelho();
   const r = await accao.correr(async () => {
     // Esta página tem o seu próprio rascunho no aparelho e volta a tentar sozinha: não usa a fila geral
-    if (corpo.length) await api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, { trimestre }, { fila: false });
+    const query = { trimestre, ...(versao.value && porCima !== true ? { versao: versao.value } : {}) };
+    if (corpo.length) await api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, query, { fila: false });
     if (exames.length) await api.put(`/turmas/${t}/disciplinas/${d}/exame`, exames, undefined, { fila: false });
     return true;
   }, 'Gravado.');
@@ -249,6 +256,12 @@ async function gravar() {
     accao.erro.value = null;
     semRede.value = true;
   }
+}
+/** Conflito de versão: recarrega a grelha (as notas por gravar ficam no aparelho e voltam onde a outra pessoa não mexeu). */
+async function recarregarGrelha() {
+  guardarNoAparelho();
+  accao.erro.value = null;
+  await grelha.executar();
 }
 const aoVoltarRede = () => { online.value = true; if (semRede.value) gravar(); };
 const aoPerderRede = () => { online.value = false; };
@@ -371,6 +384,10 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                  :trimestre="sel.trimestre" :tecnico="Boolean(av?.tecnico)" />
 
     <MensagemAccao :erro="accao.erro.value" />
+    <div v-if="accao.erro.value?.codigo === CONFLITO_VERSAO" class="d-flex flex-wrap gap-2 mb-3" data-conflito-versao>
+      <button type="button" class="btn btn-sm btn-primary" @click="recarregarGrelha">Recarregar a grelha</button>
+      <button type="button" class="btn btn-sm btn-outline-danger" @click="gravar({ porCima: true })">Gravar por cima</button>
+    </div>
     <div v-if="recuperadas.repostas || recuperadas.ignoradas" class="recuperadas" role="status">
       <span v-if="recuperadas.repostas">
         Recuperámos as notas por gravar de {{ recuperadas.repostas }} {{ recuperadas.repostas === 1 ? 'aluno' : 'alunos' }},

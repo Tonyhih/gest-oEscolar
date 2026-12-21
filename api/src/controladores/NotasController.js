@@ -31,6 +31,7 @@ export class NotasController {
     const { params, query, body } = req.dados;
     const grelha = await this.#casos(req.bd).lancarNotas.executar(req.utilizador, {
       turmaId: params.id, disciplinaId: params.disciplinaId, trimestre: query.trimestre, itens: body, justificacao: query.justificacao,
+      versao: query.versao,
     });
     res.json(ApresentadorNotas.grelha(grelha));
   };

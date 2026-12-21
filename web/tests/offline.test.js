@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { api, configurarCliente, chaveConsulta, descreverEnvio } from '@/api/cliente.js';
 import { ligacao } from '@/offline/estado.js';
 import * as armazem from '@/offline/armazem.js';
-import { sincronizar, contarFila, tentarDeNovo } from '@/offline/fila.js';
+import { sincronizar, contarFila, tentarDeNovo, gravarPorCima } from '@/offline/fila.js';
+import { versaoDaGrelha } from '@/util/versaoGrelha.js';
 import { useAccao } from '@/composables/usePedido.js';
 
 const tokenDe = (sub) => `x.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.y`;
@@ -117,6 +118,29 @@ describe('registos sem internet (fila)', () => {
     f.mockReset().mockImplementation(semRede);
     await tentarDeNovo(recusado);
     expect((await contarFila())[0].estado).toBe('pendente');
+  });
+
+  it('conflito de versão nas notas (F0.10): fica recusado com o código; «Gravar por cima» reenvia sem a versão', async () => {
+    const f = vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
+    const notas = [{ matricula: 'm1', ac: [12, 12, 12, 12, 12], npp: 12, npt: 12 }];
+    await api.put('/turmas/t1/disciplinas/d1/notas', notas, { trimestre: 1, versao: '2026-12-21T10:00:00.000Z' }).catch(() => {});
+    f.mockReset().mockResolvedValue(resposta({ codigo: 'CONFLITO_VERSAO', mensagem: 'Outra pessoa gravou estas notas.' }, 409));
+    expect(await sincronizar()).toBe(0);
+    const [recusado] = await contarFila();
+    expect(recusado).toMatchObject({ estado: 'erro', codigo: 'CONFLITO_VERSAO', erro: 'Outra pessoa gravou estas notas.' });
+    expect(String(f.mock.calls[0][0])).toMatch(/versao=2026-12-21T10%3A00%3A00.000Z/);
+    f.mockReset().mockResolvedValue(resposta([], 200));
+    await gravarPorCima(recusado);
+    expect(String(f.mock.calls[0][0])).not.toMatch(/versao=/);
+    expect(String(f.mock.calls[0][0])).toMatch(/trimestre=1/);
+    expect(await contarFila()).toHaveLength(0);
+  });
+
+  it('a versão da grelha é o maior actualizadoEm das linhas', () => {
+    expect(versaoDaGrelha([{ actualizadoEm: '2026-12-21T10:00:00.000Z' }, { actualizadoEm: null }, { actualizadoEm: '2026-12-21T10:00:00.500Z' }]))
+      .toBe('2026-12-21T10:00:00.500Z');
+    expect(versaoDaGrelha([{ actualizadoEm: null }])).toBeNull();
+    expect(versaoDaGrelha(undefined)).toBeNull();
   });
 
   it('com o servidor em baixo (5xx) não marca como recusado: tenta mais tarde', async () => {

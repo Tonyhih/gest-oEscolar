@@ -24,6 +24,12 @@ export class RegraViolada extends ErroDominio { static CODIGO = 'REGRA'; }
 /** O estado actual não permite a operação (por exemplo, a cobrança já foi paga, a turma está cheia). */
 export class Conflito extends ErroDominio { static CODIGO = 'CONFLITO'; }
 
+/**
+ * Os dados mudaram desde que a pessoa os abriu (por exemplo, outra pessoa gravou a mesma grelha de notas):
+ * gravar por cima apagaria a alteração da outra pessoa sem ninguém saber.
+ */
+export class ConflitoDeVersao extends Conflito { static CODIGO = 'CONFLITO_VERSAO'; }
+
 /** O utilizador não pode fazer a operação com o seu perfil. */
 export class SemPermissao extends ErroDominio { static CODIGO = 'PROIBIDO'; }
 
