@@ -62,7 +62,7 @@ export class PoolPdf {
   }
 
   /**
-   * Gera o documento `nome` (uma função de pdf/documentos.js) com os dados `dados`.
+   * Gera o documento `nome` (um nome do catálogo, pdf/documentos/catalogo.js) com os dados `dados`.
    * Os dados atravessam para o trabalhador por cópia estruturada: só valores simples, listas,
    * objectos e datas (sem funções nem classes).
    * @returns {Promise<Buffer>}
