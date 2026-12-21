@@ -11,7 +11,6 @@ import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
 import * as quadroHonra from '../services/quadroHonra.js';
-import * as acessoRestrito from '../services/acessoRestrito.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -31,14 +30,6 @@ export const sistema = {
     await req.bd.query('SELECT 1');
     return { estado: 'ok' };
   }),
-};
-
-/** Acesso restrito do administrador da plataforma (palavra-passe confirmada; palavra-passe dos directores). */
-export const acessoRestritoCtrl = {
-  estado: acao((req, d, u) => acessoRestrito.estado(req.bd, u, req.sessao)),
-  entrar: acao((req, d, u) => acessoRestrito.entrar(req.bd, u, req.sessao, d.body)),
-  sair: acao((req, d, u) => acessoRestrito.sair(req.bd, u, req.sessao)),
-  pedidoObrigatorio: acao((req, d, u) => acessoRestrito.definirPedidoObrigatorio(req.bd, u, d.body)),
 };
 
 export const turmasCtrl = {
