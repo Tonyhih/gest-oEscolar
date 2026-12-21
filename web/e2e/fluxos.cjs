@@ -420,7 +420,10 @@ let processoKiala = '';
     await p.waitForURL(/#\/entrar/);
     await p.getByText('Como secretária').waitFor(); // o formulário lembra o último perfil
     // A encarregada abre a ligação do QR / WhatsApp: o ecrã de entrada já vem na opção certa, com o telemóvel
+    // Abrir a ligação é carregar a página de novo (no mesmo separador, só o # mudaria e o ecrã de entrada já
+    // aberto não relê o telemóvel: registado no relatório da Fase 0)
     await p.goto(`${URL}#/entrar?perfil=encarregado&u=${encodeURIComponent(telJoana)}`);
+    await p.reload();
     if ((await p.locator('#email').inputValue()) !== telJoana) throw new Error('O telemóvel da ligação não foi preenchido');
     await p.locator('#palavra-passe').fill(codigo.toLowerCase());
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
