@@ -5,6 +5,7 @@ export { EstadoTrimestre } from './EstadoTrimestre.js';
 export { AcessoNotas, exigirLeituraDisciplina, exigirProfessorDaDisciplina } from './AcessoNotas.js';
 export { LancamentoNotas } from './LancamentoNotas.js';
 export { CorrecaoNota } from './CorrecaoNota.js';
-export { RegraTransicao } from './RegraTransicao.js';
+export { RegraTransicao, decidirTransicao } from './RegraTransicao.js';
+export { notaNecessaria } from './NotaNecessaria.js';
 export { Pauta } from './Pauta.js';
 export { arredondarNota, mediaArredondada, notaArredondadaOuNula, classificacaoFinalCurso } from './MediasCertificado.js';

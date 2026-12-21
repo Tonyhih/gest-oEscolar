@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarBd } from './ajuda.js';
-import { decidirTransicao } from '../../src/services/avaliacao.js';
+import { decidirTransicao } from '../../src/dominio/avaliacao/index.js';
 
 let bd;
 beforeAll(async () => { bd = await criarBd({ comSeed: true }); });

@@ -50,3 +50,12 @@ export class RegraTransicao {
     return { situacao: motivos.length ? 'nao_transita' : 'transita', negativas: negativas.length, motivos };
   }
 }
+
+/**
+ * Atalho para quem decide uma só vez: new RegraTransicao(classe).decidir(resultados).
+ * @param {{ notaMinimaAprovacao: number, minimoNegativa: number, maxNegativas: number, classeDeExame: boolean }} classe
+ * @param {{ notaFinal: number|null, chave: boolean }[]} resultados  um por disciplina do plano
+ */
+export function decidirTransicao(classe, resultados) {
+  return new RegraTransicao(classe).decidir(resultados);
+}

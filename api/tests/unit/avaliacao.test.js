@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decidirTransicao, notaNecessaria } from '../../src/services/avaliacao.js';
+import { decidirTransicao, notaNecessaria } from '../../src/dominio/avaliacao/index.js';
 
 const normal20 = { notaMinimaAprovacao: 10, minimoNegativa: 7, maxNegativas: 2, classeDeExame: false };
 const normal10 = { notaMinimaAprovacao: 5, minimoNegativa: 3.5, maxNegativas: 2, classeDeExame: false };

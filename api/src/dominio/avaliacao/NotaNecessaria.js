@@ -1,19 +1,7 @@
 /**
- * Regras de transição (RF29, RN13–RN17). Funções puras, sem acesso à base de dados.
- * As médias (MT, MFD, CF) são calculadas em numeric pela vista v_resultados_disciplina;
- * aqui só se decide com base nas notas finais, que já são inteiros.
+ * «Quanto preciso?» do portal do aluno (Fase 3, domínio da avaliação). Função pura, sem acesso à base de dados.
+ * Responsabilidade única: só a conta; as MT vêm já lidas.
  */
-
-import { RegraTransicao } from '../dominio/avaliacao/RegraTransicao.js';
-
-/**
- * Mantida para quem já a usa; a regra está no domínio (RegraTransicao).
- * @param {{ notaMinimaAprovacao: number, minimoNegativa: number, maxNegativas: number, classeDeExame: boolean }} classe
- * @param {{ notaFinal: number|null, chave: boolean }[]} resultados  um por disciplina do plano
- */
-export function decidirTransicao(classe, resultados) {
-  return new RegraTransicao(classe).decidir(resultados);
-}
 
 const umaCasaAcima = (x) => Math.ceil(x * 10 - 1e-9) / 10;
 

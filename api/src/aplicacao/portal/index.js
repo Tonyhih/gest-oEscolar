@@ -4,7 +4,7 @@
 import { RepositorioPortal } from '../../repositorios/RepositorioPortal.js';
 import { registar } from '../../services/auditoria.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
-import { notaNecessaria } from '../../services/avaliacao.js';
+import { notaNecessaria } from '../../dominio/avaliacao/NotaNecessaria.js';
 import { proximas } from '../provas/index.js';
 import { fichaFinanceira } from '../../services/financas.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
