@@ -11,6 +11,8 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasEstrutura } from './estrutura.js';
+import { EstruturaController } from '../controladores/EstruturaController.js';
 import { rotasTurmas } from './turmas.js';
 import { TurmasController } from '../controladores/TurmasController.js';
 import { rotasDocumentos, rotaReimpressao } from './documentos.js';
@@ -99,33 +101,8 @@ export function criarRotas(config) {
   r.post('/utilizadores/:id/repor-palavra-passe', auth, pode('utilizadores.gerir'), v({ params: paramsId }), C.utilizadoresCtrl.reporPalavraPasse);
 
   // ---------------------------------------------------------- Estrutura de ensino
-  const S = C.estruturaCtrl;
   const escola = [auth, pode('escola.consultar')];
-  r.get('/anos-lectivos', ...escola, S.listarAnos);
-  r.post('/anos-lectivos', auth, pode('anosLectivos.gerir'), v({ body: E.anoLectivo }), S.criarAno);
-  r.patch('/anos-lectivos/:id', auth, pode('anosLectivos.gerir'), v({ params: paramsId, body: E.actualizarAno }), S.actualizarAno);
-  // Prazo de lançamento prolongado só para uma turma (direcção pedagógica)
-  r.get('/anos-lectivos/:id/prolongamentos', auth, pode('anosLectivos.gerir'), v({ params: paramsId }), S.listarProlongamentos);
-  r.put('/turmas/:id/trimestres/:n/prolongamento', auth, pode('anosLectivos.gerir'), v({ params: E.paramsTurmaTrimestre, body: E.prolongamentoTurma }), S.prolongarTrimestreTurma);
-  r.delete('/anos-lectivos/:id', auth, pode('anosLectivos.gerir'), v({ params: paramsId }), C.apagarCtrl.ano);
-  r.post('/anos-lectivos/:id/activar', auth, pode('anosLectivos.activar'), v({ params: paramsId }), S.activarAno);
-  r.get('/catalogo/classes', ...escola, S.catalogo);
-  r.get('/classes', ...escola, S.listarClasses);
-  r.post('/classes', auth, pode('anosLectivos.gerir'), v({ body: E.classe }), S.criarClasse);
-  r.patch('/classes/:id', auth, pode('anosLectivos.gerir'), v({ params: paramsId, body: E.configClasse }), S.actualizarClasse);
-  r.delete('/classes/:id', auth, pode('anosLectivos.gerir'), v({ params: paramsId }), C.apagarCtrl.classe);
-  r.get('/cursos', ...escola, S.listarCursos);
-  r.post('/cursos', auth, pode('cursos.gerir'), v({ body: E.curso }), S.criarCurso);
-  r.patch('/cursos/:id', auth, pode('cursos.gerir'), v({ params: paramsId, body: E.actualizarCurso }), S.actualizarCurso);
-  r.delete('/cursos/:id', auth, pode('cursos.gerir'), v({ params: paramsId }), C.apagarCtrl.curso);
-  r.get('/disciplinas', ...escola, S.listarDisciplinas);
-  r.post('/disciplinas', auth, pode('cursos.gerir'), v({ body: E.disciplina }), S.criarDisciplina);
-  r.patch('/disciplinas/:id', auth, pode('cursos.gerir'), v({ params: paramsId, body: E.actualizarDisciplina }), S.actualizarDisciplina);
-  r.delete('/disciplinas/:id', auth, pode('cursos.gerir'), v({ params: paramsId }), C.apagarCtrl.disciplina);
-  r.get('/planos-curriculares', ...escola, v({ query: E.filtroPlanos }), S.listarPlanos);
-  r.post('/planos-curriculares', auth, pode('cursos.gerir'), v({ body: E.plano }), S.criarPlano);
-  r.put('/planos-curriculares/:id', auth, pode('cursos.gerir'), v({ params: paramsId, body: E.substituirPlano }), S.substituirPlano);
-  r.delete('/planos-curriculares/:id', auth, pode('cursos.gerir'), v({ params: paramsId }), C.apagarCtrl.plano);
+  rotasEstrutura(r, { auth, escola, controller: new EstruturaController(), apagar: C.apagarCtrl });
 
   // ---------------------------------------------------------- Pessoas
   const P = C.pessoasCtrl;

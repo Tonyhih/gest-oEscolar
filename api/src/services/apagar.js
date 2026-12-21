@@ -7,7 +7,7 @@
 import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { camel } from '../util/sql.js';
 import { registar } from './auditoria.js';
-import { verificarCoordenacao } from './estrutura.js';
+import { verificarCoordenacao } from '../aplicacao/estrutura/partilhado.js';
 
 /** O que impede apagar, pela tabela que ainda usa o registo (erro 23503 da base de dados). */
 const MOTIVOS = {

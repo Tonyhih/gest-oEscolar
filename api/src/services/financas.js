@@ -1,7 +1,7 @@
 import { camel } from '../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
-import { anoActivo } from './estrutura.js';
+import { anoActivo } from '../aplicacao/estrutura/partilhado.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import { casosDeUsoFinancas } from '../aplicacao/financas/index.js';
 import { ApresentadorFinancas } from '../vistas/financas/ApresentadorFinancas.js';
