@@ -1,1 +1,16 @@
-{}
+{
+  "POST /auth/login": "esperado: entrar não altera dados (as entradas falhadas vão para os eventos de segurança); só audita quando a primeira entrada muda a conta",
+  "POST /auth/renovar": "esperado: renovar a sessão não altera dados",
+  "POST /auth/sair": "esperado: terminar a sessão não altera dados da escola",
+  "POST /auth/sair-pendente": "esperado: terminar a sessão não altera dados da escola",
+  "POST /auth/pedido-acesso": "por decidir: pedido público de acesso ao portal; fica na tabela pedidos_acesso, mas não na auditoria",
+  "POST /plataforma/acesso-restrito/sair": "esperado: fechar o acesso restrito não altera dados",
+  "POST /avisos-equipa/lidos": "esperado: marcar avisos como lidos",
+  "POST /portal/avisos/lidos": "esperado: marcar avisos como lidos",
+  "POST /acompanhamento/lembretes": "por decidir: os lembretes aos professores só ficam na auditoria nalguns casos",
+  "POST /trimestres/:id/publicar": "por decidir: a publicação em lote só audita quando publica alguma turma (verificar se as recusadas deviam ficar registadas)",
+  "POST /cursos": "possível falha: services/estrutura.js criarCurso não chama registar()",
+  "PATCH /cursos/:id": "possível falha: services/estrutura.js actualizarCurso não chama registar()",
+  "POST /disciplinas": "possível falha: services/estrutura.js criarDisciplina não chama registar()",
+  "POST /encarregados": "possível falha: services/pessoas.js criarEncarregado não chama registar()"
+}

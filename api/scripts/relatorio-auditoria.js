@@ -36,6 +36,14 @@ for (const c of ['nunca', 'às vezes', 'sempre']) {
   for (const k of lista) console.log(`  ${k}  (${porRota.get(k).auditadas}/${porRota.get(k).chamadas})`);
 }
 
+// Rotas de escrita que nenhum teste chamou com sucesso: não se sabe se auditam (só informação)
+const rotasDaApi = [...readFileSync(new URL('../src/routes/index.js', import.meta.url), 'utf8')
+  .matchAll(/r\.(post|put|patch|delete)\('([^']+)'/g)]
+  .map(([, m, caminho]) => `${m.toUpperCase()} ${caminho.replace(/:[A-Za-z]+/g, ':id')}`);
+const semMedicao = [...new Set(rotasDaApi)].filter((k) => !porRota.has(k)).sort();
+console.log(`\nSEM MEDIÇÃO: nenhum teste as chama com sucesso (${semMedicao.length}):`);
+for (const k of semMedicao) console.log(`  ${k}`);
+
 const novas = rotas.filter((k) => classe(porRota.get(k)) !== 'sempre' && !(k in lacunas));
 const resolvidas = Object.keys(lacunas).filter((k) => porRota.has(k) && classe(porRota.get(k)) === 'sempre');
 if (novas.length) {
