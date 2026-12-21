@@ -20,7 +20,6 @@ import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
 import * as provas from '../services/provas.js';
 import * as apagar from '../services/apagar.js';
 import * as quadroHonra from '../services/quadroHonra.js';
-import * as cobranca from '../services/cobranca.js';
 import * as acessoRestrito from '../services/acessoRestrito.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
@@ -78,22 +77,6 @@ export const acessoRestritoCtrl = {
   entrar: acao((req, d, u) => acessoRestrito.entrar(req.bd, u, req.sessao, d.body)),
   sair: acao((req, d, u) => acessoRestrito.sair(req.bd, u, req.sessao)),
   pedidoObrigatorio: acao((req, d, u) => acessoRestrito.definirPedidoObrigatorio(req.bd, u, d.body)),
-};
-
-/** Cobrança (administrador da plataforma). */
-export const cobrancaCtrl = {
-  definicoes: acao((req) => cobranca.definicoes(req.bd)),
-  actualizarDefinicoes: acao((req, d, u) => cobranca.actualizarDefinicoes(req.bd, u, d.body)),
-  resumo: acao((req) => cobranca.resumoEscolas(req.bd)),
-  definirPreco: acao((req, d, u) => cobranca.definirPrecoEscola(req.bd, u, d.params.id, d.body)),
-  emitir: acao((req, d, u) => cobranca.emitirNota(req.bd, u, d.params.id, d.body), 201),
-  listar: acao((req, d) => cobranca.listarNotas(req.bd, d.query)),
-  pagamento: acao((req, d, u) => cobranca.registarPagamento(req.bd, u, d.params.id, d.body)),
-  auditoria: acao((req, d) => cobranca.auditoriaPlataforma(req.bd, d.query)),
-  async pdf(req, res) {
-    const { nome, buffer } = await cobranca.notaPdf(req.bd, req.dados.params.id);
-    enviarPdf(res, nome, buffer);
-  },
 };
 
 export const utilizadoresCtrl = {
