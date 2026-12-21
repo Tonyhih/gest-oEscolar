@@ -3,7 +3,7 @@
 import { camel } from '../util/sql.js';
 import { regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
-import { exigirProfessorDaDisciplina, obterTurmaAcessivel } from './turmas.js';
+import { exigirProfessorDaDisciplina, obterTurmaAcessivel } from '../aplicacao/turmas/acessoTurma.js';
 import { exigirLeituraDisciplina } from '../dominio/avaliacao/AcessoNotas.js';
 
 /** Nome de cada prova, conforme o ramo da turma. */

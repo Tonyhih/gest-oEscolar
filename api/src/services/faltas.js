@@ -2,7 +2,7 @@ import { camel } from '../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import * as avisos from './avisos.js';
 import { registar } from './auditoria.js';
-import { exigirProfessorDaDisciplina, obterTurmaAcessivel } from './turmas.js';
+import { exigirProfessorDaDisciplina, obterTurmaAcessivel } from '../aplicacao/turmas/acessoTurma.js';
 import { Falta } from '../dominio/faltas/index.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);

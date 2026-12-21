@@ -6,7 +6,6 @@ import * as plataforma from '../services/plataforma.js';
 import * as utilizadores from '../services/utilizadores.js';
 import * as estrutura from '../services/estrutura.js';
 import * as pessoas from '../services/pessoas.js';
-import * as turmas from '../services/turmas.js';
 import * as faltas from '../services/faltas.js';
 import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
@@ -176,9 +175,6 @@ export const turmasCtrl = {
   async listaReuniao(req, res) {
     enviarPdf(res, 'lista-reuniao-encarregados.pdf', await direccaoTurma.listaReuniaoPdf(req.bd, req.utilizador, req.dados.params.id));
   },
-  listar: acao((req, d, u) => turmas.listar(req.bd, u, d.query)),
-  areaDoProfessor: acao((req, d, u) => turmas.areaDoProfessor(req.bd, u)),
-  ranking: acao((req, d, u) => turmas.ranking(req.bd, u, d.params.id, d.query)),
   quadroHonra: acao((req, d, u) => quadroHonra.daEscola(req.bd, u, d.query)),
   quadroEspecial: acao((req, d, u) => quadroHonra.especial(req.bd, u)),
   guardarQuadroEspecial: acao((req, d, u) => quadroHonra.guardarEspecial(req.bd, u, d.body)),
@@ -187,12 +183,6 @@ export const turmasCtrl = {
   fotografiaQuadro: acao((req, d, u) => quadroHonra.fotografia(req.bd, u, d.params.id)),
   guardarFotografiaQuadro: acao((req, d, u) => quadroHonra.guardarFotografia(req.bd, u, d.params.id, d.body)),
   apagarFotografiaQuadro: acao((req, d, u) => quadroHonra.apagarFotografia(req.bd, u, d.params.id)),
-  obter: acao((req, d, u) => turmas.obter(req.bd, u, d.params.id)),
-  criar: acao((req, d, u) => turmas.criar(req.bd, u, d.body), 201),
-  actualizar: acao((req, d, u) => turmas.actualizarTurma(req.bd, u, d.params.id, d.body)),
-  listarAtribuicoes: acao((req, d, u) => turmas.listarAtribuicoes(req.bd, u, d.params.id)),
-  definirAtribuicoes: acao((req, d, u) => turmas.definirAtribuicoes(req.bd, u, d.params.id, d.body)),
-  distribuicao: acao((req, d, u) => turmas.distribuicao(req.bd, u, d.query)),
 };
 
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
