@@ -2,7 +2,7 @@
 
 **Data:** 21 de Dezembro de 2026 · **Estado:** proposta, à espera de aprovação
 **Baseado em:** [docs/CURRENT_STATE.md](CURRENT_STATE.md) (problemas P1 a P10, secção 14), [docs/ARCHITECTURE.md](ARCHITECTURE.md) (aprovado a 21 dez) e [AGENTS.md](../AGENTS.md).
-**Execução:** a Fase 0 é feita já, pelo agente, uma tarefa por PR, cada uma aprovada pelo António antes de ser junta. **Lançamento:** 15 de Janeiro de 2027. **Dados:** ainda não há escolas reais, só dados de teste.
+**Execução:** todas as fases são feitas já, uma depois da outra, pelo agente, uma tarefa por PR, cada uma aprovada pelo António antes de ser junta. **Lançamento:** 15 de Janeiro de 2027. **Dados:** ainda não há escolas reais, só dados de teste.
 
 Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é pequena, cabe num PR e tem um critério verificável. As regras de trabalho estão no `AGENTS.md`: passos pequenos, sistema sempre a funcionar, um PR por tarefa, nada se junta sem aprovação do responsável.
 
@@ -12,12 +12,12 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 
 | Pedido | Como fica neste plano | Porquê |
 |---|---|---|
-| "TypeScript gradual se aprovado" na Fase 0 | **Sai da Fase 0.** A verificação de tipos com `checkJs` entra na Fase 3, depois do lançamento | ARCHITECTURE §10 aprovou "sem TypeScript agora; `checkJs` depois do lançamento" |
+| "TypeScript gradual se aprovado" na Fase 0 | **Sai da Fase 0.** A verificação de tipos com `checkJs` entra na Fase 3 (F3.4) | ARCHITECTURE §10 aprovou "sem TypeScript" e `checkJs` só depois do lançamento; como todas as fases passaram para antes do lançamento, §10 tem de ser actualizado (secção 9) |
 | Lint na Fase 0 | **Não entra.** No lugar dele, um teste que garante que o domínio não importa nada de fora (F0.2) | ESLint não está em ARCHITECTURE.md e o plano não pode trazer tecnologias novas. Fica como decisão para aprovar (secção 9) |
 | Fase 2: hierarquia de perfis | **`Utilizador` tem um `Perfil`** (composição) e `Perfil.de(utilizador)` é a Factory | ARCHITECTURE §1.3 e AGENTS.md §3 |
 | Fase 4: Strategy de cálculo de propinas | **Fica condicionada** à definição de "comparticipação". Na Fase 4 entra a Strategy que já existe (`RegimeAvaliacao`) com a correcção de Liskov | ARCHITECTURE §5.2 |
 | Fase 5: Adapter de pagamentos e SMS | **Não entra** enquanto não houver fornecedor. O Adapter que conta é o `LigacaoBase` (já existe) | ARCHITECTURE §5.2 |
-| "Nenhuma fase começa sem a anterior concluída" e "o que tem de estar pronto antes de 15 jan" | **Os 7 trabalhos aprovados para antes do lançamento (ARCHITECTURE §12.1) entram todos na Fase 0**, junto com a rede de segurança. As Fases 1 a 5 são depois do lançamento, uma de cada vez | Esses 7 trabalhos tocam em fases diferentes (erros, dinheiro, conflitos offline). Pô-los na Fase 0 cumpre as duas regras: a ordem das fases e a lista aprovada |
+| "Nenhuma fase começa sem a anterior concluída" e "o que tem de estar pronto antes de 15 jan" | **Os 7 trabalhos aprovados para antes do lançamento (ARCHITECTURE §12.1) entram todos na Fase 0**, junto com a rede de segurança. As Fases 1 a 5 seguem-se logo a seguir, também antes do lançamento, cada uma só depois da anterior concluída | Esses 7 trabalhos tocam em fases diferentes (erros, dinheiro, conflitos offline). Pô-los na Fase 0 cumpre as duas regras: a ordem das fases e a lista aprovada |
 
 ---
 
@@ -26,7 +26,7 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 | Fase | Quando | Tema | Pilar / princípio |
 |---|---|---|---|
 | **0** | **Já, a seguir à aprovação deste plano** | Rede de segurança e os 7 trabalhos aprovados | Base para todos; I e D do SOLID (erros), encapsulamento (`Dinheiro`) |
-| 1 | Depois do lançamento | Entidades do domínio que faltam | Abstracção, encapsulamento |
+| 1 | Já, depois da Fase 0 | Entidades do domínio que faltam | Abstracção, encapsulamento |
 | 2 | Depois da Fase 1 | `Utilizador` + `Perfil` e Factory | Polimorfismo, composição; O e L |
 | 3 | Depois da Fase 2 | Camadas, Repository e injecção nos módulos antigos | S, I, D |
 | 4 | Depois da Fase 3 | Observer, Command, Strategy e State | O, S |
@@ -44,7 +44,7 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 
 ---
 
-## 2. Fase 0: rede de segurança e trabalho antes do lançamento
+## 2. Fase 0: rede de segurança e os 7 trabalhos aprovados
 
 **Objectivo:** chegar a 15 de Janeiro com os riscos maiores do diagnóstico cobertos por testes e corrigidos, sem mudar o que a app mostra (excepto o aviso de conflito em F0.10).
 **Pilar / princípio:** inversão de dependências (o domínio deixa o HTTP), encapsulamento (`Dinheiro`), e a rede de testes que as fases seguintes exigem.
@@ -104,14 +104,14 @@ São as próprias tarefas F0.1 a F0.6. Além disso: cada tarefa de F0.7 a F0.11 
 | Risco | Mitigação |
 |---|---|
 | Mudanças de produção feitas depressa, umas atrás das outras | Redes de segurança primeiro (não mexem em produção); um PR por tarefa, com os testes a passar antes de seguir para a próxima |
-| F0.3 encontra muitas rotas sem auditoria | Regista-se a lista; antes do lançamento corrigem-se só as de notas, pagamentos e contas; as outras vão para a Fase 4 (Observer) |
+| F0.3 encontra muitas rotas sem auditoria | Regista-se a lista; na Fase 0 corrigem-se só as de notas, pagamentos e contas; as outras resolvem-se na Fase 4 (Observer) |
 | F0.10 muda o que o professor vê | Campo opcional: versões antigas da app gravam como hoje; mensagem clara; testado no e2e |
 | e2e lento ou instável no CI | Corre num job à parte; uma falha investiga-se, nunca se desliga (AGENTS.md §10) |
 | Publicação automática em `main` (`vps.yml`) | Cada PR que mexa em `api/` ou `web/` só se junta com aprovação |
 
 ---
 
-## 3. Fase 1: entidades do domínio que faltam (depois do lançamento)
+## 3. Fase 1: entidades do domínio que faltam
 
 **Objectivo:** dar classe às entidades que hoje são linhas soltas nos serviços antigos, sem mudar a base de dados nem as rotas.
 **Pilar:** abstracção e encapsulamento (ARCHITECTURE §1.1 e §1.2).
@@ -225,15 +225,21 @@ Tarefas transversais da fase:
 
 ---
 
-## 8. Resumo do que tem de estar pronto antes de 15 de Janeiro de 2027
+## 8. O que se faz antes de 15 de Janeiro de 2027
 
-Toda a **Fase 0** (secção 2), feita já, pela ordem de §2.2. As Fases 1 a 5 começam depois do lançamento, uma de cada vez, como em ARCHITECTURE §12.2.
+**Todas as fases, de 0 a 5**, feitas já e em sequência: cada fase só começa quando a anterior cumpre os seus critérios de conclusão. Cada tarefa é um PR aprovado pelo António. Ficam fora só as duas tarefas que dependem de decisões ainda por tomar: F4.7 (Strategy de propinas, à espera da definição de comparticipação) e F5.7 (Adapters de pagamentos ou SMS, à espera de fornecedor).
+
+No fim da Fase 5 repete-se o ensaio completo da Fase 0 (e2e, PWA e APK num Android, modo offline).
+
+**Risco maior:** a Fase 3 migra cerca de 6200 linhas de `services/` (CURRENT_STATE §4) e muda quase todos os módulos da API em pouco tempo antes de 15 de Janeiro. Mitigação: cada fase termina com o sistema a funcionar e todos os testes verdes, por isso o que estiver concluído à data do lançamento é estável; **[Aprovação]** proponho que, nos dois dias antes do lançamento, só se juntem correcções e o ensaio final, mesmo que uma fase fique a meio (os módulos ainda não migrados continuam a funcionar no estilo antigo).
 
 ## 9. Decisões que precisam da aprovação do António
 
 1. **Os 7 trabalhos aprovados para antes do lançamento entram na Fase 0**, para respeitar ao mesmo tempo a ordem das fases e a lista de ARCHITECTURE §12.1.
-2. **Sem lint (ESLint) por agora**, porque não está em ARCHITECTURE.md. Se o quiser, entra numa tarefa própria da Fase 0, com a dependência justificada.
-3. **A Fase 0 faz-se já**, pela ordem de §2.2, um PR por tarefa, com um ensaio completo no fim (incluindo a APK num Android).
+2. **Todas as fases antes do lançamento**, como pedido. Obriga a actualizar o `ARCHITECTURE.md`: §12 (deixa de haver "depois do lançamento", excepto F4.7 e F5.7) e §10 (`checkJs` passa para a Fase 3, antes do lançamento).
+3. **Só correcções nos dois dias antes do lançamento**, mesmo que uma fase fique a meio (secção 8).
+4. **Sem lint (ESLint) por agora**, porque não está em ARCHITECTURE.md. Se o quiser, entra numa tarefa própria da Fase 0, com a dependência justificada.
+5. **A Fase 0 faz-se já**, pela ordem de §2.2, um PR por tarefa, com um ensaio completo no fim (incluindo a APK num Android).
 
 ## 10. Primeira tarefa recomendada
 
