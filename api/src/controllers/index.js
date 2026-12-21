@@ -10,7 +10,6 @@ import * as financas from '../services/financas.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
-import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
 import * as quadroHonra from '../services/quadroHonra.js';
 import * as acessoRestrito from '../services/acessoRestrito.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
@@ -111,12 +110,6 @@ export const acompanhamentoCtrl = {
     const b = await acompanhamento.aproveitamentoPdf(req.bd, req.utilizador, req.dados.query);
     enviarPdf(res, `aproveitamento-${req.dados.query.trimestre ?? 'trimestre'}.pdf`, b);
   },
-};
-
-export const pedidosDocumentosCtrl = {
-  listar: acao((req, d, u) => pedidosDocumentos.listar(req.bd, u, d.query)),
-  criar: acao((req, d, u) => pedidosDocumentos.criar(req.bd, u, d.body), 201),
-  mudarEstado: acao((req, d, u) => pedidosDocumentos.mudarEstado(req.bd, u, d.params.id, d.body)),
 };
 
 export const auditoriaCtrl = {

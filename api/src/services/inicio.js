@@ -1,7 +1,7 @@
 import { camel } from '../util/sql.js';
 import { listarTurmas } from '../aplicacao/turmas/index.js';
 import { contarPedidos } from '../aplicacao/acessos/index.js';
-import { contarAbertos as contarPedidosDocumentos } from './pedidosDocumentos.js';
+import { contarAbertos as contarPedidosDocumentos } from '../aplicacao/pedidosDocumentos/index.js';
 import { Perfil } from '../dominio/utilizadores/index.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
