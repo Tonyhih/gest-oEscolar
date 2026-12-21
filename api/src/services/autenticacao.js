@@ -7,6 +7,7 @@ import { normalizarTelefone, telefoneValido } from '../util/telefone.js';
 import { chaveEntrada, comBloqueio } from './tentativas.js';
 import { problemaPalavraPasse } from '../validacao/palavraPasse.js';
 import { consultaPreparada } from '../infra/ligacao.js';
+import { CodigoAcesso } from '../dominio/acessos/CodigoAcesso.js';
 
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
@@ -45,12 +46,7 @@ export function gerarSenha() {
  * palavra-passe provisória: devolve-o na forma com que foi gravado, em maiúsculas e com o hífen, para a
  * pessoa poder escrevê-lo em minúsculas ou sem o hífen. Devolve null se o texto não tiver esse formato.
  */
-export function codigoProvisorio(texto) {
-  const t = String(texto ?? '').trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(t)) return null;
-  const limpo = t.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return limpo.length === 8 ? `${limpo.slice(0, 4)}-${limpo.slice(4)}` : null;
-}
+export const codigoProvisorio = (texto) => CodigoAcesso.comoPalavraPasseProvisoria(texto);
 
 /** Nome de utilizador gerado: «PJ» + 6 letras e números (sem I, O, 0 e 1). */
 export const NOME_UTILIZADOR = /^PJ[A-HJ-NP-Z2-9]{6}$/i;
