@@ -61,6 +61,6 @@ export class RepositorioAcessoRestrito extends RepositorioBase {
 
   /** @param {(uow: ConsultasAcessoRestrito) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasAcessoRestrito(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasAcessoRestrito(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }

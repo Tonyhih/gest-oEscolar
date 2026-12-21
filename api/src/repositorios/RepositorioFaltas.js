@@ -155,6 +155,6 @@ export class RepositorioFaltas extends RepositorioBase {
 
   /** @param {(uow: ConsultasFaltas) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasFaltas(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasFaltas(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }

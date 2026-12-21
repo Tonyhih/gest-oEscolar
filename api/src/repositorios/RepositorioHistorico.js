@@ -68,6 +68,6 @@ export class RepositorioHistorico extends RepositorioBase {
 
   /** @param {(uow: ConsultasHistorico) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasHistorico(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasHistorico(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }

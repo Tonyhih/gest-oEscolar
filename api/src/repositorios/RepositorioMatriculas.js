@@ -42,7 +42,7 @@ export class RepositorioMatriculas extends RepositorioBase {
   }
 
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new UnidadeTrabalhoMatriculas(cliente, this.escolaId)));
+    return this.transaccao((cliente, eventos) => fn(new UnidadeTrabalhoMatriculas(cliente, this.escolaId), eventos));
   }
 }
 

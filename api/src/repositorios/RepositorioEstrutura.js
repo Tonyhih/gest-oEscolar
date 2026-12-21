@@ -192,6 +192,6 @@ export class RepositorioEstrutura extends RepositorioBase {
 
   /** @param {(uow: ConsultasEstrutura) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasEstrutura(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasEstrutura(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }

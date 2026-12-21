@@ -103,6 +103,6 @@ export class RepositorioEstagios extends RepositorioBase {
 
   /** @param {(uow: ConsultasEstagios) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new ConsultasEstagios(async (sql, p) => (await cliente.query(sql, p)).rows, cliente)));
+    return this.transaccao((cliente, eventos) => fn(new ConsultasEstagios(async (sql, p) => (await cliente.query(sql, p)).rows, cliente), eventos));
   }
 }

@@ -139,7 +139,7 @@ export class RepositorioNotas extends RepositorioBase {
 
   /** Corre fn(unidade) numa transacção: tudo o que a unidade grava confirma ou desfaz-se junto. */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn(new UnidadeTrabalhoNotas(cliente, this.escolaId)));
+    return this.transaccao((cliente, eventos) => fn(new UnidadeTrabalhoNotas(cliente, this.escolaId), eventos));
   }
 }
 
