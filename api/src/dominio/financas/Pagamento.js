@@ -1,5 +1,5 @@
 import { conflito, naoEncontrado, regra } from '../partilhado/erros.js';
-import { Dinheiro } from './Dinheiro.js';
+import { Dinheiro } from '../partilhado/Dinheiro.js';
 import { EstadoPagamento } from './EstadoPagamento.js';
 
 export const METODOS = ['numerario', 'transferencia', 'multicaixa', 'deposito', 'outro'];

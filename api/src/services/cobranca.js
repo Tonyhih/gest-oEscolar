@@ -6,12 +6,14 @@ import { paginar } from '../util/sql.js';
 import { registar } from './auditoria.js';
 import { dadosEscola } from './documentos.js';
 import * as pdf from '../pdf/gerador.js';
+import { Dinheiro } from '../dominio/partilhado/Dinheiro.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 /** Cópia, na auditoria de cada escola, da mudança do preço por aluno da plataforma. */
 export const ACCAO_COPIA_PRECO = 'preco_aluno_plataforma';
-// O PostgreSQL devolve numeric como texto (no pg); os testes (PGlite) já o convertem em número
-const kz = (v) => (v === null || v === undefined ? null : Number(v));
+// O PostgreSQL devolve numeric como texto (no pg); os testes (PGlite) já o convertem em número. Um valor em
+// falta fica null; as contas fazem-se com o Dinheiro, em cêntimos.
+const kz = (v) => Dinheiro.opcional(v)?.kwanzas ?? null;
 
 /** Número da nota de cobrança: «NC 7/2026». */
 export const numeroTexto = ({ numero, ano }) => `NC ${numero}/${ano}`;
@@ -95,12 +97,12 @@ export async function resumoEscolas(bd) {
       id: r.id, nome: r.nome, codigo: r.codigo, estado: r.estado, anoLectivo: r.ano_lectivo ?? null,
       alunosMatriculados: r.alunos_matriculados,
       precoProprio: kz(r.preco_proprio), precoAluno,
-      valor: Math.round(r.alunos_matriculados * precoAluno * 100) / 100,
+      valor: Dinheiro.kwanzas(precoAluno).vezes(r.alunos_matriculados).kwanzas,
       porPagar: kz(r.por_pagar), notasPorPagar: r.notas_por_pagar,
       ultimaNota: ultima ? { id: ultima.id, numeroTexto: numeroTexto(ultima), estado: ultima.estado, total: kz(ultima.total), emitidaEm: ultima.emitida_em } : null,
     };
   });
-  const total = (campo) => Math.round(escolas.reduce((s, e) => s + e[campo], 0) * 100) / 100;
+  const total = (campo) => Dinheiro.somarKwanzas(escolas.map((e) => e[campo])).kwanzas;
   return {
     precoPlataforma: geral.precoAluno,
     escolas,
@@ -196,7 +198,7 @@ export async function listarNotas(bd, { escola, estado } = {}) {
   const { rows } = await bd.query(`${SQL_NOTA} ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
     ORDER BY n.emitida_em DESC, n.numero DESC LIMIT 500`, p);
   const notas = rows.map(nota);
-  const soma = (est) => Math.round(notas.filter((x) => x.estado === est).reduce((s, x) => s + x.total, 0) * 100) / 100;
+  const soma = (est) => Dinheiro.somarKwanzas(notas.filter((x) => x.estado === est).map((x) => x.total)).kwanzas;
   return { notas, totais: { porPagar: soma('por_pagar'), pago: soma('paga') } };
 }
 
