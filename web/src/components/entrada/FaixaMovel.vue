@@ -31,7 +31,7 @@ defineProps({
   display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; padding: 0.6rem 1.1rem; border-radius: 999px;
   background: var(--bs-body-bg); border: 1px solid var(--ge-borda); font-weight: 600; font-size: 0.95rem; color: var(--bs-body-color);
 }
-.ponto { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ge-amarelo); }
+.ponto { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ge-laranja); }
 @keyframes correr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   .pista { animation: none; width: auto; }

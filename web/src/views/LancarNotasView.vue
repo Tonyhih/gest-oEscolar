@@ -87,7 +87,7 @@ const iPF = computed(() => COLUNAS.value.findIndex((c) => c.campo === 'exame'));
 const colunasNota = computed(() => COLUNAS.value.filter((c) => c.campo !== 'exame'));
 /** Valor gravado de uma coluna. */
 const valorDe = (l, campo) => (campo.startsWith('ac') ? l.ac[Number(campo.slice(2)) - 1] : l[campo]);
-/** Cor por função: as provas (NPP, NPT, CP1, CP2, PF) em amarelo-claro; as avaliações contínuas em branco. */
+/** Cor por função: as provas (NPP, NPT, CP1, CP2, PF) em laranja-claro; as avaliações contínuas em branco. */
 const ehProva = (c) => ['npp', 'npt', 'exame'].includes(c.campo);
 
 /** Primeira escolha: a da ligação (?turma=&disciplina=&trimestre=) ou a primeira turma e o trimestre aberto. */
@@ -499,13 +499,13 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
 <style scoped>
 .filtro .form-label { font-size: var(--ge-fs-14); font-weight: 500; margin-bottom: 0.25rem; }
 .estado { font-size: var(--ge-fs-14); font-weight: 500; }
-.estado.por-gravar { color: #8a5a00; }
+.estado.por-gravar { color: #8a3f06; }
 .estado.gravado { color: var(--bs-success); }
 .estado.sem-rede { color: var(--bs-danger-text-emphasis); }
 .estado.colagem { color: var(--bs-primary-text-emphasis); }
 .recuperadas {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-bottom: 0.75rem; padding: 0.6rem 0.9rem;
   border-radius: 0.75rem; font-size: 0.875rem;
-  background: #fff4dc; color: #6b4600; border: 1px solid #f6d48f;
+  background: #fde9da; color: #6e3205; border: 1px solid #f8c49a;
 }
 </style>

@@ -222,8 +222,8 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
 .secao-disciplinas { scroll-margin-top: 1rem; border-radius: 1rem; }
 .secao-disciplinas.destacar { animation: realce 1.4s ease; }
 @keyframes realce {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 188, 5, 0); }
-  25% { box-shadow: 0 0 0 6px rgba(251, 188, 5, 0.45); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 119, 22, 0); }
+  25% { box-shadow: 0 0 0 6px rgba(239, 119, 22, 0.45); }
 }
 .lista-falta { display: grid; gap: 0.5rem; }
 .item-falta {
@@ -239,7 +239,7 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
   flex: none; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
   background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color);
 }
-.prazo.breve { background: #fff4dc; color: #8a5a00; border-color: #f6d48f; }
+.prazo.breve { background: #fde9da; color: #8a3f06; border-color: #f8c49a; }
 .prazo.urgente { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); border-color: var(--bs-danger-border-subtle); }
 .tudo-lancado {
   display: flex; align-items: center; gap: 0.75rem; padding: 1rem; border-radius: 0.875rem;

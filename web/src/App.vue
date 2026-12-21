@@ -245,7 +245,7 @@ async function sair() {
 .menu-ligacao.activa svg { color: var(--ge-azul-marca); }
 .menu-ligacao.activa::before {
   content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
-  background: var(--ge-amarelo); animation: barra-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--ge-laranja); animation: barra-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .menu-ligacao.activa svg { animation: icone-salta 0.4s ease; }
 @keyframes barra-entra { from { transform: scaleY(0); } to { transform: scaleY(1); } }

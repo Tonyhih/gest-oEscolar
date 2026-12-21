@@ -6,7 +6,7 @@ import { useTelemovel } from '@/composables/useEcra.js';
 import '@/estilos/mini-pauta.css';
 
 // A mini pauta do aluno: a mesma grelha do professor em «Lançar notas» (mesmas colunas, cores e responsividade),
-// só de leitura e com uma linha por disciplina em vez de uma por aluno. AV1–AV5 em branco, as provas em amarelo,
+// só de leitura e com uma linha por disciplina em vez de uma por aluno. AV1–AV5 em branco, as provas em laranja-claro,
 // o MAC e a MT (calculados) em cinzento. No telemóvel, um cartão por disciplina, como os cartões dos alunos do professor.
 const props = defineProps({
   disciplinas: { type: Array, required: true },

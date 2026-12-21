@@ -136,10 +136,10 @@ const id = `qh-${Math.random().toString(36).slice(2, 8)}`;
 }
 .media { font-weight: 800; font-size: 1.15rem; white-space: nowrap; }
 .meu { box-shadow: inset 4px 0 0 var(--ge-azul-marca); }
-/* Medalhas: ouro (amarelo lápis), prata e bronze, como no ranking da turma */
-.ouro { background: linear-gradient(90deg, rgba(251, 188, 5, 0.16), transparent 70%); }
-.ouro .posicao { color: #8a5a00; }
-.ouro .avatar-aluno { background: var(--ge-amarelo); color: #0d2a52; box-shadow: 0 0 0 3px rgba(251, 188, 5, 0.3); }
+/* Medalhas: ouro (laranja do logótipo), prata e bronze, como no ranking da turma */
+.ouro { background: linear-gradient(90deg, rgba(239, 119, 22, 0.16), transparent 70%); }
+.ouro .posicao { color: #8a3f06; }
+.ouro .avatar-aluno { background: var(--ge-laranja); color: #0d2a52; box-shadow: 0 0 0 3px rgba(239, 119, 22, 0.3); }
 .prata { background: linear-gradient(90deg, rgba(148, 163, 184, 0.16), transparent 70%); }
 .prata .posicao { color: #64748b; }
 .prata .avatar-aluno { background: #cbd5e1; color: #1e293b; }

@@ -50,7 +50,7 @@ defineExpose({ ir: (chave) => ir(ORDEM_PERFIS.indexOf(chave)) });
           <h2 class="titulo">{{ p.titulo }}</h2>
           <p class="descricao">{{ p.texto }}</p>
           <div class="botoes">
-            <button type="button" class="btn btn-amarelo btn-lg" @click="emit('entrar', p.chave)">Entrar como {{ p.nome.toLowerCase() }}</button>
+            <button type="button" class="btn btn-laranja btn-lg" @click="emit('entrar', p.chave)">Entrar como {{ p.nome.toLowerCase() }}</button>
             <button type="button" class="btn btn-outline-light btn-lg" @click="emit('ajuda', p.chave)">Como aceder</button>
           </div>
         </div>
@@ -90,9 +90,9 @@ defineExpose({ ir: (chave) => ir(ORDEM_PERFIS.indexOf(chave)) });
 @media (min-width: 992px) { .slide-texto { text-align: left; } }
 .slide-icone-pequeno {
   display: inline-flex; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; margin-bottom: 1rem;
-  border-radius: 1rem; background: var(--ge-amarelo); color: #0d2a52;
+  border-radius: 1rem; background: var(--ge-laranja); color: #0d2a52;
 }
-.sobretitulo { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo-texto); margin: 0; }
+.sobretitulo { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-laranja-texto); margin: 0; }
 .titulo {
   font-family: var(--bs-body-font-family); font-size: clamp(2.4rem, 6vw, 3.8rem); line-height: 1.05; font-weight: 800;
   letter-spacing: -0.02em; color: #fff; margin: 0.6rem 0 1rem;
@@ -107,10 +107,10 @@ defineExpose({ ir: (chave) => ir(ORDEM_PERFIS.indexOf(chave)) });
 .ilustracao { position: relative; height: 24rem; align-items: center; justify-content: center; }
 .anel { position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); }
 .anel-1 { width: 15rem; height: 15rem; }
-.anel-2 { width: 22rem; height: 22rem; border-style: dashed; border-color: rgba(251, 188, 5, 0.3); animation: girar 60s linear infinite; }
+.anel-2 { width: 22rem; height: 22rem; border-style: dashed; border-color: rgba(239, 119, 22, 0.3); animation: girar 60s linear infinite; }
 .ilustracao-icone {
   position: relative; display: flex; align-items: center; justify-content: center; width: 9rem; height: 9rem; border-radius: 2rem;
-  background: var(--ge-amarelo); color: #0d2a52; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); transform: rotate(-6deg);
+  background: var(--ge-laranja); color: #0d2a52; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); transform: rotate(-6deg);
 }
 .flutuante {
   position: absolute; padding: 0.55rem 0.9rem; border-radius: 0.8rem; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
@@ -133,8 +133,8 @@ defineExpose({ ir: (chave) => ir(ORDEM_PERFIS.indexOf(chave)) });
   position: relative; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px;
   background: transparent; color: #e3f2fd; font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.8rem;
 }
-.ponto.activo { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(251, 188, 5, 0.6); }
-.progresso { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ge-amarelo); transform-origin: left; animation: encher linear forwards; }
+.ponto.activo { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(239, 119, 22, 0.6); }
+.progresso { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ge-laranja); transform-origin: left; animation: encher linear forwards; }
 .progresso.parado { animation-play-state: paused; }
 @keyframes encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (max-width: 575.98px) {

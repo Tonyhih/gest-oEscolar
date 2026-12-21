@@ -13,7 +13,7 @@ export const SEPARADORES_ACOMPANHAMENTO = [
   { id: 'risco', texto: 'Em risco' },
 ];
 
-/** Cor de uma percentagem: verde a partir de 75 %, amarelo a partir de 50 %, vermelho abaixo. */
+/** Cor de uma percentagem: verde a partir de 75 %, laranja a partir de 50 %, vermelho abaixo. */
 export function nivelPercentagem(p) {
   if (p === null || p === undefined) return 'neutro';
   if (p >= 75) return 'bom';

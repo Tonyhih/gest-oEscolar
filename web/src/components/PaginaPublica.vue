@@ -48,7 +48,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 }
 .cartao { width: 100%; max-width: 28rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
 .voltar { text-decoration: none; font-weight: 600; }
-.icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem; background: var(--ge-amarelo); color: #0d2a52; flex: none; }
+.icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem; background: var(--ge-laranja); color: #0d2a52; flex: none; }
 .rodape { color: #e3f2fd; font-size: 0.8125rem; }
 @media (max-width: 575.98px) {
   .palco { margin: 0.5rem; padding: 1.25rem 0.75rem; }

@@ -1,5 +1,6 @@
 /* Tema do PJschool sobre o Bootstrap 5.3 (tema claro e escuro).
-   Cores: o azul do HowzitEdu (#1E88E5) e a sua família de azuis, o azul muito claro e o amarelo de destaque.
+   Cores: o azul do HowzitEdu (#1E88E5) e a sua família de azuis, o azul muito claro e o laranja do logótipo
+   (#EF7716, o mesmo do «school») como destaque. O laranja substitui o antigo amarelo em toda a aplicação.
    Uma só letra (Inter) e uma escala fixa: 12 / 14 / 16 / 20 / 24 / 32 px.
    Contraste: todo o texto fica a 4,5:1 ou mais. O branco sobre #1E88E5 só chega a 3,7:1, por isso esse azul
    aparece onde não há texto pequeno por cima; botões e menu usam o mesmo azul um ou dois tons abaixo. */
@@ -20,11 +21,12 @@
   --ge-azul-escuro: #1565c0;       /* ligações, texto azul, botão ao passar o rato (branco a 5,8:1) */
   --ge-azul-profundo: #0d47a1;     /* botão carregado, texto sobre o azul muito claro */
   --ge-azul-claro: #e3f2fd;        /* azul muito claro: cabeçalhos de tabela, moldura, item activo */
-  --ge-amarelo: #fbbc05;           /* destaque: só com texto escuro por cima, nunca branco */
-  --ge-amarelo-texto: #ffe9a8;     /* amarelo para letra pequena sobre os azuis escuros (4,8:1 sobre #1565C0) */
+  --ge-laranja: #ef7716;           /* destaque, o laranja do «school»: só com texto escuro por cima (4,98:1), nunca branco */
+  --ge-laranja-texto: #fce4d0;     /* laranja-claro para letra pequena e foco sobre os azuis (4,7:1 sobre #1565C0);
+                                     o laranja puro sobre o azul só chega a 2:1 */
   --ge-azul-fundo: #1565c0;        /* fundos azuis sólidos (barra da página pública, notificações) */
 
-  /* Menu lateral em 3 cores: fundo azul, item activo azul muito claro, destaque amarelo */
+  /* Menu lateral em 3 cores: fundo azul, item activo azul muito claro, destaque laranja */
   --ge-lateral: linear-gradient(180deg, #1e88e5 0, #1565c0 48px, #1565c0 55%, #0d47a1 100%);
   --ge-lateral-barra: linear-gradient(180deg, #1565c0 0%, #0d47a1 100%);
   --ge-lateral-texto: #e3f2fd;
@@ -35,9 +37,9 @@
   --ge-cabecalho-tabela: #e3f2fd;
   --ge-cabecalho-tabela-texto: #0d47a1;
   --ge-zebra: #f5f9fe;
-  /* Colunas com cor por função: editável em branco, calculada em cinzento, prova em amarelo-claro */
+  /* Colunas com cor por função: editável em branco, calculada em cinzento, prova em laranja-claro */
   --ge-col-calculada: #eceff1;
-  --ge-col-prova: #fff8e1;
+  --ge-col-prova: #fff0e4;
   /* Moldura: azul muito claro à volta de toda a página, com o conteúdo num painel */
   --ge-moldura: #e3f2fd;
   --ge-painel: #f8fbff;
@@ -67,6 +69,13 @@
   --bs-link-hover-color: #0d47a1;
   --bs-link-hover-color-rgb: 13, 71, 161;
   --bs-focus-ring-color: rgba(30, 136, 229, 0.3);
+
+  /* Avisos do Bootstrap (warning) no laranja do logótipo, em vez do amarelo */
+  --bs-warning: #ef7716;
+  --bs-warning-rgb: 239, 119, 22;
+  --bs-warning-text-emphasis: #8a3f06;
+  --bs-warning-bg-subtle: #fde9da;
+  --bs-warning-border-subtle: #f8c49a;
 }
 
 /* As cores da aplicação mudam só com o tema da página: a barra lateral usa data-bs-theme="dark"
@@ -85,13 +94,18 @@
   --ge-cabecalho-tabela-texto: #cfe3fb;
   --ge-zebra: #252a30;
   --ge-col-calculada: #262b31;
-  --ge-col-prova: #3a3218;
+  --ge-col-prova: #3d2817;
   --ge-moldura: #0b121e;
   --ge-painel: #181c21;
   --ge-painel-borda: #26303f;
 }
 
 [data-bs-theme='dark'] {
+  --bs-warning: #ef7716;
+  --bs-warning-rgb: 239, 119, 22;
+  --bs-warning-text-emphasis: #f8b47a;
+  --bs-warning-bg-subtle: #3d2310;
+  --bs-warning-border-subtle: #7a3f12;
   --bs-primary: #64b5f6;
   --bs-primary-rgb: 100, 181, 246;
   --bs-primary-text-emphasis: #bbdefb;
@@ -204,13 +218,13 @@ body { background: var(--ge-moldura); }
 
 /* Cores das disciplinas (util/disciplinas.js): tons suaves, com o texto escuro da mesma cor */
 .disc-cor-0 { --disc-fundo: #e3f2fd; --disc-texto: #0d47a1; }
-.disc-cor-1 { --disc-fundo: #fdf0d5; --disc-texto: #8a5a00; }
+.disc-cor-1 { --disc-fundo: #fde9da; --disc-texto: #8a3f06; }
 .disc-cor-2 { --disc-fundo: #dcf2e6; --disc-texto: #17643c; }
 .disc-cor-3 { --disc-fundo: #fbe3de; --disc-texto: #9b3221; }
 .disc-cor-4 { --disc-fundo: #ece4f7; --disc-texto: #5b3893; }
 .disc-cor-5 { --disc-fundo: #d9f0f4; --disc-texto: #0f5e6e; }
 :root[data-bs-theme='dark'] .disc-cor-0 { --disc-fundo: #1f3354; --disc-texto: #b9cdee; }
-:root[data-bs-theme='dark'] .disc-cor-1 { --disc-fundo: #45361a; --disc-texto: #f5d08a; }
+:root[data-bs-theme='dark'] .disc-cor-1 { --disc-fundo: #4a2a14; --disc-texto: #f8c49a; }
 :root[data-bs-theme='dark'] .disc-cor-2 { --disc-fundo: #173d2a; --disc-texto: #9fdcbb; }
 :root[data-bs-theme='dark'] .disc-cor-3 { --disc-fundo: #48241e; --disc-texto: #f2b2a6; }
 :root[data-bs-theme='dark'] .disc-cor-4 { --disc-fundo: #33264a; --disc-texto: #cfbaf0; }
@@ -222,7 +236,7 @@ body { background: var(--ge-moldura); }
   font-weight: 800; font-size: var(--ge-fs-14); letter-spacing: 0.02em;
 }
 
-/* Cartão de boas-vindas (início e perfil): azul com um círculo no azul principal e um toque de amarelo */
+/* Cartão de boas-vindas (início e perfil): azul com um círculo no azul principal e um toque de laranja */
 .cartao-azul {
   position: relative; overflow: hidden; color: #fff; border-radius: 1rem; padding: 1.5rem;
   background: linear-gradient(135deg, var(--ge-azul-escuro) 0%, var(--ge-azul-profundo) 100%);
@@ -233,14 +247,14 @@ body { background: var(--ge-moldura); }
 }
 .cartao-azul::after {
   content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%;
-  border: 28px solid rgba(251, 188, 5, 0.2); pointer-events: none;
+  border: 28px solid rgba(239, 119, 22, 0.2); pointer-events: none;
 }
 .cartao-azul > * { position: relative; }
 .cartao-azul h1, .cartao-azul h2 { color: #fff; }
 .cartao-azul .texto-suave { color: var(--ge-azul-claro); }
 .avatar-grande {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 4rem; height: 4rem; border-radius: 1rem; background: var(--ge-amarelo); color: var(--ge-azul-profundo);
+  width: 4rem; height: 4rem; border-radius: 1rem; background: var(--ge-laranja); color: #0d2a52;
   font-weight: 800; font-size: var(--ge-fs-24);
 }
 .etiqueta-clara {
@@ -248,11 +262,12 @@ body { background: var(--ge-moldura); }
   background: rgba(255, 255, 255, 0.12); color: #fff; font-size: var(--ge-fs-14); font-weight: 500;
 }
 
-/* Botão amarelo (chamadas para acção sobre o azul): sempre com texto azul-escuro, nunca branco */
-.btn-amarelo {
-  --bs-btn-bg: var(--ge-amarelo); --bs-btn-border-color: var(--ge-amarelo); --bs-btn-color: #0d2a52;
-  --bs-btn-hover-bg: #fcca3a; --bs-btn-hover-border-color: #fcca3a; --bs-btn-hover-color: #0d2a52;
-  --bs-btn-active-bg: #e8ad00; --bs-btn-active-border-color: #e8ad00; --bs-btn-active-color: #0d2a52;
+/* Botão laranja (chamadas para acção) e botão de aviso: sempre com texto azul-escuro, nunca branco */
+.btn-laranja, .btn-warning {
+  --bs-btn-bg: var(--ge-laranja); --bs-btn-border-color: var(--ge-laranja); --bs-btn-color: #0d2a52;
+  --bs-btn-hover-bg: #f28b3a; --bs-btn-hover-border-color: #f28b3a; --bs-btn-hover-color: #0d2a52;
+  --bs-btn-active-bg: #f39b55; --bs-btn-active-border-color: #f39b55; --bs-btn-active-color: #0d2a52;
+  --bs-btn-disabled-bg: var(--ge-laranja); --bs-btn-disabled-border-color: var(--ge-laranja); --bs-btn-disabled-color: #0d2a52;
   font-weight: 700;
 }
 
@@ -261,7 +276,7 @@ html.menu-aberto, html.menu-aberto body { overflow: hidden; }
 
 /* Foco visível para quem navega com o teclado (WCAG 2.2) */
 :focus-visible { outline: 3px solid var(--ge-azul-marca); outline-offset: 2px; }
-.lateral :focus-visible, .cartao-azul :focus-visible { outline-color: var(--ge-amarelo); }
+.lateral :focus-visible, .cartao-azul :focus-visible { outline-color: var(--ge-laranja-texto); }
 
 /* Onda ao carregar nos botões do menu (directiva v-onda) */
 .onda-alvo { position: relative; overflow: hidden; isolation: isolate; }

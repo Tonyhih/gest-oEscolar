@@ -65,7 +65,7 @@ const mostrar = (m, i) => {
 <style scoped>
 .grafico { width: 100%; height: auto; display: block; overflow: visible; }
 .justificadas { fill: #1e88e5; background: #1e88e5; }
-.injustificadas { fill: #f59e0b; background: #f59e0b; }
+.injustificadas { fill: #ef7716; background: #ef7716; }
 .vermelhas { fill: #dc3545; background: #dc3545; }
 .marca { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.3rem; vertical-align: -0.05rem; }
 .legenda { color: var(--bs-secondary-color); }

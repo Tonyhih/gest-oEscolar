@@ -320,7 +320,7 @@ const TEXTO = { bom: 'text-success', medio: 'text-warning-emphasis', fraco: 'tex
             </table>
           </div>
         </div>
-        <p class="small text-body-secondary">Médias trimestrais (MT) dos alunos com a matrícula activa. Verde: 75 % ou mais de positivas; amarelo: 50 % a 74 %; vermelho: menos de 50 %.</p>
+        <p class="small text-body-secondary">Médias trimestrais (MT) dos alunos com a matrícula activa. Verde: 75 % ou mais de positivas; laranja: 50 % a 74 %; vermelho: menos de 50 %.</p>
       </section>
 
       <!-- Em risco -->

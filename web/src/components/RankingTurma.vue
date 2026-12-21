@@ -84,10 +84,10 @@ const negativa = (m) => r.value && m < r.value.minimaAprovacao;
   .avatar-aluno { width: 2.2rem; height: 2.2rem; font-size: 0.8rem; }
 }
 .media { font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
-/* Medalhas: ouro (amarelo lápis), prata e bronze */
-.ouro { background: linear-gradient(90deg, rgba(251, 188, 5, 0.16), transparent 70%); }
+/* Medalhas: ouro (laranja do logótipo), prata e bronze */
+.ouro { background: linear-gradient(90deg, rgba(239, 119, 22, 0.16), transparent 70%); }
 .ouro .posicao { color: #b07a10; }
-.ouro .avatar-aluno { background: var(--ge-amarelo); color: #0d2a52; box-shadow: 0 0 0 3px rgba(251, 188, 5, 0.3); }
+.ouro .avatar-aluno { background: var(--ge-laranja); color: #0d2a52; box-shadow: 0 0 0 3px rgba(239, 119, 22, 0.3); }
 .prata { background: linear-gradient(90deg, rgba(148, 163, 184, 0.16), transparent 70%); }
 .prata .posicao { color: #64748b; }
 .prata .avatar-aluno { background: #cbd5e1; color: #1e293b; box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.3); }

@@ -25,7 +25,7 @@ export function emFaltaTexto(lancamento) {
 
 /**
  * Linha de estado do trimestre: publicado, pronto a publicar ou quantas notas faltam.
- * nivel: ok (verde), aviso (amarelo) ou neutro.
+ * nivel: ok (verde), aviso (laranja) ou neutro.
  */
 export function estadoLancamento(p) {
   if (!p?.lancamento) return { texto: 'Sem notas trimestrais (estágio)', nivel: 'neutro' };

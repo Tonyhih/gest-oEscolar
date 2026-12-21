@@ -1,8 +1,8 @@
 /* Páginas públicas do PJschool (página inicial e páginas de cada funcionalidade): só HTML e este CSS
    (sem Bootstrap nem Vue), para abrirem depressa no telemóvel e o Google as ler sem JavaScript.
-   Cores da aplicação: azuis da família #1E88E5 e o amarelo de destaque (src/estilos.css). */
+   Cores da aplicação: azuis da família #1E88E5 e o laranja do logótipo como destaque (src/estilos.css). */
 .pi-pagina {
-  --pi-azul: #1565c0; --pi-azul-profundo: #0d47a1; --pi-azul-claro: #e3f2fd; --pi-amarelo: #fbbc05;
+  --pi-azul: #1565c0; --pi-azul-profundo: #0d47a1; --pi-azul-claro: #e3f2fd; --pi-laranja: #ef7716;
   --pi-texto: #16233a; --pi-texto-2: #52637a; --pi-fundo: #f8fbff; --pi-cartao: #fff; --pi-borda: #bbdefb;
   margin: 0; color: var(--pi-texto); background: var(--pi-fundo); line-height: 1.55;
   font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -24,9 +24,9 @@ html:not(.app) body { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.6rem 1.25rem;
   border-radius: 0.75rem; font-weight: 700; text-decoration: none; border: 2px solid transparent;
 }
-.pi-botao-amarelo { background: var(--pi-amarelo); color: #0d2a52 !important; }
+.pi-botao-laranja { background: var(--pi-laranja); color: #0d2a52 !important; }
 .pi-botao-contorno { border-color: #e3f2fd; color: #fff !important; }
-.pi-botao:focus-visible, .pi-marca:focus-visible, .pi-pagina summary:focus-visible, .pi-pagina a:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 2px; }
+.pi-botao:focus-visible, .pi-marca:focus-visible, .pi-pagina summary:focus-visible, .pi-pagina a:focus-visible { outline: 3px solid #fce4d0; outline-offset: 2px; }
 .pi-heroi { background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%); color: #fff; padding: 3rem 0 3.5rem; }
 .pi-heroi h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.15; margin: 0 0 1rem; max-width: 40rem; }
 .pi-heroi p { font-size: 1.125rem; color: #e3f2fd; margin: 0 0 1.75rem; max-width: 40rem; }

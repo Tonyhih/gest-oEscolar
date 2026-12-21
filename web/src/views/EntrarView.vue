@@ -162,7 +162,7 @@ const FACTOS = [
       <nav class="navegacao d-none d-lg-flex" aria-label="Secções">
         <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
       </nav>
-      <button type="button" class="btn btn-amarelo ms-auto" @click="iniciarSessao">Iniciar sessão</button>
+      <button type="button" class="btn btn-laranja ms-auto" @click="iniciarSessao">Iniciar sessão</button>
     </header>
 
     <!-- Menu do telemóvel: ocupa o ecrã todo, não fica nada por baixo -->
@@ -257,7 +257,7 @@ const FACTOS = [
         <h2>Pronto para entrar?</h2>
         <p>Use o utilizador e a palavra-passe que recebeu da escola.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2">
-          <button type="button" class="btn btn-amarelo btn-lg" @click="iniciarSessao">Iniciar sessão</button>
+          <button type="button" class="btn btn-laranja btn-lg" @click="iniciarSessao">Iniciar sessão</button>
           <button type="button" class="btn btn-outline-light btn-lg" @click="irPara('perfis')">Ver os perfis</button>
         </div>
       </section>
@@ -416,13 +416,13 @@ const FACTOS = [
   border: 0; background: none; color: #fff; text-align: left; font-family: var(--bs-body-font-family); font-weight: 800;
   font-size: 1.6rem; padding: 0.6rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-.menu-rotulo { margin: 2rem 0 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-amarelo-texto); }
+.menu-rotulo { margin: 2rem 0 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ge-laranja-texto); }
 .menu-perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .menu-perfis button {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: 0.9rem; font-weight: 600;
   border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #fff; text-align: left;
 }
-.menu-perfis svg { color: var(--ge-amarelo); flex: none; }
+.menu-perfis svg { color: var(--ge-laranja); flex: none; }
 .menu-enter-active, .menu-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
 .menu-enter-from, .menu-leave-to { opacity: 0; transform: translateX(-16px); }
 
@@ -444,7 +444,7 @@ const FACTOS = [
 .cabeca-seccao h2 { font-family: var(--bs-body-font-family); font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.4rem); color: var(--bs-primary); }
 :root[data-bs-theme='dark'] .cabeca-seccao h2 { color: #fff; }
 .cabeca-seccao p { color: var(--bs-secondary-color); font-size: 1.05rem; margin: 0; }
-.sobretitulo-escuro { font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a5a00 !important; margin-bottom: 0.5rem !important; }
+.sobretitulo-escuro { font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a3f06 !important; margin-bottom: 0.5rem !important; }
 
 .grelha-perfis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .cartao-perfil {
@@ -456,7 +456,7 @@ const FACTOS = [
   display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem;
   background: var(--ge-azul); color: #fff; margin-bottom: 1rem; transition: background-color 0.2s ease, color 0.2s ease;
 }
-.cartao-perfil:hover .cartao-icone { background: var(--ge-amarelo); color: #0d2a52; }
+.cartao-perfil:hover .cartao-icone { background: var(--ge-laranja); color: #0d2a52; }
 .cartao-perfil h3 { font-size: 1.2rem; font-weight: 700; }
 .cartao-perfil p { font-size: 0.9rem; color: var(--bs-secondary-color); flex: 1; }
 .cartao-accoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
@@ -467,7 +467,7 @@ const FACTOS = [
 .funcionalidade { padding: 1.4rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
 .func-icone {
   display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 0.8rem;
-  background: #fdf0d5; color: #8a5a00; margin-bottom: 0.9rem;
+  background: #fde9da; color: #8a3f06; margin-bottom: 0.9rem;
 }
 .funcionalidade h3 { font-size: 1.05rem; font-weight: 700; }
 .funcionalidade p { font-size: 0.9rem; color: var(--bs-secondary-color); margin: 0; }
@@ -477,13 +477,13 @@ const FACTOS = [
   background: rgba(255, 255, 255, 0.1);
 }
 .facto { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.75rem 1.5rem; background: var(--ge-azul-fundo); color: #e3f2fd; }
-.facto strong { font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.6rem; color: var(--ge-amarelo-texto); }
+.facto strong { font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.6rem; color: var(--ge-laranja-texto); }
 
 .passos-landing { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .passos-landing li { position: relative; padding: 1.5rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
 .passo-numero {
   display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
-  background: var(--ge-amarelo); color: #0d2a52; font-weight: 800; margin-bottom: 0.9rem;
+  background: var(--ge-laranja); color: #0d2a52; font-weight: 800; margin-bottom: 0.9rem;
 }
 .passos-landing h3 { font-size: 1.1rem; font-weight: 700; }
 .passos-landing p { color: var(--bs-secondary-color); margin: 0; font-size: 0.95rem; }
@@ -513,7 +513,7 @@ const FACTOS = [
 .voltar { text-decoration: none; font-weight: 600; }
 .icone-perfil {
   display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem;
-  background: var(--ge-amarelo); color: #0d2a52; flex: none;
+  background: var(--ge-laranja); color: #0d2a52; flex: none;
 }
 .rodape-formulario { color: #e3f2fd; font-size: 0.8125rem; }
 .aviso-entrada { font-size: 0.875rem; padding: 0.6rem 0.85rem; border-radius: 0.75rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); }
@@ -532,7 +532,7 @@ const FACTOS = [
   display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; margin-bottom: 0.5rem;
   border-radius: 0.75rem; background: var(--ge-azul); color: #fff;
 }
-.opcao.escolhida .opcao-icone { background: var(--ge-amarelo); color: #0d2a52; }
+.opcao.escolhida .opcao-icone { background: var(--ge-laranja); color: #0d2a52; }
 .opcao-nome { font-weight: 700; font-size: 1.05rem; }
 .opcao-resumo { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
 /* Telemóvel: uma linha por perfil, compacta, para as 8 opções caberem no ecrã */

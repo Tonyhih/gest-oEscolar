@@ -102,7 +102,7 @@ const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
           <template v-else>Ainda nenhum trimestre foi publicado.</template>
           Abaixo de {{ r.matricula.notaMinimaAprovacao }} é negativa (a vermelho). As notas aparecem depois de a escola publicar cada trimestre;
           a nota final aparece com o 3.º trimestre.
-          <template v-if="porPerigo.length"> «Preciso»: a nota mínima no que falta para a positiva (a amarelo, as disciplinas em perigo).</template>
+          <template v-if="porPerigo.length"> «Preciso»: a nota mínima no que falta para a positiva (a laranja, as disciplinas em perigo).</template>
         </div>
       </div>
       <p v-if="vista !== 'ano'" class="small text-body-secondary mb-0">

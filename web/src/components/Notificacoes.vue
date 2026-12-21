@@ -36,7 +36,7 @@ import { notificacoes, fechar, pausar, retomar } from '@/util/notificacoes.js';
 .aviso .btn-close { flex: none; width: 0.6em; height: 0.6em; margin-top: 3px; opacity: 0.7; }
 /* Barra que mostra quanto tempo falta para o aviso desaparecer */
 .aviso-tempo {
-  position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ge-amarelo);
+  position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ge-laranja);
   transform-origin: left; animation: tempo linear forwards;
 }
 .aviso:hover .aviso-tempo { animation-play-state: paused; }

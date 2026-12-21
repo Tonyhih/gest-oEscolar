@@ -46,7 +46,7 @@ const MEDALHAS = { 1: 'ouro', 2: 'prata', 3: 'bronze' };
 .nome { line-height: 1.2; overflow-wrap: anywhere; }
 .media { font-weight: 800; font-size: 1.1rem; }
 .meu { box-shadow: 0 0 0 2px var(--ge-azul-marca); }
-.ouro { background: linear-gradient(180deg, rgba(251, 188, 5, 0.18), transparent 70%); }
+.ouro { background: linear-gradient(180deg, rgba(239, 119, 22, 0.18), transparent 70%); }
 .prata { background: linear-gradient(180deg, rgba(148, 163, 184, 0.18), transparent 70%); }
 .bronze { background: linear-gradient(180deg, rgba(232, 195, 163, 0.3), transparent 70%); }
 </style>

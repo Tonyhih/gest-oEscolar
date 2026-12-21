@@ -12,7 +12,7 @@
   --mp-mt-texto: #0d47a1;
   --mp-neg-fundo: #fdecea;          /* negativas: vermelho escuro sobre rosa claro (7:1) */
   --mp-neg-texto: #b71c1c;
-  --mp-prova-traco: var(--ge-amarelo);
+  --mp-prova-traco: var(--ge-laranja);
   border-radius: 0.9rem;
 }
 :root[data-bs-theme='dark'] .mini-pauta {
@@ -59,7 +59,7 @@
 .mini-pauta .grelha tbody tr:last-child > * { border-bottom: 0; }
 /* «Sem nota» é sempre o travessão, em cinzento legível */
 .mini-pauta .vazio { color: var(--bs-secondary-color); font-weight: 400; }
-.mini-pauta .grelha tbody tr.alterada .aluno { box-shadow: inset 4px 0 0 var(--ge-amarelo), inset -1px 0 0 var(--mp-linha); }
+.mini-pauta .grelha tbody tr.alterada .aluno { box-shadow: inset 4px 0 0 var(--ge-laranja), inset -1px 0 0 var(--mp-linha); }
 /* Colunas por função: as provas com uma faixa amarela suave, as médias calculadas a negrito */
 .mini-pauta .grelha td.prova { background-image: linear-gradient(var(--ge-col-prova), var(--ge-col-prova)); }
 .mini-pauta .grelha td.calc { font-weight: 600; min-width: 3.5rem; }
@@ -101,7 +101,7 @@
   padding: 0.8rem 0.9rem; border: 1px solid var(--mp-linha); border-radius: 0.85rem; background: var(--bs-body-bg);
   box-shadow: var(--bs-box-shadow-sm);
 }
-.mini-pauta .cartao-aluno.alterada { box-shadow: inset 4px 0 0 var(--ge-amarelo), var(--bs-box-shadow-sm); }
+.mini-pauta .cartao-aluno.alterada { box-shadow: inset 4px 0 0 var(--ge-laranja), var(--bs-box-shadow-sm); }
 .mini-pauta .cartao-nome {
   display: flex; align-items: center; margin: 0 0 0.6rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--mp-linha);
   font-weight: 700; font-size: var(--ge-fs-16);
@@ -111,7 +111,7 @@
   display: flex; flex-direction: column; align-items: stretch; gap: 0.15rem; padding: 0.35rem 0.3rem;
   border-radius: 0.65rem; background: var(--mp-zebra); border: 1px solid transparent;
 }
-.mini-pauta .campo.prova { background: var(--ge-col-prova); border-color: rgba(251, 188, 5, 0.45); }
+.mini-pauta .campo.prova { background: var(--ge-col-prova); border-color: rgba(239, 119, 22, 0.45); }
 .mini-pauta .campo-nome {
   font-size: var(--ge-fs-12); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--bs-secondary-color); text-align: center;

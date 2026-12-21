@@ -144,7 +144,7 @@ input {
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 input::placeholder { color: #e3f2fd; }
-input:focus { outline: none; border-color: var(--ge-amarelo); background: rgba(255, 255, 255, 0.11); box-shadow: 0 0 0 3px rgba(251, 188, 5, 0.25); }
+input:focus { outline: none; border-color: var(--ge-laranja); background: rgba(255, 255, 255, 0.11); box-shadow: 0 0 0 3px rgba(239, 119, 22, 0.25); }
 input::-webkit-search-cancel-button { filter: invert(1); opacity: 0.6; }
 .atalho-tecla {
   position: absolute; right: 0.6rem; padding: 0 0.4rem; border-radius: 5px; font-size: 0.7rem; line-height: 1.3rem;
@@ -160,14 +160,14 @@ li {
 }
 li.activo { background: rgba(255, 255, 255, 0.11); color: #fff; }
 li.activo::before {
-  content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ge-amarelo);
+  content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ge-laranja);
 }
 .nome { font-size: 0.875rem; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
 .extra { font-size: 0.75rem; color: #e3f2fd; }
-mark { padding: 0; background: none; color: var(--ge-amarelo-texto); }
+mark { padding: 0; background: none; color: var(--ge-laranja-texto); }
 .aviso { margin: 0; padding: 0 0.9rem; font-size: 0.78rem; color: #e3f2fd; }
 .aviso:not(:empty) { padding-block: 0.55rem 0.6rem; }
 ul + .aviso:not(:empty) { padding-top: 0.15rem; }
-.ver-todos { padding: 0; border: 0; background: none; color: var(--ge-amarelo-texto); font-weight: 600; font-size: 0.78rem; }
+.ver-todos { padding: 0; border: 0; background: none; color: var(--ge-laranja-texto); font-weight: 600; font-size: 0.78rem; }
 .ver-todos:hover { text-decoration: underline; }
 </style>
