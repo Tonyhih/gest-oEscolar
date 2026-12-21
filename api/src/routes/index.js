@@ -10,6 +10,7 @@ import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasAutenticacao } from './autenticacao.js';
+import { ApagarController } from '../controladores/ApagarController.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
 import { rotasUtilizadores } from './utilizadores.js';
@@ -41,6 +42,8 @@ export function criarRotas(config) {
   const auth2 = exigirAutenticacao(config, { permitirTrocaPendente: true });
   const pode = exigirPermissao;
   const v = validar;
+  // Apagar o que se criou nos painéis da direcção: um handler por tipo, usado nas rotas de cada módulo
+  const AC = new ApagarController();
 
   // Limites (revisão de segurança, etapa 12): geral por sessão ou IP; PDFs e importações por utilizador
   r.use(limitarGeral(config.limiteGeral ?? { limite: 600, janelaMs: 5 * 60 * 1000 }));
@@ -71,11 +74,11 @@ export function criarRotas(config) {
   rotasCobranca(r, { AP, caro });
 
   // ---------------------------------------------------------- Utilizadores da escola
-  rotasUtilizadores(r, { auth, caro, apagar: C.apagarCtrl.utilizador });
+  rotasUtilizadores(r, { auth, caro, apagar: AC.utilizador });
 
   // ---------------------------------------------------------- Estrutura de ensino
   const escola = [auth, pode('escola.consultar')];
-  rotasEstrutura(r, { auth, escola, controller: new EstruturaController(), apagar: C.apagarCtrl });
+  rotasEstrutura(r, { auth, escola, controller: new EstruturaController(), apagar: AC });
 
   // ---------------------------------------------------------- Pessoas
   rotasPessoas(r, { auth });
@@ -85,7 +88,7 @@ export function criarRotas(config) {
   // ---------------------------------------------------------- Turmas e matrículas
   const T = C.turmasCtrl;
   rotasTurmas(r, { auth, escola, controller: TC });
-  r.delete('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId }), C.apagarCtrl.turma);
+  r.delete('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId }), AC.turma);
   // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
   r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), T.quadroHonra);
   // Quadro de honra especial: o director, o subdirector pedagógico e a secretaria preparam e publicam no portal
@@ -168,7 +171,7 @@ export function criarRotas(config) {
   r.get('/financas/rubricas', auth, pode('financas.ver'), v({ query: E.filtroAno }), P2.rubricas);
   r.post('/financas/rubricas', auth, pode('rubricas.gerir'), v({ body: E.rubrica }), P2.criarRubrica);
   r.patch('/financas/rubricas/:id', auth, pode('rubricas.gerir'), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
-  r.delete('/financas/rubricas/:id', auth, pode('rubricas.gerir'), v({ params: paramsId }), C.apagarCtrl.rubrica);
+  r.delete('/financas/rubricas/:id', auth, pode('rubricas.gerir'), v({ params: paramsId }), AC.rubrica);
   r.post('/financas/rubricas/:id/gerar', auth, pode('rubricas.gerir'), v({ params: paramsId }), FC.gerar);
   r.get('/financas/dividas', auth, pode('financas.ver'), v({ query: E.filtroDividas }), P2.dividas);
   r.get('/financas/dividas/pdf', auth, pode('financas.ver'), v({ query: E.filtroDividas }), caro, P2.dividasPdf);
