@@ -1,6 +1,7 @@
 import { naoEncontrado } from '../../middleware/erros.js';
 import { CorrecaoNota } from '../../dominio/avaliacao/index.js';
 import { CasoDeUsoNotas } from './CasoDeUsoNotas.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** RF31: correcção de uma nota (normalmente já publicada), com justificação obrigatória e auditoria. */
 export class CorrigirNota extends CasoDeUsoNotas {
@@ -11,7 +12,7 @@ export class CorrigirNota extends CasoDeUsoNotas {
     const correcao = new CorrecaoNota({ campo, valor, justificacao });
     correcao.validar(n, regime, escala);
 
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       let antes;
       let depois = { [campo]: valor };
       if (correcao.tipo === 'exame') {
@@ -27,10 +28,10 @@ export class CorrigirNota extends CasoDeUsoNotas {
         antes = { [campo]: n[campo] };
         await uow.corrigirCampo(notaId, campo, valor, u.id);
       }
-      await this.auditoria.registar(uow.cliente, u, {
+      eventos.registar(new DadosAlterados(u, {
         entidade: 'nota', entidadeId: notaId, accao: 'corrigir_nota',
         antes: { trimestre: n.trimestre, ...antes }, depois, justificacao,
-      });
+      }));
     });
     return {
       id: notaId,

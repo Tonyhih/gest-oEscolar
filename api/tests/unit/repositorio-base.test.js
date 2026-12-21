@@ -110,5 +110,12 @@ describe('RepositorioBase: unidade de trabalho e eventos (F4.1)', () => {
     })).rejects.toThrow(/sem publicador|não tem publicador/);
     expect(ligacao.passos.slice(3)).toEqual(['BEGIN', 'ROLLBACK']);
   });
-});
 
+  it('publicar() corre os eventos numa transacção própria', async () => {
+    const vistos = [];
+    const { ligacao, repo } = montar(new PublicadorEventos().subscrever('*', async (e, { cliente }) => { await cliente.query(`AUDITORIA ${e.tipo}`); vistos.push(e.tipo); }));
+    await repo.publicar(new TrimestrePublicado(U, { turmaId: 't1', trimestre: 1 }));
+    expect(vistos).toEqual(['TrimestrePublicado']);
+    expect(ligacao.passos).toEqual(['BEGIN', 'AUDITORIA TrimestrePublicado', 'COMMIT']);
+  });
+});

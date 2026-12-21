@@ -1,4 +1,5 @@
 import { CasoDeUsoNotas } from './CasoDeUsoNotas.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** RF27, RF28: notas do exame (prova final) nas classes de exame. Devolve os resultados recalculados. */
 export class LancarExames extends CasoDeUsoNotas {
@@ -10,12 +11,12 @@ export class LancarExames extends CasoDeUsoNotas {
     escala.validar(itens, ['exame']);
     await this.exigirMatriculasDaTurma(turma, itens.map((i) => i.matricula));
 
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.gravarExames(disciplinaId, itens, u.id);
-      await this.auditoria.registar(uow.cliente, u, {
+      eventos.registar(new DadosAlterados(u, {
         entidade: 'nota', entidadeId: turmaId, accao: acesso.accao('lancar_exame'),
         depois: { disciplina: disciplinaId, itens }, justificacao: acesso.justificacao(justificacao),
-      });
+      }));
     });
     return this.repositorio.resultados(turmaId, disciplinaId, itens.map((i) => i.matricula));
   }

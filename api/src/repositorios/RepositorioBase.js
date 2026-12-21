@@ -84,4 +84,13 @@ export class RepositorioBase {
       return resultado;
     });
   }
+
+  /**
+   * Publica eventos de uma operação que não grava mais nada (por exemplo, a exportação de uma pauta, que só fica na
+   * auditoria): numa transacção própria, para os observadores correrem como nas outras operações.
+   * @param {...import('../dominio/partilhado/eventos.js').EventoDominio} eventos
+   */
+  async publicar(...eventos) {
+    await this.transaccao(async (_cliente, lista) => { for (const e of eventos) lista.registar(e); });
+  }
 }

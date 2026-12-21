@@ -1,6 +1,7 @@
 import { CasoDeUsoNotas } from './CasoDeUsoNotas.js';
 import { LancamentoNotas } from '../../dominio/avaliacao/index.js';
 import { ConflitoDeVersao } from '../../dominio/partilhado/erros.js';
+import { NotasLancadas } from '../../dominio/partilhado/eventos.js';
 
 /**
  * RF24, RF25: o professor (ou o director, com acesso mestre) grava a grelha de um trimestre.
@@ -19,16 +20,15 @@ export class LancarNotas extends CasoDeUsoNotas {
     lancamento.validarEscala(escala);
     await this.exigirMatriculasDaTurma(turma, lancamento.matriculas);
 
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       if (versao && await uow.grelhaAlteradaPorOutro({ turmaId, disciplinaId, trimestre, versao, utilizadorId: u.id })) {
         throw new ConflitoDeVersao('Outra pessoa gravou estas notas depois de as abrir. Recarregue a grelha para ver o que mudou, ou grave por cima.');
       }
       await uow.gravarNotas({ disciplinaId, trimestre, pesosAc: turma.pesos_ac, lancadaPor: u.id, colunas: lancamento.colunas() });
-      await this.auditoria.registar(uow.cliente, u, {
-        entidade: 'nota', entidadeId: turmaId, accao: acesso.accao('lancar'),
-        depois: { disciplina: disciplinaId, trimestre, pesosAc: turma.pesos_ac, itens: lancamento.itens },
-        justificacao: acesso.justificacao(justificacao),
-      });
+      eventos.registar(new NotasLancadas(u, {
+        turmaId, disciplinaId, trimestre, itens: lancamento.itens, pesosAc: turma.pesos_ac,
+        accao: acesso.accao('lancar'), justificacao: acesso.justificacao(justificacao),
+      }));
     });
     return this.grelha(turma, disciplinaId, trimestre);
   }
