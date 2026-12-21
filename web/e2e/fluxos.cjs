@@ -752,8 +752,8 @@ let processoKiala = '';
     // a página pública (index.html) leva o encarregado à entrada com o seu perfil
     await p.getByRole('link', { name: 'Sou encarregado de educação' }).click();
     await p.getByText('Como encarregado(a)').waitFor();
-    await p.getByLabel('Telemóvel ou email').fill(telJoana);
-    await p.getByLabel('Palavra-passe').fill('Familia#2026');
+    await p.locator('#email').fill(telJoana);
+    await p.locator('#palavra-passe').fill('Familia#2026');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     if (!/[1-9]/.test(await p.locator('[data-indicador="faltas"] .valor').innerText())) throw new Error('O início devia mostrar as faltas injustificadas');
