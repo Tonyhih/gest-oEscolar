@@ -7,7 +7,8 @@ import { EstadoPagamento } from '../../src/dominio/financas/EstadoPagamento.js';
 // As transições de estado do domínio (padrão State) e os gatilhos da migração 027 têm de dizer o mesmo
 // (docs/REFACTOR_PLAN.md, F0.4; CURRENT_STATE P9). Se alguém mudar um lado sem o outro, este teste falha:
 //  - uma transição que o domínio faz e a base de dados recusa partiria um caso de uso em produção;
-//  - uma transição que só a base de dados aceita fica em DIFERENCAS_CONHECIDAS, com o motivo.
+//  - uma transição que só a base de dados aceita fica em DIFERENCAS_CONHECIDAS, com o motivo (se deixar de
+//    existir, o teste também falha, para a apagar da lista).
 //
 // O domínio é perguntado chamando cada método de cada estado; a base de dados, tentando cada UPDATE numa
 // transacção que se desfaz no fim.
@@ -130,7 +131,4 @@ describe('Transições de estado: domínio (State) e gatilhos da migração 027'
     expect(ordenar(bd)).toEqual(ordenar(dominio));
   });
 
-  it('as diferenças conhecidas ainda existem (as que deixarem de existir saem da lista)', () => {
-    expect(DIFERENCAS_CONHECIDAS).toEqual(['matrícula: activa → transferida']);
-  });
 });
