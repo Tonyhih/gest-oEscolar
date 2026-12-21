@@ -763,7 +763,7 @@ let processoKiala = '';
     await p.waitForTimeout(400);
     await p.screenshot({ path: `${OUT}/19-dashboard-encarregado.png`, fullPage: true });
     ok('encarregada vê o dashboard: média, faltas e propinas, com os gráficos das faltas por mês e das propinas');
-    await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Avisos', exact: true }).click();
+    await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: /^Avisos\b/ }).click();
     const avisos = p.locator('section', { has: p.getByRole('heading', { name: /Avisos/ }) });
     await avisos.getByText('Falta vermelha (disciplinar) a Matemática').waitFor();
     await avisos.getByText(/Pagamento recebido: recibo n\.º 1\//).waitFor();
