@@ -348,7 +348,7 @@ let processoKiala = '';
     if (!(await ehPdf(dl))) throw new Error('Termo não é um PDF');
     ok('secretaria descarrega o termo de frequência e aproveitamento');
     await p.getByRole('button', { name: 'Verificar dados' }).click();
-    await p.getByText(/Tudo pronto\. Média final: 12 valores/).waitFor();
+    await p.getByText(/Tudo pronto\. Média final: 12(,0)? valores/).waitFor();
     await p.getByLabel('Livro de registo n.º').fill('7');
     p.once('dialog', (d) => d.accept());
     [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Emitir certificado' }).click()]);
