@@ -1,4 +1,4 @@
-import { Dinheiro } from './Dinheiro.js';
+import { Dinheiro } from '../partilhado/Dinheiro.js';
 import { EstadoCobranca } from './EstadoCobranca.js';
 
 const dia = (d) => String(d).slice(0, 10);

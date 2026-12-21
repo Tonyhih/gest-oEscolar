@@ -7,13 +7,13 @@ import { casosDeUsoFinancas } from '../aplicacao/financas/index.js';
 import { ApresentadorFinancas } from '../vistas/financas/ApresentadorFinancas.js';
 import { dadosEscola } from './documentos.js';
 import * as pdf from '../pdf/gerador.js';
+import { Dinheiro } from '../dominio/partilhado/Dinheiro.js';
 
 // Pagamentos e propinas (RF57–RF62). Valores em Kwanzas; cobranças e pagamentos nunca se apagam.
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const hoje = () => new Date().toISOString().slice(0, 10);
-const centimos = (v) => Math.round(Number(v) * 100);
-const kz = (c) => c / 100;
+// Os valores vêm do numeric(12,2) (texto no pg, número no PGlite); as contas em Kz fazem-se com o Dinheiro, em cêntimos.
 
 // ======================================================================
 // Preçário (rubricas)
@@ -110,7 +110,7 @@ export async function dividas(bd, u, { turma }) {
     WHERE x.escola_id = $1 AND x.estado = 'pendente' AND x.vencimento < $2 AND ($3::uuid IS NULL OR t.id = $3)
     GROUP BY a.id, a.nome, a.numero_processo, cc.codigo, t.nome, t.id
     ORDER BY sum(x.valor) DESC, a.nome`, [u.escolaId, hoje(), turma ?? null]);
-  return rows.map((r) => ({ ...camel(r), encarregado: r.encarregado, descricoes: resumirDescricoes(r.descricoes), total: Number(r.total) }));
+  return rows.map((r) => ({ ...camel(r), encarregado: r.encarregado, descricoes: resumirDescricoes(r.descricoes), total: Dinheiro.kwanzas(r.total).kwanzas }));
 }
 
 /** Lista de devedores em PDF (toda a escola ou uma turma), com o encarregado e o telefone. */
@@ -131,13 +131,13 @@ export async function resumo(bd, u, { mes }) {
   const recebido = (await bd.query(`
     SELECT metodo, count(*)::int AS pagamentos, sum(valor_total) AS total FROM pagamentos
     WHERE escola_id = $1 AND estado = 'valido' AND to_char(data_pagamento, 'YYYY-MM') = $2 GROUP BY metodo ORDER BY metodo`,
-  [u.escolaId, m])).rows.map((r) => ({ ...r, total: Number(r.total) }));
+  [u.escolaId, m])).rows.map((r) => ({ ...r, total: Dinheiro.kwanzas(r.total).kwanzas }));
   const divida = (await bd.query(`
     SELECT coalesce(sum(valor) FILTER (WHERE vencimento < $2), 0) AS em_atraso, coalesce(sum(valor), 0) AS pendente
     FROM cobrancas WHERE escola_id = $1 AND estado = 'pendente'`, [u.escolaId, hoje()])).rows[0];
   return {
-    mes: m, recebido, totalRecebido: kz(recebido.reduce((s, r) => s + centimos(r.total), 0)),
-    emAtraso: Number(divida.em_atraso), pendente: Number(divida.pendente),
+    mes: m, recebido, totalRecebido: Dinheiro.somarKwanzas(recebido.map((r) => r.total)).kwanzas,
+    emAtraso: Dinheiro.kwanzas(divida.em_atraso).kwanzas, pendente: Dinheiro.kwanzas(divida.pendente).kwanzas,
   };
 }
 
@@ -177,11 +177,11 @@ export async function relatorio(bd, u, { mes }) {
     const mapa = new Map();
     for (const r of itens) {
       const k = r[chave];
-      if (!mapa.has(k)) mapa.set(k, { nome: k, ordem: ordem ? r[ordem] : 0, total: 0 });
-      mapa.get(k).total += centimos(r.valor);
+      if (!mapa.has(k)) mapa.set(k, { nome: k, ordem: ordem ? r[ordem] : 0, total: Dinheiro.ZERO });
+      mapa.get(k).total = mapa.get(k).total.mais(Dinheiro.kwanzas(r.valor));
     }
-    return [...mapa.values()].sort((a, b) => (ordem ? a.ordem - b.ordem : b.total - a.total) || a.nome.localeCompare(b.nome, 'pt'))
-      .map(({ ordem: _o, ...x }) => ({ ...x, total: kz(x.total) }));
+    return [...mapa.values()].sort((a, b) => (ordem ? a.ordem - b.ordem : b.total.centimos - a.total.centimos) || a.nome.localeCompare(b.nome, 'pt'))
+      .map(({ ordem: _o, ...x }) => ({ ...x, total: x.total.kwanzas }));
   };
   const anulados = (await bd.query(`
     SELECT count(*)::int AS n, coalesce(sum(valor_total), 0) AS total FROM pagamentos
@@ -189,16 +189,16 @@ export async function relatorio(bd, u, { mes }) {
   const alunosEmDivida = (await bd.query(`
     SELECT count(DISTINCT aluno_id)::int AS n FROM cobrancas WHERE escola_id = $1 AND estado = 'pendente' AND vencimento < $2`,
   [u.escolaId, hoje()])).rows[0].n;
-  const totalMes = Number(doMes(m)?.total ?? 0);
-  const totalAnterior = Number(doMes(anterior)?.total ?? 0);
+  const totalMes = Dinheiro.kwanzas(doMes(m)?.total ?? 0).kwanzas;
+  const totalAnterior = Dinheiro.kwanzas(doMes(anterior)?.total ?? 0).kwanzas;
   return {
     mes: m, mesAnterior: anterior,
     totalRecebido: totalMes, pagamentos: doMes(m)?.pagamentos ?? 0,
     anterior: { totalRecebido: totalAnterior, pagamentos: doMes(anterior)?.pagamentos ?? 0 },
     variacao: totalAnterior ? Math.round(((totalMes - totalAnterior) / totalAnterior) * 100) : null,
     porMetodo: base.recebido, porClasse: agrupar('classe', 'ordem'), porRubrica: agrupar('rubrica'),
-    multas: kz(itens.reduce((s, r) => s + centimos(r.multa), 0)),
-    anulados: { recibos: anulados.n, total: Number(anulados.total) },
+    multas: Dinheiro.somarKwanzas(itens.map((r) => r.multa)).kwanzas,
+    anulados: { recibos: anulados.n, total: Dinheiro.kwanzas(anulados.total).kwanzas },
     emAtraso: base.emAtraso, pendente: base.pendente, alunosEmDivida,
   };
 }
@@ -231,7 +231,7 @@ export async function dadosRecibo(bd, u, pagamentoId, alunosPermitidos) {
   if (u.perfil === 'professor' || u.perfil === 'coordenador') throw proibido();
   const itens = (await bd.query(`
     SELECT c.descricao, i.valor, i.multa FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id
-    WHERE i.pagamento_id = $1 ORDER BY c.vencimento`, [pagamentoId])).rows.map((i) => ({ ...i, valor: Number(i.valor), multa: Number(i.multa) }));
+    WHERE i.pagamento_id = $1 ORDER BY c.vencimento`, [pagamentoId])).rows.map((i) => ({ ...i, valor: Dinheiro.kwanzas(i.valor).kwanzas, multa: Dinheiro.kwanzas(i.multa).kwanzas }));
   const turma = (await bd.query(`
     SELECT ${SQL_DESIGNACAO_TURMA} AS turma FROM matriculas m JOIN turmas t ON t.id = m.turma_id
     JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
@@ -241,7 +241,7 @@ export async function dadosRecibo(bd, u, pagamentoId, alunosPermitidos) {
     WHERE ae.aluno_id = $1 ORDER BY ae.principal DESC LIMIT 1`, [p.aluno_id])).rows[0];
   return {
     numeroTexto: `${p.numero}/${p.ano}`, data: String(p.data_pagamento).slice(0, 10), metodo: p.metodo, referencia: p.referencia,
-    valorTotal: Number(p.valor_total), anulado: p.estado === 'anulado', anuladoMotivo: p.anulado_motivo,
+    valorTotal: Dinheiro.kwanzas(p.valor_total).kwanzas, anulado: p.estado === 'anulado', anuladoMotivo: p.anulado_motivo,
     registadoPor: p.registado_por_nome, aluno: { nome: p.aluno_nome, numeroProcesso: p.numero_processo, turma: turma?.turma ?? null },
     pagador: ee?.nome ?? p.aluno_nome, itens,
   };

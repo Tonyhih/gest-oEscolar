@@ -1,5 +1,6 @@
 // Domínio das finanças (fase 4 da arquitectura-alvo): regras em objectos, sem SQL nem HTTP.
-export { Dinheiro } from './Dinheiro.js';
+// O Dinheiro é partilhado (dominio/partilhado/Dinheiro.js) e continua a ser exportado daqui.
+export { Dinheiro } from '../partilhado/Dinheiro.js';
 export { EstadoCobranca } from './EstadoCobranca.js';
 export { EstadoPagamento } from './EstadoPagamento.js';
 export { Cobranca } from './Cobranca.js';
