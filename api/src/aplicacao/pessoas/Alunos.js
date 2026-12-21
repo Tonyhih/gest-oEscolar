@@ -19,7 +19,7 @@ export class ObterAluno extends CasoDeUsoPessoas {
 export class CriarAluno extends CasoDeUsoPessoas {
   async executar(u, dados) {
     return this.repositorio.emTransaccao(async (uow) => {
-      const aluno = await inserirAluno(uow.cliente, u, dados, uow);
+      const aluno = await inserirAluno(uow.cliente, u, dados, { consultas: uow, auditoria: this.auditoria });
       return this.ficha(u, aluno.id, uow);
     });
   }

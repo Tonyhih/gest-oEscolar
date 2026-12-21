@@ -31,15 +31,16 @@ export async function obterAluno(bd, u, id, consultas = ConsultasPessoas.de(bd))
 /**
  * Insere um aluno dentro de uma transacção já aberta (usado também pelas matrículas).
  * Sem número de processo, gera o seguinte da escola: CODIGO-0001, CODIGO-0002…
+ * Com `consultas` e `auditoria`, usa as do caso de uso (as da transacção e a auditoria injectada).
  */
-export async function inserirAluno(c, u, dados, consultas = ConsultasPessoas.de(c)) {
+export async function inserirAluno(c, u, dados, { consultas = ConsultasPessoas.de(c), auditoria = { registar } } = {}) {
   let { numeroProcesso } = dados;
   if (!numeroProcesso) {
     const e = await consultas.codigoEAlunosDaEscola(u.escolaId);
     numeroProcesso = Aluno.numeroProcessoSeguinte(e.codigo, e.n);
   }
   const aluno = await consultas.inserirAluno(colunas({ ...Aluno.camposDoPedido(dados), numeroProcesso, escolaId: u.escolaId }));
-  await registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'criar' });
+  await auditoria.registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'criar' });
   return aluno;
 }
 
