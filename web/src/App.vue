@@ -93,7 +93,7 @@ async function sair() {
           <!-- A marca PJschool fica sempre no canto; o logótipo da escola aparece no cartão do Início -->
           <span class="marca-simbolo"><MarcaPJ :tamanho="58" /></span>
           <span class="marca-texto">
-            <span class="marca-nome">PJ<span class="marca-school">school</span></span>
+            <span class="marca-nome"><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span>
             <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
           </span>
         </RouterLink>
@@ -201,7 +201,7 @@ async function sair() {
 .lateral-topo { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.5rem; }
 .lateral-corpo { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1.5rem; }
 
-.marca { display: flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; min-width: 0; }
+.marca { display: flex; align-items: center; gap: 0.4rem; color: #fff; text-decoration: none; min-width: 0; }
 .marca-simbolo {
   width: 78px; height: 78px; flex: none; border-radius: 18px; box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
   background: #101729; /* o quadrado azul-noite do ícone do PJschool */
@@ -213,12 +213,13 @@ async function sair() {
 .marca-nome { font-weight: 800; font-size: 2.25rem; letter-spacing: -0.01em; line-height: 1.1; }
 /* O símbolo PJ acompanha o tamanho da caixa (também quando a caixa encolhe no telemóvel) */
 .marca-simbolo svg { width: 74%; height: 74%; }
-/* No computador, com 78 px e 36 px já não cabem lado a lado nos 264 px do menu: o logótipo fica por cima, centrado */
+/* O símbolo PJ e a palavra «school» lêem-se juntos como «PJschool»: lado a lado e próximos.
+   No computador, o nome da escola fica por baixo, centrado, com toda a largura do menu. */
 @media (min-width: 992px) {
   .lateral-topo { justify-content: center; }
-  .marca { flex-direction: column; gap: 0.5rem; text-align: center; width: 100%; }
-  .marca-texto { align-items: center; width: 100%; }
-  .marca-escola { max-width: 100%; }
+  .marca { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0.5rem 0.4rem; text-align: center; width: 100%; }
+  .marca-texto { display: contents; }
+  .marca-escola { grid-column: 1 / -1; max-width: 100%; }
 }
 .marca-escola { font-size: 0.875rem; color: var(--ge-lateral-texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -307,7 +308,7 @@ async function sair() {
   .lateral.aberta .lateral-corpo { display: flex; }
   .lateral.aberta .menu-ligacao { min-height: 52px; font-size: 1rem; }
   /* Na barra do telemóvel, os logótipos ficam grandes sem empurrar os botões */
-  .marca { gap: 0.6rem; }
+  .marca { gap: 0.35rem; }
   /* Até 67 px e 31 px; em ecrãs estreitos encolhem um pouco para os botões do menu e da pesquisa caberem */
   .marca-simbolo { width: clamp(48px, 17vw, 67px); height: clamp(48px, 17vw, 67px); border-radius: 15px; }
   .marca-nome { font-size: clamp(1.4rem, 7.2vw, 1.95rem); }

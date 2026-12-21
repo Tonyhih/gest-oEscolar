@@ -157,7 +157,7 @@ const FACTOS = [
         <IconeMenu nome="menu" :tamanho="22" />
       </button>
       <button type="button" class="marca" @click="irPara('inicio')">
-        <span class="marca-simbolo"><MarcaPJ :tamanho="87" /></span><span class="marca-palavra">PJ<span class="marca-school">school</span></span>
+        <span class="marca-simbolo"><MarcaPJ :tamanho="87" /></span><span class="marca-palavra"><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span>
       </button>
       <nav class="navegacao d-none d-lg-flex" aria-label="Secções">
         <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
@@ -172,7 +172,7 @@ const FACTOS = [
       <div v-if="menuAberto" id="menu-entrada" class="menu-ecra" role="dialog" aria-modal="true" aria-label="Menu">
         <div class="menu-topo">
           <button type="button" class="botao-menu" aria-label="Fechar o menu" @click="menuAberto = false">✕</button>
-          <span class="marca"><span class="marca-simbolo"><MarcaPJ :tamanho="87" /></span><span>PJ<span class="marca-school">school</span></span></span>
+          <span class="marca"><span class="marca-simbolo"><MarcaPJ :tamanho="87" /></span><span><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span></span>
         </div>
         <nav aria-label="Secções" class="menu-seccoes">
           <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
@@ -265,7 +265,7 @@ const FACTOS = [
       </section>
 
       <footer class="rodape-landing">
-        <span class="marca marca-rodape"><span class="marca-simbolo"><MarcaPJ :tamanho="24" /></span><span>PJ<span class="marca-school">school</span></span></span>
+        <span class="marca marca-rodape"><span class="marca-simbolo"><MarcaPJ :tamanho="24" /></span><span><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span></span>
         <span class="small">Gestão escolar para Angola</span>
         <RouterLink :to="{ name: 'privacidade' }" class="small">Política de privacidade</RouterLink>
         <ContactosRodape class="small w-100" />
@@ -398,10 +398,10 @@ const FACTOS = [
 }
 .cabecalho.solido { box-shadow: 0 6px 24px rgba(10, 22, 42, 0.25); }
 .marca {
-  display: inline-flex; align-items: center; gap: 0.65rem; border: 0; background: none; padding: 0; color: inherit;
+  display: inline-flex; align-items: center; gap: 0.4rem; border: 0; background: none; padding: 0; color: inherit;
   font-family: var(--bs-body-font-family); font-weight: 800; font-size: 2rem; line-height: 1;
 }
-/* A palavra PJschool centrada na vertical com o logótipo (sem o espaço extra da linha de texto) */
+/* A palavra «school» centrada na vertical com o logótipo (sem o espaço extra da linha de texto) */
 .marca-palavra { display: inline-block; line-height: 1; padding-top: 0.08em; }
 /* Logótipo grande (116 px, antes 68 e 40); o símbolo acompanha a caixa */
 .marca-simbolo {
@@ -575,7 +575,7 @@ const FACTOS = [
   .pagina-entrada { --logo: clamp(92px, 28vw, 116px); --margem: 0.5rem; --barra-y: 0.5rem; --barra-topo: 0.2rem; }
   .cabecalho { gap: 0.5rem; }
   .cabecalho .btn { padding: 0.45rem 0.8rem; font-size: 0.9375rem; white-space: nowrap; }
-  .marca:not(.marca-rodape) { font-size: clamp(1rem, 4.6vw, 1.25rem); gap: 0.45rem; }
+  .marca:not(.marca-rodape) { font-size: clamp(1rem, 4.6vw, 1.25rem); gap: 0.35rem; }
   .menu-topo { --logo: 96px; }
   /* No cartão, o ícone fica a cerca de 100 px; se o botão «Mudar» não couber, passa para a linha de baixo */
   .icone-perfil { width: clamp(5.1rem, 28vw, 8.7rem); height: clamp(5.1rem, 28vw, 8.7rem); border-radius: 1.6rem; }
