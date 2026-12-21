@@ -395,7 +395,7 @@ const FACTOS = [
   width: 40px; height: 40px; border-radius: 11px; background: #fff;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
-.marca-school { color: #ef7716; }
+.marca-school { color: var(--ge-amarelo); }
 .botao-menu {
   width: 44px; height: 44px; flex: none; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px;
   background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem;

@@ -210,7 +210,7 @@ async function sair() {
   background: #fff;
   display: flex; align-items: center; justify-content: center;
 }
-.marca-school { color: #ef7716; }
+.marca-school { color: var(--ge-amarelo); }
 .marca-logotipo { background: #fff; padding: 4px; overflow: hidden; }
 .marca-logotipo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .marca-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }

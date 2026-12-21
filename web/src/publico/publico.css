@@ -19,7 +19,7 @@ html:not(.app) body { margin: 0; }
 .pi-topo .pi-largura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
 .pi-marca { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; text-decoration: none; }
 .pi-marca img { border-radius: 10px; }
-.pi-school { color: #ef7716; }
+.pi-school { color: var(--pi-amarelo); }
 .pi-botao {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.6rem 1.25rem;
   border-radius: 0.75rem; font-weight: 700; text-decoration: none; border: 2px solid transparent;
