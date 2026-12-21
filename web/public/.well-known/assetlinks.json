@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tech.pjschool.twa",
+      "sha256_cert_fingerprints": [
+        "13:46:B1:04:EC:F4:9F:1E:93:B7:43:19:ED:7D:74:30:DB:33:01:FE:EC:A3:FD:86:4E:79:1E:94:7A:65:DB:B6"
+      ]
+    }
+  }
+]
