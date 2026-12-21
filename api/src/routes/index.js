@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import { validar } from '../middleware/validar.js';
-import { exigirAutenticacao, contextoSistema } from '../middleware/autenticacao.js';
+import { exigirAutenticacao } from '../middleware/autenticacao.js';
 import { exigirPermissao } from '../middleware/autorizacao.js';
-import { limitarLogin, limitarPedidos, limitarGeral, limitarCaros } from '../middleware/limites.js';
+import { limitarLogin, limitarGeral, limitarCaros } from '../middleware/limites.js';
 import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
+import { rotasAutenticacao } from './autenticacao.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
 import { rotasUtilizadores } from './utilizadores.js';
@@ -40,7 +41,6 @@ export function criarRotas(config) {
   const auth2 = exigirAutenticacao(config, { permitirTrocaPendente: true });
   const pode = exigirPermissao;
   const v = validar;
-  const A = C.auth(config);
 
   // Limites (revisão de segurança, etapa 12): geral por sessão ou IP; PDFs e importações por utilizador
   r.use(limitarGeral(config.limiteGeral ?? { limite: 600, janelaMs: 5 * 60 * 1000 }));
@@ -51,13 +51,8 @@ export function criarRotas(config) {
   // Um só contador por IP para todas as entradas públicas (login, activar e recuperar): quem falha
   // no login não ganha mais tentativas por mudar de ecrã. Por identificador, ver services/tentativas.js.
   const limiteEntrada = limitarLogin(config.limiteLogin);
-  r.post('/auth/login', contextoSistema, limiteEntrada, v({ body: E.login }), A.entrar);
-  r.get('/auth/eu', auth2, A.eu);
-  r.post('/auth/renovar', auth, A.renovar);
-  r.post('/auth/sair', auth2, A.sair); // termina esta sessão no servidor
-  // «Sair» feito sem rede: o telemóvel envia só o identificador da sessão quando a ligação volta
-  r.post('/auth/sair-pendente', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.sairPendente }), A.sairPendente);
-  r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
+  // Entrar, sessão, sair e trocar a palavra-passe: routes/autenticacao.js
+  rotasAutenticacao(r, { config, auth, auth2, limiteEntrada });
   // Acessos ao portal (activar, recuperar e pedir o acesso; credenciais; pedidos): routes/acessos.js
   rotasAcessos(r, { config, auth, limiteEntrada });
 

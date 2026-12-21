@@ -1,5 +1,5 @@
 import { ErroAplicacao } from './erros.js';
-import { verificarToken, carregarUtilizador, sessaoTerminada } from '../services/autenticacao.js';
+import { verificarToken, carregarUtilizador, sessaoTerminada } from '../aplicacao/autenticacao/index.js';
 import { idempotencia } from './idempotencia.js';
 import { ContextoEscola } from '../infra/contexto-escola.js';
 

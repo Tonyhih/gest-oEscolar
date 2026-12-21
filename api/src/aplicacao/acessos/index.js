@@ -5,9 +5,8 @@ import { RepositorioAcessos } from '../../repositorios/RepositorioAcessos.js';
 import { registar } from '../../services/auditoria.js';
 import { encarregadoPorTelefone } from '../pessoas/partilhado.js';
 import { exigirEncarregadoDaTurmaDirigida } from '../../services/direccaoTurma.js';
-import {
-  carregarUtilizador, codigoProvisorio, gastarTempo, gerarHash, gerarSenha, iniciarSessao,
-} from '../../services/autenticacao.js';
+import { codigoProvisorio, gastarTempo, gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
+import { carregarUtilizador, iniciarSessao } from '../autenticacao/index.js';
 import { chaveEntrada, comBloqueio } from '../../services/tentativas.js';
 import { normalizarTelefone } from '../../util/telefone.js';
 import {

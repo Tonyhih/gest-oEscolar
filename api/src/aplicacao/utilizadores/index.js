@@ -3,7 +3,7 @@
 import { RepositorioUtilizadores, ConsultasUtilizadores } from '../../repositorios/RepositorioUtilizadores.js';
 import { Equipa } from '../../dominio/equipa/index.js';
 import { registar } from '../../services/auditoria.js';
-import { gerarHash, gerarSenha } from '../../services/autenticacao.js';
+import { gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
 import { listaCredenciais } from '../../pdf/gerador.js';
 import { ListarEquipa, CriarUtilizador, ImportarEquipa, ActualizarUtilizador, ReporPalavraPasse, ListaDeAcessosPdf } from './Equipa.js';

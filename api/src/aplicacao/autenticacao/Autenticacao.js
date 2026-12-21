@@ -1,0 +1,141 @@
+import { ErroAplicacao, regra } from '../../middleware/erros.js';
+import { Entrada, NOME_UTILIZADOR } from '../../dominio/autenticacao/index.js';
+import { sessao } from '../../vistas/utilizadores/sessao.js';
+
+/**
+ * Base dos casos de uso da autenticação (Fase 3, RF05–RF06). Dependências (injecção manual pelo construtor):
+ *   repositorio  RepositorioAutenticacao da ligação do pedido (consultas e emTransaccao)
+ *   ligacao      a ligação do pedido (bloqueio por identificador)
+ *   auditoria    { registar(executor, u, registo) }
+ *   credenciais  { comparar(texto, hash), gerarHash(texto), gastarTempo(texto), codigoProvisorio(texto) }
+ *   sessoes      Sessoes (iniciar, verificar)
+ *   tentativas   { chaveEntrada(tipo, valor), comBloqueio(bd, chave, fn) }
+ *   telefone     { normalizar(texto), valido(texto) }
+ *
+ * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL, bcrypt, JWT nem Express.
+ */
+export class CasoDeUsoAutenticacao {
+  constructor({ repositorio, ligacao, auditoria, credenciais, sessoes, tentativas, telefone }) {
+    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, sessoes, tentativas, telefone });
+  }
+
+  get consultas() { return this.repositorio.consultas; }
+}
+
+/**
+ * RF05: login. Devolve o token e os dados da sessão. Com `perfil` (a opção escolhida no ecrã de entrada), a
+ * conta tem de ser desse perfil: se não for, não entra e a mensagem indica a opção certa. Isto só se verifica
+ * depois de a palavra-passe estar certa, para não revelar o perfil de uma conta a quem não a conhece.
+ */
+export class Entrar extends CasoDeUsoAutenticacao {
+  async executar({ email, palavraPasse, perfil }) {
+    // O campo aceita o email, o nome de utilizador (PJ…), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+    const identificador = email.trim();
+    const forma = Entrada.forma(identificador, perfil, this.telefone.valido);
+    // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
+    const utilizador = await this.tentativas.comBloqueio(this.ligacao, this.tentativas.chaveEntrada(forma, identificador),
+      () => this.#verificarCredenciais(identificador, palavraPasse, forma));
+    const perfilErrado = Entrada.perfilErrado(perfil, utilizador.perfil);
+    if (perfilErrado) throw new ErroAplicacao(perfilErrado, 403, 'PERFIL_DIFERENTE');
+    return this.sessoes.iniciar(utilizador);
+  }
+
+  /**
+   * Contas que correspondem ao identificador: o email; o nome de utilizador gerado (PJ…, equipa da escola); o
+   * telemóvel (encarregados); o utilizador gerado do encarregado sem telemóvel; ou o n.º de processo (alunos).
+   * O mesmo n.º de processo pode existir em escolas diferentes: a palavra-passe decide qual é.
+   */
+  async #contas(identificador) {
+    const c = this.consultas;
+    if (identificador.includes('@')) return c.contasPorEmail(identificador);
+    // Nome de utilizador gerado (PJ…), sem distinguir maiúsculas
+    if (NOME_UTILIZADOR.test(identificador)) {
+      const porNome = await c.contasPorNomeUtilizador(identificador.toUpperCase());
+      if (porNome.length) return porNome;
+    }
+    const porTelefone = await c.contasPorTelefone(this.telefone.normalizar(identificador));
+    if (porTelefone.length) return porTelefone;
+    const processo = Entrada.processo(identificador);
+    if (!processo) return [];
+    const encarregados = /\d{2}$/.test(processo) ? await c.encarregadosPorUtilizadorGerado(processo) : [];
+    return [...encarregados, ...await c.alunosPorProcesso(processo)];
+  }
+
+  /** A conta com este identificador e esta palavra-passe, activa e de uma escola activa (senão, 401). */
+  async #verificarCredenciais(identificador, palavraPasse, forma) {
+    const contas = await this.#contas(identificador);
+    // A palavra-passe provisória do aluno e do encarregado (o código da escola) aceita minúsculas e falta do hífen
+    const provisoria = this.credenciais.codigoProvisorio(palavraPasse);
+    let u = null;
+    for (const c of contas) {
+      if (await this.credenciais.comparar(palavraPasse, c.palavra_passe_hash)
+        || (provisoria && provisoria !== palavraPasse && c.trocar_palavra_passe
+          && await this.credenciais.comparar(provisoria, c.palavra_passe_hash))) {
+        u = c; break;
+      }
+    }
+    if (!contas.length) await this.credenciais.gastarTempo(palavraPasse);
+    // A mesma mensagem para conta inexistente, palavra-passe errada, conta ou escola inactiva
+    if (!u || !Entrada.contaActiva(u)) throw new ErroAplicacao(Entrada.mensagemCredenciaisErradas(forma), 401);
+    return this.consultas.utilizador(u.id);
+  }
+}
+
+/** Os dados da sessão do utilizador do pedido. */
+export class SessaoActual extends CasoDeUsoAutenticacao {
+  executar(u) { return sessao(u); }
+}
+
+/** Sessão guardada no telemóvel (modo sem internet): troca o token por um novo, sem passar o limite de 7 dias. */
+export class RenovarSessao extends CasoDeUsoAutenticacao {
+  executar(u, { desde }) { return this.sessoes.iniciar(u, { desde }); }
+}
+
+/** Inicia a sessão de uma conta pelo id (entrada com um código de activação antigo). */
+export class IniciarSessaoDaConta extends CasoDeUsoAutenticacao {
+  async executar(id) { return this.sessoes.iniciar(await this.consultas.utilizador(id)); }
+}
+
+/**
+ * RF06: alterar a própria palavra-passe. As sessões abertas noutros aparelhos terminam;
+ * devolve um token novo para este continuar.
+ */
+export class AlterarPalavraPasse extends CasoDeUsoAutenticacao {
+  async executar(u, { actual, nova }) {
+    // A palavra-passe gerada pelo sistema é fixa: só o director a repõe (lista em PDF do director)
+    if (u.senhaGerida) throw regra('A sua palavra-passe é gerida pelo director da escola. Para a mudar, peça-lhe que a reponha.');
+    if (!(await this.credenciais.comparar(actual, await this.consultas.hashDaPalavraPasse(u.id)))) {
+      throw regra('A palavra-passe actual está incorrecta.');
+    }
+    if (actual === nova) throw regra('A nova palavra-passe tem de ser diferente da actual.');
+    const hash = await this.credenciais.gerarHash(nova);
+    await this.repositorio.emTransaccao(async (uow) => {
+      await uow.gravarPalavraPasse(u.id, hash);
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: u.id, accao: 'alterar_palavra_passe' });
+    });
+    return this.sessoes.iniciar(await this.consultas.utilizador(u.id));
+  }
+}
+
+/**
+ * «Sair»: o token deixa de valer no servidor (fica em sessoes_terminadas até expirar). Um token antigo, emitido
+ * antes de haver jti, não se distingue dos outros da mesma conta: nesse caso terminam todas as sessões da conta.
+ */
+export class TerminarSessao extends CasoDeUsoAutenticacao {
+  async executar(u, { jti, expira }) {
+    if (jti) {
+      await this.consultas.terminarSessao(jti, u.id, expira);
+      await this.consultas.limparSessoesExpiradas();
+    } else {
+      await this.consultas.terminarTodasAsSessoes(u.id);
+    }
+  }
+}
+
+/**
+ * «Sair» feito sem rede: só chega o jti (o telemóvel não guarda o token depois de sair).
+ * Fica terminado por 30 dias, mais do que dura qualquer sessão. Um jti inventado não termina nada.
+ */
+export class TerminarSessaoPendente extends CasoDeUsoAutenticacao {
+  executar(jti) { return this.consultas.terminarSessaoPendente(jti); }
+}

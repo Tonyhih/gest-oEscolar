@@ -3,7 +3,7 @@
 // resumo de uma matrícula) está em partilhado.js.
 import { RepositorioPortal } from '../../repositorios/RepositorioPortal.js';
 import { registar } from '../../services/auditoria.js';
-import { gerarHash, gerarPalavraPasseProvisoria } from '../../services/autenticacao.js';
+import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { notaNecessaria } from '../../services/avaliacao.js';
 import { proximas } from '../../services/provas.js';
 import { fichaFinanceira } from '../../services/financas.js';
