@@ -10,6 +10,8 @@ import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
+import { rotasEscola } from './escola.js';
+import { EscolaController } from '../controladores/EscolaController.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';
 import { FinancasController } from '../controladores/FinancasController.js';
 
@@ -49,6 +51,7 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Plataforma (só o administrador)
   const AP = [auth, pode('plataforma.gerir')];
+  const EC = new EscolaController();
   // Acesso restrito: a palavra-passe dos directores só depois de o administrador confirmar a sua (aberto nesta sessão)
   const acessoRestrito = exigirAcessoRestrito;
   const AR = C.acessoRestritoCtrl;
@@ -60,9 +63,9 @@ export function criarRotas(config) {
   r.post('/plataforma/escolas', ...AP, v({ body: E.escola }), C.escolas.criar);
   r.patch('/plataforma/escolas/:id', ...AP, v({ params: paramsId, body: E.estadoEscola }), C.escolas.actualizar);
   r.patch('/plataforma/escolas/:id/local', ...AP, v({ params: paramsId, body: E.localEscola }), C.escolas.actualizarLocal);
-  r.get('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), C.escolas.logotipo);
-  r.put('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId, body: E.logotipo }), C.escolas.guardarLogotipo);
-  r.delete('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), C.escolas.apagarLogotipo);
+  r.get('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), EC.logotipoDaEscola);
+  r.put('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId, body: E.logotipo }), EC.guardarLogotipoDaEscola);
+  r.delete('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), EC.apagarLogotipoDaEscola);
   r.post('/plataforma/escolas/:id/director', ...AP, v({ params: paramsId, body: E.pessoaConta }), C.escolas.criarDirector);
   r.get('/plataforma/escolas/:id/equipa', ...AP, v({ params: paramsId }), C.escolas.equipa);
   r.post('/plataforma/escolas/:id/director/mudar', ...AP, v({ params: paramsId, body: E.mudarDirector }), C.escolas.mudarDirector);
@@ -224,13 +227,7 @@ export function criarRotas(config) {
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola
   const D = C.documentosCtrl;
-  r.get('/escola', ...escola, D.escola);
-  r.patch('/escola', auth, pode('escola.editar'), v({ body: E.dadosEscola }), D.actualizarEscola);
-  // Logótipo: vêem-no a equipa e o portal (encarregados e alunos); muda-o a direcção administrativa
-  r.get('/escola/logotipo', auth, pode('escola.verLogotipo'), D.logotipo);
-  r.put('/escola/logotipo', auth, pode('escola.editar'), v({ body: E.logotipo }), D.guardarLogotipo);
-  r.delete('/escola/logotipo', auth, pode('escola.editar'), D.apagarLogotipo);
-  r.put('/escola/autorizacao-turmas', auth, pode('escola.autorizarTurmas'), v({ body: E.autorizarTurmas }), D.autorizarTurmas);
+  rotasEscola(r, { auth, escola, controller: EC });
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta', ...escola, v({ params: td, query: E.queryTrimestre }), caro, D.miniPauta);
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', ...escola, v({ params: td }), caro, D.miniPautaFinal);
   r.get('/alunos/:id/termo', auth, pode('documentos.emitir'), v({ params: paramsId, query: E.queryAnoLectivo }), caro, D.termo);

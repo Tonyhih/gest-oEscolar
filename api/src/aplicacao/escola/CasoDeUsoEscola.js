@@ -1,0 +1,100 @@
+import { camel } from '../../util/sql.js';
+import { naoEncontrado } from '../../middleware/erros.js';
+import { dataUrl, lerImagemDataUrl } from '../../util/imagem.js';
+import { CONTACTOS } from '../../repositorios/RepositorioEscola.js';
+
+// Dados da escola: o decreto de criação e as regras do portal (Configuração › Dados da escola), os contactos
+// que aparecem no portal, a autorização dos subdirectores para criar turmas e o logótipo. O logótipo é uma
+// imagem pequena (reduzida no navegador) por escola; muda-o a direcção da escola ou o administrador da
+// plataforma na página Escolas. Aparece no cabeçalho da app, do portal e das pautas impressas.
+
+/** Tamanho máximo do logótipo (já reduzido no navegador). */
+export const MAX_LOGOTIPO = 70000;
+
+/** Valida a imagem do logótipo: { tipo, base64 }. */
+export function lerLogotipo(imagem) {
+  return lerImagemDataUrl(imagem, MAX_LOGOTIPO, {
+    tipo: 'O logótipo tem de ser uma imagem JPEG, PNG ou WebP.',
+    grande: 'O logótipo é grande demais: reduza-o e tente de novo.',
+    invalida: 'O ficheiro não é uma imagem válida.',
+  });
+}
+
+/**
+ * Base dos casos de uso dos dados da escola (Fase 3). Dependências (injecção manual pelo construtor):
+ *   repositorio  RepositorioEscola da ligação do pedido (consultas e emTransaccao)
+ *   auditoria    { registar(executor, u, registo) }
+ *
+ * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
+ */
+export class CasoDeUsoEscola {
+  constructor({ repositorio, auditoria }) {
+    Object.assign(this, { repositorio, auditoria });
+  }
+
+  get consultas() { return this.repositorio.consultas; }
+}
+
+/** A ficha da escola do utilizador. */
+export class ObterDadosEscola extends CasoDeUsoEscola {
+  async executar(u) {
+    return camel(await this.consultas.dadosDaEscola(u.escolaId));
+  }
+}
+
+/** Muda o decreto, o limite do aviso de faltas, as propinas no portal do aluno e os contactos enviados ('' apaga). */
+export class ActualizarDadosEscola extends CasoDeUsoEscola {
+  async executar(u, dados) {
+    await this.repositorio.emTransaccao(async (uow) => {
+      await uow.actualizarDados(u.escolaId, dados);
+      for (const campo of Object.keys(CONTACTOS)) {
+        if (dados[campo] !== undefined) await uow.actualizarContacto(u.escolaId, campo, dados[campo] || null);
+      }
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'actualizar_dados', depois: dados });
+    });
+    return new ObterDadosEscola(this).executar(u);
+  }
+}
+
+/** Só o director: autoriza (ou não) cada subdirector a criar turmas. */
+export class AutorizarTurmas extends CasoDeUsoEscola {
+  async executar(u, { pedagogico, administrativo }) {
+    return this.repositorio.emTransaccao(async (uow) => {
+      const linha = await uow.autorizarTurmas(u.escolaId, { pedagogico, administrativo });
+      const r = { pedagogico: linha.subpedagogico_cria_turmas, administrativo: linha.subadministrativo_cria_turmas };
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'autorizar_turmas', depois: r });
+      return r;
+    });
+  }
+}
+
+/** { imagem } com o logótipo da escola, ou { imagem: null } se ainda não tiver. */
+export class ObterLogotipo extends CasoDeUsoEscola {
+  async executar(escolaId) {
+    const r = await this.consultas.logotipo(escolaId);
+    return { imagem: r ? dataUrl(r.tipo, r.b64) : null };
+  }
+}
+
+export class GuardarLogotipo extends CasoDeUsoEscola {
+  async executar(u, escolaId, { imagem }) {
+    const logotipo = lerLogotipo(imagem);
+    return this.repositorio.emTransaccao(async (uow) => {
+      if (!(await uow.existeEscola(escolaId))) throw naoEncontrado('Escola');
+      await uow.gravarLogotipo(escolaId, logotipo, u.id);
+      await this.auditoria.registar(uow.cliente, u, { entidade: 'escola', entidadeId: escolaId, accao: 'logotipo' });
+      return { logotipo: true };
+    });
+  }
+}
+
+export class ApagarLogotipo extends CasoDeUsoEscola {
+  async executar(u, escolaId) {
+    return this.repositorio.emTransaccao(async (uow) => {
+      if (await uow.apagarLogotipo(escolaId)) {
+        await this.auditoria.registar(uow.cliente, u, { entidade: 'escola', entidadeId: escolaId, accao: 'apagar_logotipo' });
+      }
+      return { logotipo: false };
+    });
+  }
+}
