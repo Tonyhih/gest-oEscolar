@@ -31,7 +31,7 @@ describe('Página inicial: o que o Google e o WhatsApp mostram', () => {
     expect(meta('meta[property="og:title"]')).toContain('PJschool');
     expect(meta('meta[name="twitter:card"]')).toBe('summary_large_image');
     const imagem = meta('meta[property="og:image"]');
-    expect(imagem).toBe('https://pjschool.tech/partilha.png');
+    expect(imagem).toBe('https://pjschool.tech/partilha.png?v=2');
     const png = readFileSync(join(raiz, 'public', new URL(imagem).pathname));
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
