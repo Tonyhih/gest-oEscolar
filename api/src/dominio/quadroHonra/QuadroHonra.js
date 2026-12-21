@@ -18,7 +18,8 @@ export const limiarDaEscala = (escala) => (LIMIAR * Number(escala)) / 20;
 /**
  * Do resultado da consulta à lista do quadro: média com duas casas, só as que chegam ao limiar da escala,
  * da maior para a menor (empates pelo nome) e com posições (empates na mesma posição: 1, 1, 3...).
- * @param {{ media: number|string, escala: number, nome: string }[]} linhas
+ * @param {{ media: number|string, escala: number, nome: string, [campo: string]: any }[]} linhas
+ * @returns {{ media: number, escala: number, nome: string, posicao: number, [campo: string]: any }[]}
  */
 export function ordenarQuadro(linhas) {
   const lista = linhas

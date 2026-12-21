@@ -45,7 +45,7 @@ export class NotaCobrancaEscola {
   /**
    * Regista a nota como paga, no dia indicado (hoje por omissão), ou volta a pô-la por pagar. A data não pode
    * passar o limite dado pelo serviço (amanhã no servidor: em Angola o navegador já pode estar no dia seguinte).
-   * @returns {{ estado: string, pagoEm: string|null }} o que se grava
+   * @returns {{ estado: string, pagoEm: string|Date|null }} o que se grava
    */
   registarPagamento({ paga, data, hoje, limite }) {
     const dia = data ?? hoje;

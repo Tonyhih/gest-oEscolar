@@ -27,9 +27,11 @@ export class Perfil {
   }
 
   /** Código guardado na coluna `utilizadores.perfil` (por exemplo, 'director'). */
+  /** @returns {string} */
   get codigo() { throw new TypeError(`${this.constructor.name} tem de definir o código.`); }
 
   /** Nome para mostrar, em português. */
+  /** @returns {string} */
   get nome() { throw new TypeError(`${this.constructor.name} tem de definir o nome.`); }
 
   /** Faz parte da equipa de uma escola (director, subdirectores, secretaria, coordenador, professor). */

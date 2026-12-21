@@ -71,7 +71,7 @@ export class Certificado {
     // Ordem do certificado: por componente de formação (os que não têm componente no fim)
     if (COMPONENTES[ciclo]) {
       const pos = new Map(COMPONENTES[ciclo].map(([k], i) => [k, i]));
-      disciplinas = disciplinas.map((d, i) => [d, i])
+      disciplinas = disciplinas.map((d, i) => /** @type {[typeof d, number]} */ ([d, i]))
         .sort(([a, i], [b, j]) => (pos.get(a.componente) ?? 99) - (pos.get(b.componente) ?? 99) || i - j).map(([d]) => d);
     }
     const contam = disciplinas.filter((d) => !d.naoFrequentada);

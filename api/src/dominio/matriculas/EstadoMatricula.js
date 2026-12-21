@@ -18,16 +18,22 @@ export class EstadoMatricula {
 
   static registar(estado) { EstadoMatricula.#estados.set(estado.valor, estado); return estado; }
 
+  /** @returns {string} */
   get valor() { throw new TypeError('Subclasse de EstadoMatricula sem valor.'); }
   get activa() { return false; }
   /** A matrícula anterior de uma confirmação tem de estar activa (fica concluída) ou já concluída. */
   get confirmavel() { return false; }
 
+  /** @returns {never} */
   #recusar() { throw regra('A matrícula não está activa.'); }
-  mudarTurma() { this.#recusar(); }
-  anular() { this.#recusar(); }
-  desistir() { this.#recusar(); }
-  concluir() { this.#recusar(); }
+  /** @returns {EstadoMatricula} */
+  mudarTurma() { return this.#recusar(); }
+  /** @returns {EstadoMatricula} */
+  anular() { return this.#recusar(); }
+  /** @returns {EstadoMatricula} */
+  desistir() { return this.#recusar(); }
+  /** @returns {EstadoMatricula} */
+  concluir() { return this.#recusar(); }
   toString() { return this.valor; }
 }
 
