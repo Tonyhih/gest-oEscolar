@@ -8,6 +8,7 @@ import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { AcompanhamentoController } from '../controladores/AcompanhamentoController.js';
 import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
 import { PedidosDocumentosController } from '../controladores/PedidosDocumentosController.js';
@@ -159,12 +160,13 @@ export function criarRotas(config) {
   r.patch('/estagios/:id', auth, pode('estagios.gerir'), v({ params: paramsId, body: E.actualizarEstagio }), G.actualizar);
   r.patch('/estagios/:id/tfc', auth, pode('estagios.tfc'), v({ params: paramsId, body: E.tfc }), G.tfc);
   r.get('/painel', auth, pode('painel.ver'), v({ query: E.filtroAno }), C.painelCtrl.obter);
-  r.get('/acompanhamento', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), C.acompanhamentoCtrl.obter);
+  const AQ = new AcompanhamentoController();
+  r.get('/acompanhamento', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), AQ.obter);
   r.post('/acompanhamento/lembretes', auth, pode('acompanhamento.ver'), v({ body: E.lembrarProfessores }), AV.lembrarProfessores);
   // Avisos da direcção para a equipa (lembrete de notas em falta), vistos no Início de cada um
   r.get('/avisos-equipa', auth, pode('avisosEquipa.ver'), AV.equipa);
   r.post('/avisos-equipa/lidos', auth, pode('avisosEquipa.ver'), v({ body: E.lerAvisos }), AV.lerEquipa);
-  r.get('/acompanhamento/aproveitamento/pdf', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), caro, C.acompanhamentoCtrl.aproveitamentoPdf);
+  r.get('/acompanhamento/aproveitamento/pdf', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), caro, AQ.aproveitamentoPdf);
   r.get('/inicio/escola', auth, pode('inicioEscola.ver'), C.inicioCtrl.daEscola);
 
   // ---------------------------------------------------------- Documentos em PDF e dados da escola

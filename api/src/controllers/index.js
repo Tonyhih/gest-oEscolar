@@ -9,7 +9,6 @@ import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/pa
 import * as financas from '../services/financas.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
-import * as acompanhamento from '../services/acompanhamento.js';
 import * as quadroHonra from '../services/quadroHonra.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
@@ -92,14 +91,6 @@ export const financasCtrl = {
     await exigirPropinasVisiveis(req.bd, req.utilizador);
     const permitidos = (await alunosPermitidos(req.bd, req.utilizador)).map((a) => a.id);
     return enviarRecibo(req, res, permitidos);
-  },
-};
-
-export const acompanhamentoCtrl = {
-  obter: acao((req, d, u) => acompanhamento.obter(req.bd, u, d.query)),
-  async aproveitamentoPdf(req, res) {
-    const b = await acompanhamento.aproveitamentoPdf(req.bd, req.utilizador, req.dados.query);
-    enviarPdf(res, `aproveitamento-${req.dados.query.trimestre ?? 'trimestre'}.pdf`, b);
   },
 };
 
