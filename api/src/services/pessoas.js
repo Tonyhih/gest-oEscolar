@@ -1,7 +1,8 @@
 import { actualizar, camel, colunas, inserir, paginar } from '../util/sql.js';
-import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { conflito, naoEncontrado, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { normalizarTelefone } from '../util/telefone.js';
+import { Aluno, Encarregado } from '../dominio/pessoas/index.js';
 
 // Designação curta da turma, ex.: "7.ª A" ou "Iniciação A"
 export const SQL_DESIGNACAO_TURMA = `
@@ -33,19 +34,7 @@ export async function encarregadoPorTelefone(c, escolaId, telefone) {
 // Alunos (RF15, RF17)
 // ======================================================================
 
-/** O professor (director de turma) só vê os alunos das turmas que dirige. */
-function filtroProfessor(u, turma) {
-  if (u.perfil !== 'professor') return;
-  if (!turma || !u.turmasDirigidas.includes(turma)) throw proibido('Só pode consultar os alunos das turmas que dirige.');
-}
-
-/** Lei 22/11: um professor não precisa da morada nem do documento do aluno. */
-function minimizar(u, aluno) {
-  if (u.perfil !== 'professor') return aluno;
-  const { documentoTipo, documentoNumero, morada, telefone, naturalidade, nomePai, nomeMae, municipioNaturalidade,
-    provinciaNaturalidade, documentoEmissaoLocal, documentoEmissaoData, nacionalidade, ...resto } = aluno;
-  return resto;
-}
+// Quem vê que alunos e que campos da ficha (Lei 22/11) está no domínio: dominio/pessoas/Aluno.js
 
 // Pesquisa sem distinguir acentos nem maiúsculas: «joao» encontra «João»
 // (as maiúsculas acentuadas também, para não depender da configuração regional da base de dados)
@@ -54,7 +43,7 @@ const SEM = 'aaaaaeeeeiiiiooooouuuucaaaaaeeeeiiiiooooouuuuc';
 const SEM_ACENTOS = (expr) => `translate(lower(${expr}), '${COM}', '${SEM}')`;
 
 export function listarAlunos(bd, u, { pesquisa, turma, pagina, limite }) {
-  filtroProfessor(u, turma);
+  Aluno.exigirListagemPor(u, turma);
   const p = [u.escolaId];
   const filtros = ['a.escola_id = $1'];
   if (pesquisa) {
@@ -102,18 +91,12 @@ export async function obterAluno(bd, u, id) {
     FROM alunos a WHERE a.id = $1 AND a.escola_id = $2`, [id, u.escolaId]);
   const aluno = rows[0];
   if (!aluno) throw naoEncontrado('Aluno');
-  if (u.perfil === 'professor' && !aluno.turmas.some((t) => u.turmasDirigidas.includes(t))) {
-    throw proibido('Só pode consultar os alunos das turmas que dirige.');
-  }
+  Aluno.daLinha(aluno).exigirConsultaPor(u);
   const { turmas, utilizadorId, ...resto } = camel(aluno);
-  return minimizar(u, resto);
+  return Aluno.fichaPara(u, resto);
 }
 
-const dadosAluno = ({ documento, ...d }) => ({
-  ...d,
-  documentoTipo: documento === undefined ? undefined : documento?.tipo ?? null,
-  documentoNumero: documento === undefined ? undefined : documento?.numero ?? null,
-});
+const dadosAluno = (dados) => Aluno.camposDoPedido(dados);
 
 /**
  * Insere um aluno dentro de uma transacção já aberta (usado também pelas matrículas).
@@ -125,7 +108,7 @@ export async function inserirAluno(c, u, dados) {
     const { rows } = await c.query(
       `SELECT e.codigo, (SELECT count(*)::int FROM alunos WHERE escola_id = e.id) AS n FROM escolas e WHERE e.id = $1`,
       [u.escolaId]);
-    numeroProcesso = `${rows[0].codigo}-${String(rows[0].n + 1).padStart(4, '0')}`;
+    numeroProcesso = Aluno.numeroProcessoSeguinte(rows[0].codigo, rows[0].n);
   }
   const aluno = await inserir(c, 'alunos', colunas({ ...dadosAluno(dados), numeroProcesso, escolaId: u.escolaId }));
   await registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'criar' });
@@ -135,7 +118,8 @@ export async function inserirAluno(c, u, dados) {
 /** Insere um encarregado e liga-o ao aluno como principal (dentro de uma transacção). */
 export async function inserirEncarregadoPrincipal(c, u, alunoId, { nome, telefone, parentesco = 'Encarregado(a)' }) {
   // O mesmo número já registado (irmão na escola): liga-se ao encarregado que já existe
-  const ee = (await encarregadoPorTelefone(c, u.escolaId, telefone)) ?? await inserir(c, 'encarregados', { escola_id: u.escolaId, nome, telefone: telefone ?? null });
+  const ee = (await encarregadoPorTelefone(c, u.escolaId, telefone))
+    ?? await inserir(c, 'encarregados', Encarregado.novo(u.escolaId, { nome, telefone: telefone ?? null }).paraLinha());
   await inserir(c, 'aluno_encarregados', {
     escola_id: u.escolaId, aluno_id: alunoId, encarregado_id: ee.id, parentesco, principal: true });
   return ee;
@@ -160,8 +144,7 @@ export async function actualizarAluno(bd, u, id, dados) {
 
 /** RF16: substitui a lista de encarregados do aluno. */
 export async function definirEncarregados(bd, u, id, lista) {
-  if (lista.filter((e) => e.principal).length > 1) throw regra('Só pode haver um encarregado principal.');
-  if (new Set(lista.map((e) => e.encarregado)).size !== lista.length) throw regra('Encarregado repetido.');
+  Aluno.exigirEncarregados(lista);
   return bd.transaccao(async (c) => {
     const aluno = (await c.query('SELECT id FROM alunos WHERE id = $1 AND escola_id = $2', [id, u.escolaId])).rows[0];
     if (!aluno) throw naoEncontrado('Aluno');
@@ -191,7 +174,7 @@ export async function listarEncarregados(bd, u, { pesquisa }) {
 export async function criarEncarregado(bd, u, dados) {
   const existente = await encarregadoPorTelefone(bd, u.escolaId, dados.telefone);
   if (existente) return { ...camel(existente), reutilizado: true };
-  return camel(await inserir(bd, 'encarregados', colunas({ ...dados, escolaId: u.escolaId })));
+  return camel(await inserir(bd, 'encarregados', Encarregado.novo(u.escolaId, dados).paraLinha()));
 }
 
 // ======================================================================
