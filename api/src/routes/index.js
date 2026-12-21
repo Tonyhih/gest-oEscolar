@@ -8,6 +8,7 @@ import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { ProvasController } from '../controladores/ProvasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasAutenticacao } from './autenticacao.js';
 import { ApagarController } from '../controladores/ApagarController.js';
@@ -118,11 +119,12 @@ export function criarRotas(config) {
   // ---------------------------------------------------------- Avaliação
   const N = new NotasController();
   const td = E.paramsTurmaDisciplina;
+  const PV = new ProvasController();
   r.get('/turmas/:id/disciplinas/:disciplinaId/notas', ...escola, v({ params: td, query: E.queryTrimestre }), N.obter);
   // Datas das provas do trimestre (o professor da disciplina marca; o portal mostra as próximas)
-  r.get('/turmas/:id/disciplinas/:disciplinaId/provas', ...escola, v({ params: td, query: E.queryTrimestre }), C.provasCtrl.obter);
+  r.get('/turmas/:id/disciplinas/:disciplinaId/provas', ...escola, v({ params: td, query: E.queryTrimestre }), PV.obter);
   r.put('/turmas/:id/disciplinas/:disciplinaId/provas', auth, pode('provas.marcar'),
-    v({ params: td, query: E.queryTrimestre, body: E.datasProvas }), C.provasCtrl.definir);
+    v({ params: td, query: E.queryTrimestre, body: E.datasProvas }), PV.definir);
   // O director lança e altera tudo (acesso mestre); com o trimestre fechado ou publicado, indica a justificação
   r.put('/turmas/:id/disciplinas/:disciplinaId/notas', auth, pode('notas.lancar'),
     v({ params: td, query: E.queryLancamento, body: E.notasLote }), N.lancar);
