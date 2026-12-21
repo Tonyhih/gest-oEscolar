@@ -1,5 +1,5 @@
 import { camel } from '../util/sql.js';
-import { conflito, naoEncontrado, proibido, regra } from '../middleware/erros.js';
+import { naoEncontrado, regra } from '../middleware/erros.js';
 import { ehPedagogica } from '../middleware/autorizacao.js';
 import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
@@ -9,6 +9,7 @@ import { contexto } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
 import { ehTecnico, nomeMedia, nomesProvas, soMac } from '../util/regimes.js';
 import { linhaPerfil as perfilLinha } from '../util/perfilAproveitamento.js';
+import { ConselhoNotas } from '../dominio/conselho/index.js';
 
 // ======================================================================
 // Conselho de notas (fim do ano lectivo)
@@ -25,14 +26,13 @@ const ESTADOS_AVALIADOS = ['activa', 'concluida'];
 /** Turma acessível e com notas numéricas. Diz se o utilizador pode gerir o conselho. */
 async function turmaDoConselho(bd, u, turmaId) {
   const turma = await obterTurmaAcessivel(bd, u, turmaId);
-  if (turma.avaliacao_qualitativa) throw regra('A Iniciação tem avaliação descritiva: não há conselho de notas com votos.');
-  if (turma.apenas_estagio) throw regra('A 13.ª classe é só de estágio e TFC: não há conselho de notas com votos.');
-  turma.podeGerir = ehPedagogica(u) || turma.ehDirectorTurma;
+  ConselhoNotas.exigirTurmaComVotos(turma);
+  turma.podeGerir = ConselhoNotas.podeGerir(u, turma);
   return turma;
 }
 
 function exigirGestao(turma) {
-  if (!turma.podeGerir) throw proibido('Só o director de turma ou o director gerem o conselho de notas.');
+  ConselhoNotas.exigirGestao(turma.podeGerir);
 }
 
 async function conselhoDaTurma(bd, turmaId, { bloquear = false } = {}) {
@@ -41,8 +41,7 @@ async function conselhoDaTurma(bd, turmaId, { bloquear = false } = {}) {
 
 async function exigirAberto(c, turmaId) {
   const cn = await conselhoDaTurma(c, turmaId, { bloquear: true });
-  if (!cn) throw regra('O conselho de notas desta turma ainda não foi aberto.');
-  if (cn.estado !== 'aberto') throw regra('A acta do conselho de notas está fechada. Só o director a pode reabrir.');
+  ConselhoNotas.abertoDe(cn);
   return cn;
 }
 
@@ -329,19 +328,16 @@ export async function visaoUnicaPdf(bd, u, turmaId) {
 
 async function validarPresentes(bd, turma, presentes) {
   if (!presentes?.length) return;
-  const validos = new Set((await professoresDaTurma(bd, turma)).map((p) => p.id));
-  if (presentes.some((p) => !validos.has(p))) throw regra('Só os professores da turma podem constar como presentes.');
+  ConselhoNotas.exigirPresentes(presentes, (await professoresDaTurma(bd, turma)).map((p) => p.id));
 }
 
 export async function abrir(bd, u, turmaId, { data, presentes = [] }) {
   const turma = await turmaDoConselho(bd, u, turmaId);
   exigirGestao(turma);
-  if (!(await terceiroTrimestrePublicado(bd, turmaId))) {
-    throw regra('O conselho de notas só se realiza depois de publicadas as notas do 3.º trimestre.');
-  }
+  ConselhoNotas.exigirAbertura({ terceiroTrimestrePublicado: await terceiroTrimestrePublicado(bd, turmaId) });
   await validarPresentes(bd, turma, presentes);
   await bd.transaccao(async (c) => {
-    if (await conselhoDaTurma(c, turmaId, { bloquear: true })) throw conflito('O conselho de notas desta turma já foi aberto.');
+    ConselhoNotas.exigirAbertura({ terceiroTrimestrePublicado: true, jaExiste: Boolean(await conselhoDaTurma(c, turmaId, { bloquear: true })) });
     const { rows } = await c.query(`
       INSERT INTO conselhos_notas (escola_id, turma_id, data, presentes, aberto_por) VALUES ($1, $2, $3, $4::uuid[], $5)
       RETURNING *`, [u.escolaId, turmaId, data, presentes, u.id]);
@@ -372,22 +368,23 @@ export async function fechar(bd, u, turmaId) {
   await bd.transaccao(async (c) => {
     const cn = await exigirAberto(c, turmaId);
     const { rows } = await c.query('SELECT count(*)::int AS n, coalesce(sum(valores), 0)::int AS valores FROM votos_conselho WHERE conselho_id = $1', [cn.id]);
-    await c.query(`UPDATE conselhos_notas SET estado = 'fechado', fechado_por = $2, fechado_em = now(), actualizado_em = now()
-                   WHERE id = $1`, [cn.id, u.id]);
+    const { estado } = ConselhoNotas.daLinha(cn).fechar();
+    await c.query(`UPDATE conselhos_notas SET estado = $3, fechado_por = $2, fechado_em = now(), actualizado_em = now()
+                   WHERE id = $1`, [cn.id, u.id, estado]);
     await registar(c, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'fechar', depois: { votos: rows[0].n, valores: rows[0].valores } });
   });
   return obter(bd, u, turmaId);
 }
 
 export async function reabrir(bd, u, turmaId, { motivo }) {
-  if (!ehPedagogica(u)) throw proibido('Só a direcção pedagógica reabre a acta do conselho de notas.');
+  ConselhoNotas.exigirReabertura(u);
   await turmaDoConselho(bd, u, turmaId);
   await bd.transaccao(async (c) => {
     const cn = await conselhoDaTurma(c, turmaId, { bloquear: true });
     if (!cn) throw naoEncontrado('Conselho de notas');
-    if (cn.estado !== 'fechado') throw regra('A acta do conselho de notas já está aberta.');
-    await c.query(`UPDATE conselhos_notas SET estado = 'aberto', fechado_por = NULL, fechado_em = NULL, actualizado_em = now()
-                   WHERE id = $1`, [cn.id]);
+    const { estado } = ConselhoNotas.daLinha(cn).reabrir();
+    await c.query(`UPDATE conselhos_notas SET estado = $2, fechado_por = NULL, fechado_em = NULL, actualizado_em = now()
+                   WHERE id = $1`, [cn.id, estado]);
     await registar(c, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'reabrir',
                            antes: { fechadoEm: cn.fechado_em }, justificacao: motivo });
   });
@@ -425,12 +422,7 @@ export async function votar(bd, u, turmaId, itens) {
         if (!antes) continue;
         await c.query('DELETE FROM votos_conselho WHERE matricula_id = $1 AND disciplina_id = $2', [it.matricula, it.disciplina]);
       } else {
-        if (r?.nota_calculada === null || r?.nota_calculada === undefined) {
-          throw regra(`Voto ${i + 1}: o aluno ainda não tem nota final em ${d.sigla}.`);
-        }
-        if (r.nota_calculada + it.valores > turma.escala_maxima) {
-          throw regra(`Voto ${i + 1}: a nota de ${d.sigla} passaria de ${turma.escala_maxima} (nota ${r.nota_calculada} + ${it.valores}).`);
-        }
+        ConselhoNotas.exigirVoto(i + 1, { sigla: d.sigla, notaCalculada: r?.nota_calculada, valores: it.valores, escalaMaxima: turma.escala_maxima });
         await c.query(`
           INSERT INTO votos_conselho (escola_id, conselho_id, matricula_id, disciplina_id, valores, justificacao, registado_por)
           VALUES ($1, $2, $3, $4, $5, $6, $7)
