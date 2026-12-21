@@ -575,7 +575,7 @@ const FACTOS = [
   .pagina-entrada { --logo: clamp(92px, 28vw, 116px); --margem: 0.5rem; --barra-y: 0.5rem; --barra-topo: 0.2rem; }
   .cabecalho { gap: 0.5rem; }
   .cabecalho .btn { padding: 0.45rem 0.8rem; font-size: 0.9375rem; white-space: nowrap; }
-  .marca:not(.marca-rodape) { font-size: clamp(1rem, 4.6vw, 1.25rem); gap: 0.35rem; }
+  .marca:not(.marca-rodape) { font-size: clamp(1.5rem, 7.5vw, 2rem); gap: 0.35rem; }
   .menu-topo { --logo: 96px; }
   /* No cartão, o ícone fica a cerca de 100 px; se o botão «Mudar» não couber, passa para a linha de baixo */
   .icone-perfil { width: clamp(5.1rem, 28vw, 8.7rem); height: clamp(5.1rem, 28vw, 8.7rem); border-radius: 1.6rem; }
