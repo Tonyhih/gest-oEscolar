@@ -5,7 +5,7 @@ import { registar } from './auditoria.js';
 import { decidirTransicao } from './avaliacao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from './turmas.js';
 import { exigirLeituraDisciplina } from '../dominio/avaliacao/AcessoNotas.js';
-import { contexto } from './documentos.js';
+import { contexto } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
 import { ehTecnico, nomeMedia, nomesProvas, soMac } from '../util/regimes.js';
 import { linhaPerfil as perfilLinha } from '../util/perfilAproveitamento.js';
