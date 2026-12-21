@@ -2,6 +2,7 @@ import { camel } from '../../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../../middleware/erros.js';
 import { Falta } from '../../dominio/faltas/index.js';
 import { CasoDeUsoFaltas } from './CasoDeUsoFaltas.js';
+import { DadosAlterados, FaltasMarcadas, FaltaDisciplinarMarcada } from '../../dominio/partilhado/eventos.js';
 
 /**
  * RF35: regista as faltas de uma aula. `matriculas` são os alunos que faltaram; as faltas injustificadas de
@@ -14,13 +15,12 @@ export class MarcarFaltas extends CasoDeUsoFaltas {
     if ((await this.consultas.contarMatriculasActivas(turmaId, unicas)) !== unicas.length) {
       throw regra('Há matrículas que não pertencem a esta turma ou não estão activas.');
     }
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.anularFaltasDosOutros(turmaId, disciplinaId, data, unicas);
       for (const m of unicas) {
         await uow.gravarFaltaPresenca({ escolaId: u.escolaId, matriculaId: m, disciplinaId, data, trimestre, registadaPor: u.id });
       }
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: turmaId, accao: 'marcar',
-                                                      depois: { disciplina: disciplinaId, data, matriculas: unicas } });
+      eventos.registar(new FaltasMarcadas(u, { turmaId, disciplinaId, data, trimestre, matriculas: unicas }));
       await this.avisos.verificarFaltas(uow.cliente, u.escolaId, disciplinaId, trimestre, unicas);
     });
     return camel(await this.consultas.faltasDaAula(turmaId, disciplinaId, data));
@@ -42,9 +42,9 @@ export class JustificarFalta extends CasoDeUsoFaltas {
     const f = await this.consultas.faltaComTurma(faltaId, u.escolaId);
     if (!f) throw naoEncontrado('Falta');
     const mudanca = Falta.daLinha(f).justificar(u, motivo);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.justificarFalta(faltaId, mudanca, u.id);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: faltaId, accao: 'justificar', justificacao: motivo });
+      eventos.registar(new DadosAlterados(u, { entidade: 'falta', entidadeId: faltaId, accao: 'justificar', justificacao: motivo }));
     });
     return camel(await this.consultas.faltaFormatada(faltaId));
   }
@@ -68,14 +68,16 @@ export class MarcarFaltaDisciplinar extends CasoDeUsoFaltas {
     const { trimestre } = await this.aulaRegistavel(u, turmaId, disciplinaId, data);
     const m = await this.consultas.matriculaActiva(matricula, turmaId);
     if (!m) throw regra('O aluno não pertence a esta turma ou a matrícula não está activa.');
-    const id = await this.repositorio.emTransaccao(async (uow) => {
+    const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const existente = await uow.faltaNaAula(matricula, disciplinaId, data);
       Falta.exigirDisciplinarNova(existente ? Falta.daLinha(existente) : null);
       const faltaId = await uow.gravarFaltaDisciplinar({
         escolaId: u.escolaId, matriculaId: matricula, disciplinaId, data, trimestre, registadaPor: u.id, ocorrencia,
       });
       const disciplina = await uow.nomeDaDisciplina(disciplinaId);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: faltaId, accao: 'falta_disciplinar', depois: { data, ocorrencia } });
+      eventos.registar(new FaltaDisciplinarMarcada(u, {
+        faltaId, matriculaId: matricula, alunoId: m.aluno_id, aluno: m.nome, disciplinaId, disciplina, data, trimestre, ocorrencia,
+      }));
       await this.avisos.faltaDisciplinar(uow.cliente, u.escolaId, { id: faltaId, alunoId: m.aluno_id, aluno: m.nome, disciplina, data, ocorrencia });
       await this.avisos.verificarFaltas(uow.cliente, u.escolaId, disciplinaId, trimestre, [matricula]);
       return faltaId;
@@ -90,9 +92,9 @@ export class AnularFaltaDisciplinar extends CasoDeUsoFaltas {
     const f = await this.consultas.falta(faltaId, u.escolaId);
     if (!f) throw naoEncontrado('Falta');
     const mudanca = Falta.daLinha(f).anular(motivo);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.mudarEstado(faltaId, mudanca);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'falta', entidadeId: faltaId, accao: 'anular_falta_disciplinar', justificacao: motivo });
+      eventos.registar(new DadosAlterados(u, { entidade: 'falta', entidadeId: faltaId, accao: 'anular_falta_disciplinar', justificacao: motivo }));
     });
     return { id: faltaId, estado: 'anulada' };
   }

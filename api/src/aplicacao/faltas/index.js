@@ -1,7 +1,7 @@
 // Casos de uso das faltas (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre a ligação
 // do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioFaltas } from '../../repositorios/RepositorioFaltas.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { verificarFaltas, faltaDisciplinar } from '../avisos/index.js';
 import { obterTurmaAcessivel, exigirProfessorDaDisciplina } from '../turmas/acessoTurma.js';
 import { MarcarFaltas, ListarFaltas, JustificarFalta, ResumoFaltas, MarcarFaltaDisciplinar, AnularFaltaDisciplinar } from './Faltas.js';
@@ -11,9 +11,9 @@ export { MarcarFaltas, ListarFaltas, JustificarFalta, ResumoFaltas, MarcarFaltaD
 /** As dependências dos casos de uso das faltas, sobre a ligação do pedido. */
 export function dependenciasFaltas(ligacao) {
   return {
-    repositorio: new RepositorioFaltas(ligacao, ligacao.contexto),
+    // Os eventos das faltas vão para a auditoria pelo observador, na mesma transacção (F4.2)
+    repositorio: new RepositorioFaltas(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     avisos: { verificarFaltas, faltaDisciplinar },
     turmas: { obterTurmaAcessivel, exigirProfessorDaDisciplina },
     relogio: { hoje: () => new Date().toISOString().slice(0, 10) },

@@ -3,6 +3,7 @@ import {
   MarcarFaltas, ListarFaltas, JustificarFalta, ResumoFaltas, MarcarFaltaDisciplinar, AnularFaltaDisciplinar,
 } from '../../src/aplicacao/faltas/index.js';
 import { FaltasController } from '../../src/controladores/FaltasController.js';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 
 // Fase 3: os casos de uso das faltas com um repositório falso (sem base de dados). As regras da falta estão
 // no domínio (Falta, testado à parte); os testes de integração continuam a provar o comportamento de fora.
@@ -36,9 +37,17 @@ function faltasFalsas(consultas = {}, { turma = {}, hoje = '2026-12-21' } = {}) 
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa passa a lista de eventos e, no fim, guarda o que o observador da auditoria gravaria
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     avisos: {
       verificarFaltas: async (c, e, d, t, m) => registo.avisos.push(['limite', c, t, m]),
       faltaDisciplinar: async (c, e, f) => registo.avisos.push(['vermelha', c, f]),
@@ -108,6 +117,8 @@ describe('Faltas vermelhas', () => {
     expect(registo.avisos[0]).toEqual(['vermelha', 'cliente-da-transaccao',
       { id: 'f9', alunoId: 'a1', aluno: 'Ana', disciplina: 'Matemática', data: '2026-12-10', ocorrencia: 'Indisciplina' }]);
     expect(registo.avisos[1][0]).toBe('limite');
+    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'falta', entidadeId: 'f9', accao: 'falta_disciplinar',
+      depois: { data: '2026-12-10', ocorrencia: 'Indisciplina' } }]);
     expect(r.id).toBe('f9');
   });
 

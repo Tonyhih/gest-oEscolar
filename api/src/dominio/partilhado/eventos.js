@@ -112,6 +112,44 @@ export class PagamentoRegistado extends EventoDominio {
   }
 }
 
+/** O professor registou as faltas de presença de uma aula (`matriculas` são os alunos que faltaram). */
+export class FaltasMarcadas extends EventoDominio {
+  static TIPO = 'FaltasMarcadas';
+
+  /**
+   * @param {{ id: string, escolaId?: string|null }} autor
+   * @param {{ turmaId: string, disciplinaId: string, data: string, trimestre: number, matriculas: string[] }} dados
+   */
+  constructor(autor, { turmaId, disciplinaId, data, trimestre, matriculas }) {
+    if (!turmaId || !disciplinaId || !data) throw new TypeError('FaltasMarcadas precisa da turma, da disciplina e da data.');
+    super(autor, { turmaId, disciplinaId, data, trimestre, matriculas: Object.freeze([...matriculas]) });
+  }
+
+  registoAuditoria() {
+    const { turmaId, disciplinaId, data, matriculas } = this.dados;
+    return { entidade: 'falta', entidadeId: turmaId, accao: 'marcar', depois: { disciplina: disciplinaId, data, matriculas: [...matriculas] } };
+  }
+}
+
+/** O professor marcou uma falta vermelha (disciplinar) a um aluno, com a ocorrência. */
+export class FaltaDisciplinarMarcada extends EventoDominio {
+  static TIPO = 'FaltaDisciplinarMarcada';
+
+  /**
+   * @param {{ id: string, escolaId?: string|null }} autor
+   * @param {{ faltaId: string, matriculaId: string, alunoId: string, aluno: string, disciplinaId: string, disciplina: string, data: string, trimestre: number, ocorrencia: string }} dados
+   */
+  constructor(autor, { faltaId, matriculaId, alunoId, aluno, disciplinaId, disciplina, data, trimestre, ocorrencia }) {
+    if (!faltaId || !matriculaId) throw new TypeError('FaltaDisciplinarMarcada precisa da falta e da matrícula.');
+    super(autor, { faltaId, matriculaId, alunoId, aluno, disciplinaId, disciplina, data, trimestre, ocorrencia });
+  }
+
+  registoAuditoria() {
+    const { faltaId, data, ocorrencia } = this.dados;
+    return { entidade: 'falta', entidadeId: faltaId, accao: 'falta_disciplinar', depois: { data, ocorrencia } };
+  }
+}
+
 /**
  * Os observadores de cada tipo de evento. Um observador é uma função (evento, contexto) ou um objecto com
  * tratar(evento, contexto). Correm um de cada vez, pela ordem em que se subscreveram; os de '*' recebem todos os

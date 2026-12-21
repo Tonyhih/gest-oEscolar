@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   EventoDominio, DadosAlterados, TrimestrePublicado, NotasLancadas, PagamentoRegistado, PublicadorEventos, EventosDaOperacao,
+  FaltasMarcadas, FaltaDisciplinarMarcada,
 } from '../../src/dominio/partilhado/eventos.js';
 
 const U = { id: 'u1', escolaId: 'e1', nome: 'Não entra no evento' };
@@ -35,6 +36,18 @@ describe('Eventos do domínio (F4.1)', () => {
       .toEqual({ entidade: 'aluno', entidadeId: 'a1', accao: 'registar_pagamento', depois: { recibo: '12/2026', total: 5000, metodo: 'tpa' } });
     expect(new DadosAlterados(U, { entidade: 'turma', entidadeId: 't1', accao: 'editar', depois: { sala: 'B2' } }).registoAuditoria())
       .toEqual({ entidade: 'turma', entidadeId: 't1', accao: 'editar', antes: null, depois: { sala: 'B2' }, justificacao: null });
+  });
+
+  it('as faltas descrevem-se para a auditoria como antes', () => {
+    const m = ['m1', 'm2'];
+    const e = new FaltasMarcadas(U, { turmaId: 't1', disciplinaId: 'd1', data: '2026-12-10', trimestre: 1, matriculas: m });
+    m.push('m3');
+    expect(e.registoAuditoria()).toEqual({ entidade: 'falta', entidadeId: 't1', accao: 'marcar',
+      depois: { disciplina: 'd1', data: '2026-12-10', matriculas: ['m1', 'm2'] } });
+    expect(new FaltaDisciplinarMarcada(U, { faltaId: 'f1', matriculaId: 'm1', alunoId: 'a1', aluno: 'Ana', disciplinaId: 'd1',
+      disciplina: 'Matemática', data: '2026-12-10', trimestre: 1, ocorrencia: 'Indisciplina' }).registoAuditoria())
+      .toEqual({ entidade: 'falta', entidadeId: 'f1', accao: 'falta_disciplinar', depois: { data: '2026-12-10', ocorrencia: 'Indisciplina' } });
+    expect(() => new FaltasMarcadas(U, { turmaId: 't1', matriculas: [] })).toThrow(/disciplina/);
   });
 
   it('um evento novo sem descrição de auditoria não fica na auditoria', () => {
