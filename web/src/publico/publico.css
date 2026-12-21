@@ -16,9 +16,10 @@ html:not(.app) body { margin: 0; }
 .pi-pagina a { color: inherit; }
 .pi-largura { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
 .pi-topo { background: var(--pi-azul); color: #fff; }
-.pi-topo .pi-largura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
-.pi-marca { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; text-decoration: none; }
-.pi-marca img { border-radius: 10px; }
+.pi-topo .pi-largura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding-block: 0.6rem; }
+.pi-marca { display: inline-flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 1.6rem; text-decoration: none; }
+/* Logótipo 70% maior (de 36 para 61 px) */
+.pi-marca img { width: 61px; height: 61px; border-radius: 14px; }
 .pi-school { color: var(--pi-amarelo); }
 .pi-botao {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.6rem 1.25rem;
@@ -75,6 +76,7 @@ html:not(.app) body { margin: 0; }
 
 @media (max-width: 575.98px) {
   .pi-topo .pi-botao { padding: 0.5rem 1rem; }
+  .pi-marca { font-size: 1.35rem; }
   .pi-heroi { padding: 2.25rem 0 2.75rem; }
   .pi-accoes .pi-botao { flex: 1 1 100%; }
   .pi-seccao { padding: 2.25rem 0; }

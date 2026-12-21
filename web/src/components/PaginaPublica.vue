@@ -12,7 +12,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
   <div class="pagina-publica">
     <header class="topo">
       <RouterLink :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="marca">
-        <span class="marca-simbolo"><MarcaPJ :tamanho="27" /></span><span>PJ<span class="marca-school">school</span></span>
+        <span class="marca-simbolo"><MarcaPJ :tamanho="46" /></span><span>PJ<span class="marca-school">school</span></span>
       </RouterLink>
     </header>
     <section class="palco">
@@ -38,8 +38,8 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 <style scoped>
 .pagina-publica { min-height: 100vh; background: var(--ge-moldura); }
 .topo { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: var(--ge-azul-fundo); }
-.marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; }
-.marca-simbolo { width: 36px; height: 36px; border-radius: 10px; background: #101729; display: inline-flex; align-items: center; justify-content: center; }
+.marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.4rem; }
+.marca-simbolo { width: 61px; height: 61px; border-radius: 14px; background: #101729; display: inline-flex; align-items: center; justify-content: center; }
 .marca-school { color: var(--ge-amarelo); }
 .palco {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
