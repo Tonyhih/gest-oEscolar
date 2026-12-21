@@ -10,7 +10,7 @@ import * as painel from '../services/painel.js';
 import * as inicio from '../services/inicio.js';
 import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import * as historico from '../services/historico.js';
-import * as portal from '../services/portal.js';
+import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
 import * as avisosEquipa from '../services/avisosEquipa.js';
@@ -177,19 +177,11 @@ export const avisosEquipaCtrl = {
 };
 
 export const portalCtrl = {
-  acessoAluno: acao((req, d, u) => portal.acessoAluno(req.bd, u, d.params.id, d.body), 201),
-  acessoEncarregado: acao((req, d, u) => portal.acessoEncarregado(req.bd, u, d.params.id, d.body), 201),
-  educandos: acao((req, d, u) => portal.educandos(req.bd, u)),
-  resumo: acao((req, d, u) => portal.resumo(req.bd, u, d.params.id)),
   quadroHonra: acao((req, d, u) => quadroHonra.doPortal(req.bd, u, d.params.id, d.query)),
   quadroEspecial: acao((req, d, u) => quadroHonra.especialDoPortal(req.bd, u, d.params.id)),
   fotografiaQuadro: acao((req, d, u) => quadroHonra.fotografiaDoPortal(req.bd, u, d.params.id, d.params.aluno)),
   avisos: acao((req, d, u) => avisos.listar(req.bd, u)),
   lerAvisos: acao((req, d, u) => avisos.marcarLidos(req.bd, u, d.body)),
-  async boletim(req, res) {
-    const r = await portal.boletimPdf(req.bd, req.utilizador, req.dados.params.id, req.dados.query);
-    return enviarPdf(res, r.nome, r.pdf);
-  },
 };
 
 export const provasCtrl = {
@@ -231,8 +223,8 @@ export const financasCtrl = {
   },
   recibo: (req, res) => enviarRecibo(req, res),
   async reciboPortal(req, res) {
-    await portal.exigirPropinasVisiveis(req.bd, req.utilizador);
-    const permitidos = (await portal.alunosPermitidos(req.bd, req.utilizador)).map((a) => a.id);
+    await exigirPropinasVisiveis(req.bd, req.utilizador);
+    const permitidos = (await alunosPermitidos(req.bd, req.utilizador)).map((a) => a.id);
     return enviarRecibo(req, res, permitidos);
   },
 };

@@ -11,6 +11,7 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasPortal } from './portal.js';
 import { rotasPessoas } from './pessoas.js';
 import { rotasFaltas } from './faltas.js';
 import { rotasEstrutura } from './estrutura.js';
@@ -218,16 +219,12 @@ export function criarRotas(config) {
   r.post('/cobrancas/:id/anular', auth, pode('financas.anular'), v({ params: paramsId, body: E.motivo }), FC.anularCobranca);
 
   // Portal do encarregado e do aluno
-  r.post('/alunos/:id/acesso-portal', auth, pode('portal.darAcesso'), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoAluno);
-  r.post('/encarregados/:id/acesso-portal', auth, pode('portal.darAcesso'), v({ params: paramsId, body: E.acessoPortal }), C.portalCtrl.acessoEncarregado);
-  r.get('/portal/educandos', auth, pode('portal.ver'), C.portalCtrl.educandos);
-  r.get('/portal/alunos/:id', auth, pode('portal.ver'), v({ params: paramsId }), C.portalCtrl.resumo);
+  rotasPortal(r, { auth, caro });
   r.get('/portal/alunos/:id/quadro-honra', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryQuadroHonraPortal }), C.portalCtrl.quadroHonra);
   r.get('/portal/alunos/:id/quadro-honra-especial', auth, pode('portal.ver'), v({ params: paramsId }), C.portalCtrl.quadroEspecial);
   r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, pode('portal.ver'), v({ params: E.paramsAlunoFotografia }), C.portalCtrl.fotografiaQuadro);
   r.get('/portal/avisos', auth, pode('portal.ver'), C.portalCtrl.avisos);
   r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), C.portalCtrl.lerAvisos);
-  r.get('/portal/alunos/:id/boletim', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryBoletim }), caro, C.portalCtrl.boletim);
   r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, C.financasCtrl.reciboPortal);
   rotaReimpressao(r, { auth, caro, controller: D });
 

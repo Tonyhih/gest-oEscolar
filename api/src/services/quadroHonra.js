@@ -2,7 +2,7 @@ import { naoEncontrado, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { lerImagemDataUrl } from '../util/imagem.js';
 import { listarTurmas as listar } from '../aplicacao/turmas/index.js';
-import { alunosPermitidos } from './portal.js';
+import { alunosPermitidos } from '../aplicacao/portal/partilhado.js';
 import { SQL_DESIGNACAO_TURMA } from '../repositorios/sqlPartilhado.js';
 
 // Quadro de honra: os alunos com média igual ou superior a 15 valores (na escala de 0 a 20), num trimestre ou
