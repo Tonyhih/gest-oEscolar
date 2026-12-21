@@ -520,6 +520,7 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Sair' }).click();
     await p.waitForURL(/#\/entrar/);
     await p.goto(`${URL}#/entrar?perfil=aluno&u=LDA-101-0007`);
+    await p.reload(); // o ecrã de entrada só lê ?u= ao abrir (achado, ver relatório da Fase 0)
     if ((await p.locator('#email').inputValue()) !== 'LDA-101-0007') throw new Error('O n.º de processo da ligação não foi preenchido');
     await p.locator('#palavra-passe').fill(codigoAluno);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
