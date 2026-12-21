@@ -24,7 +24,7 @@ describe('Configuração de produção', () => {
   });
   it('os valores de email vazios (Compose sem segredo) contam como não definidos', () => {
     const c = lerAmbiente({ DATABASE_URL: 'x', JWT_SECRET: base.JWT_SECRET, CORS_ORIGENS: 'https://pjschool.tech', RESEND_API_KEY: '', EMAIL_REMETENTE: '', APP_URL: '' });
-    expect(c.email).toEqual({ chave: null, remetente: 'PJschool <nao-responder@pjschool.tech>' });
+    expect(c.email).toEqual({ chave: null, remetente: 'PJschool <nao-responder@mail.pjschool.tech>' });
     expect(c.urlApp).toBe('https://pjschool.tech');
   });
   it('recusa APP_URL sem https em produção', () => {
