@@ -804,7 +804,7 @@ let processoKiala = '';
     await cartao.getByText('Por concluir').waitFor();
     await cartao.getByRole('button', { name: 'Actualizar' }).click();
     await p.getByLabel('Nota do estágio').fill('13');
-    await p.getByLabel('Tema').fill('Rede da escola');
+    await p.locator('#ed-tema').fill('Rede da escola');
     await p.getByLabel('Data da defesa').fill(CAL.dia3(60));
     await p.getByLabel('Nota da defesa').fill('14,5');
     await p.getByRole('button', { name: 'Gravar' }).click();
