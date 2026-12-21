@@ -15,7 +15,7 @@ const ok = (m) => { passos.push('OK  ' + m); console.log('OK  ' + m); };
 async function novaPagina(browser, opcoes = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true, ...opcoes });
   const page = await ctx.newPage();
-  page.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()} (${m.location().url || '?'}, depois de ${passos.length} passos)`); });
   page.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
   // Depois de cada entrada, a aplicação pede o PIN deste aparelho: cria-o sozinho (o bloqueio testa-se à parte)
   await page.addLocatorHandler(page.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' }), async () => {
@@ -1159,7 +1159,7 @@ let processoKiala = '';
     await ctxOff.setOffline(true);
     await p.close();
     p = await ctxOff.newPage();
-    p.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()}`); });
+    p.on('console', (m) => { if (m.type() === 'error') erros.push(`[consola] ${m.text()} (${m.location().url || '?'}, depois de ${passos.length} passos)`); });
     p.on('pageerror', (e) => erros.push(`[página] ${e.message}`));
     await p.goto(`${URL}#/pagamentos`);
     await p.locator('#sem-internet').waitFor();
