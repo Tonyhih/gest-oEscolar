@@ -70,6 +70,18 @@ describe('GET /inicio/escola (início da direcção, secretaria e coordenação)
     expect(c.body.financas).toBeNull();
   });
 
+  it('o perfil decide os blocos: o subdirector administrativo vê propinas e pedidos; o pedagógico não (F2.4)', async () => {
+    const sa = await ctx.como(A.subAdministrativo).get('/inicio/escola');
+    expect(sa.status).toBe(200);
+    expect(sa.body.financas).toMatchObject({ recebidoMes: expect.any(Number) });
+    expect(sa.body.pendencias.pedidosDocumentos).toMatchObject({ pendentes: expect.any(Number), prontos: expect.any(Number) });
+    const sp = await ctx.como(A.subPedagogico).get('/inicio/escola');
+    expect(sp.status).toBe(200);
+    expect(sp.body.financas).toBeNull();
+    expect(sp.body.pendencias.pedidosAcesso).toBe(0);
+    expect(sp.body.pendencias.pedidosDocumentos).toEqual({ pendentes: 0, prontos: 0 });
+  });
+
   it('cada escola só vê as suas turmas; professores, encarregados e anónimos não entram', async () => {
     const b = await ctx.como(B.director).get('/inicio/escola');
     expect(b.body.turmas.some((x) => x.id === t7)).toBe(false);

@@ -2,9 +2,9 @@ import { camel } from '../util/sql.js';
 import { listar as listarTurmas } from './turmas.js';
 import { contarPedidos } from './acessos.js';
 import { contarAbertos as contarPedidosDocumentos } from './pedidosDocumentos.js';
+import { Perfil } from '../dominio/utilizadores/index.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
-const VER_FINANCAS = ['director', 'subdirector_administrativo', 'secretaria'];
 
 /**
  * Início da escola (director, secretaria e coordenador): o ano lectivo, o trimestre em curso,
@@ -12,8 +12,10 @@ const VER_FINANCAS = ['director', 'subdirector_administrativo', 'secretaria'];
  * Só números e designações de turmas: nenhum nome de aluno.
  */
 export async function daEscola(bd, u) {
+  // O perfil diz que blocos extra o início mostra (Fase 2, F2.4): finanças e pedidos são de quem trata da secretaria
+  const blocos = Perfil.de(u).painel().blocos;
   const ano = (await bd.query('SELECT id, designacao FROM anos_lectivos WHERE escola_id = $1 AND activo', [u.escolaId])).rows[0];
-  const financas = VER_FINANCAS.includes(u.perfil) ? await resumoFinancas(bd, u) : null;
+  const financas = blocos.includes('resumoFinancas') ? await resumoFinancas(bd, u) : null;
   if (!ano) {
     return { anoLectivo: null, trimestre: null, totais: { alunos: 0, turmas: 0, professores: 0 }, turmas: [], pendencias: null, financas };
   }
@@ -70,9 +72,9 @@ export async function daEscola(bd, u) {
       // Turmas com notas numéricas que ainda não publicaram o trimestre em curso
       porPublicar: trimestre ? numericas.filter((t) => !t.publicados.includes(trimestre.numero)).length : 0,
       // Pedidos de acesso ao portal feitos pelos encarregados (quem os aprova: secretaria e direcção)
-      pedidosAcesso: ['secretaria', 'director', 'subdirector_administrativo'].includes(u.perfil) ? await contarPedidos(bd, u.escolaId) : 0,
+      pedidosAcesso: blocos.includes('pedidosAcesso') ? await contarPedidos(bd, u.escolaId) : 0,
       // Pedidos de documentos à secretaria por tratar: pendentes e prontos por entregar
-      pedidosDocumentos: ['secretaria', 'director', 'subdirector_administrativo'].includes(u.perfil)
+      pedidosDocumentos: blocos.includes('pedidosDocumentos')
         ? await contarPedidosDocumentos(bd, u.escolaId) : { pendentes: 0, prontos: 0 },
     },
     financas,
