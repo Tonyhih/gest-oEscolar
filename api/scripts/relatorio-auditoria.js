@@ -2,9 +2,10 @@
 // integração com MEDIR_AUDITORIA (tests/integracao/medir-auditoria.js) e diz, por rota de escrita, se as
 // chamadas que correram bem acrescentaram linhas à tabela auditoria: sempre, às vezes ou nunca.
 //
-// Falha (código 1) se aparecer uma rota que nem sempre audita e não está em tests/auditoria-lacunas.json, ou
-// se uma rota dessa lista passou a auditar sempre (para a tirar da lista). A lista é das lacunas que já
-// existiam quando o teste entrou: cada uma espera uma decisão (corrigir, ou aceitar com o motivo).
+// Falha (código 1) se aparecer uma rota que nem sempre audita e não está em tests/auditoria-lacunas.json. A
+// lista é das lacunas que já existiam quando o teste entrou: cada uma espera uma decisão (corrigir, ou aceitar
+// com o motivo). Uma rota da lista que passe a auditar sempre só dá um aviso: com pedidos em paralelo, a
+// contagem pode atribuir-lhe uma linha de outro pedido (ver medir-auditoria.js).
 //
 // Uso: node scripts/relatorio-auditoria.js <ficheiro.jsonl> [tests/auditoria-lacunas.json]
 import { readFileSync, existsSync } from 'node:fs';
@@ -51,6 +52,6 @@ if (novas.length) {
   console.error(JSON.stringify(Object.fromEntries(novas.map((k) => [k, `${classe(porRota.get(k))}: por decidir`])), null, 2));
 }
 if (resolvidas.length) {
-  console.error(`\nEstas rotas já auditam sempre: tire-as de ${ficheiroLacunas}:\n  ${resolvidas.join('\n  ')}`);
+  console.warn(`\nAviso: estas rotas parecem auditar sempre; se foram corrigidas, tire-as de ${ficheiroLacunas}:\n  ${resolvidas.join('\n  ')}`);
 }
-process.exit(novas.length || resolvidas.length ? 1 : 0);
+process.exit(novas.length ? 1 : 0);
