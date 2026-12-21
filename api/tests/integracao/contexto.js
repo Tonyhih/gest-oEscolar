@@ -7,6 +7,7 @@ import { concederPermissoes, PAPEL_APP } from '../../src/bd/permissoes.js';
 import { calendarioDemo } from '../../src/bd/calendario-demo.js';
 import { adaptarPglite } from '../../src/infra/bd-pglite.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
+import { medirAuditoria } from './medir-auditoria.js';
 
 export const PALAVRA_PASSE = 'Teste#2026';
 
@@ -45,7 +46,9 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
     limiteGeral,
     limiteCaros,
   };
-  const app = criarApp({ bd: bdApp, config });
+  let app = criarApp({ bd: bdApp, config });
+  // F0.3: com MEDIR_AUDITORIA, regista que escritas acrescentam linhas à auditoria (medir-auditoria.js)
+  if (process.env.MEDIR_AUDITORIA) app = medirAuditoria(app, pglite, process.env.MEDIR_AUDITORIA);
   const tokens = new Map();
 
   const ctx = {

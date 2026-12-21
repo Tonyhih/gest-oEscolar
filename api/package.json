@@ -7,6 +7,7 @@
     "start": "node src/servidor.js",
     "seed": "node --env-file=.env scripts/seed.js",
     "test": "vitest run",
+    "test:auditoria": "rm -f /tmp/pjschool-auditoria.jsonl && MEDIR_AUDITORIA=/tmp/pjschool-auditoria.jsonl vitest run tests/integracao && node scripts/relatorio-auditoria.js /tmp/pjschool-auditoria.jsonl",
     "migrar": "node --env-file=.env scripts/migrar.js",
     "dev:memoria": "node scripts/dev-memoria.js",
     "migrar:producao": "node scripts/migrar.js",
