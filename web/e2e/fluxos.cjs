@@ -1248,6 +1248,9 @@ let processoKiala = '';
       for (const pagina of contexto.pages()) {
         await pagina.screenshot({ path: `${OUT}/falha-${++k}.png`, fullPage: true }).catch(() => {});
         console.log(`Captura da falha: falha-${k}.png (${pagina.url()})`);
+        // O texto da página vai também para o registo, para se ver a falha sem descarregar o artefacto
+        const texto = await pagina.locator('body').innerText().catch(() => '');
+        console.log(texto.replace(/\n{2,}/g, '\n').slice(0, 3000));
       }
     }
   } finally {
