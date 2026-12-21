@@ -4,6 +4,7 @@
 import * as armazem from '@/offline/armazem.js';
 import { marcarComLigacao, marcarSemLigacao } from '@/offline/estado.js';
 import { procurarAlunosGuardados } from '@/offline/alternativas.js';
+import { ComandoOffline } from '@/offline/ComandoOffline.js';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1').replace(/\/+$/, '');
 
@@ -135,30 +136,7 @@ const novaChave = () => (globalThis.crypto?.randomUUID?.()
   ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);
 
 /** Nome do registo na lista «por enviar». */
-export function descreverEnvio(metodo, caminho) {
-  const regras = [
-    [/\/pagamentos\/[^/]+\/anular$/, 'Anulação de um pagamento'],
-    [/\/pagamentos$/, 'Pagamento'],
-    [/^\/matriculas\/importacao$/, 'Importação de uma lista de alunos'],
-    [/^\/matriculas\/novas$/, 'Matrícula de um aluno novo'],
-    [/^\/matriculas/, 'Matrícula'],
-    [/\/faltas/, 'Faltas'],
-    [/\/exame$/, 'Notas de exame'],
-    [/\/notas/, 'Notas'],
-    [/\/descritiva/, 'Avaliação descritiva'],
-    [/^\/alunos\/[^/]+\/encarregados$/, 'Encarregados de um aluno'],
-    [/^\/alunos$/, 'Novo aluno'],
-    [/^\/alunos/, 'Ficha de um aluno'],
-    [/^\/encarregados/, 'Encarregado'],
-    [/pedidos-documentos|documentos/, 'Pedido de documento'],
-    [/^\/financas/, 'Finanças'],
-    [/^\/turmas/, 'Turma'],
-    [/^\/professores/, 'Professor'],
-    [/^\/utilizadores/, 'Utilizador'],
-  ];
-  const r = regras.find(([re]) => re.test(caminho));
-  return r ? r[1] : metodo === 'POST' ? 'Novo registo' : 'Alteração';
-}
+export const descreverEnvio = (metodo, caminho) => ComandoOffline.descrever(metodo, caminho);
 
 /** Responde a uma consulta com o que está guardado no aparelho (ou lança o erro de falta de rede). */
 async function respostaGuardada(uid, caminho, query) {
@@ -221,16 +199,11 @@ async function porNaFila(uid, { metodo, caminho, query: q, corpo: c }) {
   // pagamento) não podem empatar, senão o pagamento podia seguir antes da matrícula
   const criadoEm = Math.max(Date.now(), ultimoCriadoEm + 1);
   ultimoCriadoEm = criadoEm;
-  // Cópia simples: os dados dos formulários são objectos reactivos do Vue, que o IndexedDB não guarda
-  const query = q == null ? null : JSON.parse(JSON.stringify(q));
-  const corpo = c == null ? null : JSON.parse(JSON.stringify(c));
-  const assinatura = JSON.stringify([metodo, caminho, query ?? null, corpo ?? null]);
+  const comando = ComandoOffline.novo({ id: novaChave(), uid, metodo, caminho, query: q, corpo: c, criadoEm });
   const fila = await armazem.filaDe(uid).catch(() => []);
-  if (!fila.some((i) => i.assinatura === assinatura && i.estado !== 'erro')) {
-    await armazem.porNaFila({
-      id: novaChave(), uid, metodo, caminho, query: query ?? null, corpo: corpo ?? null, assinatura,
-      descricao: descreverEnvio(metodo, caminho), criadoEm, estado: 'pendente', erro: null,
-    }).catch(() => { throw new ErroApi('Sem internet e não foi possível guardar no telemóvel. Tente de novo com ligação.', 0, 'SEM_LIGACAO'); });
+  if (!fila.some((i) => i.assinatura === comando.assinatura && i.estado !== 'erro')) {
+    await armazem.porNaFila(comando.paraRegisto())
+      .catch(() => { throw new ErroApi('Sem internet e não foi possível guardar no telemóvel. Tente de novo com ligação.', 0, 'SEM_LIGACAO'); });
   }
   window.dispatchEvent(new Event('pjschool:fila'));
 }

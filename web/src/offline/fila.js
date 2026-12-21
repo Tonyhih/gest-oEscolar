@@ -2,6 +2,7 @@
 import { pedido, utilizadorDoToken } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
 import { ligacao } from '@/offline/estado.js';
+import { ComandoOffline } from '@/offline/ComandoOffline.js';
 
 let aCorrer = null;
 
@@ -31,14 +32,14 @@ async function correr() {
   let enviados = 0;
   try {
     for (const item of fila) {
+      const comando = ComandoOffline.doRegisto(item);
       try {
-        await pedido(item.caminho, { metodo: item.metodo, corpo: item.corpo ?? undefined, query: item.query ?? undefined,
-          chaveEnvio: item.id, fila: false });
-        await armazem.tirarDaFila(item.id);
+        await pedido(comando.caminho, comando.opcoesDeEnvio());
+        await armazem.tirarDaFila(comando.chave);
         enviados += 1;
       } catch (e) {
         if (e.codigo === 'SEM_LIGACAO' || e.codigo === 'EM_CURSO' || e.estado === 401 || e.estado === 429 || e.estado >= 500) break;
-        await armazem.porNaFila({ ...item, estado: 'erro', erro: e.message, codigo: e.codigo ?? null });
+        await armazem.porNaFila(comando.recusar(e).paraRegisto());
       }
     }
   } finally {
@@ -54,7 +55,7 @@ async function correr() {
 
 /** Volta a pôr na fila um registo recusado (depois de a pessoa corrigir o que faltava, por exemplo). */
 export async function tentarDeNovo(item) {
-  await armazem.porNaFila({ ...item, estado: 'pendente', erro: null, codigo: null });
+  await armazem.porNaFila(ComandoOffline.doRegisto(item).porEnviar().paraRegisto());
   await contarFila();
   return sincronizar();
 }
@@ -64,8 +65,7 @@ export async function tentarDeNovo(item) {
  * aceita-o como antes. Só a pessoa decide isto, depois de ver que outra pessoa gravou as mesmas notas.
  */
 export function gravarPorCima(item) {
-  const { versao: _v, ...query } = item.query ?? {};
-  return tentarDeNovo({ ...item, query, codigo: null });
+  return tentarDeNovo(ComandoOffline.doRegisto(item).semVersao().paraRegisto());
 }
 
 export async function descartar(item) {
