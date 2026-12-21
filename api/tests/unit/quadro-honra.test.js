@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { limiarDaEscala, lerFotografia, MAX_FOTOGRAFIA, ordenarQuadro, posicaoNaTurma } from '../../src/services/quadroHonra.js';
+import { limiarDaEscala, ordenarQuadro, posicaoNaTurma } from '../../src/dominio/quadroHonra/index.js';
+import { lerFotografia, MAX_FOTOGRAFIA } from '../../src/aplicacao/quadroHonra/index.js';
 
 const l = (nome, media, escala = 20) => ({ nome, media, escala });
 

@@ -8,7 +8,6 @@ import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
-import * as quadroHonra from '../services/quadroHonra.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
@@ -30,17 +29,6 @@ export const sistema = {
   }),
 };
 
-export const turmasCtrl = {
-  quadroHonra: acao((req, d, u) => quadroHonra.daEscola(req.bd, u, d.query)),
-  quadroEspecial: acao((req, d, u) => quadroHonra.especial(req.bd, u)),
-  guardarQuadroEspecial: acao((req, d, u) => quadroHonra.guardarEspecial(req.bd, u, d.body)),
-  publicarQuadroEspecial: acao((req, d, u) => quadroHonra.publicarEspecial(req.bd, u)),
-  retirarQuadroEspecial: acao((req, d, u) => quadroHonra.retirarEspecial(req.bd, u)),
-  fotografiaQuadro: acao((req, d, u) => quadroHonra.fotografia(req.bd, u, d.params.id)),
-  guardarFotografiaQuadro: acao((req, d, u) => quadroHonra.guardarFotografia(req.bd, u, d.params.id, d.body)),
-  apagarFotografiaQuadro: acao((req, d, u) => quadroHonra.apagarFotografia(req.bd, u, d.params.id)),
-};
-
 // Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
 
 // Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
@@ -51,12 +39,6 @@ export const painelCtrl = {
 
 export const inicioCtrl = {
   daEscola: acao((req, d, u) => inicio.daEscola(req.bd, u)),
-};
-
-export const portalCtrl = {
-  quadroHonra: acao((req, d, u) => quadroHonra.doPortal(req.bd, u, d.params.id, d.query)),
-  quadroEspecial: acao((req, d, u) => quadroHonra.especialDoPortal(req.bd, u, d.params.id)),
-  fotografiaQuadro: acao((req, d, u) => quadroHonra.fotografiaDoPortal(req.bd, u, d.params.id, d.params.aluno)),
 };
 
 async function enviarRecibo(req, res, permitidos) {
