@@ -297,7 +297,8 @@ async function sair() {
   .lateral {
     width: auto; height: auto; position: sticky; top: 0; z-index: 1030; overflow: visible; border-radius: 0 0 14px 14px;
     background: var(--ge-lateral-barra);
-    margin: -0.5rem 0 0; padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem 0.75rem;
+    /* 1 rem de lado: o logótipo fica alinhado com o conteúdo da página por baixo */
+    margin: -0.5rem 0 0; padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem;
     box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
   }
   .area { border-radius: 14px; }
