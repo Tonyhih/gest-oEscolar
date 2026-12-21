@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { painelDe } from '@/util/paineisAntigos.js';
 import { api, configurarCliente, utilizadorDoToken, terminarSessao } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
 import { apagarMotivo } from '@/util/motivoSessao.js';
@@ -84,11 +85,20 @@ export const useAutenticacao = defineStore('autenticacao', {
     },
     /** Professor que dirige pelo menos uma turma */
     ehDirectorTurma: (s) => (s.utilizador?.turmasDirigidas?.length ?? 0) > 0,
+    /**
+     * O que o perfil vê: a página inicial (vista) e as páginas que abre. Vem da API (perfil.painel(), Fase 2);
+     * numa sessão guardada antes disso, o do perfil (util/paineisAntigos.js).
+     */
+    painel: (s) => painelDe(s.utilizador),
   },
 
   actions: {
     temPerfil(...perfis) {
       return perfis.includes(this.perfil);
+    },
+    /** O perfil abre esta página (nome da rota)? A API volta a verificar as permissões. */
+    podeVer(pagina) {
+      return this.painel.paginas.includes(pagina);
     },
     dirige(turmaId) {
       return this.utilizador?.turmasDirigidas?.includes(turmaId) ?? false;

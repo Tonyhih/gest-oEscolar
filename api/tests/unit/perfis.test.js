@@ -49,8 +49,9 @@ describe('Liskov: todos os perfis respondem a tudo', () => {
       expect(typeof p.daEquipa).toBe('boolean');
       expect(Array.isArray(p.permissoes())).toBe(true);
       const painel = p.painel();
-      expect(Object.keys(painel).sort()).toEqual(['blocos', 'vista']);
+      expect(Object.keys(painel).sort()).toEqual(['blocos', 'paginas', 'vista']);
       expect(Array.isArray(painel.blocos)).toBe(true);
+      expect(Array.isArray(painel.paginas)).toBe(true);
       for (const accao of Object.keys(ACCOES)) expect(typeof p.pode(accao)).toBe('boolean');
     }
   });
@@ -67,6 +68,7 @@ describe('Liskov: todos os perfis respondem a tudo', () => {
       expect(Object.isFrozen(lista)).toBe(true);
       expect(Object.isFrozen(p)).toBe(true);
       expect(Object.isFrozen(p.painel().blocos)).toBe(true);
+      expect(Object.isFrozen(p.painel().paginas)).toBe(true);
     }
   });
 });
@@ -92,15 +94,28 @@ describe('Polimorfismo: quem chama pergunta ao perfil', () => {
 
   it('o painel diz a vista do início e os blocos de quem trata da secretaria', () => {
     const painel = (c) => Perfil.de(c).painel();
-    expect(painel('director')).toEqual({ vista: 'escola', blocos: ['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'] });
-    expect(painel('subdirector_administrativo').blocos).toEqual(['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos']);
-    expect(painel('secretaria').blocos).toEqual(['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos']);
-    expect(painel('subdirector_pedagogico')).toEqual({ vista: 'escola', blocos: [] });
-    expect(painel('coordenador')).toEqual({ vista: 'escola', blocos: [] });
-    expect(painel('professor')).toEqual({ vista: 'professor', blocos: [] });
+    const secretaria = ['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'];
+    expect(painel('director')).toMatchObject({ vista: 'escola', blocos: secretaria });
+    expect(painel('subdirector_administrativo').blocos).toEqual(secretaria);
+    expect(painel('secretaria').blocos).toEqual(secretaria);
+    expect(painel('subdirector_pedagogico')).toMatchObject({ vista: 'escola', blocos: [] });
+    expect(painel('coordenador')).toMatchObject({ vista: 'escola', blocos: [] });
+    expect(painel('professor')).toMatchObject({ vista: 'professor', blocos: [] });
     expect(painel('aluno').vista).toBe('portal');
     expect(painel('admin_plataforma').vista).toBe('plataforma');
-    expect(Perfil.de('x').painel()).toEqual({ vista: null, blocos: [] });
+    expect(Perfil.de('x').painel()).toEqual({ vista: null, blocos: [], paginas: [] });
+  });
+
+  it('as páginas da equipa incluem as da turma; cada perfil acrescenta as suas, sem repetir', () => {
+    const daTurma = ['aluno', 'turmas', 'turma', 'notas', 'conselho', 'ranking', 'pautas', 'mapa-turma', 'perfil'];
+    for (const c of ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']) {
+      const paginas = Perfil.de(c).painel().paginas;
+      expect(paginas).toEqual(expect.arrayContaining(daTurma));
+      expect(new Set(paginas).size).toBe(paginas.length);
+    }
+    expect(Perfil.de('professor').painel().paginas).toContain('lancar-notas');
+    expect(Perfil.de('director').painel().paginas).not.toContain('lancar-notas');
+    expect(Perfil.de('aluno').painel().paginas).not.toContain('turmas');
   });
 
   it('só o director gere contas; só o professor marca faltas; o director lança notas (acesso mestre)', () => {

@@ -65,6 +65,20 @@ describe('Token (RFC 8725)', () => {
   });
 });
 
+describe('Permissões e painel na sessão (Fase 2, F2.5)', () => {
+  it('o /auth/eu e o login trazem as permissões e o painel do perfil', async () => {
+    const eu = await ctx.como(A.secretaria).get('/auth/eu');
+    expect(eu.status).toBe(200);
+    expect(eu.body.permissoes).toEqual(expect.arrayContaining(['matriculas.gerir', 'financas.registar']));
+    expect(eu.body.permissoes).not.toContain('utilizadores.gerir');
+    expect(eu.body.painel).toMatchObject({ vista: 'escola', blocos: ['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'] });
+    expect(eu.body.painel.paginas).toEqual(expect.arrayContaining(['matriculas', 'pagamentos']));
+    const professor = await ctx.como(A.lurdes).get('/auth/eu');
+    expect(professor.body.painel.vista).toBe('professor');
+    expect(professor.body.permissoes).toContain('faltas.marcar');
+  });
+});
+
 describe('Escola inactiva (RF03)', () => {
   // Cria uma base de dados nova dentro do teste (cerca de 4 s): o limite de 5 s por omissão é curto no GitHub Actions
   it('ao desactivar a escola, os utilizadores dela deixam de entrar e os tokens deixam de valer', { timeout: 30000 }, async () => {

@@ -3,9 +3,8 @@ import { createRouter, createWebHashHistory } from 'vue-router';
 // Hash history (#/...): no GitHub Pages, recarregar a página não dá 404.
 // As vistas são carregadas só quando são precisas (import dinâmico), para a primeira página ser leve (RNF06).
 
-const SP = 'subdirector_pedagogico';
-const SA = 'subdirector_administrativo';
-const TODOS = ['director', SP, SA, 'secretaria', 'coordenador', 'professor'];
+// As páginas que cada perfil abre vêm do painel do perfil (API, perfil.painel().paginas; Fase 2). Uma rota
+// com meta.restrita só abre se o nome dela estiver nessas páginas.
 
 // O portal tinha separadores (#/portal?separador=notas): as ligações antigas abrem a página nova
 const SEPARADORES_ANTIGOS = { notas: 'portal-notas', faltas: 'portal-faltas', propinas: 'portal-propinas', escola: 'portal-escola' };
@@ -31,70 +30,70 @@ export const rotas = [
   { path: '/', name: 'inicio', component: () => import('@/views/InicioView.vue'), meta: { titulo: 'Início' } },
 
   { path: '/plataforma/escolas', name: 'escolas', component: () => import('@/views/EscolasView.vue'),
-    meta: { perfis: ['admin_plataforma'], titulo: 'Escolas' } },
+    meta: { restrita: true, titulo: 'Escolas' } },
   { path: '/plataforma/cobranca', name: 'cobranca', component: () => import('@/views/CobrancaView.vue'),
-    meta: { perfis: ['admin_plataforma'], titulo: 'Cobrança' } },
+    meta: { restrita: true, titulo: 'Cobrança' } },
   { path: '/plataforma/acesso-restrito', name: 'acesso-restrito', component: () => import('@/views/AcessoRestritoView.vue'),
-    meta: { perfis: ['admin_plataforma'], titulo: 'Acesso restrito' } },
+    meta: { restrita: true, titulo: 'Acesso restrito' } },
 
   { path: '/utilizadores', name: 'utilizadores', component: () => import('@/views/UtilizadoresView.vue'),
-    meta: { perfis: ['director'], titulo: 'Utilizadores' } },
+    meta: { restrita: true, titulo: 'Utilizadores' } },
   { path: '/configuracao', name: 'configuracao', component: () => import('@/views/configuracao/ConfiguracaoView.vue'),
-    meta: { perfis: ['director', SP, SA, 'coordenador'], titulo: 'Configuração' } },
+    meta: { restrita: true, titulo: 'Configuração' } },
 
   { path: '/alunos', name: 'alunos', component: () => import('@/views/AlunosView.vue'),
-    meta: { perfis: ['director', SP, SA, 'secretaria', 'coordenador'], titulo: 'Alunos' } },
+    meta: { restrita: true, titulo: 'Alunos' } },
   { path: '/alunos/:id', name: 'aluno', component: () => import('@/views/AlunoView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Aluno' } },
+    meta: { restrita: true, titulo: 'Aluno' } },
 
   { path: '/acessos-portal', name: 'acessos-portal', component: () => import('@/views/PedidosAcessoView.vue'),
-    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pedidos de acesso' } },
+    meta: { restrita: true, titulo: 'Pedidos de acesso' } },
   { path: '/matriculas', name: 'matriculas', component: () => import('@/views/MatriculasView.vue'),
-    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Matrículas' } },
+    meta: { restrita: true, titulo: 'Matrículas' } },
   { path: '/distribuicao', name: 'distribuicao', component: () => import('@/views/DistribuicaoView.vue'),
-    meta: { perfis: ['director', 'subdirector_pedagogico', 'coordenador'], titulo: 'Distribuição' } },
-  { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { perfis: TODOS, titulo: 'Turmas' } },
+    meta: { restrita: true, titulo: 'Distribuição' } },
+  { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { restrita: true, titulo: 'Turmas' } },
   { path: '/turmas/:id', name: 'turma', component: () => import('@/views/TurmaView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Turma' } },
+    meta: { restrita: true, titulo: 'Turma' } },
   { path: '/turmas/:id/notas/:disciplina', name: 'notas', component: () => import('@/views/NotasView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Notas' } },
+    meta: { restrita: true, titulo: 'Notas' } },
   { path: '/turmas/:id/descritiva', name: 'descritiva', component: () => import('@/views/DescritivaView.vue'), props: true,
-    meta: { perfis: ['professor', 'director'], titulo: 'Avaliação descritiva' } },
+    meta: { restrita: true, titulo: 'Avaliação descritiva' } },
   { path: '/mestre', name: 'mestre', component: () => import('@/views/MestreView.vue'),
-    meta: { perfis: ['director'], titulo: 'Acesso mestre' } },
+    meta: { restrita: true, titulo: 'Acesso mestre' } },
   { path: '/turmas/:id/faltas', name: 'faltas', component: () => import('@/views/FaltasView.vue'), props: true,
-    meta: { perfis: ['director', SP, 'professor'], titulo: 'Faltas' } },
+    meta: { restrita: true, titulo: 'Faltas' } },
   { path: '/turmas/:id/conselho', name: 'conselho', component: () => import('@/views/ConselhoView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Conselho de notas' } },
+    meta: { restrita: true, titulo: 'Conselho de notas' } },
   { path: '/lancar-notas', name: 'lancar-notas', component: () => import('@/views/LancarNotasView.vue'),
-    meta: { perfis: ['professor'], titulo: 'Lançar notas' } },
+    meta: { restrita: true, titulo: 'Lançar notas' } },
   { path: '/mapa-geral', name: 'mapa-geral', component: () => import('@/views/MapaGeralView.vue'),
-    meta: { perfis: ['professor'], titulo: 'Mapa geral' } },
+    meta: { restrita: true, titulo: 'Mapa geral' } },
   { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'),
-    meta: { perfis: ['admin_plataforma', ...TODOS], titulo: 'O meu perfil' } },
+    meta: { restrita: true, titulo: 'O meu perfil' } },
   { path: '/direccao-turma', name: 'direccao-turma', component: () => import('@/views/DireccaoTurmaView.vue'),
-    meta: { perfis: ['professor'], titulo: 'Direcção de turma' } },
+    meta: { restrita: true, titulo: 'Direcção de turma' } },
   { path: '/quadro-honra-especial', name: 'quadro-honra-especial', component: () => import('@/views/QuadroHonraEspecialView.vue'),
-    meta: { perfis: ['director', SP, 'secretaria'], titulo: 'Quadro de honra especial' } },
+    meta: { restrita: true, titulo: 'Quadro de honra especial' } },
   { path: '/turmas/:id/ranking', name: 'ranking', component: () => import('@/views/RankingView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Ranking' } },
+    meta: { restrita: true, titulo: 'Ranking' } },
   { path: '/turmas/:id/pautas', name: 'pautas', component: () => import('@/views/PautasView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Pautas' } },
+    meta: { restrita: true, titulo: 'Pautas' } },
 
   { path: '/pagamentos', name: 'pagamentos', component: () => import('@/views/FinancasView.vue'),
-    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pagamentos' } },
+    meta: { restrita: true, titulo: 'Pagamentos' } },
   { path: '/estagios', name: 'estagios', component: () => import('@/views/EstagiosView.vue'),
-    meta: { perfis: ['director', SP, SA, 'secretaria', 'coordenador'], titulo: 'Estágios e TFC' } },
+    meta: { restrita: true, titulo: 'Estágios e TFC' } },
   { path: '/acompanhamento', name: 'acompanhamento', component: () => import('@/views/AcompanhamentoView.vue'),
-    meta: { perfis: ['director', SP], titulo: 'Acompanhamento pedagógico' } },
+    meta: { restrita: true, titulo: 'Acompanhamento pedagógico' } },
   { path: '/pedidos-documentos', name: 'pedidos-documentos', component: () => import('@/views/PedidosDocumentosView.vue'),
-    meta: { perfis: ['director', SA, 'secretaria'], titulo: 'Pedidos de documentos' } },
+    meta: { restrita: true, titulo: 'Pedidos de documentos' } },
   { path: '/turmas/:id/mapa-geral', name: 'mapa-turma', component: () => import('@/views/MapaTurmaView.vue'), props: true,
-    meta: { perfis: TODOS, titulo: 'Mapa geral da turma' } },
+    meta: { restrita: true, titulo: 'Mapa geral da turma' } },
   // O Painel passou para o Início (transição por classe e alunos por turno)
   { path: '/painel', name: 'painel', redirect: { name: 'inicio' } },
   // Portal do encarregado e do aluno: o Início é um dashboard (gráficos e ranking); o resto tem uma página no menu
-  { path: '/portal', component: () => import('@/views/PortalView.vue'), meta: { perfis: ['encarregado', 'aluno'], portal: true },
+  { path: '/portal', component: () => import('@/views/PortalView.vue'), meta: { restrita: true, portal: true },
     children: [
       { path: '', name: 'portal', component: () => import('@/views/portal/PortalInicioView.vue'), meta: { titulo: 'Início' },
         beforeEnter: separadorAntigo },
@@ -108,7 +107,7 @@ export const rotas = [
       { path: 'escola', name: 'portal-escola', component: () => import('@/views/portal/PortalEscolaView.vue'), meta: { titulo: 'Contactos da escola' } },
     ] },
   { path: '/auditoria', name: 'auditoria', component: () => import('@/views/AuditoriaView.vue'),
-    meta: { perfis: ['director'], titulo: 'Auditoria' } },
+    meta: { restrita: true, titulo: 'Auditoria' } },
 
   { path: '/:caminho(.*)*', redirect: '/' },
 ];
@@ -125,8 +124,8 @@ export function guarda(auth) {
     if (!auth.autenticado) return { name: 'entrar', query: { r: para.fullPath } };
     if (auth.trocaPendente && !para.meta.permiteTroca) return { name: 'trocar-palavra-passe' };
     // O encarregado e o aluno só têm as páginas do portal
-    if (auth.temPerfil('encarregado', 'aluno')) return para.meta.portal || para.meta.permiteTroca ? true : { name: 'portal' };
-    if (para.meta.perfis && !auth.temPerfil(...para.meta.perfis)) return { name: 'inicio' };
+    if (auth.painel.vista === 'portal') return para.meta.portal || para.meta.permiteTroca ? true : { name: 'portal' };
+    if (para.meta.restrita && !auth.podeVer(para.name)) return { name: 'inicio' };
     return true;
   };
 }

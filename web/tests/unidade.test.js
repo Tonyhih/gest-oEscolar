@@ -109,11 +109,11 @@ describe('guarda de rotas', () => {
   });
   it('o encarregado e o aluno ficam nas páginas do portal', async () => {
     sessao('encarregado');
-    const portal = { perfis: ['encarregado', 'aluno'], portal: true };
+    const portal = { restrita: true, portal: true };
     expect(await guarda(auth)({ name: 'inicio', meta: {}, fullPath: '/' })).toEqual({ name: 'portal' });
     expect(await guarda(auth)({ name: 'portal', meta: portal, fullPath: '/portal' })).toBe(true);
     expect(await guarda(auth)({ name: 'portal-notas', meta: { ...portal, titulo: 'Notas' }, fullPath: '/portal/notas' })).toBe(true);
-    expect(await guarda(auth)({ name: 'turmas', meta: { perfis: ['professor'] }, fullPath: '/turmas' })).toEqual({ name: 'portal' });
+    expect(await guarda(auth)({ name: 'turmas', meta: { restrita: true }, fullPath: '/turmas' })).toEqual({ name: 'portal' });
     expect(await guarda(auth)({ name: 'trocar-palavra-passe', meta: { permiteTroca: true }, fullPath: '/t' })).toBe(true);
   });
   it('as ligações antigas com ?separador= abrem a página nova do portal', () => {
@@ -129,10 +129,26 @@ describe('guarda de rotas', () => {
     }
   });
   it('perfil sem acesso → início', async () => {
+    const utilizadores = { name: 'utilizadores', meta: { restrita: true }, fullPath: '/utilizadores' };
     sessao('professor');
-    expect(await guarda(auth)(rota({ perfis: ['director'] }))).toEqual({ name: 'inicio' });
+    expect(await guarda(auth)(utilizadores)).toEqual({ name: 'inicio' });
     sessao('director');
-    expect(await guarda(auth)(rota({ perfis: ['director'] }))).toBe(true);
+    expect(await guarda(auth)(utilizadores)).toBe(true);
+  });
+  it('as páginas vêm do painel da sessão (API); sem ele, do perfil', async () => {
+    const auditoria = { name: 'auditoria', meta: { restrita: true }, fullPath: '/auditoria' };
+    sessao('director', { painel: { vista: 'escola', blocos: [], paginas: ['turmas'] } });
+    expect(await guarda(auth)(auditoria)).toEqual({ name: 'inicio' });
+    sessao('secretaria', { painel: { vista: 'escola', blocos: [], paginas: ['auditoria'] } });
+    expect(await guarda(auth)(auditoria)).toBe(true);
+    sessao('encarregado', { painel: { vista: 'portal', blocos: [], paginas: ['portal'] } });
+    expect(await guarda(auth)({ name: 'inicio', meta: {}, fullPath: '/' })).toEqual({ name: 'portal' });
+  });
+  it('todas as rotas com sessão e sem página livre (início, trocar palavra-passe) são restritas', () => {
+    const livres = ['inicio', 'trocar-palavra-passe', 'painel'];
+    for (const r of rotas.filter((x) => x.name && !x.meta?.publica && !livres.includes(x.name))) {
+      expect(r.meta?.restrita, r.name).toBe(true);
+    }
   });
 });
 
