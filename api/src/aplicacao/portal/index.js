@@ -6,7 +6,7 @@ import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { notaNecessaria } from '../../dominio/avaliacao/NotaNecessaria.js';
 import { proximas } from '../provas/index.js';
-import { fichaFinanceira } from '../../services/financas.js';
+import { fichaFinanceira } from '../financas/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { boletim } from '../../pdf/gerador.js';
 import { DarAcessoEncarregado, DarAcessoAluno } from './Contas.js';

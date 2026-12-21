@@ -186,18 +186,17 @@ export function criarRotas(config) {
   r.put('/alunos/:id/historico/:classe', auth, pode('historico.gerir'),
     v({ params: E.paramsHistorico, body: E.historicoClasse }), HC.definir);
   // Pagamentos e propinas
-  const P2 = C.financasCtrl;
   const FC = new FinancasController();
-  r.get('/financas/rubricas', auth, pode('financas.ver'), v({ query: E.filtroAno }), P2.rubricas);
-  r.post('/financas/rubricas', auth, pode('rubricas.gerir'), v({ body: E.rubrica }), P2.criarRubrica);
-  r.patch('/financas/rubricas/:id', auth, pode('rubricas.gerir'), v({ params: paramsId, body: E.actualizarRubrica }), P2.actualizarRubrica);
+  r.get('/financas/rubricas', auth, pode('financas.ver'), v({ query: E.filtroAno }), FC.rubricas);
+  r.post('/financas/rubricas', auth, pode('rubricas.gerir'), v({ body: E.rubrica }), FC.criarRubrica);
+  r.patch('/financas/rubricas/:id', auth, pode('rubricas.gerir'), v({ params: paramsId, body: E.actualizarRubrica }), FC.actualizarRubrica);
   r.delete('/financas/rubricas/:id', auth, pode('rubricas.gerir'), v({ params: paramsId }), AC.rubrica);
   r.post('/financas/rubricas/:id/gerar', auth, pode('rubricas.gerir'), v({ params: paramsId }), FC.gerar);
-  r.get('/financas/dividas', auth, pode('financas.ver'), v({ query: E.filtroDividas }), P2.dividas);
-  r.get('/financas/dividas/pdf', auth, pode('financas.ver'), v({ query: E.filtroDividas }), caro, P2.dividasPdf);
-  r.get('/financas/resumo', auth, pode('financas.ver'), v({ query: E.queryMes }), P2.resumo);
-  r.get('/financas/relatorio', auth, pode('financas.ver'), v({ query: E.queryMes }), P2.relatorio);
-  r.get('/financas/relatorio/pdf', auth, pode('financas.ver'), v({ query: E.queryMes }), caro, P2.relatorioPdf);
+  r.get('/financas/dividas', auth, pode('financas.ver'), v({ query: E.filtroDividas }), FC.dividas);
+  r.get('/financas/dividas/pdf', auth, pode('financas.ver'), v({ query: E.filtroDividas }), caro, FC.dividasPdf);
+  r.get('/financas/resumo', auth, pode('financas.ver'), v({ query: E.queryMes }), FC.resumo);
+  r.get('/financas/relatorio', auth, pode('financas.ver'), v({ query: E.queryMes }), FC.relatorio);
+  r.get('/financas/relatorio/pdf', auth, pode('financas.ver'), v({ query: E.queryMes }), caro, FC.relatorioPdf);
 
   // Pedidos de documentos à secretaria
   const PD = new PedidosDocumentosController();
@@ -207,7 +206,7 @@ export function criarRotas(config) {
   r.get('/alunos/:id/financas', auth, pode('financas.registar'), v({ params: paramsId }), FC.ficha);
   r.post('/alunos/:id/cobrancas', auth, pode('financas.registar'), v({ params: paramsId, body: E.cobranca }), FC.cobrar);
   r.post('/alunos/:id/pagamentos', auth, pode('financas.registar'), v({ params: paramsId, body: E.pagamento }), FC.pagar);
-  r.get('/pagamentos/:id/recibo', auth, pode('financas.registar'), v({ params: paramsId }), caro, P2.recibo);
+  r.get('/pagamentos/:id/recibo', auth, pode('financas.registar'), v({ params: paramsId }), caro, FC.recibo);
   r.post('/pagamentos/:id/anular', auth, pode('financas.anular'), v({ params: paramsId, body: E.motivo }), FC.anularPagamento);
   r.post('/cobrancas/:id/anular', auth, pode('financas.anular'), v({ params: paramsId, body: E.motivo }), FC.anularCobranca);
 
@@ -218,7 +217,7 @@ export function criarRotas(config) {
   r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, pode('portal.ver'), v({ params: E.paramsAlunoFotografia }), QH.fotografiaDoPortal);
   r.get('/portal/avisos', auth, pode('portal.ver'), AV.portal);
   r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), AV.lerPortal);
-  r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, C.financasCtrl.reciboPortal);
+  r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, FC.reciboPortal);
   rotaReimpressao(r, { auth, caro, controller: D });
 
   // ---------------------------------------------------------- Auditoria

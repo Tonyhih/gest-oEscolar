@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, B, turmaDe, alunoPorNome, CAL, mesLectivo } from './contexto.js';
 import { trimestreCorrente } from '../../src/aplicacao/acompanhamento/index.js';
-import { mesAnterior, nomeMes, resumirDescricoes } from '../../src/services/financas.js';
+import { mesAnterior, nomeMes, resumirDescricoes } from '../../src/dominio/financas/index.js';
 
 // Ferramentas da direcção: acompanhamento pedagógico da escola (lançamento, aproveitamento e risco),
 // devedores com contacto, relatório financeiro do mês e pedidos de documentos à secretaria.
