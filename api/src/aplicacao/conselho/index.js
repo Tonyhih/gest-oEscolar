@@ -5,7 +5,7 @@ import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { contexto } from '../cabecalho/index.js';
-import { miniPautaModelo, mapaGeralUnico, relatorioConselho } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { ehPedagogica } from '../../dominio/partilhado/perfis.js';
 import { ObterConselho, AbrirConselho, ActualizarConselho, FecharConselho, ReabrirConselho, VotarConselho } from './Acta.js';
 import {
@@ -19,13 +19,14 @@ export {
 
 /** As dependências dos casos de uso do conselho, sobre a ligação do pedido. */
 export function dependenciasConselho(ligacao) {
+  const pdf = geradorPdf(ligacao);
   return {
     repositorio: new RepositorioConselho(ligacao, ligacao.contexto),
     ligacao,
     auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     turmas: { obterTurmaAcessivel, disciplinasDaTurma },
     transicao: { decidirTransicao },
-    documentos: { contexto, miniPautaModelo, mapaGeralUnico, relatorioConselho },
+    documentos: { contexto, miniPautaModelo: pdf.miniPautaModelo, mapaGeralUnico: pdf.mapaGeralUnico, relatorioConselho: pdf.relatorioConselho },
     perfis: { ehPedagogica },
   };
 }

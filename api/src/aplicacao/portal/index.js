@@ -8,7 +8,7 @@ import { notaNecessaria } from '../../dominio/avaliacao/NotaNecessaria.js';
 import { proximas } from '../provas/index.js';
 import { fichaFinanceira } from '../financas/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
-import { boletim } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { DarAcessoEncarregado, DarAcessoAluno } from './Contas.js';
 import { Educandos, ResumoAluno, BoletimPdf } from './Resumo.js';
 
@@ -26,7 +26,7 @@ export function dependenciasPortal(ligacao) {
     provas: { proximas },
     financas: { fichaFinanceira },
     cabecalho: { dadosEscola },
-    pdf: { boletim },
+    pdf: { boletim: geradorPdf(ligacao).boletim },
   };
 }
 

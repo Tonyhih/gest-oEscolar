@@ -5,7 +5,7 @@ import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { chaveEntrada, limparFalhas } from '../tentativas/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
-import { pedidoPalavraPasseDirector } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { ListarEscolas, CriarEscola, MudarEstadoEscola, MudarLocalEscola } from './Escolas.js';
 import {
   CriarDirector, EquipaDaEscola, MudarDirector, NotaPedidoPalavraPasse, RedefinirPalavraPasseDirector, ListarPedidosAssinados, ObterPedidoAssinado,
@@ -26,7 +26,7 @@ export function dependenciasPlataforma(ligacao) {
     credenciais: { gerarHash, gerarPalavraPasseProvisoria },
     tentativas: { chaveEntrada, limparFalhas },
     cabecalho: { dadosEscola },
-    pdf: { pedidoPalavraPasseDirector },
+    pdf: { pedidoPalavraPasseDirector: geradorPdf(ligacao).pedidoPalavraPasseDirector },
     relogio: { hoje: () => new Date().toISOString().slice(0, 10) },
   };
 }

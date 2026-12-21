@@ -3,7 +3,7 @@
 import { RepositorioDireccaoTurma, ConsultasDireccaoTurma } from '../../repositorios/RepositorioDireccaoTurma.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { contexto } from '../cabecalho/index.js';
-import { listaReuniaoPais } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { naoEncontrado } from '../../dominio/partilhado/erros.js';
 import { camel } from '../../util/sql.js';
@@ -21,7 +21,7 @@ export function dependenciasDireccaoTurma(ligacao) {
     ligacao,
     auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     cabecalho: { contexto },
-    pdf: { listaReuniaoPais },
+    pdf: { listaReuniaoPais: geradorPdf(ligacao).listaReuniaoPais },
   };
 }
 
