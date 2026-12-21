@@ -141,7 +141,7 @@ let processoKiala = '';
     await p.getByText('Graça Lukeny').waitFor();
     ok('pesquisa de alunos');
     await p.getByText('Graça Lukeny').click();
-    await p.getByText('Encarregados de educação').waitFor();
+    await p.getByText('Encarregados de educação', { exact: true }).waitFor();
     await p.getByText('Joana Lukeny', { exact: true }).waitFor();
     ok('ficha do aluno com encarregado e matrícula');
     await p.screenshot({ path: `${OUT}/02-aluno.png`, fullPage: true });
