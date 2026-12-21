@@ -5,16 +5,17 @@ import { Falta } from '../../dominio/faltas/index.js';
  * Base dos casos de uso das faltas (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioFaltas da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido (para a turma acessível)
- *   auditoria    { registar(executor, u, registo) }
  *   avisos       { verificarFaltas(c, escolaId, disciplinaId, trimestre, matriculas), faltaDisciplinar(c, escolaId, falta) }
  *   turmas       { obterTurmaAcessivel(bd, u, id), exigirProfessorDaDisciplina(u, turma, disciplinaId) }
  *   relogio      { hoje() } a data de hoje (aaaa-mm-dd)
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoFaltas {
-  constructor({ repositorio, ligacao, auditoria, avisos, turmas, relogio }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, avisos, turmas, relogio });
+  constructor({ repositorio, ligacao, avisos, turmas, relogio }) {
+    Object.assign(this, { repositorio, ligacao, avisos, turmas, relogio });
   }
 
   get consultas() { return this.repositorio.consultas; }
