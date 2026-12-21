@@ -4,7 +4,6 @@
 import * as autenticacao from '../services/autenticacao.js';
 import * as plataforma from '../services/plataforma.js';
 import * as utilizadores from '../services/utilizadores.js';
-import * as estrutura from '../services/estrutura.js';
 import * as pessoas from '../services/pessoas.js';
 import * as faltas from '../services/faltas.js';
 import * as auditoria from '../services/auditoria.js';
@@ -132,28 +131,6 @@ export const utilizadoresCtrl = {
     res.set('Cache-Control', 'no-store');
     enviarPdf(res, 'lista-de-acessos.pdf', await utilizadores.credenciaisPdf(req.bd, req.utilizador));
   },
-};
-
-export const estruturaCtrl = {
-  listarAnos: acao((req, d, u) => estrutura.listarAnos(req.bd, u)),
-  criarAno: acao((req, d, u) => estrutura.criarAno(req.bd, u, d.body), 201),
-  actualizarAno: acao((req, d, u) => estrutura.actualizarAno(req.bd, u, d.params.id, d.body)),
-  listarProlongamentos: acao((req, d, u) => estrutura.listarProlongamentos(req.bd, u, d.params.id)),
-  prolongarTrimestreTurma: acao((req, d, u) => estrutura.prolongarTrimestreTurma(req.bd, u, d.params.id, d.params.n, d.body.ate)),
-  activarAno: acao((req, d, u) => estrutura.activarAno(req.bd, u, d.params.id)),
-  catalogo: acao((req) => estrutura.catalogo(req.bd)),
-  listarClasses: acao((req, d, u) => estrutura.listarClasses(req.bd, u)),
-  criarClasse: acao((req, d, u) => estrutura.criarClasse(req.bd, u, d.body), 201),
-  actualizarClasse: acao((req, d, u) => estrutura.actualizarClasse(req.bd, u, d.params.id, d.body)),
-  listarCursos: acao((req, d, u) => estrutura.listarCursos(req.bd, u)),
-  criarCurso: acao((req, d, u) => estrutura.criarCurso(req.bd, u, d.body), 201),
-  actualizarCurso: acao((req, d, u) => estrutura.actualizarCurso(req.bd, u, d.params.id, d.body)),
-  listarDisciplinas: acao((req, d, u) => estrutura.listarDisciplinas(req.bd, u)),
-  criarDisciplina: acao((req, d, u) => estrutura.criarDisciplina(req.bd, u, d.body), 201),
-  actualizarDisciplina: acao((req, d, u) => estrutura.actualizarDisciplina(req.bd, u, d.params.id, d.body)),
-  listarPlanos: acao((req, d, u) => estrutura.listarPlanos(req.bd, u, d.query)),
-  criarPlano: acao((req, d, u) => estrutura.criarPlano(req.bd, u, d.body), 201),
-  substituirPlano: acao((req, d, u) => estrutura.substituirPlano(req.bd, u, d.params.id, d.body)),
 };
 
 export const pessoasCtrl = {
