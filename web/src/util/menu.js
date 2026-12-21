@@ -1,66 +1,64 @@
 // Menu lateral: definido só aqui, para ter os mesmos itens, nomes e ordem em todas as páginas.
-// Cada item é uma rota (o item activo vem da rota). A API volta a verificar as permissões.
-
-const SP = 'subdirector_pedagogico';
-const SA = 'subdirector_administrativo';
-const DIRECCAO = ['director', SP, SA, 'coordenador'];
+// Cada item é uma rota (o item activo vem da rota). Que páginas aparecem diz o painel do perfil, que vem da
+// API (perfil.painel(), Fase 2); a API volta a verificar as permissões.
+import { painelDe } from './paineisAntigos.js';
 
 /**
  * Grupos do menu para um perfil.
  * @param {string} perfil
- * @param {{ ehDirectorTurma?: boolean, propinas?: boolean, avaliacao?: 'notas'|'descritiva'|'estagio' }} [opcoes]
- *   propinas e avaliacao só contam no portal (encarregado e aluno)
+ * @param {{ ehDirectorTurma?: boolean, painel?: { vista: string | null, paginas: string[] },
+ *   propinas?: boolean, avaliacao?: 'notas'|'descritiva'|'estagio' }} [opcoes]
+ *   painel: o da sessão (sem ele, o do perfil); propinas e avaliacao só contam no portal (encarregado e aluno)
  * @returns {{ titulo: string | null, itens: { nome: string, texto: string }[] }[]}
  */
-export function gruposMenu(perfil, { ehDirectorTurma = false, ...opcoesPortal } = {}) {
+export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesPortal } = {}) {
   if (!perfil) return [];
-  if (perfil === 'admin_plataforma') {
-    return [{ titulo: null, itens: [
-      { nome: 'escolas', texto: 'Escolas' }, { nome: 'cobranca', texto: 'Cobrança' },
-      // A palavra-passe dos directores: página à parte, que pede outra vez a palavra-passe do administrador
-      { nome: 'acesso-restrito', texto: 'Acesso restrito' },
-    ] }];
+  const { vista, paginas } = painel ?? painelDe({ perfil });
+  const ve = (nome) => paginas.includes(nome);
+  const item = (nome, texto) => (ve(nome) ? [{ nome, texto }] : []);
+  if (vista === 'plataforma') {
+    // A palavra-passe dos directores: página à parte, que pede outra vez a palavra-passe do administrador
+    return [{ titulo: null, itens: [...item('escolas', 'Escolas'), ...item('cobranca', 'Cobrança'), ...item('acesso-restrito', 'Acesso restrito')] }];
   }
-  if (perfil === 'encarregado' || perfil === 'aluno') return gruposPortal(perfil, opcoesPortal);
+  if (vista === 'portal') return gruposPortal(perfil, opcoesPortal);
+  if (!vista) return [];
 
-  const tem = (...perfis) => perfis.includes(perfil);
-  const professor = perfil === 'professor';
+  const professor = vista === 'professor';
   const grupos = [
     // O Início fica no topo (sem título de grupo); o Painel passou para dentro dele
     { titulo: null, itens: professor ? [] : [{ nome: 'inicio', texto: 'Início' }] },
     {
       titulo: professor ? 'Turmas e avaliação' : 'Avaliação',
       itens: [
-        ...(tem('director', SP) ? [{ nome: 'acompanhamento', texto: 'Acompanhamento' }] : []),
-        { nome: 'turmas', texto: professor ? 'As minhas turmas' : 'Turmas' },
-        ...(professor && ehDirectorTurma ? [{ nome: 'direccao-turma', texto: 'Direcção de turma' }] : []),
-        ...(professor ? [{ nome: 'lancar-notas', texto: 'Lançar notas' }, { nome: 'mapa-geral', texto: 'Mapa geral' }] : []),
+        ...item('acompanhamento', 'Acompanhamento'),
+        ...item('turmas', professor ? 'As minhas turmas' : 'Turmas'),
+        ...(ehDirectorTurma ? item('direccao-turma', 'Direcção de turma') : []),
+        ...item('lancar-notas', 'Lançar notas'),
+        ...item('mapa-geral', 'Mapa geral'),
         // Distribuição dos professores pelas disciplinas e turmas
-        ...(tem('director', SP, 'coordenador') ? [{ nome: 'distribuicao', texto: 'Distribuição' }] : []),
+        ...item('distribuicao', 'Distribuição'),
         // Acesso mestre: o director liga-o para alterar as notas de qualquer turma
-        ...(perfil === 'director' ? [{ nome: 'mestre', texto: 'Acesso mestre' }] : []),
+        ...item('mestre', 'Acesso mestre'),
       ],
     },
     {
       titulo: 'Secretaria',
       itens: [
-        ...(tem(...DIRECCAO, 'secretaria') ? [{ nome: 'alunos', texto: 'Alunos' }] : []),
+        ...item('alunos', 'Alunos'),
         // Pedidos de acesso ao portal dos encarregados (antes só se abriam pelo aviso do início)
-        ...(tem('director', SA, 'secretaria') ? [{ nome: 'acessos-portal', texto: 'Pedidos de acesso' }] : []),
-        ...(tem('director', SA, 'secretaria') ? [{ nome: 'matriculas', texto: 'Matrículas' }] : []),
-        ...(tem('director', SA, 'secretaria') ? [{ nome: 'pagamentos', texto: 'Pagamentos' }, { nome: 'pedidos-documentos', texto: 'Documentos' }] : []),
-        ...(tem(...DIRECCAO, 'secretaria') ? [{ nome: 'estagios', texto: 'Estágios' }] : []),
+        ...item('acessos-portal', 'Pedidos de acesso'),
+        ...item('matriculas', 'Matrículas'),
+        ...item('pagamentos', 'Pagamentos'),
+        ...item('pedidos-documentos', 'Documentos'),
+        ...item('estagios', 'Estágios'),
       ],
     },
     {
       titulo: 'Escola',
-      itens: [
-        ...(tem(...DIRECCAO) ? [{ nome: 'configuracao', texto: 'Configuração' }] : []),
-        // Só o director: contas e auditoria
-        ...(perfil === 'director' ? [{ nome: 'utilizadores', texto: 'Utilizadores' }, { nome: 'auditoria', texto: 'Auditoria' }] : []),
-      ],
+      itens: [...item('configuracao', 'Configuração'), ...item('utilizadores', 'Utilizadores'), ...item('auditoria', 'Auditoria')],
     },
-    { titulo: 'Conta', itens: professor ? [{ nome: 'perfil', texto: 'Perfil' }] : [] },
+    // O perfil só aparece no menu do professor; os outros abrem-no pelo nome no topo
+    { titulo: 'Conta', itens: professor ? item('perfil', 'Perfil') : [] },
   ];
   return grupos.filter((g) => g.itens.length);
 }

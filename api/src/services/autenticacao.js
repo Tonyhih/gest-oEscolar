@@ -8,6 +8,7 @@ import { chaveEntrada, comBloqueio } from './tentativas.js';
 import { problemaPalavraPasse } from '../validacao/palavraPasse.js';
 import { consultaPreparada } from '../infra/ligacao.js';
 import { CodigoAcesso } from '../dominio/acessos/CodigoAcesso.js';
+import { Perfil } from '../dominio/utilizadores/index.js';
 
 const CUSTO_BCRYPT = 12;
 const EMISSOR = 'gestao-escolar-api';
@@ -220,13 +221,18 @@ export async function carregarUtilizador(bd, id) {
   };
 }
 
-/** Dados da sessão enviados ao front-end (UtilizadorSessao). */
+/**
+ * Dados da sessão enviados ao front-end (UtilizadorSessao). `permissoes` e `painel` vêm do perfil
+ * (Fase 2, F2.5): o front-end usa-os no menu e nas guardas das rotas; o servidor continua a verificar tudo.
+ */
 export function sessao(u) {
+  const perfil = Perfil.de(u);
   return {
     id: u.id, nome: u.nome, email: u.email, telefone: u.telefone ?? null, perfil: u.perfil,
     nomeUtilizador: u.nomeUtilizador ?? null, senhaGerida: Boolean(u.senhaGerida),
     escola: u.escola ? { id: u.escola.id, nome: u.escola.nome } : null,
     trocarPalavraPasse: u.trocarPalavraPasse, turmasDirigidas: u.turmasDirigidas, professorId: u.professorId ?? null,
+    permissoes: perfil.permissoes(), painel: perfil.painel(),
   };
 }
 

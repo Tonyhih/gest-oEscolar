@@ -2,11 +2,13 @@ name: Front-end (testes)
 
 # Testa e constrói o site. A publicação é feita pelo workflow vps.yml (imagem Docker na VPS da Hostinger).
 
+# Os perfis da API (api/src/dominio/utilizadores) também contam: o teste paineisPerfis.test.js compara-os
+# com o recurso do front-end para sessões antigas.
 on:
   push:
-    paths: ['web/**', '.github/workflows/web.yml']
+    paths: ['web/**', 'api/src/dominio/utilizadores/**', '.github/workflows/web.yml']
   pull_request:
-    paths: ['web/**']
+    paths: ['web/**', 'api/src/dominio/utilizadores/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
 jobs:

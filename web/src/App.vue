@@ -26,13 +26,13 @@ const portal = usePortal();
 const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
   : gruposMenu(auth.perfil, {
     ehDirectorTurma: auth.ehDirectorTurma,
+    painel: auth.painel,
     propinas: !portal.resumo || portal.resumo.financas !== null,
     avaliacao: portal.resumo?.tipo,
   })));
 
 // Pedidos de acesso ao portal por tratar: o número aparece no menu (conta-se ao entrar e ao sair da página dos pedidos)
-const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente
-  && ['director', 'subdirector_administrativo', 'secretaria'].includes(auth.perfil));
+const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente && auth.podeVer('acessos-portal'));
 const pedidosAcesso = ref(0);
 async function contarPedidosAcesso() {
   if (!verPedidos.value) { pedidosAcesso.value = 0; return; }

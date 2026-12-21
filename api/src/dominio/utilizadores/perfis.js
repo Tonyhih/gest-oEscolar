@@ -6,9 +6,6 @@ import { Perfil } from './Perfil.js';
 // As acções de cada perfil reproduzem as listas de perfis que as rotas usavam até à Fase 2;
 // o teste tests/unit/perfis-rotas.test.js compara-as rota a rota.
 
-const vazio = Object.freeze([]);
-const painel = (vista, blocos = vazio) => Object.freeze({ vista, blocos: Object.freeze([...blocos]) });
-
 /** Blocos do início da escola para quem trata da secretaria e dos pagamentos. */
 const BLOCOS_SECRETARIA = ['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'];
 
@@ -17,14 +14,16 @@ export class PerfilAdminPlataforma extends Perfil {
   get codigo() { return 'admin_plataforma'; }
   get nome() { return 'Administrador da plataforma'; }
   accoes() { return ['plataforma.gerir']; }
-  painel() { return painel('plataforma'); }
+  get vista() { return 'plataforma'; }
+  paginas() { return ['escolas', 'cobranca', 'acesso-restrito', 'perfil']; }
 }
 
 /** Membro da equipa de uma escola: o que todos vêem. */
 export class PerfilEquipa extends Perfil {
   get daEquipa() { return true; }
   accoes() { return ['escola.consultar', 'escola.verLogotipo', 'alunos.ver', 'avisosEquipa.ver']; }
-  painel() { return painel('escola'); }
+  get vista() { return 'escola'; }
+  paginas() { return ['aluno', 'turmas', 'turma', 'notas', 'conselho', 'ranking', 'pautas', 'mapa-turma', 'perfil']; }
 }
 
 export class PerfilDirector extends PerfilEquipa {
@@ -47,7 +46,14 @@ export class PerfilDirector extends PerfilEquipa {
       'portal.darAcesso', 'pedidosAcesso.gerir', 'codigosAcesso.gerar',
     ];
   }
-  painel() { return painel('escola', BLOCOS_SECRETARIA); }
+  blocos() { return BLOCOS_SECRETARIA; }
+  paginas() {
+    return [
+      ...super.paginas(), 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal', 'matriculas',
+      'distribuicao', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
+      'acompanhamento', 'pedidos-documentos',
+    ];
+  }
 }
 
 /** Subdirector pedagógico: notas, pautas, turmas e plano de estudos. */
@@ -62,6 +68,12 @@ export class PerfilSubdirectorPedagogico extends PerfilEquipa {
       'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir', 'conselho.gerir', 'conselho.reabrir',
       'faltas.verTurma', 'faltas.anular', 'estagios.gerir', 'estagios.tfc', 'painel.ver', 'acompanhamento.ver',
       'inicioEscola.ver',
+    ];
+  }
+  paginas() {
+    return [
+      ...super.paginas(), 'configuracao', 'alunos', 'distribuicao', 'faltas', 'quadro-honra-especial', 'estagios',
+      'acompanhamento',
     ];
   }
 }
@@ -80,7 +92,13 @@ export class PerfilSubdirectorAdministrativo extends PerfilEquipa {
       'portal.darAcesso', 'pedidosAcesso.gerir', 'codigosAcesso.gerar',
     ];
   }
-  painel() { return painel('escola', BLOCOS_SECRETARIA); }
+  blocos() { return BLOCOS_SECRETARIA; }
+  paginas() {
+    return [
+      ...super.paginas(), 'configuracao', 'alunos', 'acessos-portal', 'matriculas', 'pagamentos', 'estagios',
+      'pedidos-documentos',
+    ];
+  }
 }
 
 export class PerfilSecretaria extends PerfilEquipa {
@@ -96,7 +114,13 @@ export class PerfilSecretaria extends PerfilEquipa {
       'portal.darAcesso', 'pedidosAcesso.gerir', 'codigosAcesso.gerar',
     ];
   }
-  painel() { return painel('escola', BLOCOS_SECRETARIA); }
+  blocos() { return BLOCOS_SECRETARIA; }
+  paginas() {
+    return [
+      ...super.paginas(), 'alunos', 'acessos-portal', 'matriculas', 'quadro-honra-especial', 'pagamentos', 'estagios',
+      'pedidos-documentos',
+    ];
+  }
 }
 
 /** Coordenador de curso: cursos, disciplinas, distribuição e estágios. */
@@ -109,6 +133,7 @@ export class PerfilCoordenador extends PerfilEquipa {
       'cursos.gerir', 'distribuicao.gerir', 'professores.ver', 'estagios.gerir', 'estagios.tfc', 'inicioEscola.ver',
     ];
   }
+  paginas() { return [...super.paginas(), 'configuracao', 'alunos', 'distribuicao', 'estagios']; }
 }
 
 /**
@@ -126,13 +151,19 @@ export class PerfilProfessor extends PerfilEquipa {
       'faltas.marcar', 'faltas.verTurma', 'faltas.justificar', 'faltas.disciplinar', 'codigosAcesso.gerar',
     ];
   }
-  painel() { return painel('professor'); }
+  get vista() { return 'professor'; }
+  /** A «Direcção de turma» só aparece no menu a quem dirige uma turma (o front-end vê as turmas dirigidas). */
+  paginas() { return [...super.paginas(), 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma']; }
 }
 
 /** Quem entra no portal: vê o próprio percurso (aluno) ou o dos educandos (encarregado). */
 export class PerfilPortal extends Perfil {
   accoes() { return ['escola.verLogotipo', 'portal.ver']; }
-  painel() { return painel('portal'); }
+  get vista() { return 'portal'; }
+  paginas() {
+    return ['portal', 'portal-notas', 'portal-faltas', 'portal-propinas', 'portal-provas', 'portal-quadro-honra',
+      'portal-avisos', 'portal-escola'];
+  }
 }
 
 export class PerfilEncarregado extends PerfilPortal {

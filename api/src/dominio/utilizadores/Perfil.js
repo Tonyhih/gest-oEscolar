@@ -51,12 +51,27 @@ export class Perfil {
     return this.#permissoes.has(accao);
   }
 
+  /** Página inicial deste perfil: 'escola', 'professor', 'plataforma', 'portal' ou null. */
+  get vista() { return null; }
+
+  /** Blocos extra do início da escola ('resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'). */
+  blocos() { return []; }
+
+  /** Páginas do front-end que este perfil abre (nomes das rotas de web/src/router/index.js). */
+  paginas() { return []; }
+
   /**
-   * O que a página inicial mostra a este perfil: a vista ('escola', 'professor', 'plataforma', 'portal' ou
-   * nenhuma) e os blocos extra da vista da escola ('resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos').
-   * @returns {{ vista: string | null, blocos: readonly string[] }}
+   * O que o front-end mostra a este perfil: a página inicial, os blocos extra do início e as páginas
+   * (menu e guardas das rotas). O servidor continua a verificar tudo; isto só evita mostrar o que não serve.
+   * @returns {{ vista: string | null, blocos: readonly string[], paginas: readonly string[] }}
    */
-  painel() { return Object.freeze({ vista: null, blocos: Object.freeze([]) }); }
+  painel() {
+    return Object.freeze({
+      vista: this.vista,
+      blocos: Object.freeze([...this.blocos()]),
+      paginas: Object.freeze([...new Set(this.paginas())]),
+    });
+  }
 
   /**
    * Factory: o perfil de um utilizador, pelo código da coluna `perfil`. Um código que não existe dá o
