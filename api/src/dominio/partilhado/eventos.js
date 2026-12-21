@@ -112,6 +112,25 @@ export class PagamentoRegistado extends EventoDominio {
   }
 }
 
+/** O director anulou um pagamento (as cobranças voltam a pendentes e o recibo fica anulado). */
+export class PagamentoAnulado extends EventoDominio {
+  static TIPO = 'PagamentoAnulado';
+
+  /**
+   * @param {{ id: string, escolaId?: string|null }} autor
+   * @param {{ alunoId: string, pagamentoId: string, numeroTexto: string, total: number, motivo: string }} dados
+   */
+  constructor(autor, { alunoId, pagamentoId, numeroTexto, total, motivo }) {
+    if (!alunoId || !pagamentoId) throw new TypeError('PagamentoAnulado precisa do aluno e do pagamento.');
+    super(autor, { alunoId, pagamentoId, numeroTexto, total, motivo });
+  }
+
+  registoAuditoria() {
+    const { alunoId, numeroTexto, total, motivo } = this.dados;
+    return { entidade: 'aluno', entidadeId: alunoId, accao: 'anular_pagamento', antes: { recibo: numeroTexto, total }, justificacao: motivo };
+  }
+}
+
 /** O professor registou as faltas de presença de uma aula (`matriculas` são os alunos que faltaram). */
 export class FaltasMarcadas extends EventoDominio {
   static TIPO = 'FaltasMarcadas';

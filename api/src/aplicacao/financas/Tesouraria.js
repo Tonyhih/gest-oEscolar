@@ -1,22 +1,24 @@
 import { RelatorioFinanceiro, mesAnterior, nomeMes } from '../../dominio/financas/RelatorioFinanceiro.js';
 import { naoEncontrado } from '../../dominio/partilhado/erros.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso da tesouraria (Fase 3): preçário, dívidas, resumo, relatório e recibo. Dependências
  * (injecção manual pelo construtor):
  *   repositorio  RepositorioTesouraria da ligação do pedido (consultas)
  *   anos         { activo(escolaId) }  o ano lectivo activo (erro de regra se não houver)
- *   auditoria    { registar(executor, u, registo) }
  *   cabecalho    { escola(escolaId) }  os dados da escola para os PDF
  *   pdf          { listaDevedores, relatorioFinanceiro, recibo }
  *   portal       { alunosPermitidos(u), exigirPropinasVisiveis(u) }  para o recibo no portal
  *   camel, relogio { hoje() }
  *
+ * Auditoria (Fase 4, F4.2): o caso de uso publica o evento (repositorio.publicar) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoTesouraria {
-  constructor({ repositorio, anos, auditoria, cabecalho, pdf, portal, camel, relogio }) {
-    Object.assign(this, { repositorio, anos, auditoria, cabecalho, pdf, portal, camel, relogio });
+  constructor({ repositorio, anos, cabecalho, pdf, portal, camel, relogio }) {
+    Object.assign(this, { repositorio, anos, cabecalho, pdf, portal, camel, relogio });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -73,7 +75,7 @@ export class CriarRubrica extends CasoDeUsoTesouraria {
     const ano = await this.anoOuActivo(u, d.anoLectivo);
     RelatorioFinanceiro.exigirMesesDaPropina(d);
     const id = await this.consultas.inserirRubrica(u.escolaId, ano, RelatorioFinanceiro.novaRubrica(d));
-    await this.auditoria.registar(null, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'criar_rubrica', depois: d });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'criar_rubrica', depois: d }));
     return this.camel(await this.consultas.rubrica(id));
   }
 }
@@ -84,7 +86,9 @@ export class ActualizarRubrica extends CasoDeUsoTesouraria {
     const antes = await this.consultas.rubricaDaEscola(id, u.escolaId);
     if (!antes) throw naoEncontrado('Rubrica');
     await this.consultas.actualizarRubrica(id, u.escolaId, d);
-    await this.auditoria.registar(null, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'actualizar_rubrica', antes: this.camel(antes), depois: d });
+    await this.repositorio.publicar(new DadosAlterados(u, {
+      entidade: 'escola', entidadeId: u.escolaId, accao: 'actualizar_rubrica', antes: this.camel(antes), depois: d,
+    }));
     return this.camel(await this.consultas.rubrica(id));
   }
 }
@@ -100,7 +104,7 @@ export class DividasPdf extends CasoDeUsoTesouraria {
     const linhas = await this.devedores(u, turma);
     const nomeTurma = turma ? await this.consultas.designacaoTurma(turma, u.escolaId) : null;
     if (turma && !nomeTurma) throw naoEncontrado('Turma');
-    await this.auditoria.registar(null, u, { entidade: 'financas', accao: 'exportar_devedores' });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'financas', accao: 'exportar_devedores' }));
     return this.pdf.listaDevedores({ escola: await this.cabecalho.escola(u.escolaId), hoje: this.hoje(), turma: nomeTurma, linhas });
   }
 }
@@ -118,7 +122,7 @@ export class RelatorioDoMes extends CasoDeUsoTesouraria {
 export class RelatorioDoMesPdf extends CasoDeUsoTesouraria {
   async executar(u, { mes } = {}) {
     const r = await this.relatorioDoMes(u, mes);
-    await this.auditoria.registar(null, u, { entidade: 'financas', accao: 'exportar_relatorio_mensal', depois: { mes: r.mes } });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'financas', accao: 'exportar_relatorio_mensal', depois: { mes: r.mes } }));
     return this.pdf.relatorioFinanceiro({
       escola: await this.cabecalho.escola(u.escolaId), hoje: this.hoje(), nomeMes: nomeMes(r.mes), nomeMesAnterior: nomeMes(r.mesAnterior), ...r,
     });

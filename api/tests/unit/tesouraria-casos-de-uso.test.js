@@ -21,9 +21,10 @@ function tesourariaFalsa(consultas = {}) {
         rubrica: async (id) => ({ id, nome: 'Propina', ano_lectivo: '2026/2027' }),
         ...consultas,
       },
+      // O caso de uso publica o evento; aqui guarda-se o que o observador da auditoria gravaria
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: null, ...e.registoAuditoria() }))),
     },
     anos: { activo: async () => ({ id: 'ano1' }) },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     cabecalho: { escola: async () => ({ nome: 'Liceu' }) },
     pdf: { recibo: async (d) => { registo.pdf.push(d); return 'PDF'; } },
     portal: { alunosPermitidos: async () => [{ id: 'a1' }], exigirPropinasVisiveis: async () => {} },

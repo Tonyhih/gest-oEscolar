@@ -1,6 +1,7 @@
 import { CasoDeUsoFinancas } from './CasoDeUsoFinancas.js';
 import { CalendarioPropinas } from '../../dominio/financas/index.js';
 import { regra } from '../../middleware/erros.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Gera as propinas de uma rubrica para todos os alunos com matrícula activa no ano (e na classe, se
@@ -14,7 +15,7 @@ export class GerarPropinas extends CasoDeUsoFinancas {
     const propinas = new CalendarioPropinas(r.designacao, await this.repositorio.inicioPrimeiroTrimestre(r.ano_lectivo_id))
       .propinas(r);
 
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const matriculas = await uow.matriculasActivas(r.ano_lectivo_id, r.classe_id);
       let criadas = 0;
       for (const matricula of matriculas) {
@@ -22,8 +23,8 @@ export class GerarPropinas extends CasoDeUsoFinancas {
           if (await uow.inserirPropina({ matricula, rubrica: r, propina, utilizadorId: u.id })) criadas += 1;
         }
       }
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'gerar_propinas',
-        depois: { rubrica: r.nome, criadas } });
+      eventos.registar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'gerar_propinas',
+        depois: { rubrica: r.nome, criadas } }));
       return { alunos: matriculas.length, criadas, jaExistiam: matriculas.length * propinas.length - criadas };
     });
   }

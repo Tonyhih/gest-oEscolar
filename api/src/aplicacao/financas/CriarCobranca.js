@@ -1,6 +1,7 @@
 import { CasoDeUsoFinancas } from './CasoDeUsoFinancas.js';
 import { Dinheiro } from '../../dominio/financas/index.js';
 import { regra } from '../../middleware/erros.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Cobra um emolumento (declaração, certificado…) ou outra rubrica a um aluno. */
 export class CriarCobranca extends CasoDeUsoFinancas {
@@ -13,8 +14,8 @@ export class CriarCobranca extends CasoDeUsoFinancas {
       alunoId, matriculaId: await this.repositorio.matriculaActivaDoAluno(alunoId), rubricaId: r.id,
       descricao: descricao ?? r.nome, valor: Dinheiro.kwanzas(r.valor), vencimento: vencimento ?? this.relogio.hoje(), utilizadorId: u.id,
     });
-    await this.auditoria.registar(null, u, { entidade: 'aluno', entidadeId: alunoId, accao: 'criar_cobranca',
-      depois: { cobranca: criada.id, rubrica: r.nome } });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'criar_cobranca',
+      depois: { cobranca: criada.id, rubrica: r.nome } }));
     return criada;
   }
 }
