@@ -4,6 +4,7 @@ import { ApresentadorPauta } from '../../src/vistas/notas/ApresentadorPauta.js';
 import { ApresentadorNotas } from '../../src/vistas/notas/ApresentadorNotas.js';
 import { NotasController } from '../../src/controladores/NotasController.js';
 import { EstadoTrimestre } from '../../src/dominio/avaliacao/index.js';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 
 const TURMA = {
   id: 't1', ano_lectivo_id: 'al', escala_maxima: 20, nota_minima_aprovacao: 10, minimo_negativa: 7, max_negativas: 2,
@@ -13,7 +14,7 @@ const TURMA = {
 
 /** Dependências falsas: os casos de uso testam-se sem base de dados (injecção manual). */
 function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
-  const registo = { gravadas: [], auditoria: [], avisos: [], publicacoes: [] };
+  const registo = { gravadas: [], eventos: new EventosDaOperacao(), avisos: [], publicacoes: [] };
   const uow = {
     cliente: 'cliente-da-transaccao',
     gravarNotas: async (d) => registo.gravadas.push(d),
@@ -25,10 +26,9 @@ function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
       contarMatriculasActivas: async (_t, m) => activas ?? new Set(m).size,
       grelha: async () => [{ matricula: 'm1', nota_final: null }],
       notasEmFalta: async () => emFalta,
-      emTransaccao: (fn) => fn(uow),
+      emTransaccao: (fn) => fn(uow, registo.eventos),
     },
     turmas: { obterAcessivel: async () => ({ ...TURMA }), disciplinas: async () => [{ id: 'mat', sigla: 'MAT' }] },
-    auditoria: { registar: async (executor, u, r) => registo.auditoria.push({ executor, ...r }) },
     avisos: { notasPublicadas: async (...a) => registo.avisos.push(a) },
   };
   return { deps, registo };
@@ -37,14 +37,18 @@ function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
 const professor = { id: 'u1', perfil: 'professor', escolaId: 'e1' };
 
 describe('Caso de uso LancarNotas', () => {
-  it('grava a grelha normalizada e audita na mesma transacção', async () => {
+  it('grava a grelha normalizada e regista o evento na mesma transacção (a auditoria é do observador)', async () => {
     const { deps, registo } = falsas();
     const r = await new LancarNotas(deps).executar(professor,
       { turmaId: 't1', disciplinaId: 'mat', trimestre: 1, itens: [{ matricula: 'm1', npp: 12, npt: 14 }] });
     expect(r).toEqual({ linhas: [{ matricula: 'm1', nota_final: null }], publicada: false, aberto: true });
     expect(registo.gravadas[0]).toMatchObject({ disciplinaId: 'mat', trimestre: 1, lancadaPor: 'u1',
       colunas: { matriculas: ['m1'], npp: [12], npt: [14] } });
-    expect(registo.auditoria[0]).toMatchObject({ executor: 'cliente-da-transaccao', accao: 'lancar', justificacao: null });
+    const [evento] = registo.eventos.pendentes;
+    expect(evento.tipo).toBe('NotasLancadas');
+    expect(evento.autor).toEqual({ id: 'u1', escolaId: 'e1' });
+    expect(evento.registoAuditoria()).toMatchObject({ entidade: 'nota', entidadeId: 't1', accao: 'lancar', justificacao: null,
+      depois: { disciplina: 'mat', trimestre: 1 } });
   });
   it('não grava nada se a regra falhar', async () => {
     const { deps, registo } = falsas({ estado: { aberto: false } });
@@ -65,17 +69,20 @@ describe('Caso de uso LancarNotas', () => {
 
 describe('Caso de uso PublicarTrimestre', () => {
   const director = { id: 'u2', perfil: 'director', escolaId: 'e1' };
-  it('publica, audita e avisa as famílias', async () => {
+  it('publica, regista o evento e avisa as famílias', async () => {
     const { deps, registo } = falsas();
     expect(await new PublicarTrimestre(deps).executar(director, { turmaId: 't1', trimestre: 2 }))
       .toEqual({ turma: 't1', trimestre: 2, publicado: true });
     expect(registo.publicacoes).toEqual([['t1', 2, 'u2']]);
     expect(registo.avisos).toEqual([['cliente-da-transaccao', 'e1', 't1', 2]]);
+    expect(registo.eventos.pendentes.map((e) => e.registoAuditoria()))
+      .toEqual([{ entidade: 'nota', entidadeId: 't1', accao: 'publicar', depois: { trimestre: 2 } }]);
   });
   it('recusa com notas em falta', async () => {
     const { deps, registo } = falsas({ emFalta: 3 });
     await expect(new PublicarTrimestre(deps).executar(director, { turmaId: 't1', trimestre: 2 })).rejects.toThrow('Faltam 3 notas');
     expect(registo.publicacoes).toEqual([]);
+    expect(registo.eventos.pendentes).toEqual([]);
   });
 });
 

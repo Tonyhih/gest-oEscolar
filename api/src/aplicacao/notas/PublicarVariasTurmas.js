@@ -10,7 +10,7 @@ import { PublicarTrimestre } from './PublicarTrimestre.js';
  */
 export class PublicarVariasTurmas extends CasoDeUsoNotas {
   async executar(u, { turmas, trimestre }) {
-    const publicar = new PublicarTrimestre({ repositorio: this.repositorio, turmas: this.turmas, auditoria: this.auditoria, avisos: this.avisos });
+    const publicar = new PublicarTrimestre({ repositorio: this.repositorio, turmas: this.turmas, avisos: this.avisos });
     const publicadas = [];
     const falhadas = [];
     for (const turmaId of [...new Set(turmas)]) {

@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), que já está no ContextoEscola do utilizador.
 import { RepositorioNotas } from '../../repositorios/RepositorioNotas.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { notasPublicadas } from '../avisos/index.js';
 import { ObterGrelhaNotas } from './ObterGrelhaNotas.js';
 import { LancarNotas } from './LancarNotas.js';
@@ -20,13 +20,12 @@ export { ObterGrelhaNotas, LancarNotas, LancarExames, LancarDescritivas, Publica
 /** As dependências dos casos de uso sobre a ligação do pedido (injecção manual). */
 export function dependenciasNotas(ligacao) {
   return {
-    repositorio: new RepositorioNotas(ligacao, ligacao.contexto),
+    // Os eventos das notas (lançamentos, publicação, correcções) vão para a auditoria pelo observador (F4.2)
+    repositorio: new RepositorioNotas(ligacao, ligacao.contexto, { publicador }),
     turmas: {
       obterAcessivel: (u, turmaId) => obterTurmaAcessivel(ligacao, u, turmaId),
       disciplinas: (turma) => disciplinasDaTurma(ligacao, turma),
     },
-    // Sem transacção (executor null), o registo vai pela ligação do pedido
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     avisos: { notasPublicadas },
   };
 }
