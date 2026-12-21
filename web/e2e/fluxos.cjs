@@ -495,7 +495,7 @@ let processoKiala = '';
     await p.getByRole('link', { name: 'Turmas', exact: true }).click();
     await p.getByRole('link', { name: /7\.ª A/ }).click();
     const acessos = p.locator('[data-acessos-turma]');
-    await acessos.getByText(/com acesso activo/).waitFor();
+    await acessos.getByText(/já entraram no portal/).waitFor();
     await acessos.getByRole('button', { name: 'Folhas de acesso dos encarregados' }).click();
     await acessos.getByText(/folhas? com a conta já activa/).waitFor();
     // As folhas aparecem depois de gerados os QR (o resumo vem antes)
