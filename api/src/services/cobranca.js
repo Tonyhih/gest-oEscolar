@@ -1,12 +1,13 @@
 // Página «Cobrança» do administrador da plataforma: o preço que cada escola paga por aluno
 // matriculado, as notas de cobrança (geradas com os números do dia) e o registo de paga ou não paga, e o
 // preço por aluno da plataforma. A palavra-passe dos directores está em acessoRestrito.js.
-import { naoEncontrado, regra } from '../middleware/erros.js';
+import { naoEncontrado } from '../middleware/erros.js';
 import { paginar } from '../util/sql.js';
 import { registar } from './auditoria.js';
 import { dadosEscola } from './documentos.js';
 import * as pdf from '../pdf/gerador.js';
 import { Dinheiro } from '../dominio/partilhado/Dinheiro.js';
+import { NotaCobrancaEscola } from '../dominio/financas/NotaCobrancaEscola.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 /** Cópia, na auditoria de cada escola, da mudança do preço por aluno da plataforma. */
@@ -16,7 +17,7 @@ export const ACCAO_COPIA_PRECO = 'preco_aluno_plataforma';
 const kz = (v) => Dinheiro.opcional(v)?.kwanzas ?? null;
 
 /** Número da nota de cobrança: «NC 7/2026». */
-export const numeroTexto = ({ numero, ano }) => `NC ${numero}/${ano}`;
+export const numeroTexto = (nota) => NotaCobrancaEscola.numeroTexto(nota);
 
 // ---------------------------------------------------------------- Definições
 
@@ -164,16 +165,15 @@ export async function emitirNota(bd, u, escolaId, { referencia, observacao }) {
              ${SQL_MATRICULADOS} AS alunos
       FROM escolas e LEFT JOIN cobranca_escolas ce ON ce.escola_id = e.id WHERE e.id = $1`, [escolaId]);
     if (!e) throw naoEncontrado('Escola');
-    const precoAluno = kz(e.preco_proprio ?? geral.preco_aluno);
-    if (!(precoAluno > 0)) throw regra('Defina o preço por aluno (da plataforma ou desta escola) antes de gerar a nota de cobrança.');
-    if (!e.alunos) throw regra('Esta escola não tem alunos matriculados no ano lectivo activo: não há nada a cobrar.');
+    // Os valores da nota (e as recusas sem preço ou sem alunos) vêm do domínio
+    const valores = NotaCobrancaEscola.emitir({ alunos: e.alunos, precoAluno: e.preco_proprio ?? geral.preco_aluno });
 
     const ano = Number(hoje().slice(0, 4));
     const { rows: [{ n }] } = await c.query('SELECT coalesce(max(numero), 0) + 1 AS n FROM notas_cobranca WHERE ano = $1', [ano]);
     const { rows: [criada] } = await c.query(`
       INSERT INTO notas_cobranca (escola_id, ano, numero, referencia, ano_lectivo, alunos, preco_aluno, total, observacao, emitida_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, round($6::int * $7::numeric, 2), $8, $9) RETURNING id`,
-    [escolaId, ano, Number(n), referencia, e.ano_lectivo ?? null, e.alunos, precoAluno, observacao || null, u.id]);
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $10, $8, $9) RETURNING id`,
+    [escolaId, ano, Number(n), referencia, e.ano_lectivo ?? null, valores.alunos, valores.precoAluno, observacao || null, u.id, valores.total]);
     const r = await obterNota(c, criada.id);
     await registar(c, { id: u.id, escolaId }, {
       entidade: 'nota_cobranca', entidadeId: r.id, accao: 'emitir_nota_cobranca',
@@ -210,13 +210,12 @@ export async function registarPagamento(bd, u, id, { paga, data }) {
   return bd.transaccao(async (c) => {
     const { rows: [antes] } = await c.query('SELECT id, escola_id, estado, pago_em FROM notas_cobranca WHERE id = $1 FOR UPDATE', [id]);
     if (!antes) throw naoEncontrado('Nota de cobrança');
-    const dia = data ?? hoje();
     // Um dia de folga: o navegador (em Angola, UTC+1) já pode estar no dia seguinte ao do servidor (UTC)
     const limite = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    if (paga && dia > limite) throw regra('A data do pagamento não pode ser depois de hoje.');
+    const mudanca = NotaCobrancaEscola.daLinha(antes).registarPagamento({ paga, data, hoje: hoje(), limite });
     await c.query(`
       UPDATE notas_cobranca SET estado = $2, pago_em = $3, pagamento_registado_por = $4, pagamento_registado_em = now()
-      WHERE id = $1`, [id, paga ? 'paga' : 'por_pagar', paga ? dia : null, u.id]);
+      WHERE id = $1`, [id, mudanca.estado, mudanca.pagoEm, u.id]);
     const r = await obterNota(c, id);
     await registar(c, { id: u.id, escolaId: antes.escola_id }, {
       entidade: 'nota_cobranca', entidadeId: id, accao: paga ? 'nota_cobranca_paga' : 'nota_cobranca_por_pagar',
