@@ -749,7 +749,8 @@ let processoKiala = '';
 
     p = await novaPagina(browser);
     await p.goto(URL);
-    await p.locator('#perfis').getByRole('button', { name: 'Entrar como encarregado' }).click();
+    // a página pública (index.html) leva o encarregado à entrada com o seu perfil
+    await p.getByRole('link', { name: 'Sou encarregado de educação' }).click();
     await p.getByText('Como encarregado(a)').waitFor();
     await p.getByLabel('Telemóvel ou email').fill(telJoana);
     await p.getByLabel('Palavra-passe').fill('Familia#2026');
