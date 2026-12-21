@@ -21,6 +21,13 @@ export const rotas = [
     meta: { publica: true, ecraCheio: true, titulo: 'Activar a conta' } },
   { path: '/recuperar', name: 'recuperar', component: () => import('@/views/RecuperarView.vue'),
     meta: { publica: true, ecraCheio: true, titulo: 'Recuperar a palavra-passe' } },
+  { path: '/esqueci-palavra-passe', name: 'esqueci-palavra-passe', component: () => import('@/views/EsqueciPalavraPasseView.vue'),
+    meta: { publica: true, ecraCheio: true, titulo: 'Esqueci a palavra-passe' } },
+  { path: '/repor-palavra-passe', name: 'repor-palavra-passe', component: () => import('@/views/ReporPalavraPasseView.vue'),
+    meta: { publica: true, ecraCheio: true, titulo: 'Nova palavra-passe' } },
+  // Aberta pela ligação do email: funciona com ou sem sessão
+  { path: '/confirmar-email', name: 'confirmar-email', component: () => import('@/views/ConfirmarEmailView.vue'),
+    meta: { publica: true, sempre: true, ecraCheio: true, titulo: 'Confirmar o email' } },
   { path: '/pedir-acesso', name: 'pedir-acesso', component: () => import('@/views/PedirAcessoView.vue'),
     meta: { publica: true, ecraCheio: true, titulo: 'Pedir acesso' } },
   { path: '/trocar-palavra-passe', name: 'trocar-palavra-passe', component: () => import('@/views/TrocarPalavraPasseView.vue'),

@@ -24,6 +24,10 @@ services:
       PDF_FILA_MAX: ${PDF_FILA_MAX:-}
       PDF_TEMPO_MAX_MS: ${PDF_TEMPO_MAX_MS:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      # Emails (confirmação e recuperação da palavra-passe). Sem chave, o envio fica desligado.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      APP_URL: ${APP_URL:-}
       ADMIN_NOME: ${ADMIN_NOME:-}
     volumes:
       - api-dados:/dados

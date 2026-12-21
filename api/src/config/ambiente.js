@@ -9,6 +9,13 @@ const esquema = z.object({
   CORS_ORIGENS: z.string().default('http://localhost:5173'),
   // Ligações em simultâneo à base de dados: cada pedido usa uma do princípio ao fim (fase 1, docs/09)
   BD_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  // Envio de emails (confirmação do email e recuperação da palavra-passe): chave do Resend e remetente.
+  // Sem chave, em produção, o envio fica desligado; as páginas dizem-no.
+  // Vazio (o Compose passa "" quando não há valor) conta como não definido
+  RESEND_API_KEY: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
+  EMAIL_REMETENTE: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().default('PJschool <nao-responder@pjschool.tech>')),
+  // Endereço do front-end usado nas ligações dos emails (por omissão, a primeira origem de CORS_ORIGENS)
+  APP_URL: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().url().optional()),
 });
 
 // Segredos que estão no repositório (exemplo e testes): em produção seriam conhecidos de toda a gente
@@ -28,6 +35,7 @@ export function problemasProducao(e) {
     problemas.push('CORS_ORIGENS: localhost só serve para desenvolvimento; indique só o endereço do front-end');
   }
   if (origens.some((o) => o.startsWith('http://'))) problemas.push('CORS_ORIGENS: use endereços https://');
+  if (e.APP_URL && !e.APP_URL.startsWith('https://')) problemas.push('APP_URL: use um endereço https://');
   return problemas;
 }
 
@@ -52,6 +60,8 @@ export function lerAmbiente(env = process.env) {
     jwt: { segredo: e.JWT_SECRET, expira: e.JWT_EXPIRA },
     // Só origens (esquema + domínio + porta), sem caminho
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+    email: { chave: e.RESEND_API_KEY || null, remetente: e.EMAIL_REMETENTE },
+    urlApp: (e.APP_URL ?? e.CORS_ORIGENS.split(',')[0].trim()).replace(/\/+$/, ''),
     // Tentativas falhadas por IP em 15 min, somando login, activação e recuperação. Muitas famílias e escolas
     // saem para a Internet pelo mesmo IP (rede da escola, rede móvel): o bloqueio fino é por conta,
     // ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo (services/tentativas.js).

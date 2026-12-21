@@ -58,6 +58,12 @@ export const localEscola = comLocalOficial(z.object({ provincia: texto(2, 60), m
 // Logótipo já reduzido no navegador, como «data:image/png;base64,...» (o serviço confirma o tipo e o tamanho)
 export const logotipo = z.object({ imagem: z.string().max(100000, 'O logótipo é grande demais.') }).strict();
 export const sairPendente = z.object({ jti: uuid }).strict();
+
+// Email: a ligação recebida (código de 43 caracteres) e o email de quem se esqueceu da palavra-passe
+const codigoLigacao = z.string().trim().min(20, 'Ligação incompleta.').max(200);
+export const codigoEmail = z.object({ codigo: codigoLigacao }).strict();
+export const esqueciPalavraPasse = z.object({ email: z.string().trim().toLowerCase().email('Indique um email válido.').max(200) }).strict();
+export const reporPorEmail = z.object({ codigo: codigoLigacao, palavraPasse: novaPalavraPasse }).strict();
 export const estadoEscola = z.object({ estado });
 export const pessoaConta = z.object({ nome: texto(3), email });
 // Mudar de director: uma pessoa da equipa (utilizadorId) ou uma conta nova (nome e email);

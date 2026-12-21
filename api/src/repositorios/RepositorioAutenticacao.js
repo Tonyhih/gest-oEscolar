@@ -5,7 +5,7 @@ const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, u.trocar_palavra
   FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id`;
 
 const SQL_UTILIZADOR = `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe, u.sessao_versao,
-            u.nome_utilizador, u.senha_gerida,
+            u.nome_utilizador, u.senha_gerida, u.email_confirmado_em,
             e.nome AS escola_nome, e.estado AS escola_estado, p.id AS professor_id,
             coalesce((SELECT array_agg(t.id::text) FROM turmas t WHERE t.director_turma_id = p.id), '{}'::text[])
               AS turmas_dirigidas
@@ -20,6 +20,7 @@ const comoUtilizador = (r) => ({
   escolaId: r.escola_id, escola: r.escola_id ? { id: r.escola_id, nome: r.escola_nome, estado: r.escola_estado } : null,
   professorId: r.professor_id, turmasDirigidas: r.turmas_dirigidas, trocarPalavraPasse: r.trocar_palavra_passe,
   sessaoVersao: r.sessao_versao, nomeUtilizador: r.nome_utilizador, senhaGerida: r.senha_gerida,
+  emailConfirmado: Boolean(r.email_confirmado_em),
 });
 
 /**

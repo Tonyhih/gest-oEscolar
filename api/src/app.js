@@ -5,6 +5,7 @@ import cors from 'cors';
 import { criarRotas } from './routes/index.js';
 import { comLigacaoDoPedido } from './infra/pedido-actual.js';
 import { ErroAplicacao, tratarErros } from './middleware/erros.js';
+import { configurarEmail } from './infra/email/index.js';
 
 /**
  * Cria a aplicação Express sem a pôr à escuta (para os testes com Supertest).
@@ -12,6 +13,10 @@ import { ErroAplicacao, tratarErros } from './middleware/erros.js';
  */
 export function criarApp({ bd, config }) {
   const app = express();
+  // Emails da confirmação e da recuperação: Resend com a chave; sem ela, caixa em memória fora de produção
+  configurarEmail({ chave: config.email?.chave, remetente: config.email?.remetente, producao: config.producao,
+    urlApp: config.urlApp ?? config.corsOrigens?.[0],
+    mostrarNaConsola: !config.producao && process.env.NODE_ENV !== 'test' && !process.env.VITEST });
   if (config.producao) app.set('trust proxy', 1); // o Render está atrás de um proxy (IP real para o limite de login)
 
   app.disable('x-powered-by');

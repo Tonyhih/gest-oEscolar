@@ -36,6 +36,9 @@ const variaveis = {
   PDF_TEMPO_MAX_MS: env.PDF_TEMPO_MAX_MS || '',
   DATABASE_URL: env.DATABASE_URL,
   DATABASE_URL_MIGRACOES: env.DATABASE_URL_MIGRACOES,
+  APP_URL: env.APP_URL || '',
+  EMAIL_REMETENTE: env.EMAIL_REMETENTE || '',
+  RESEND_API_KEY: env.RESEND_API_KEY || '',
 };
 for (const [nome, valor] of Object.entries(variaveis)) {
   if (/['\n\r]/.test(valor)) {

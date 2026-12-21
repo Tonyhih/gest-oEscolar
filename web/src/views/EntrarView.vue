@@ -327,11 +327,17 @@ const FACTOS = [
           <RouterLink :to="{ name: 'recuperar', query: quem }" class="ligacao-ee">
             <strong>Esqueci a palavra-passe</strong><span>Com o código de recuperação</span>
           </RouterLink>
+          <RouterLink v-if="encarregado" :to="{ name: 'esqueci-palavra-passe' }" class="ligacao-ee" data-esqueci-email>
+            <strong>Perdi também o código</strong><span>Recuperar pelo email confirmado</span>
+          </RouterLink>
         </nav>
-        <p v-else class="small text-body-secondary text-center mt-4 mb-0">
-          Primeiro acesso ou esqueceu-se da palavra-passe?
-          <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="perfil ? abrirAjuda(perfil) : (escolher = true)">Como aceder</button>
-        </p>
+        <div v-else class="small text-body-secondary text-center mt-4 vstack gap-1">
+          <RouterLink :to="{ name: 'esqueci-palavra-passe' }" class="fw-semibold" data-esqueci-email>Esqueci a palavra-passe</RouterLink>
+          <span>
+            Primeiro acesso?
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" @click="perfil ? abrirAjuda(perfil) : (escolher = true)">Como aceder</button>
+          </span>
+        </div>
       </div>
       <div class="rodape-formulario d-flex flex-wrap justify-content-center gap-2 column-gap-3">
         <RouterLink :to="{ name: 'privacidade' }" class="rodape-formulario">Política de privacidade</RouterLink>
@@ -362,9 +368,16 @@ const FACTOS = [
         </p>
         <p v-else-if="ajuda === 'encarregado'" class="small">
           <RouterLink :to="{ name: 'pedir-acesso' }">Pedir acesso</RouterLink> ·
-          <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink>
+          <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink> ·
+          <RouterLink :to="{ name: 'esqueci-palavra-passe' }">Recuperar pelo email</RouterLink>
         </p>
-        <p v-else class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo utilizador.</p>
+        <template v-else>
+          <p class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo utilizador.</p>
+          <p class="small">
+            Esqueceu-se da palavra-passe? <RouterLink :to="{ name: 'esqueci-palavra-passe' }">Recupere-a pelo email</RouterLink>
+            (tem de estar confirmado) ou peça uma nova à direcção da escola.
+          </p>
+        </template>
         <button type="button" class="btn btn-primary w-100" data-foco @click="entrarComo(ajuda)">Entrar na minha conta</button>
       </template>
     </JanelaModal>

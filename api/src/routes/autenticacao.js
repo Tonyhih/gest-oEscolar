@@ -3,6 +3,7 @@ import { limitarPedidos } from '../middleware/limites.js';
 import { validar as v } from '../middleware/validar.js';
 import * as E from '../validacao/esquemas.js';
 import { AutenticacaoController } from '../controladores/AutenticacaoController.js';
+import { EmailController } from '../controladores/EmailController.js';
 
 /**
  * Rotas da autenticação (Fase 3, RF05–RF06). Os caminhos, a ordem e as respostas são os de antes.
@@ -19,4 +20,12 @@ export function rotasAutenticacao(r, { config, auth, auth2, limiteEntrada }) {
   // «Sair» feito sem rede: o telemóvel envia só o identificador da sessão quando a ligação volta
   r.post('/auth/sair-pendente', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.sairPendente }), A.sairPendente);
   r.post('/auth/palavra-passe', auth2, v({ body: E.alterarPalavraPasse }), A.alterarPalavraPasse);
+
+  // Email: confirmar o endereço e recuperar a palavra-passe pela ligação enviada (páginas públicas, com limites)
+  const M = new EmailController();
+  r.get('/auth/email/estado', M.estado);
+  r.post('/auth/email/confirmar', contextoSistema, limiteEntrada, v({ body: E.codigoEmail }), M.confirmar);
+  r.post('/auth/email/esqueci', contextoSistema, limitarPedidos(config.limitePedidos ?? 10), v({ body: E.esqueciPalavraPasse }), M.esqueci);
+  r.post('/auth/email/repor', contextoSistema, limiteEntrada, v({ body: E.reporPorEmail }), M.repor);
+  r.post('/auth/email/enviar-confirmacao', auth2, M.pedirConfirmacao);
 }
