@@ -889,8 +889,8 @@ let processoKiala = '';
     await entrar(p, 'prof.mat@dem301.test');
     await p.locator('.atalhos').getByRole('link', { name: /Lançar notas/ }).click();
     await p.locator('input.nota').first().waitFor();
-    await p.locator('tbody tr').nth(39).waitFor(); // a grelha pode carregar em duas fases (turma e disciplina escolhidas sozinhas)
-    if (await p.locator('tbody tr').count() !== 40) throw new Error('A 7.ª A de demonstração devia ter 40 alunos');
+    // só a grelha: a tabela das datas das provas também tem linhas
+    if (await p.locator('table.grelha tbody tr').count() !== 40) throw new Error('A 7.ª A de demonstração devia ter 40 alunos');
     if (await p.getByRole('button', { name: /PDF/ }).count()) throw new Error('Lançar notas não deve ter o PDF');
     await p.locator('input[data-l="0"][data-c="0"]').click();
     for (const n of ['12', '14,5', '9']) { await p.keyboard.type(n); await p.keyboard.press('Enter'); }
