@@ -1,6 +1,6 @@
 # Plano de refatoração do PJschool
 
-**Data:** 21 de Dezembro de 2026 · **Estado:** proposta, à espera de aprovação
+**Data:** 21 de Dezembro de 2026 · **Estado:** aprovado (21 dez 2026)
 **Baseado em:** [docs/CURRENT_STATE.md](CURRENT_STATE.md) (problemas P1 a P10, secção 14), [docs/ARCHITECTURE.md](ARCHITECTURE.md) (aprovado a 21 dez) e [AGENTS.md](../AGENTS.md).
 **Execução:** todas as fases são feitas já, uma depois da outra, pelo agente, uma tarefa por PR, cada uma aprovada pelo António antes de ser junta. **Lançamento:** 15 de Janeiro de 2027. **Dados:** ainda não há escolas reais, só dados de teste.
 
@@ -12,7 +12,7 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 
 | Pedido | Como fica neste plano | Porquê |
 |---|---|---|
-| "TypeScript gradual se aprovado" na Fase 0 | **Sai da Fase 0.** A verificação de tipos com `checkJs` entra na Fase 3 (F3.4) | ARCHITECTURE §10 aprovou "sem TypeScript" e `checkJs` só depois do lançamento; como todas as fases passaram para antes do lançamento, §10 tem de ser actualizado (secção 9) |
+| "TypeScript gradual se aprovado" na Fase 0 | **Sai da Fase 0.** A verificação de tipos com `checkJs` entra na Fase 3 (F3.4) | ARCHITECTURE §10 aprovou "sem TypeScript" e `checkJs` só depois do lançamento; como todas as fases passaram para antes do lançamento, §10 foi actualizado (secção 9) |
 | Lint na Fase 0 | **Não entra.** No lugar dele, um teste que garante que o domínio não importa nada de fora (F0.2) | ESLint não está em ARCHITECTURE.md e o plano não pode trazer tecnologias novas. Fica como decisão para aprovar (secção 9) |
 | Fase 2: hierarquia de perfis | **`Utilizador` tem um `Perfil`** (composição) e `Perfil.de(utilizador)` é a Factory | ARCHITECTURE §1.3 e AGENTS.md §3 |
 | Fase 4: Strategy de cálculo de propinas | **Fica condicionada** à definição de "comparticipação". Na Fase 4 entra a Strategy que já existe (`RegimeAvaliacao`) com a correcção de Liskov | ARCHITECTURE §5.2 |
@@ -236,7 +236,7 @@ No fim da Fase 5 repete-se o ensaio completo da Fase 0 (e2e, PWA e APK num Andro
 ## 9. Decisões que precisam da aprovação do António
 
 1. **Os 7 trabalhos aprovados para antes do lançamento entram na Fase 0**, para respeitar ao mesmo tempo a ordem das fases e a lista de ARCHITECTURE §12.1.
-2. **Todas as fases antes do lançamento**, como pedido. Obriga a actualizar o `ARCHITECTURE.md`: §12 (deixa de haver "depois do lançamento", excepto F4.7 e F5.7) e §10 (`checkJs` passa para a Fase 3, antes do lançamento).
+2. **Todas as fases antes do lançamento**, como pedido. O `ARCHITECTURE.md` foi actualizado no mesmo PR: §12 (deixa de haver "depois do lançamento", excepto F4.7 e F5.7) e §10 (`checkJs` passa para a Fase 3, antes do lançamento).
 3. **Só correcções nos dois dias antes do lançamento**, mesmo que uma fase fique a meio (secção 8).
 4. **Sem lint (ESLint) por agora**, porque não está em ARCHITECTURE.md. Se o quiser, entra numa tarefa própria da Fase 0, com a dependência justificada.
 5. **A Fase 0 faz-se já**, pela ordem de §2.2, um PR por tarefa, com um ensaio completo no fim (incluindo a APK num Android).
