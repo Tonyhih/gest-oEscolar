@@ -3,7 +3,7 @@
 // de sistema nas entradas públicas). Sem contentor de injecção: as dependências criam-se aqui, à mão.
 import { RepositorioAcessos } from '../../repositorios/RepositorioAcessos.js';
 import { registar } from '../../services/auditoria.js';
-import { encarregadoPorTelefone } from '../../services/pessoas.js';
+import { encarregadoPorTelefone } from '../pessoas/partilhado.js';
 import { exigirEncarregadoDaTurmaDirigida } from '../../services/direccaoTurma.js';
 import {
   carregarUtilizador, codigoProvisorio, gastarTempo, gerarHash, gerarSenha, iniciarSessao,

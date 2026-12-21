@@ -3,7 +3,7 @@ import { registar } from './auditoria.js';
 import { lerImagemDataUrl } from '../util/imagem.js';
 import { listarTurmas as listar } from '../aplicacao/turmas/index.js';
 import { alunosPermitidos } from './portal.js';
-import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
+import { SQL_DESIGNACAO_TURMA } from '../repositorios/sqlPartilhado.js';
 
 // Quadro de honra: os alunos com média igual ou superior a 15 valores (na escala de 0 a 20), num trimestre ou
 // no ano lectivo. A média é a das MT de todas as disciplinas (como no ranking da turma); a do ano junta as MT

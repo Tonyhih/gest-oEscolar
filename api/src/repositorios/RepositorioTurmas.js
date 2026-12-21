@@ -1,7 +1,7 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { actualizar, inserir } from '../util/sql.js';
 import { consultaPreparada } from '../infra/ligacao.js';
-import { SQL_DESIGNACAO_TURMA } from '../services/pessoas.js';
+import { SQL_DESIGNACAO_TURMA } from './sqlPartilhado.js';
 
 /** Turma com a configuração de avaliação da classe. */
 export const SQL_TURMA = `

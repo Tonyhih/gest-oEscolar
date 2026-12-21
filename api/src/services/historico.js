@@ -1,7 +1,7 @@
 import { camel } from '../util/sql.js';
 import { ErroAplicacao, conflito, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
-import { obterAluno } from './pessoas.js';
+import { obterAluno } from '../aplicacao/pessoas/partilhado.js';
 
 // Histórico escolar: notas finais de classes anteriores ao uso do sistema (RF49).
 

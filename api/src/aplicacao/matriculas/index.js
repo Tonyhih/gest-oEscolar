@@ -2,7 +2,7 @@
 // ligação do pedido (req.bd), que já está no ContextoEscola do utilizador.
 import { RepositorioMatriculas } from '../../repositorios/RepositorioMatriculas.js';
 import { registar } from '../../services/auditoria.js';
-import { inserirAluno, inserirEncarregadoPrincipal } from '../../services/pessoas.js';
+import { inserirAluno, inserirEncarregadoPrincipal } from '../pessoas/partilhado.js';
 import { casosDeUsoAcessos } from '../acessos/index.js';
 import { ListarMatriculas } from './ListarMatriculas.js';
 import { Matricular } from './Matricular.js';

@@ -3,7 +3,7 @@
 import { camel } from '../util/sql.js';
 import { naoEncontrado, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
-import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
+import { SQL_DESIGNACAO_TURMA } from '../repositorios/sqlPartilhado.js';
 
 export const TIPOS = {
   declaracao_frequencia: 'Declaração de frequência', declaracao_notas: 'Declaração com notas',

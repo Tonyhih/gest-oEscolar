@@ -1,5 +1,5 @@
 import { RepositorioBase } from './RepositorioBase.js';
-import { SQL_DESIGNACAO_TURMA } from '../services/pessoas.js';
+import { SQL_DESIGNACAO_TURMA } from './sqlPartilhado.js';
 
 /**
  * O SQL dos documentos oficiais (Fase 3): as leituras do termo de frequência e do certificado, as matrículas

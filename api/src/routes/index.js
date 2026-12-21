@@ -11,6 +11,7 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasPessoas } from './pessoas.js';
 import { rotasFaltas } from './faltas.js';
 import { rotasEstrutura } from './estrutura.js';
 import { EstruturaController } from '../controladores/EstruturaController.js';
@@ -106,19 +107,9 @@ export function criarRotas(config) {
   rotasEstrutura(r, { auth, escola, controller: new EstruturaController(), apagar: C.apagarCtrl });
 
   // ---------------------------------------------------------- Pessoas
-  const P = C.pessoasCtrl;
-  r.get('/alunos', auth, pode('alunos.ver'), v({ query: E.filtroAlunos }), P.listarAlunos);
-  r.post('/alunos', auth, pode('alunos.gerir'), v({ body: E.aluno }), P.criarAluno);
-  r.get('/alunos/:id', auth, pode('alunos.ver'), v({ params: paramsId }), P.obterAluno);
-  r.patch('/alunos/:id', auth, pode('alunos.gerir'), v({ params: paramsId, body: E.actualizarAluno }), P.actualizarAluno);
-  r.put('/alunos/:id/encarregados', auth, pode('alunos.gerir'), v({ params: paramsId, body: E.encarregadosAluno }), P.definirEncarregados);
-  r.get('/encarregados', auth, pode('encarregados.gerir'), v({ query: E.filtroPesquisa }), P.listarEncarregados);
-  r.post('/encarregados', auth, pode('encarregados.gerir'), v({ body: E.encarregado }), P.criarEncarregado);
+  rotasPessoas(r, { auth });
   const TC = new TurmasController();
   r.get('/professores/eu', auth, pode('areaProfessor.ver'), TC.areaDoProfessor);
-  r.get('/professores', auth, pode('professores.ver'), P.listarProfessores);
-  r.post('/professores', auth, pode('professores.gerir'), v({ body: E.professor }), P.criarProfessor);
-  r.patch('/professores/:id', auth, pode('professores.gerir'), v({ params: paramsId, body: E.actualizarProfessor }), P.actualizarProfessor);
 
   // ---------------------------------------------------------- Turmas e matrículas
   const T = C.turmasCtrl;
