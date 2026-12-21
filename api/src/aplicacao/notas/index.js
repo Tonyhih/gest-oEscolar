@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), que já está no ContextoEscola do utilizador.
 import { RepositorioNotas } from '../../repositorios/RepositorioNotas.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { notasPublicadas } from '../avisos/index.js';
 import { ObterGrelhaNotas } from './ObterGrelhaNotas.js';
 import { LancarNotas } from './LancarNotas.js';

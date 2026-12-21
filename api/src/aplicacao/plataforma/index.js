@@ -1,7 +1,7 @@
 // Casos de uso do administrador da plataforma (Fase 3): escolas, director e equipa, palavra-passe do director.
 // Raiz de composição do módulo; corre no contexto da plataforma (todas as escolas).
 import { RepositorioPlataforma } from '../../repositorios/RepositorioPlataforma.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { chaveEntrada, limparFalhas } from '../../services/tentativas.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';

@@ -1,7 +1,7 @@
 import { camel, colunas } from '../../util/sql.js';
 import { naoEncontrado } from '../../middleware/erros.js';
 import { normalizarTelefone } from '../../util/telefone.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { Aluno, Encarregado } from '../../dominio/pessoas/index.js';
 import { ConsultasPessoas } from '../../repositorios/RepositorioPessoas.js';
 

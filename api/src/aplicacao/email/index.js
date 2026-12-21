@@ -1,5 +1,5 @@
 // Confirmação do email e recuperação da palavra-passe por email: raiz de composição do módulo.
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gastarTempo } from '../../infra/seguranca/credenciais.js';
 import { enviarEmail, emailDisponivel, urlApp } from '../../infra/email/index.js';
 import { LigacoesEmail } from './LigacoesEmail.js';

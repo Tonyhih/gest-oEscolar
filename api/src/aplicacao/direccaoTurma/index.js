@@ -1,7 +1,7 @@
 // Casos de uso do director de turma (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre a
 // ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioDireccaoTurma, ConsultasDireccaoTurma } from '../../repositorios/RepositorioDireccaoTurma.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { contexto } from '../../services/cabecalhoDocumentos.js';
 import { listaReuniaoPais } from '../../pdf/gerador.js';
 import { obterTurmaAcessivel } from '../turmas/acessoTurma.js';

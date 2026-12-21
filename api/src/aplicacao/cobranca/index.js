@@ -1,7 +1,7 @@
 // Casos de uso da cobrança da plataforma (Fase 3): definições, preço por aluno de cada escola, notas de
 // cobrança, pagamentos e a auditoria do administrador. Raiz de composição; corre no contexto da plataforma.
 import { RepositorioCobranca } from '../../repositorios/RepositorioCobranca.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
 import { notaCobranca } from '../../pdf/gerador.js';
 import {

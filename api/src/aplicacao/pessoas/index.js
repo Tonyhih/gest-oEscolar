@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. O que outros módulos usam (ficha
 // do aluno, inserir aluno e encarregado, encarregado por telefone) está em partilhado.js.
 import { RepositorioPessoas } from '../../repositorios/RepositorioPessoas.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { ListarAlunos, ObterAluno, CriarAluno, ActualizarAluno, DefinirEncarregados } from './Alunos.js';
 import { ListarEncarregados, CriarEncarregado, ListarProfessores, CriarProfessor, ActualizarProfessor } from './EncarregadosProfessores.js';
 

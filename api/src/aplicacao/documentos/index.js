@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. Mini-pautas, pautas e termo em
 // PDF; certificados e declarações numerados; reimpressão do que foi emitido.
 import { RepositorioDocumentos } from '../../repositorios/RepositorioDocumentos.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { obterAluno } from '../pessoas/partilhado.js';

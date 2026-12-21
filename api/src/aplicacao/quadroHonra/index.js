@@ -1,7 +1,7 @@
 // Casos de uso do quadro de honra (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre a
 // ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioQuadroHonra } from '../../repositorios/RepositorioQuadroHonra.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { lerImagemDataUrl } from '../../util/imagem.js';
 import { listarTurmas } from '../turmas/index.js';
 import { alunosPermitidos } from '../portal/partilhado.js';

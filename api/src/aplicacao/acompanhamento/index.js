@@ -1,7 +1,7 @@
 // Casos de uso do acompanhamento pedagógico da escola (Fase 3): raiz de composição do módulo. Cada pedido monta os
 // seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioAcompanhamento } from '../../repositorios/RepositorioAcompanhamento.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { motivosDeRisco } from '../../dominio/direccaoTurma/index.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
 import { aproveitamentoEscola } from '../../pdf/gerador.js';

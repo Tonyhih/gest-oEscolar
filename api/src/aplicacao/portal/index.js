@@ -2,7 +2,7 @@
 // Só se mostra o que a escola já publicou. O que outros módulos usam (alunos da conta, propinas visíveis,
 // resumo de uma matrícula) está em partilhado.js.
 import { RepositorioPortal } from '../../repositorios/RepositorioPortal.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { notaNecessaria } from '../../dominio/avaliacao/NotaNecessaria.js';
 import { proximas } from '../provas/index.js';

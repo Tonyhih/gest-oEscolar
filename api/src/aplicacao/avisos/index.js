@@ -2,7 +2,7 @@
 // pedido (req.bd), já no ContextoEscola do utilizador. Os outros módulos criam avisos dentro das suas
 // transacções com as funções no fim deste ficheiro.
 import { RepositorioAvisos, ConsultasAvisos } from '../../repositorios/RepositorioAvisos.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import * as acompanhamento from '../acompanhamento/index.js';
 import { alunosPermitidos } from '../portal/partilhado.js';
 import { camel } from '../../util/sql.js';

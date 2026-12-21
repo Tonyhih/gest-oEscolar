@@ -1,7 +1,7 @@
 // Casos de uso das matrículas (fase 4 da arquitectura-alvo, docs/08). Cada pedido monta os seus sobre a
 // ligação do pedido (req.bd), que já está no ContextoEscola do utilizador.
 import { RepositorioMatriculas } from '../../repositorios/RepositorioMatriculas.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { inserirAluno, inserirEncarregadoPrincipal } from '../pessoas/partilhado.js';
 import { casosDeUsoAcessos } from '../acessos/index.js';
 import { ListarMatriculas } from './ListarMatriculas.js';

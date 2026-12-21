@@ -1,6 +1,6 @@
 import { camel } from '../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
-import { registar } from './auditoria.js';
+import { registar } from '../repositorios/RepositorioAuditoria.js';
 import { anoActivo } from '../aplicacao/estrutura/partilhado.js';
 import { SQL_DESIGNACAO_TURMA } from '../repositorios/sqlPartilhado.js';
 import { casosDeUsoFinancas } from '../aplicacao/financas/index.js';

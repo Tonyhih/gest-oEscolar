@@ -2,7 +2,7 @@
 // seus sobre a ligação do pedido (req.bd), já no ContextoEscola do director.
 import { RepositorioUtilizadores, ConsultasUtilizadores } from '../../repositorios/RepositorioUtilizadores.js';
 import { Equipa } from '../../dominio/equipa/index.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
 import { dadosEscola } from '../../services/cabecalhoDocumentos.js';
 import { listaCredenciais } from '../../pdf/gerador.js';

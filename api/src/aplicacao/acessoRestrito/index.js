@@ -2,7 +2,7 @@
 // pedido monta os seus sobre a ligação do pedido (req.bd), no contexto da plataforma.
 import { createHash } from 'node:crypto';
 import { RepositorioAcessoRestrito, ConsultasAcessoRestrito } from '../../repositorios/RepositorioAcessoRestrito.js';
-import { registar } from '../../services/auditoria.js';
+import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { exigirNaoBloqueado, limparFalhas, registarFalha } from '../../services/tentativas.js';
 import { comparar } from '../../infra/seguranca/credenciais.js';
 import { AcessoRestrito, MINUTOS_ABERTO } from '../../dominio/acessoRestrito/index.js';
