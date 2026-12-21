@@ -1,6 +1,6 @@
 import { camel } from '../util/sql.js';
 import { listar as listarTurmas } from './turmas.js';
-import { contarPedidos } from './acessos.js';
+import { contarPedidos } from '../aplicacao/acessos/index.js';
 import { contarAbertos as contarPedidosDocumentos } from './pedidosDocumentos.js';
 import { Perfil } from '../dominio/utilizadores/index.js';
 

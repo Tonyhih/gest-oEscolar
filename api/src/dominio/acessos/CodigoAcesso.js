@@ -1,6 +1,6 @@
 /**
  * Códigos de acesso ao portal (encarregados e alunos), sem SQL, HTTP nem criptografia: quem chama dá os bytes
- * aleatórios e faz o HMAC (services/acessos.js). Fase 1 do plano de refatoração (F1.1).
+ * aleatórios e faz o HMAC (aplicacao/acessos/CasoDeUsoAcessos.js). Fase 1 do plano de refatoração (F1.1).
  *
  * Há dois usos:
  *  - o formato dos códigos que a escola entrega (a palavra-passe provisória «K7PQ-4XZM» e o código de

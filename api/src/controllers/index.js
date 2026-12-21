@@ -20,7 +20,7 @@ import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
 import * as avisosEquipa from '../services/avisosEquipa.js';
 import * as conselho from '../services/conselho.js';
-import * as acessos from '../services/acessos.js';
+import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
 import * as pedidosDocumentos from '../services/pedidosDocumentos.js';
@@ -88,7 +88,8 @@ export const auth = (config) => ({
       // Um código de activação antigo (dado antes de as contas serem criadas logo): cria a conta agora,
       // com o código como palavra-passe provisória, e a pessoa escolhe a sua a seguir
       if (erro.estado === 401 && req.chaveCodigos && ['aluno', 'encarregado', undefined].includes(d.body.perfil)) {
-        const id = await acessos.entrarComCodigoAntigo(req.bd, req.chaveCodigos, d.body.email, d.body.palavraPasse, d.body.perfil);
+        const id = await casosDeUsoAcessos(req.bd, { chave: req.chaveCodigos })
+          .entrarComCodigoAntigo.executar(d.body.email, d.body.palavraPasse, d.body.perfil);
         if (id) return autenticacao.iniciarSessao(config, await autenticacao.carregarUtilizador(req.bd, id));
       }
       throw erro;
@@ -103,7 +104,7 @@ export const auth = (config) => ({
     const sessao = await autenticacao.alterarPalavraPasse(req.bd, config, u, d.body);
     // Aluno e encarregado: ao trocar a palavra-passe provisória da escola recebem o código de recuperação
     const codigoRecuperacao = u.trocarPalavraPasse && req.chaveCodigos
-      ? await acessos.recuperacaoNaPrimeiraEntrada(req.bd, req.chaveCodigos, u) : null;
+      ? await casosDeUsoAcessos(req.bd, { chave: req.chaveCodigos }).recuperacaoNaPrimeiraEntrada.executar(u) : null;
     return codigoRecuperacao ? { ...sessao, codigoRecuperacao } : sessao;
   }),
 });
@@ -282,24 +283,6 @@ export const historicoCtrl = {
   listar: acao((req, d, u) => historico.listar(req.bd, u, d.params.id)),
   definir: acao((req, d, u) => historico.definirClasse(req.bd, u, d.params.id, d.params.classe, d.body)),
 };
-
-/** Acesso dos encarregados ao portal: códigos de activação, recuperação e pedidos. */
-export const acessosCtrl = (config) => ({
-  activar: acao((req, d) => acessos.activar(req.bd, config, req.chaveCodigos, d.body)),
-  recuperar: acao((req, d) => acessos.recuperar(req.bd, config, req.chaveCodigos, d.body)),
-  activarAluno: acao((req, d) => acessos.activarAluno(req.bd, config, req.chaveCodigos, d.body)),
-  recuperarAluno: acao((req, d) => acessos.recuperarAluno(req.bd, config, req.chaveCodigos, d.body)),
-  codigoAluno: acao((req, d, u) => acessos.codigoAluno(req.bd, u, req.chaveCodigos, d.params.id), 201),
-  codigosAlunosTurma: acao((req, d, u) => acessos.codigosAlunosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),
-  pedir: acao((req, d) => acessos.pedirAcesso(req.bd, d.body), 202),
-  codigoEncarregado: acao((req, d, u) => acessos.codigoEncarregado(req.bd, u, req.chaveCodigos, d.params.id), 201),
-  utilizadorEncarregado: acao((req, d, u) => acessos.utilizadorEncarregado(req.bd, u, d.params.id, d.body), 201),
-  porTelefone: acao((req, d, u) => acessos.procurarPorTelefone(req.bd, u, d.query)),
-  estadoTurma: acao((req, d, u) => acessos.estadoAcessosTurma(req.bd, u, d.params.id)),
-  codigosTurma: acao((req, d, u) => acessos.codigosTurma(req.bd, u, req.chaveCodigos, d.params.id), 201),
-  pedidos: acao((req, d, u) => acessos.listarPedidos(req.bd, u)),
-  resolverPedido: acao((req, d, u) => acessos.resolverPedido(req.bd, u, req.chaveCodigos, d.params.id, d.body)),
-});
 
 export const avisosEquipaCtrl = {
   listar: acao((req, d, u) => avisosEquipa.listar(req.bd, u)),
