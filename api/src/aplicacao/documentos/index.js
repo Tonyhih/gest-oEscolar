@@ -7,7 +7,7 @@ import { decidirTransicao } from '../../services/avaliacao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { obterAluno } from '../pessoas/partilhado.js';
 import { notasDaClasse } from '../../services/historico.js';
-import { resumoMatricula } from '../../services/portal.js';
+import { resumoMatricula } from '../portal/partilhado.js';
 import { contexto, dadosEscola, hoje } from '../../services/cabecalhoDocumentos.js';
 import { pauta, termo, certificado, declaracao } from '../../pdf/gerador.js';
 import { ApresentadorPauta } from '../../vistas/notas/ApresentadorPauta.js';

@@ -2,7 +2,7 @@
 // Os avisos são criados dentro da transacção da acção que os origina; a chave evita repetições.
 import { camel } from '../util/sql.js';
 import { dataCurta, kwanzas } from '../util/extenso.js';
-import { alunosPermitidos } from './portal.js';
+import { alunosPermitidos } from '../aplicacao/portal/partilhado.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
