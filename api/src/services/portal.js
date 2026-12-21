@@ -6,7 +6,7 @@ import { decidirTransicao, notaNecessaria } from './avaliacao.js';
 import { proximas as proximasProvas } from './provas.js';
 import { dadosEscola } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
-import { disciplinasDaTurma } from './turmas.js';
+import { disciplinasDaTurma } from '../aplicacao/turmas/acessoTurma.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 import { fichaFinanceira } from './financas.js';
 

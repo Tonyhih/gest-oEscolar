@@ -11,6 +11,8 @@ import { NotasController } from '../controladores/NotasController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
+import { rotasTurmas } from './turmas.js';
+import { TurmasController } from '../controladores/TurmasController.js';
 import { rotasDocumentos, rotaReimpressao } from './documentos.js';
 import { DocumentosController } from '../controladores/DocumentosController.js';
 import { EscolaController } from '../controladores/EscolaController.js';
@@ -134,20 +136,16 @@ export function criarRotas(config) {
   r.put('/alunos/:id/encarregados', auth, pode('alunos.gerir'), v({ params: paramsId, body: E.encarregadosAluno }), P.definirEncarregados);
   r.get('/encarregados', auth, pode('encarregados.gerir'), v({ query: E.filtroPesquisa }), P.listarEncarregados);
   r.post('/encarregados', auth, pode('encarregados.gerir'), v({ body: E.encarregado }), P.criarEncarregado);
-  r.get('/professores/eu', auth, pode('areaProfessor.ver'), C.turmasCtrl.areaDoProfessor);
+  const TC = new TurmasController();
+  r.get('/professores/eu', auth, pode('areaProfessor.ver'), TC.areaDoProfessor);
   r.get('/professores', auth, pode('professores.ver'), P.listarProfessores);
   r.post('/professores', auth, pode('professores.gerir'), v({ body: E.professor }), P.criarProfessor);
   r.patch('/professores/:id', auth, pode('professores.gerir'), v({ params: paramsId, body: E.actualizarProfessor }), P.actualizarProfessor);
 
   // ---------------------------------------------------------- Turmas e matrículas
   const T = C.turmasCtrl;
-  r.get('/turmas', ...escola, v({ query: E.filtroTurmas }), T.listar);
-  r.post('/turmas', auth, pode('turmas.gerir'), v({ body: E.turma }), T.criar);
-  r.get('/turmas/:id', ...escola, v({ params: paramsId }), T.obter);
-  r.patch('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId, body: E.actualizarTurma }), T.actualizar);
+  rotasTurmas(r, { auth, escola, controller: TC });
   r.delete('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId }), C.apagarCtrl.turma);
-  r.get('/turmas/:id/atribuicoes', ...escola, v({ params: paramsId }), T.listarAtribuicoes);
-  r.get('/turmas/:id/ranking', ...escola, v({ params: paramsId, query: E.queryTrimestreOpcional }), T.ranking);
   // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
   r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), T.quadroHonra);
   // Quadro de honra especial: o director, o subdirector pedagógico e a secretaria preparam e publicam no portal
@@ -158,8 +156,6 @@ export function criarRotas(config) {
   r.get('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), T.fotografiaQuadro);
   r.put('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId, body: E.fotografiaQuadro }), T.guardarFotografiaQuadro);
   r.delete('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), T.apagarFotografiaQuadro);
-  r.get('/distribuicao', auth, pode('distribuicao.gerir'), v({ query: E.filtroDistribuicao }), T.distribuicao);
-  r.put('/turmas/:id/atribuicoes', auth, pode('distribuicao.gerir'), v({ params: paramsId, body: E.atribuicoes }), T.definirAtribuicoes);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
   r.get('/turmas/:id/direccao', auth, pode('direccaoTurma.ver'), v({ params: paramsId, query: E.queryTrimestreOpcional }), T.direccao);
   r.get('/turmas/:id/encarregados', auth, pode('encarregadosTurma.ver'), v({ params: paramsId }), T.encarregados);

@@ -4,7 +4,7 @@
 import { RepositorioDocumentos } from '../../repositorios/RepositorioDocumentos.js';
 import { registar } from '../../services/auditoria.js';
 import { decidirTransicao } from '../../services/avaliacao.js';
-import { disciplinasDaTurma, obterTurmaAcessivel } from '../../services/turmas.js';
+import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { obterAluno } from '../../services/pessoas.js';
 import { notasDaClasse } from '../../services/historico.js';
 import { resumoMatricula } from '../../services/portal.js';

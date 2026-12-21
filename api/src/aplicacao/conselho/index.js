@@ -3,7 +3,7 @@
 import { RepositorioConselho } from '../../repositorios/RepositorioConselho.js';
 import { registar } from '../../services/auditoria.js';
 import { decidirTransicao } from '../../services/avaliacao.js';
-import { disciplinasDaTurma, obterTurmaAcessivel } from '../../services/turmas.js';
+import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { contexto } from '../../services/cabecalhoDocumentos.js';
 import { miniPautaModelo, mapaGeralUnico, relatorioConselho } from '../../pdf/gerador.js';
 import { ehPedagogica } from '../../dominio/partilhado/perfis.js';

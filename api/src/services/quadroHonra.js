@@ -1,7 +1,7 @@
 import { naoEncontrado, regra } from '../middleware/erros.js';
 import { registar } from './auditoria.js';
 import { lerImagemDataUrl } from '../util/imagem.js';
-import { listar } from './turmas.js';
+import { listarTurmas as listar } from '../aplicacao/turmas/index.js';
 import { alunosPermitidos } from './portal.js';
 import { SQL_DESIGNACAO_TURMA } from './pessoas.js';
 

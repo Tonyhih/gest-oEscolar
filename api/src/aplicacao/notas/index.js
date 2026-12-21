@@ -1,7 +1,7 @@
 // Casos de uso das notas e pautas (fase 2 da arquitectura-alvo, docs/08). Cada pedido monta os seus,
 // sobre a ligação do pedido (req.bd), que já está no ContextoEscola do utilizador.
 import { RepositorioNotas } from '../../repositorios/RepositorioNotas.js';
-import { disciplinasDaTurma, obterTurmaAcessivel } from '../../services/turmas.js';
+import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { registar } from '../../services/auditoria.js';
 import { notasPublicadas } from '../../services/avisos.js';
 import { ObterGrelhaNotas } from './ObterGrelhaNotas.js';
