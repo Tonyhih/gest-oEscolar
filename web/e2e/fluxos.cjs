@@ -1242,6 +1242,14 @@ let processoKiala = '';
   } catch (e) {
     erros.push(`[teste] ${e.message}`);
     console.log('FALHOU:', e.message);
+    // Captura das páginas abertas no momento da falha (no CI ficam no artefacto «e2e-falhou»)
+    let k = 0;
+    for (const contexto of browser.contexts()) {
+      for (const pagina of contexto.pages()) {
+        await pagina.screenshot({ path: `${OUT}/falha-${++k}.png`, fullPage: true }).catch(() => {});
+        console.log(`Captura da falha: falha-${k}.png (${pagina.url()})`);
+      }
+    }
   } finally {
     await browser.close();
     console.log(`\n${passos.length} passos OK`);
