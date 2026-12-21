@@ -3,7 +3,7 @@
 // PDF; certificados e declarações numerados; reimpressão do que foi emitido.
 import { RepositorioDocumentos } from '../../repositorios/RepositorioDocumentos.js';
 import { registar } from '../../services/auditoria.js';
-import { decidirTransicao } from '../../services/avaliacao.js';
+import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { obterAluno } from '../pessoas/partilhado.js';
 import { notasDaClasse } from '../historico/index.js';

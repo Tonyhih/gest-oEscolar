@@ -1,6 +1,6 @@
 import { camel } from '../../util/sql.js';
 import { naoEncontrado, regra } from '../../middleware/erros.js';
-import { decidirTransicao } from '../../services/avaliacao.js';
+import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma } from '../turmas/acessoTurma.js';
 import { Portal } from '../../dominio/portal/index.js';
 import { ConsultasPortal } from '../../repositorios/RepositorioPortal.js';
