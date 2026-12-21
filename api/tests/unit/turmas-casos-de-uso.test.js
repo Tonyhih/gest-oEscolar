@@ -88,7 +88,7 @@ describe('Turmas', () => {
 
   it('o subdirector sem autorização não cria turmas', async () => {
     const { deps, registo } = turmasFalsas({ podeCriarTurmas: async () => false });
-    expect((await erro(new CriarTurma(deps).executar(subPed, { classe: 'c7', nome: 'B' }))).estado).toBe(403);
+    expect((await erro(new CriarTurma(deps).executar(subPed, { classe: 'c7', nome: 'B' }))).codigo).toBe('PROIBIDO');
     expect(registo.inseridas).toEqual([]);
   });
 
