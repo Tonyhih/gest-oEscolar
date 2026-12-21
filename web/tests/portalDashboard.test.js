@@ -179,6 +179,14 @@ describe('mini pauta na página Notas', () => {
     expect(celulas(w.find('[data-mini-pauta-trimestre] tbody tr')).slice(6)).toEqual(['11,0', '13,0', '12,0', '12,0']);
     await w.find('#vista-ano').setValue(true);
     expect(w.find('[data-mini-pauta-ano]').exists()).toBe(true);
+    // O ano usa o mesmo desenho: disciplina fixa com o número, Final em destaque como a MT, negativas marcadas
+    const ano = w.find('[data-mini-pauta-ano]');
+    expect(ano.element.closest('.mini-pauta')).not.toBeNull();
+    const linhaAno = ano.find('tbody tr');
+    expect(linhaAno.find('th.aluno .numero').text()).toBe('1');
+    expect(linhaAno.findAll('td').map((td) => td.text()).slice(0, 3)).toEqual(['12,0', '9,0', '—']);
+    expect(linhaAno.findAll('td')[1].find('.negativa').exists()).toBe(true);
+    expect(ano.find('thead th.mt').text()).toBe('Final');
     expect(w.find('[data-mini-pauta-trimestre]').exists()).toBe(false);
   });
 
