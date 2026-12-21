@@ -1,6 +1,13 @@
-// Casos de uso das cobranças e dos pagamentos (fase 4 da arquitectura-alvo, docs/08). O preçário e os
-// relatórios continuam em services/financas.js (leitura e CRUD simples, sem estados).
+// Casos de uso das finanças: as cobranças e os pagamentos (fase 4 da arquitectura-alvo, docs/08) e a tesouraria
+// (Fase 3: preçário, dívidas, resumo, relatório e recibo). Raiz de composição do módulo.
 import { RepositorioFinancas } from '../../repositorios/RepositorioFinancas.js';
+import { RepositorioTesouraria } from '../../repositorios/RepositorioTesouraria.js';
+import { anoActivo } from '../estrutura/partilhado.js';
+import { dadosEscola } from '../cabecalho/index.js';
+import { alunosPermitidos, exigirPropinasVisiveis } from '../portal/partilhado.js';
+import { listaDevedores, relatorioFinanceiro, recibo as reciboPdf } from '../../pdf/gerador.js';
+import { ApresentadorFinancas } from '../../vistas/financas/ApresentadorFinancas.js';
+import { camel } from '../../util/sql.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { recibo } from '../avisos/index.js';
 import { ObterFichaFinanceira } from './ObterFichaFinanceira.js';
@@ -9,7 +16,16 @@ import { CriarCobranca } from './CriarCobranca.js';
 import { RegistarPagamento } from './RegistarPagamento.js';
 import { AnularCobranca, AnularPagamento } from './Anulacoes.js';
 
+import {
+  ListarRubricas, CriarRubrica, ActualizarRubrica, ListarDividas, DividasPdf, ResumoFinanceiro, RelatorioDoMes, RelatorioDoMesPdf,
+  ReciboPdf, ReciboPdfDoPortal,
+} from './Tesouraria.js';
+
 export { ObterFichaFinanceira, GerarPropinas, CriarCobranca, RegistarPagamento, AnularPagamento, AnularCobranca };
+export {
+  ListarRubricas, CriarRubrica, ActualizarRubrica, ListarDividas, DividasPdf, ResumoFinanceiro, RelatorioDoMes, RelatorioDoMesPdf,
+  ReciboPdf, ReciboPdfDoPortal,
+};
 
 const relogio = { hoje: () => new Date().toISOString().slice(0, 10) };
 
@@ -33,4 +49,40 @@ export function casosDeUsoFinancas(ligacao) {
     get anularPagamento() { return new AnularPagamento(deps); },
     get anularCobranca() { return new AnularCobranca(deps); },
   };
+}
+
+/** As dependências da tesouraria, sobre a ligação do pedido. */
+export function dependenciasTesouraria(ligacao) {
+  return {
+    repositorio: new RepositorioTesouraria(ligacao, ligacao.contexto),
+    anos: { activo: (escolaId) => anoActivo(ligacao, escolaId) },
+    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
+    cabecalho: { escola: (escolaId) => dadosEscola(ligacao, escolaId) },
+    pdf: { listaDevedores, relatorioFinanceiro, recibo: reciboPdf },
+    portal: { alunosPermitidos: (u) => alunosPermitidos(ligacao, u), exigirPropinasVisiveis: (u) => exigirPropinasVisiveis(ligacao, u) },
+    camel,
+    relogio,
+  };
+}
+
+/** Os casos de uso da tesouraria de um pedido. Cada um é criado só quando é pedido. */
+export function casosDeUsoTesouraria(ligacao) {
+  const deps = dependenciasTesouraria(ligacao);
+  return {
+    get rubricas() { return new ListarRubricas(deps); },
+    get criarRubrica() { return new CriarRubrica(deps); },
+    get actualizarRubrica() { return new ActualizarRubrica(deps); },
+    get dividas() { return new ListarDividas(deps); },
+    get dividasPdf() { return new DividasPdf(deps); },
+    get resumo() { return new ResumoFinanceiro(deps); },
+    get relatorio() { return new RelatorioDoMes(deps); },
+    get relatorioPdf() { return new RelatorioDoMesPdf(deps); },
+    get recibo() { return new ReciboPdf(deps); },
+    get reciboPortal() { return new ReciboPdfDoPortal(deps); },
+  };
+}
+
+/** Para o portal, que monta a ficha dentro do seu próprio caso de uso: a ficha financeira do aluno, no JSON da API. */
+export async function fichaFinanceira(ligacao, u, alunoId) {
+  return ApresentadorFinancas.ficha(await casosDeUsoFinancas(ligacao).obterFicha.executar(u, { alunoId }));
 }

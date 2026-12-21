@@ -7,3 +7,4 @@ export { Cobranca } from './Cobranca.js';
 export { Pagamento, METODOS } from './Pagamento.js';
 export { CalendarioPropinas, nomeDoMes } from './CalendarioPropinas.js';
 export { NotaCobrancaEscola } from './NotaCobrancaEscola.js';
+export { RelatorioFinanceiro, mesAnterior, nomeMes, resumirDescricoes } from './RelatorioFinanceiro.js';

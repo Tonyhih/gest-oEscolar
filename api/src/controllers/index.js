@@ -1,11 +1,5 @@
-// Controladores: lêem o pedido já validado (req.dados), chamam o serviço e respondem.
-// Não têm regras de negócio; essas estão em src/services (e, nos módulos já migrados, em src/dominio).
-
-import { dadosEscola } from '../aplicacao/cabecalho/index.js';
-import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
-import * as financas from '../services/financas.js';
-import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
-import { recibo as reciboPdf } from '../pdf/gerador.js';
+// Controladores que ainda não têm classe própria. Na Fase 3 todos os módulos passaram para src/controladores
+// (um controller por módulo, com os casos de uso de src/aplicacao); aqui fica só a verificação de saúde.
 
 /** Cria um controlador a partir de fn(req), que devolve o corpo da resposta. */
 const acao = (fn, estado = 200) => async (req, res) => {
@@ -14,48 +8,9 @@ const acao = (fn, estado = 200) => async (req, res) => {
   res.status(estado).json(corpo);
 };
 
-/** Envia um PDF como ficheiro para descarregar. */
-function enviarPdf(res, nome, buffer) {
-  res.type('application/pdf').attachment(nome).send(buffer);
-}
-
 export const sistema = {
   saude: acao(async (req) => {
     await req.bd.query('SELECT 1');
     return { estado: 'ok' };
   }),
 };
-
-// Matrículas: src/controladores/MatriculasController.js (fase 4, MVC com classes)
-
-// Notas e pautas: src/controladores/NotasController.js (fase 2, MVC com classes)
-
-async function enviarRecibo(req, res, permitidos) {
-  const d = await financas.dadosRecibo(req.bd, req.utilizador, req.dados.params.id, permitidos);
-  const escola = await dadosEscola(req.bd, req.utilizador.escolaId);
-  enviarPdf(res, `recibo-${d.numeroTexto.replace('/', '-')}.pdf`, await reciboPdf({ ...d, escola }));
-}
-
-
-export const financasCtrl = {
-  rubricas: acao((req, d, u) => financas.listarRubricas(req.bd, u, d.query)),
-  criarRubrica: acao((req, d, u) => financas.criarRubrica(req.bd, u, d.body), 201),
-  actualizarRubrica: acao((req, d, u) => financas.actualizarRubrica(req.bd, u, d.params.id, d.body)),
-  dividas: acao((req, d, u) => financas.dividas(req.bd, u, d.query)),
-  resumo: acao((req, d, u) => financas.resumo(req.bd, u, d.query)),
-  relatorio: acao((req, d, u) => financas.relatorio(req.bd, u, d.query)),
-  async relatorioPdf(req, res) {
-    const r = await financas.relatorioPdf(req.bd, req.utilizador, req.dados.query);
-    enviarPdf(res, `relatorio-financeiro-${req.dados.query.mes ?? new Date().toISOString().slice(0, 7)}.pdf`, r);
-  },
-  async dividasPdf(req, res) {
-    enviarPdf(res, 'propinas-em-atraso.pdf', await financas.dividasPdf(req.bd, req.utilizador, req.dados.query));
-  },
-  recibo: (req, res) => enviarRecibo(req, res),
-  async reciboPortal(req, res) {
-    await exigirPropinasVisiveis(req.bd, req.utilizador);
-    const permitidos = (await alunosPermitidos(req.bd, req.utilizador)).map((a) => a.id);
-    return enviarRecibo(req, res, permitidos);
-  },
-};
-
