@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   NotificadorDeAvisos, ListarAvisosPortal, MarcarAvisosPortalLidos, ListarAvisosEquipa, LembrarProfessores,
 } from '../../src/aplicacao/avisos/index.js';
-import { Avisos } from '../../src/dominio/avisos/index.js';
+import { criarAvisos } from '../../src/dominio/avisos/index.js';
+import { dataCurta, kwanzas } from '../../src/util/extenso.js';
+
+const Avisos = criarAvisos({ dataCurta, kwanzas });
 import { AvisosController } from '../../src/controladores/AvisosController.js';
 
 // Fase 3: os avisos com consultas falsas (sem base de dados). Os testes de integração continuam a provar os
@@ -36,6 +39,7 @@ function avisosFalsos({ alunos = ['a1'], atrasadas = [], lembretesJaFeitos = [] 
     },
     auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     relogio: { hoje: () => '2027-03-01', hojeEmAngola: () => '2027-03-02' },
+    avisos: Avisos,
     camel: (x) => x,
   };
   return { deps, registo, consultas };
@@ -54,7 +58,7 @@ describe('Avisos (domínio)', () => {
 describe('Notificador', () => {
   it('notas publicadas avisam cada aluno activo; faltas no limite avisam o aluno; sem matrículas não consulta', async () => {
     const { consultas, registo } = avisosFalsos();
-    const n = new NotificadorDeAvisos(consultas);
+    const n = new NotificadorDeAvisos(consultas, Avisos);
     await n.notasPublicadas('e1', 't1', 3);
     await n.verificarFaltas('e1', 'd1', 3, ['m1']);
     await n.verificarFaltas('e1', 'd1', 3, []);

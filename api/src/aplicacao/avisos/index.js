@@ -6,6 +6,8 @@ import { registar } from '../../services/auditoria.js';
 import * as acompanhamento from '../../services/acompanhamento.js';
 import { alunosPermitidos } from '../portal/partilhado.js';
 import { camel } from '../../util/sql.js';
+import { dataCurta, kwanzas } from '../../util/extenso.js';
+import { criarAvisos } from '../../dominio/avisos/index.js';
 import { NotificadorDeAvisos } from './Notificador.js';
 import {
   ListarAvisosPortal, MarcarAvisosPortalLidos, ListarAvisosEquipa, MarcarAvisosEquipaLidos, LembrarProfessores,
@@ -14,6 +16,8 @@ import {
 export {
   NotificadorDeAvisos, ListarAvisosPortal, MarcarAvisosPortalLidos, ListarAvisosEquipa, MarcarAvisosEquipaLidos, LembrarProfessores,
 };
+
+const avisos = criarAvisos({ dataCurta, kwanzas });
 
 const relogio = {
   hoje: () => new Date().toISOString().slice(0, 10),
@@ -29,6 +33,7 @@ export function dependenciasAvisos(ligacao) {
     acompanhamento: { obter: (u, filtro) => acompanhamento.obter(ligacao, u, filtro) },
     auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     relogio,
+    avisos,
     camel,
   };
 }
@@ -46,7 +51,7 @@ export function casosDeUsoAvisos(ligacao) {
 }
 
 // Para as transacções dos outros módulos (notas, faltas, finanças): `c` é o cliente da transacção deles.
-const notificador = (c) => new NotificadorDeAvisos(ConsultasAvisos.de(c));
+const notificador = (c) => new NotificadorDeAvisos(ConsultasAvisos.de(c), avisos);
 export const notasPublicadas = (c, escolaId, turmaId, trimestre) => notificador(c).notasPublicadas(escolaId, turmaId, trimestre);
 export const verificarFaltas = (c, escolaId, disciplinaId, trimestre, matriculas) =>
   notificador(c).verificarFaltas(escolaId, disciplinaId, trimestre, matriculas);

@@ -1,1 +1,1 @@
-export { Avisos } from './Avisos.js';
+export { criarAvisos } from './Avisos.js';

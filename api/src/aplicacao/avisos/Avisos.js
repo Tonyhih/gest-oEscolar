@@ -1,4 +1,3 @@
-import { Avisos } from '../../dominio/avisos/index.js';
 import { NotificadorDeAvisos } from './Notificador.js';
 
 /**
@@ -8,13 +7,14 @@ import { NotificadorDeAvisos } from './Notificador.js';
  *   acompanhamento  { obter(u, { trimestre }) }  o lançamento das notas por turma e disciplina
  *   auditoria       { registar(executor, u, registo) }
  *   relogio         { hoje(), hojeEmAngola() }  (AAAA-MM-DD)
+ *   avisos          o texto de cada aviso (domínio, criarAvisos)
  *   camel           converte as linhas para camelCase
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoAvisos {
-  constructor({ repositorio, portal, acompanhamento, auditoria, relogio, camel }) {
-    Object.assign(this, { repositorio, portal, acompanhamento, auditoria, relogio, camel });
+  constructor({ repositorio, portal, acompanhamento, auditoria, relogio, avisos, camel }) {
+    Object.assign(this, { repositorio, portal, acompanhamento, auditoria, relogio, avisos, camel });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -27,8 +27,8 @@ export class ListarAvisosPortal extends CasoDeUsoAvisos {
   async executar(u) {
     const alunos = await this.alunosDaConta(u);
     if (!alunos.length) return { naoLidos: 0, avisos: [] };
-    await new NotificadorDeAvisos(this.consultas).propinasEmAtraso(alunos, this.relogio.hoje());
-    return Avisos.resumo(this.camel(await this.consultas.avisosDosAlunos(alunos, u.id)));
+    await new NotificadorDeAvisos(this.consultas, this.avisos).propinasEmAtraso(alunos, this.relogio.hoje());
+    return this.avisos.resumo(this.camel(await this.consultas.avisosDosAlunos(alunos, u.id)));
   }
 }
 
@@ -42,7 +42,7 @@ export class MarcarAvisosPortalLidos extends CasoDeUsoAvisos {
 
 /** Os avisos da direcção à conta nos últimos 30 dias. */
 export class ListarAvisosEquipa extends CasoDeUsoAvisos {
-  async executar(u) { return Avisos.resumo(this.camel(await this.consultas.avisosDaConta(u.id))); }
+  async executar(u) { return this.avisos.resumo(this.camel(await this.consultas.avisosDaConta(u.id))); }
 }
 
 /** Marca como lidos os avisos indicados da conta (ou todos). */
@@ -61,10 +61,10 @@ export class LembrarProfessores extends CasoDeUsoAvisos {
   async executar(u, { trimestre }) {
     const a = await this.acompanhamento.obter(u, { trimestre });
     if (!a.lancamento) return { trimestre: a.trimestre, avisados: 0, jaAvisados: 0, professores: [] };
-    const chave = Avisos.chaveLembrete(a.anoLectivo.id, a.trimestre, this.relogio.hojeEmAngola());
+    const chave = this.avisos.chaveLembrete(a.anoLectivo.id, a.trimestre, this.relogio.hojeEmAngola());
     const professores = [];
-    for (const p of Avisos.professoresComNotasEmFalta(a.lancamento.linhas)) {
-      const { titulo, mensagem } = Avisos.lembreteNotas(a.trimestre, a.lancamento.prazo, p.linhas);
+    for (const p of this.avisos.professoresComNotasEmFalta(a.lancamento.linhas)) {
+      const { titulo, mensagem } = this.avisos.lembreteNotas(a.trimestre, a.lancamento.prazo, p.linhas);
       const avisado = await this.consultas.criarAvisoEquipa({
         escolaId: u.escolaId, utilizadorId: p.utilizador, titulo, mensagem, chave, criadoPor: u.id,
       });

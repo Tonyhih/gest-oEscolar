@@ -1,11 +1,12 @@
-import { dataCurta, kwanzas } from '../../util/extenso.js';
-
 /**
  * Os avisos (Fase 3, domínio): o texto e a chave de cada aviso ao portal do encarregado e do aluno, e do
  * lembrete da direcção aos professores. A chave evita repetições (o mesmo aviso não se cria duas vezes).
- * Responsabilidade única: só o conteúdo; quem grava é o repositório.
+ * Responsabilidade única: só o conteúdo; quem grava é o repositório. A forma de escrever datas e valores
+ * vem de fora (inversão de dependências: o domínio não depende de src/util).
+ *
+ * @param {{ dataCurta: (iso: string) => string, kwanzas: (valor: number) => string }} formato
  */
-export const Avisos = {
+export const criarAvisos = ({ dataCurta, kwanzas }) => ({
   /** Um aviso por aluno activo da turma quando um trimestre é publicado. */
   notasPublicadas(turmaId, trimestre) {
     return {
@@ -78,5 +79,4 @@ export const Avisos = {
 
   /** Um lembrete por professor e por dia: repetir no mesmo dia não volta a avisar quem já foi avisado. */
   chaveLembrete(anoLectivoId, trimestre, dia) { return `lembrete-notas:${anoLectivoId}:${trimestre}:${dia}`; },
-};
-
+});
