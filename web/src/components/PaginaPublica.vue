@@ -12,7 +12,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
   <div class="pagina-publica">
     <header class="topo">
       <RouterLink :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="marca">
-        <span class="marca-simbolo"><MarcaPJ :tamanho="78" /></span><span>PJ<span class="marca-school">school</span></span>
+        <span class="marca-simbolo"><MarcaPJ :tamanho="78" /></span><span><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span>
       </RouterLink>
     </header>
     <section class="palco">
@@ -40,7 +40,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 /* A barra fica alinhada com a borda do cartão azul por baixo, e a altura acompanha o logótipo */
 .pagina-publica { --logo: 104px; --margem: 0.75rem; --barra-y: 0.75rem; --barra-topo: 0.4rem; }
 .topo { display: flex; align-items: center; min-height: calc(var(--logo) + var(--barra-topo) + var(--barra-y)); padding: max(var(--barra-topo), env(safe-area-inset-top)) var(--margem) var(--barra-y); background: var(--ge-azul-fundo); }
-.marca { display: inline-flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.9rem; line-height: 1; }
+.marca { display: inline-flex; align-items: center; gap: 0.4rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.9rem; line-height: 1; }
 .marca-simbolo { width: var(--logo); height: var(--logo); border-radius: calc(var(--logo) * 0.22); flex: none; background: #101729; display: inline-flex; align-items: center; justify-content: center; }
 .marca-school { color: var(--ge-amarelo); }
 .palco {
@@ -54,7 +54,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 .rodape { color: #e3f2fd; font-size: 0.8125rem; }
 @media (max-width: 575.98px) {
   .pagina-publica { --logo: clamp(80px, 26vw, 104px); --margem: 0.5rem; --barra-y: 0.5rem; --barra-topo: 0.2rem; }
-  .marca { font-size: clamp(1.25rem, 6vw, 1.6rem); gap: 0.6rem; }
+  .marca { font-size: clamp(1.25rem, 6vw, 1.6rem); gap: 0.35rem; }
   .palco { padding: 1.25rem 0.75rem; }
   .cartao { padding: 1.5rem 1.25rem; }
 }
