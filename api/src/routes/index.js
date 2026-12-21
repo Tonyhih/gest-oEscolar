@@ -7,7 +7,7 @@ import {
 import { limitarLogin, limitarPedidos, limitarGeral, limitarCaros } from '../middleware/limites.js';
 import { paginacao, paramsId } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
-import { exigirAcessoRestrito } from '../services/acessoRestrito.js';
+import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';

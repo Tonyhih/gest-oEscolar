@@ -9,7 +9,6 @@ import { exigirNaoBloqueado, limparFalhas, registarFalha } from './tentativas.js
 
 export const MINUTOS_ABERTO = 15;
 
-const fechado = () => new ErroAplicacao('O acesso restrito está fechado: confirme a sua palavra-passe para entrar.', 403, 'ACESSO_RESTRITO');
 const chaveTentativas = (u) => createHash('sha256').update(`acesso_restrito:${u.id}`).digest('hex');
 
 /** Se esta sessão tem o acesso aberto (e até quando). */
@@ -53,13 +52,6 @@ export async function sair(bd, u, sessao) {
   if (sessao?.jti) await bd.query('DELETE FROM acessos_restritos WHERE jti = $1 AND utilizador_id = $2', [sessao.jti, u.id]);
   return { aberto: false };
 }
-
-/** Middleware: as rotas da palavra-passe dos directores só passam com o acesso restrito aberto nesta sessão. */
-export const exigirAcessoRestrito = async (req, res, next) => {
-  const e = await estado(req.bd, req.utilizador, req.sessao);
-  if (!e.aberto) throw fechado();
-  next();
-};
 
 /** A obrigatoriedade do pedido assinado na redefinição (só no acesso restrito). */
 export async function definirPedidoObrigatorio(bd, u, { pedidoAssinadoObrigatorio }) {
