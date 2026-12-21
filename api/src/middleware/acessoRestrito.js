@@ -1,9 +1,9 @@
-import { estado } from '../services/acessoRestrito.js';
+import { estado } from '../aplicacao/acessoRestrito/index.js';
 import { ErroAplicacao } from './erros.js';
 
 /**
  * As rotas da palavra-passe dos directores (admin da plataforma) só passam com o acesso restrito aberto nesta
- * sessão. Saiu de services/acessoRestrito.js (F0.11): um middleware é da camada HTTP, não dos serviços.
+ * sessão. Saiu de services/acessoRestrito.js (F0.11); o estado vem de aplicacao/acessoRestrito (Fase 3): um middleware é da camada HTTP, não dos serviços.
  */
 export const exigirAcessoRestrito = async (req, res, next) => {
   const e = await estado(req.bd, req.utilizador, req.sessao);

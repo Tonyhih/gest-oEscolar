@@ -8,6 +8,7 @@ import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
 import { PedidosDocumentosController } from '../controladores/PedidosDocumentosController.js';
 import { ProvasController } from '../controladores/ProvasController.js';
@@ -71,7 +72,7 @@ export function criarRotas(config) {
   const EC = new EscolaController();
   // Acesso restrito: a palavra-passe dos directores só depois de o administrador confirmar a sua (aberto nesta sessão)
   const acessoRestrito = exigirAcessoRestrito;
-  const AR = C.acessoRestritoCtrl;
+  const AR = new AcessoRestritoController();
   r.get('/plataforma/acesso-restrito', ...AP, AR.estado);
   r.post('/plataforma/acesso-restrito/entrar', ...AP, v({ body: E.entrarAcessoRestrito }), AR.entrar);
   r.post('/plataforma/acesso-restrito/sair', ...AP, AR.sair);
