@@ -13,12 +13,14 @@ import TransicaoClasses from '@/components/TransicaoClasses.vue';
 import QuadroHonra from '@/components/QuadroHonra.vue';
 import { PERFIS_QUADRO_ESPECIAL } from '@/util/quadroHonra.js';
 import { vOnda } from '@/directivas/onda.js';
+import { useLogotipo } from '@/composables/useLogotipo.js';
 
 // Início da direcção, secretaria e coordenação: a escola num relance e o que precisa de atenção.
 // Na direcção pedagógica (director e subdirector pedagógico) é o único início: junta o trimestre, as finanças e a
 // transição por classe (antes na página «Painel»); os atalhos e a grelha das turmas saem, porque repetem o menu e
 // a página Turmas. Os outros perfis mantêm os atalhos e as turmas do ano lectivo.
 const auth = useAutenticacao();
+const { imagem: logotipo } = useLogotipo();
 const perfil = auth.perfil;
 const inicio = usePedido(() => api.get('/inicio/escola'));
 const e = computed(() => inicio.dados.value);
@@ -122,7 +124,9 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
       <!-- A escola num relance -->
       <section class="cartao-azul mb-4">
         <div class="d-flex flex-wrap align-items-center gap-3 position-relative" style="z-index: 1">
-          <span class="avatar-grande" aria-hidden="true">{{ iniciais(auth.utilizador.nome) }}</span>
+          <!-- Com logótipo, a escola aparece aqui; sem ele, as iniciais de quem entrou -->
+          <span v-if="logotipo" class="avatar-grande avatar-logotipo"><img :src="logotipo" :alt="`Logótipo de ${auth.utilizador.escola?.nome ?? 'escola'}`" /></span>
+          <span v-else class="avatar-grande" aria-hidden="true">{{ iniciais(auth.utilizador.nome) }}</span>
           <div class="flex-grow-1 min-w-0">
             <p class="texto-suave small mb-1">{{ NOMES_PERFIL[perfil] }}<template v-if="auth.utilizador.escola"> · {{ auth.utilizador.escola.nome }}</template></p>
             <h1 class="h3 mb-2">Olá, {{ primeiroNome(auth.utilizador.nome) }}</h1>

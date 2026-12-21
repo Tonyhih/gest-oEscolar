@@ -243,6 +243,9 @@ body { background: var(--ge-moldura); }
   width: 4rem; height: 4rem; border-radius: 1rem; background: var(--ge-amarelo); color: var(--ge-azul-profundo);
   font-weight: 800; font-size: var(--ge-fs-24);
 }
+/* O logótipo da escola no lugar das iniciais: quadrado branco, para qualquer logótipo se ver bem sobre o azul */
+.avatar-logotipo { background: #fff; padding: 0.3rem; overflow: hidden; }
+.avatar-logotipo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .etiqueta-clara {
   display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 999px;
   background: rgba(255, 255, 255, 0.12); color: #fff; font-size: var(--ge-fs-14); font-weight: 500;
