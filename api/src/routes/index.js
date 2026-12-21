@@ -9,6 +9,7 @@ import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
 import { DireccaoTurmaController } from '../controladores/DireccaoTurmaController.js';
+import { QuadroHonraController } from '../controladores/QuadroHonraController.js';
 import { AcompanhamentoController } from '../controladores/AcompanhamentoController.js';
 import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
@@ -96,19 +97,19 @@ export function criarRotas(config) {
   r.get('/professores/eu', auth, pode('areaProfessor.ver'), TC.areaDoProfessor);
 
   // ---------------------------------------------------------- Turmas e matrículas
-  const T = C.turmasCtrl;
+  const QH = new QuadroHonraController();
   rotasTurmas(r, { auth, escola, controller: TC });
   r.delete('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId }), AC.turma);
   // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
-  r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), T.quadroHonra);
+  r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), QH.daEscola);
   // Quadro de honra especial: o director, o subdirector pedagógico e a secretaria preparam e publicam no portal
-  r.get('/quadro-honra/especial', auth, pode('quadroHonraEspecial.gerir'), T.quadroEspecial);
-  r.put('/quadro-honra/especial', auth, pode('quadroHonraEspecial.gerir'), v({ body: E.quadroHonraEspecial }), T.guardarQuadroEspecial);
-  r.post('/quadro-honra/especial/publicar', auth, pode('quadroHonraEspecial.gerir'), T.publicarQuadroEspecial);
-  r.post('/quadro-honra/especial/retirar', auth, pode('quadroHonraEspecial.gerir'), T.retirarQuadroEspecial);
-  r.get('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), T.fotografiaQuadro);
-  r.put('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId, body: E.fotografiaQuadro }), T.guardarFotografiaQuadro);
-  r.delete('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), T.apagarFotografiaQuadro);
+  r.get('/quadro-honra/especial', auth, pode('quadroHonraEspecial.gerir'), QH.especial);
+  r.put('/quadro-honra/especial', auth, pode('quadroHonraEspecial.gerir'), v({ body: E.quadroHonraEspecial }), QH.guardarEspecial);
+  r.post('/quadro-honra/especial/publicar', auth, pode('quadroHonraEspecial.gerir'), QH.publicar);
+  r.post('/quadro-honra/especial/retirar', auth, pode('quadroHonraEspecial.gerir'), QH.retirar);
+  r.get('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), QH.fotografia);
+  r.put('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId, body: E.fotografiaQuadro }), QH.guardarFotografia);
+  r.delete('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), QH.apagarFotografia);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
   const DTC = new DireccaoTurmaController();
   r.get('/turmas/:id/direccao', auth, pode('direccaoTurma.ver'), v({ params: paramsId, query: E.queryTrimestreOpcional }), DTC.painel);
@@ -207,9 +208,9 @@ export function criarRotas(config) {
 
   // Portal do encarregado e do aluno
   rotasPortal(r, { auth, caro });
-  r.get('/portal/alunos/:id/quadro-honra', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryQuadroHonraPortal }), C.portalCtrl.quadroHonra);
-  r.get('/portal/alunos/:id/quadro-honra-especial', auth, pode('portal.ver'), v({ params: paramsId }), C.portalCtrl.quadroEspecial);
-  r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, pode('portal.ver'), v({ params: E.paramsAlunoFotografia }), C.portalCtrl.fotografiaQuadro);
+  r.get('/portal/alunos/:id/quadro-honra', auth, pode('portal.ver'), v({ params: paramsId, query: E.queryQuadroHonraPortal }), QH.doPortal);
+  r.get('/portal/alunos/:id/quadro-honra-especial', auth, pode('portal.ver'), v({ params: paramsId }), QH.especialDoPortal);
+  r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, pode('portal.ver'), v({ params: E.paramsAlunoFotografia }), QH.fotografiaDoPortal);
   r.get('/portal/avisos', auth, pode('portal.ver'), AV.portal);
   r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), AV.lerPortal);
   r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, C.financasCtrl.reciboPortal);
