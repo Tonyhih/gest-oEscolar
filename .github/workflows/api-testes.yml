@@ -32,4 +32,9 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm ci
+      # Os testes de integração medem também a auditoria nas escritas (F0.3, tests/integracao/medir-auditoria.js)
       - run: npm test
+        env:
+          MEDIR_AUDITORIA: ${{ runner.temp }}/auditoria.jsonl
+      - name: Auditoria nas escritas
+        run: node scripts/relatorio-auditoria.js "${{ runner.temp }}/auditoria.jsonl"
