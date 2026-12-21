@@ -4,8 +4,9 @@
 // «fundo» é a cor do intervalo que separa o P do resto (a cor do sítio onde o símbolo está).
 defineProps({
   tamanho: { type: Number, default: 32 },
-  fundo: { type: String, default: '#ffffff' },
-  corJ: { type: String, default: '#101729' },
+  // Por omissão, o símbolo num quadrado azul-noite: o J fica claro
+  fundo: { type: String, default: '#101729' },
+  corJ: { type: String, default: '#F4F1EA' },
 })
 
 // O mesmo amarelo de destaque da aplicação (--ge-amarelo em estilos.css)

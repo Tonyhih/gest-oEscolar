@@ -392,7 +392,7 @@ const FACTOS = [
   font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.15rem;
 }
 .marca-simbolo {
-  width: 40px; height: 40px; border-radius: 11px; background: #fff;
+  width: 40px; height: 40px; border-radius: 11px; background: #101729;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
 .marca-school { color: var(--ge-amarelo); }

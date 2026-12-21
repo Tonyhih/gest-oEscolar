@@ -207,7 +207,7 @@ async function sair() {
 .marca { display: flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; min-width: 0; }
 .marca-simbolo {
   width: 56px; height: 56px; flex: none; border-radius: 14px; box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
-  background: #fff;
+  background: #101729; /* o quadrado azul-noite do ícone do PJschool */
   display: flex; align-items: center; justify-content: center;
 }
 .marca-school { color: var(--ge-amarelo); }
