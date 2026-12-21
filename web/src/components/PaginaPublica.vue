@@ -37,13 +37,15 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 
 <style scoped>
 .pagina-publica { min-height: 100vh; background: var(--ge-moldura); }
-.topo { display: flex; align-items: center; padding: 0.75rem 1.25rem; background: var(--ge-azul-fundo); }
-.marca { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.4rem; }
-.marca-simbolo { width: 104px; height: 104px; border-radius: 24px; background: #101729; display: inline-flex; align-items: center; justify-content: center; }
+/* A barra fica alinhada com a borda do cartão azul por baixo, e a altura acompanha o logótipo */
+.pagina-publica { --logo: 104px; --margem: 0.75rem; --barra-y: 0.75rem; }
+.topo { display: flex; align-items: center; min-height: calc(var(--logo) + 2 * var(--barra-y)); padding: var(--barra-y) var(--margem); background: var(--ge-azul-fundo); }
+.marca { display: inline-flex; align-items: center; gap: 0.75rem; color: #fff; text-decoration: none; font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.9rem; line-height: 1; }
+.marca-simbolo { width: var(--logo); height: var(--logo); border-radius: calc(var(--logo) * 0.22); flex: none; background: #101729; display: inline-flex; align-items: center; justify-content: center; }
 .marca-school { color: var(--ge-amarelo); }
 .palco {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
-  min-height: calc(100vh - 60px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;
+  min-height: calc(100vh - var(--logo) - 2 * var(--barra-y) - 2 * var(--margem)); margin: var(--margem); padding: 2rem 1rem; border-radius: 18px;
   background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 .cartao { width: 100%; max-width: 28rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
@@ -51,7 +53,9 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 .icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem; background: var(--ge-amarelo); color: #0d2a52; flex: none; }
 .rodape { color: #e3f2fd; font-size: 0.8125rem; }
 @media (max-width: 575.98px) {
-  .palco { margin: 0.5rem; padding: 1.25rem 0.75rem; }
+  .pagina-publica { --logo: clamp(80px, 26vw, 104px); --margem: 0.5rem; --barra-y: 0.5rem; }
+  .marca { font-size: clamp(1.25rem, 6vw, 1.6rem); gap: 0.6rem; }
+  .palco { padding: 1.25rem 0.75rem; }
   .cartao { padding: 1.5rem 1.25rem; }
 }
 </style>

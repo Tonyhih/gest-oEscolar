@@ -162,7 +162,9 @@ const FACTOS = [
       <nav class="navegacao d-none d-lg-flex" aria-label="Secções">
         <button v-for="s in SECCOES" :key="s.id" type="button" @click="irPara(s.id)">{{ s.texto }}</button>
       </nav>
-      <button type="button" class="btn btn-amarelo ms-auto" @click="iniciarSessao">Iniciar sessão</button>
+      <button type="button" class="btn btn-amarelo ms-auto botao-iniciar" aria-label="Iniciar sessão" @click="iniciarSessao">
+        <span class="d-none d-sm-inline">Iniciar sessão</span><span class="d-sm-none">Entrar</span>
+      </button>
     </header>
 
     <!-- Menu do telemóvel: ocupa o ecrã todo, não fica nada por baixo -->
@@ -378,22 +380,30 @@ const FACTOS = [
 .ligacao-ee:hover, .ligacao-ee:focus-visible { border-color: var(--ge-azul); background: #f3f7fc; }
 .ligacao-ee strong { color: var(--bs-primary); font-size: 0.9375rem; }
 .ligacao-ee span { font-size: 0.8125rem; color: var(--bs-secondary-color); }
-.pagina-entrada { min-height: 100vh; background: var(--ge-moldura); }
+/* Medidas da barra de cima, numa só fonte: o tamanho do logótipo e a margem dos cartões por baixo.
+   A barra fica alinhada com a borda dos cartões (heroi, factos, formulário) e a sua altura acompanha o logótipo. */
+.pagina-entrada {
+  min-height: 100vh; background: var(--ge-moldura);
+  --logo: 116px; --margem: 0.75rem; --barra-y: 0.75rem;
+  --altura-barra: calc(var(--logo) + 2 * var(--barra-y));
+}
 
 /* Cabeçalho fixo no topo */
 .cabecalho {
   position: sticky; top: 0; z-index: 1030; display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.75rem 1.25rem; background: var(--ge-azul-fundo); color: #fff;
+  min-height: var(--altura-barra); padding: var(--barra-y) var(--margem); background: var(--ge-azul-fundo); color: #fff;
   transition: box-shadow 0.2s ease;
 }
 .cabecalho.solido { box-shadow: 0 6px 24px rgba(10, 22, 42, 0.25); }
 .marca {
   display: inline-flex; align-items: center; gap: 0.65rem; border: 0; background: none; padding: 0; color: inherit;
-  font-family: var(--bs-body-font-family); font-weight: 800; font-size: 2rem;
+  font-family: var(--bs-body-font-family); font-weight: 800; font-size: 2rem; line-height: 1;
 }
+/* A palavra PJschool centrada na vertical com o logótipo (sem o espaço extra da linha de texto) */
+.marca-palavra { display: inline-block; line-height: 1; padding-top: 0.08em; }
 /* Logótipo grande (116 px, antes 68 e 40); o símbolo acompanha a caixa */
 .marca-simbolo {
-  width: 116px; height: 116px; border-radius: 26px; background: #101729;
+  width: var(--logo); height: var(--logo); border-radius: calc(var(--logo) * 0.22); background: #101729;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
 .marca-simbolo svg { width: 75%; height: 75%; }
@@ -430,7 +440,7 @@ const FACTOS = [
 
 /* Topo: carrossel dos perfis */
 .heroi {
-  position: relative; overflow: hidden; color: #fff; margin: 0.75rem; border-radius: 18px; padding: 2.5rem 1.25rem 2rem;
+  position: relative; overflow: hidden; color: #fff; margin: var(--margem); border-radius: 18px; padding: 2.5rem 1.25rem 2rem;
   background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 @media (min-width: 992px) { .heroi { padding: 3.5rem 2rem 2.5rem; } }
@@ -475,7 +485,7 @@ const FACTOS = [
 .funcionalidade p { font-size: 0.9rem; color: var(--bs-secondary-color); margin: 0; }
 
 .factos {
-  display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0.75rem; border-radius: 18px; overflow: hidden;
+  display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: var(--margem); border-radius: 18px; overflow: hidden;
   background: rgba(255, 255, 255, 0.1);
 }
 .facto { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.75rem 1.5rem; background: var(--ge-azul-fundo); color: #e3f2fd; }
@@ -491,7 +501,7 @@ const FACTOS = [
 .passos-landing p { color: var(--bs-secondary-color); margin: 0; font-size: 0.95rem; }
 
 .cta-final {
-  margin: 0 0.75rem; padding: 3.5rem 1.25rem; border-radius: 18px; text-align: center; color: #fff;
+  margin: 0 var(--margem); padding: 3.5rem 1.25rem; border-radius: 18px; text-align: center; color: #fff;
   background: linear-gradient(135deg, var(--ge-azul) 0%, #0d47a1 100%);
 }
 .cta-final h2 { font-family: var(--bs-body-font-family); font-weight: 800; font-size: clamp(1.8rem, 4vw, 2.6rem); color: #fff; }
@@ -508,7 +518,7 @@ const FACTOS = [
 /* Formulário */
 .palco-formulario {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
-  min-height: calc(100vh - 68px - 1.5rem); margin: 0.75rem; padding: 2rem 1rem; border-radius: 18px;
+  min-height: calc(100vh - var(--altura-barra) - 2 * var(--margem)); margin: var(--margem); padding: 2rem 1rem; border-radius: 18px;
   background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 .cartao-entrar { width: 100%; max-width: 27rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
@@ -558,18 +568,15 @@ const FACTOS = [
 }
 
 @media (max-width: 575.98px) {
-  .cabecalho { padding: 0.6rem 0.75rem; gap: 0.5rem; }
-  .cabecalho .btn { padding: 0.4rem 0.7rem; font-size: 0.875rem; white-space: nowrap; }
-  /* No telemóvel o logótipo fica grande (até 68 px) e só encolhe em ecrãs estreitos, para o botão caber */
-  .marca:not(.marca-rodape) { font-size: 1.15rem; gap: 0.5rem; }
-  /* Na barra do telemóvel, o logótipo fica com os 116 px e a palavra PJschool sai (não cabia ao lado dele e do botão);
-     o nome continua a ser lido por leitores de ecrã */
-  .cabecalho .marca-palavra { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .menu-topo .marca-simbolo { width: 96px; height: 96px; border-radius: 22px; }
+  /* Telemóvel: logótipo até 116 px (só encolhe abaixo de 415 px de largura), a palavra PJschool volta ao lado dele
+     e o botão diz só «Entrar». A barra e os cartões têm a mesma margem de 0,5 rem. */
+  .pagina-entrada { --logo: clamp(92px, 28vw, 116px); --margem: 0.5rem; --barra-y: 0.5rem; }
+  .cabecalho { gap: 0.5rem; }
+  .cabecalho .btn { padding: 0.45rem 0.8rem; font-size: 0.9375rem; white-space: nowrap; }
+  .marca:not(.marca-rodape) { font-size: clamp(1rem, 4.6vw, 1.25rem); gap: 0.45rem; }
+  .menu-topo { --logo: 96px; }
   /* No cartão, o ícone fica a cerca de 100 px; se o botão «Mudar» não couber, passa para a linha de baixo */
   .icone-perfil { width: clamp(5.1rem, 28vw, 8.7rem); height: clamp(5.1rem, 28vw, 8.7rem); border-radius: 1.6rem; }
-  .heroi, .factos, .palco-formulario { margin: 0.5rem; }
-  .cta-final { margin: 0 0.5rem; }
   .seccao { padding: 3rem 1rem; }
   .cartao-entrar { padding: 1.5rem; }
 }

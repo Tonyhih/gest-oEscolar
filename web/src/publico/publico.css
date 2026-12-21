@@ -17,7 +17,7 @@ html:not(.app) body { margin: 0; }
 .pi-largura { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
 .pi-topo { background: var(--pi-azul); color: #fff; }
 .pi-topo .pi-largura { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding-block: 0.6rem; }
-.pi-marca { display: inline-flex; align-items: center; gap: 0.75rem; font-weight: 800; font-size: 1.9rem; text-decoration: none; }
+.pi-marca { display: inline-flex; align-items: center; gap: 0.75rem; font-weight: 800; font-size: 1.9rem; line-height: 1; text-decoration: none; }
 /* Logótipo grande (104 px, antes 61 e 36) */
 .pi-marca img { width: 104px; height: 104px; border-radius: 24px; }
 .pi-school { color: var(--pi-amarelo); }
