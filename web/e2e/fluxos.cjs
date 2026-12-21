@@ -1073,7 +1073,9 @@ let processoKiala = '';
     await p.close();
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    // a autorização está só em Configuração > Permissões (já não na página Turmas)
+    await p.getByRole('link', { name: 'Configuração', exact: true }).click();
+    await p.getByRole('tab', { name: 'Permissões' }).click();
     await p.locator('#aut-ped').check();
     await p.getByText('Subdirector pedagógico: pode criar turmas.').waitFor();
     ok('turmas: sem autorização do director, o subdirector pedagógico não cria turmas; o director volta a autorizar');
