@@ -4,7 +4,7 @@ import { RepositorioAcompanhamento } from '../../repositorios/RepositorioAcompan
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { motivosDeRisco } from '../../dominio/direccaoTurma/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
-import { aproveitamentoEscola } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { camel } from '../../util/sql.js';
 import { trimestreCorrente as corrente } from '../../dominio/acompanhamento/index.js';
 import { ObterAcompanhamento, AproveitamentoPdf } from './Acompanhamento.js';
@@ -26,7 +26,7 @@ export function dependenciasAcompanhamento(ligacao) {
     ligacao,
     auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     cabecalho: { dadosEscola },
-    pdf: { aproveitamentoEscola },
+    pdf: { aproveitamentoEscola: geradorPdf(ligacao).aproveitamentoEscola },
   };
 }
 

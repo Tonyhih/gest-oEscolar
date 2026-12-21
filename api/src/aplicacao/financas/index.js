@@ -5,7 +5,7 @@ import { RepositorioTesouraria } from '../../repositorios/RepositorioTesouraria.
 import { anoActivo } from '../estrutura/partilhado.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../portal/partilhado.js';
-import { listaDevedores, relatorioFinanceiro, recibo as reciboPdf } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { ApresentadorFinancas } from '../../vistas/financas/ApresentadorFinancas.js';
 import { camel } from '../../util/sql.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
@@ -53,12 +53,13 @@ export function casosDeUsoFinancas(ligacao) {
 
 /** As dependências da tesouraria, sobre a ligação do pedido. */
 export function dependenciasTesouraria(ligacao) {
+  const pdf = geradorPdf(ligacao);
   return {
     repositorio: new RepositorioTesouraria(ligacao, ligacao.contexto),
     anos: { activo: (escolaId) => anoActivo(ligacao, escolaId) },
     auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     cabecalho: { escola: (escolaId) => dadosEscola(ligacao, escolaId) },
-    pdf: { listaDevedores, relatorioFinanceiro, recibo: reciboPdf },
+    pdf: { listaDevedores: pdf.listaDevedores, relatorioFinanceiro: pdf.relatorioFinanceiro, recibo: pdf.recibo },
     portal: { alunosPermitidos: (u) => alunosPermitidos(ligacao, u), exigirPropinasVisiveis: (u) => exigirPropinasVisiveis(ligacao, u) },
     camel,
     relogio,

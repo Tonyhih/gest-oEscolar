@@ -199,7 +199,7 @@ Comparação feita para descartar outras causas: a mesma versão ligada como don
 3. **A ligação à base de dados volta ao *pool* durante a espera** (`LigacaoBase.pausar`). Este foi o problema da linha «primeira versão» da tabela.
    - Cada pedido prende uma ligação do princípio ao fim (fase 1).
    - Com 30 PDFs por segundo, os pedidos à espera do trabalhador prendiam as 10 ligações, e as gravações esperavam por uma ligação livre. O processador estava a 52 % e não era o limite.
-   - Agora o gerador devolve a ligação do pedido antes de entrar na fila. O gerador encontra-a com `AsyncLocalStorage`, sem a passar de função em função.
+   - Agora o gerador devolve a ligação do pedido antes de entrar na fila. Na altura encontrava-a com `AsyncLocalStorage`; desde a Fase 3 (F3.2) quem pede o PDF passa-lhe a ligação (`geradorPdf(ligacao)`).
    - Dentro de uma transacção, `pausar` não faz nada.
 4. **Partição por ano lectivo** (migração 026):
    - `notas` e `faltas` passaram a tabelas partidas por intervalo do campo `ano` (o primeiro ano da designação: 2026/2027 dá 2026);

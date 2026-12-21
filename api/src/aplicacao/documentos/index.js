@@ -9,7 +9,7 @@ import { obterAluno } from '../pessoas/partilhado.js';
 import { notasDaClasse } from '../historico/index.js';
 import { resumoMatricula } from '../portal/partilhado.js';
 import { contexto, dadosEscola, hoje } from '../cabecalho/index.js';
-import { pauta, termo, certificado, declaracao } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import { ApresentadorPauta } from '../../vistas/notas/ApresentadorPauta.js';
 import { casosDeUsoNotas } from '../notas/index.js';
 import { casosDeUsoConselho } from '../conselho/index.js';
@@ -23,6 +23,7 @@ export { MiniPautaTrimestre, PautaPdf, TermoPdf, PreviaCertificado, EmitirCertif
 
 /** As dependências dos casos de uso dos documentos, sobre a ligação do pedido. */
 export function dependenciasDocumentos(ligacao) {
+  const pdf = geradorPdf(ligacao);
   const notas = casosDeUsoNotas(ligacao);
   return {
     repositorio: new RepositorioDocumentos(ligacao, ligacao.contexto),
@@ -44,7 +45,7 @@ export function dependenciasDocumentos(ligacao) {
     portal: { resumoMatricula },
     transicao: { decidirTransicao },
     cabecalho: { contexto, dadosEscola, hoje },
-    pdf: { pauta, termo, certificado, declaracao },
+    pdf: { pauta: pdf.pauta, termo: pdf.termo, certificado: pdf.certificado, declaracao: pdf.declaracao },
   };
 }
 

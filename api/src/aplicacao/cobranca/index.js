@@ -3,7 +3,7 @@
 import { RepositorioCobranca } from '../../repositorios/RepositorioCobranca.js';
 import { registar } from '../../repositorios/RepositorioAuditoria.js';
 import { dadosEscola } from '../cabecalho/index.js';
-import { notaCobranca } from '../../pdf/gerador.js';
+import { geradorPdf } from '../../pdf/gerador.js';
 import {
   ObterDefinicoes, ActualizarDefinicoes, ResumoCobranca, DefinirPrecoEscola, EmitirNotaCobranca, ListarNotasCobranca,
   RegistarPagamentoNota, NotaCobrancaPdf, AuditoriaPlataforma,
@@ -24,7 +24,7 @@ export function dependenciasCobranca(ligacao) {
     ligacao,
     auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     cabecalho: { dadosEscola },
-    pdf: { notaCobranca },
+    pdf: { notaCobranca: geradorPdf(ligacao).notaCobranca },
     relogio: { hoje: () => dia(Date.now()), amanha: () => dia(Date.now() + 86400000) },
   };
 }
