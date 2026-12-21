@@ -29,12 +29,8 @@ export const dataCurta = (iso) => {
   return `${d}/${m}/${a}`;
 };
 
-/** Número com vírgula decimal: 9.5 → "9,5"; 12 → "12" */
-export const nota = (v, casas = 1) => {
-  if (v === null || v === undefined) return '';
-  const n = Math.round(Number(v) * 10 ** casas) / 10 ** casas;
-  return String(n).replace('.', ',');
-};
+/** Número com vírgula decimal: 9.5 → "9,5"; 12 → "12". A regra é do domínio (dominio/partilhado/nota.js). */
+export { formatarNota as nota } from '../dominio/partilhado/nota.js';
 
 // ======================================================================
 // Valores em Kwanzas por extenso (recibos): 10500 → "dez mil e quinhentos kwanzas"

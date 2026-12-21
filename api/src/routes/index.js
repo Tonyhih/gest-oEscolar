@@ -8,6 +8,7 @@ import * as E from '../validacao/esquemas.js';
 import { exigirAcessoRestrito } from '../middleware/acessoRestrito.js';
 import * as C from '../controllers/index.js';
 import { NotasController } from '../controladores/NotasController.js';
+import { DireccaoTurmaController } from '../controladores/DireccaoTurmaController.js';
 import { AcompanhamentoController } from '../controladores/AcompanhamentoController.js';
 import { AcessoRestritoController } from '../controladores/AcessoRestritoController.js';
 import { HistoricoController } from '../controladores/HistoricoController.js';
@@ -109,9 +110,10 @@ export function criarRotas(config) {
   r.put('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId, body: E.fotografiaQuadro }), T.guardarFotografiaQuadro);
   r.delete('/quadro-honra/especial/fotografias/:id', auth, pode('quadroHonraEspecial.gerir'), v({ params: paramsId }), T.apagarFotografiaQuadro);
   // Painel do director de turma (o serviço verifica que o professor dirige a turma)
-  r.get('/turmas/:id/direccao', auth, pode('direccaoTurma.ver'), v({ params: paramsId, query: E.queryTrimestreOpcional }), T.direccao);
-  r.get('/turmas/:id/encarregados', auth, pode('encarregadosTurma.ver'), v({ params: paramsId }), T.encarregados);
-  r.get('/turmas/:id/encarregados/pdf', auth, pode('encarregadosTurma.ver'), v({ params: paramsId }), caro, T.listaReuniao);
+  const DTC = new DireccaoTurmaController();
+  r.get('/turmas/:id/direccao', auth, pode('direccaoTurma.ver'), v({ params: paramsId, query: E.queryTrimestreOpcional }), DTC.painel);
+  r.get('/turmas/:id/encarregados', auth, pode('encarregadosTurma.ver'), v({ params: paramsId }), DTC.contactos);
+  r.get('/turmas/:id/encarregados/pdf', auth, pode('encarregadosTurma.ver'), v({ params: paramsId }), caro, DTC.listaReuniao);
 
   const M = new MatriculasController();
   // As rotas fixas vêm antes das que têm parâmetros

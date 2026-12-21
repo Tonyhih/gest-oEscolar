@@ -8,7 +8,6 @@ import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import { alunosPermitidos, exigirPropinasVisiveis } from '../aplicacao/portal/partilhado.js';
 import * as financas from '../services/financas.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
-import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as quadroHonra from '../services/quadroHonra.js';
 import { recibo as reciboPdf } from '../pdf/gerador.js';
 
@@ -32,11 +31,6 @@ export const sistema = {
 };
 
 export const turmasCtrl = {
-  direccao: acao((req, d, u) => direccaoTurma.painel(req.bd, u, d.params.id, d.query)),
-  encarregados: acao((req, d, u) => direccaoTurma.contactos(req.bd, u, d.params.id)),
-  async listaReuniao(req, res) {
-    enviarPdf(res, 'lista-reuniao-encarregados.pdf', await direccaoTurma.listaReuniaoPdf(req.bd, req.utilizador, req.dados.params.id));
-  },
   quadroHonra: acao((req, d, u) => quadroHonra.daEscola(req.bd, u, d.query)),
   quadroEspecial: acao((req, d, u) => quadroHonra.especial(req.bd, u)),
   guardarQuadroEspecial: acao((req, d, u) => quadroHonra.guardarEspecial(req.bd, u, d.body)),
