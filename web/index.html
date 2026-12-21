@@ -160,6 +160,8 @@
             <div class="pi-accoes">
               <a class="pi-botao pi-botao-amarelo" href="#/entrar">Entrar no PJschool</a>
               <a class="pi-botao pi-botao-contorno" href="#/entrar?perfil=encarregado">Sou encarregado de educação</a>
+              <!-- Aparece com JavaScript (src/publico/botaoInstalar.js): instala com um toque ou leva aos passos -->
+              <button type="button" class="pi-botao pi-botao-contorno pi-botao-instalar" data-instalar hidden>Instalar PJschool</button>
             </div>
           </div>
         </section>
@@ -228,6 +230,20 @@
               <p>Cada pessoa só vê o que o seu perfil permite, a ligação é cifrada (HTTPS) e as correcções às notas já publicadas ficam registadas na auditoria, com a justificação.</p></details>
             <details><summary>Como começo a usar o PJschool na minha escola?</summary>
               <p>Fale connosco pelo telefone ou WhatsApp 923 833 743 ou pelo e-mail pauloezequiel62@yahoo.com.br. A escola é registada na plataforma e a direcção recebe a conta do director para começar.</p></details>
+          </div>
+        </section>
+
+        <section id="instalar" class="pi-seccao pi-instalar" aria-labelledby="pi-instalar-titulo">
+          <div class="pi-largura">
+            <h2 id="pi-instalar-titulo">Instale o PJschool no telemóvel ou no computador</h2>
+            <p class="pi-intro">O PJschool fica no ecrã principal, com o seu ícone, e abre como uma aplicação, sem a barra do navegador.</p>
+            <button type="button" class="pi-botao pi-botao-amarelo pi-instalar-botao" data-instalar hidden>Instalar PJschool</button>
+            <p class="pi-instalar-feito" data-instalar-feito hidden>O PJschool já está instalado neste aparelho.</p>
+            <ul class="pi-grelha pi-instalar-passos">
+              <li class="pi-cartao" data-passo="android"><h3>Android</h3><p>Abra pjschool.tech no Chrome, toque no menu ⋮ e depois em <strong>Instalar aplicação</strong> (ou <strong>Adicionar ao ecrã principal</strong>).</p></li>
+              <li class="pi-cartao" data-passo="ios"><h3>iPhone e iPad</h3><p>Abra pjschool.tech no Safari, toque em <strong>Partilhar</strong> e depois em <strong>Adicionar ao ecrã principal</strong>.</p></li>
+              <li class="pi-cartao" data-passo="computador"><h3>Computador</h3><p>No Chrome ou no Edge, clique no ícone de instalar no fim da barra de endereço, ou no menu e em <strong>Instalar PJschool</strong>.</p></li>
+            </ul>
           </div>
         </section>
 

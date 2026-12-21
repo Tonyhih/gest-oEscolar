@@ -1,8 +1,11 @@
 import { apanharInstalacao } from './util/instalacao.js';
 import { esperarPelaAplicacao } from './paginaInicial.js';
+import { ligarBotaoInstalar } from './publico/botaoInstalar.js';
 
 // O pedido «Instalar como aplicação» chega cedo, muitas vezes ainda na página inicial pública
 apanharInstalacao();
+// Botão «Instalar PJschool» da página inicial pública
+ligarBotaoInstalar();
 
 // Página inicial pública ou aplicação: a aplicação (Vue, Bootstrap) só se descarrega quando é precisa,
 // para a página pública abrir depressa no telemóvel (ver paginaInicial.js).
