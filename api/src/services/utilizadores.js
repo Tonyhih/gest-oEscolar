@@ -3,7 +3,7 @@ import { naoEncontrado, proibido, regra } from '../middleware/erros.js';
 import { gerarHash, gerarSenha } from './autenticacao.js';
 import { registar } from './auditoria.js';
 import { publico } from './plataforma.js';
-import { dadosEscola } from './documentos.js';
+import { dadosEscola } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
 
 /** RF07: a equipa da escola, com o nome de utilizador gerado (PJ…). */

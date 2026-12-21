@@ -4,7 +4,7 @@
 import { naoEncontrado } from '../middleware/erros.js';
 import { paginar } from '../util/sql.js';
 import { registar } from './auditoria.js';
-import { dadosEscola } from './documentos.js';
+import { dadosEscola } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
 import { Dinheiro } from '../dominio/partilhado/Dinheiro.js';
 import { NotaCobrancaEscola } from '../dominio/financas/NotaCobrancaEscola.js';

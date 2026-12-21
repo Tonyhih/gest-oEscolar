@@ -1,4 +1,4 @@
-// Desenho de cada documento. Recebem dados já preparados (src/services/documentos.js) e devolvem um Buffer PDF.
+// Desenho de cada documento. Recebem dados já preparados (os casos de uso em src/aplicacao) e devolvem um Buffer PDF.
 import { assinaturas, cabecalho, marcaDagua, novoDocumento, paraBuffer, rodape, tabela } from './base.js';
 import { dataCurta, kwanzas, kwanzasPorExtenso, nota, partesData, porExtenso } from '../util/extenso.js';
 

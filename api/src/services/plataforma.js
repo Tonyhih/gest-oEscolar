@@ -3,7 +3,7 @@ import { conflito, naoEncontrado, regra } from '../middleware/erros.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from './autenticacao.js';
 import { registar } from './auditoria.js';
 import { chaveEntrada, limparFalhas } from './tentativas.js';
-import { dadosEscola } from './documentos.js';
+import { dadosEscola } from './cabecalhoDocumentos.js';
 import * as pdf from '../pdf/gerador.js';
 import { lerAnexoDataUrl } from '../util/anexo.js';
 

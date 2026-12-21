@@ -12,14 +12,12 @@ import * as auditoria from '../services/auditoria.js';
 import * as estagios from '../services/estagios.js';
 import * as painel from '../services/painel.js';
 import * as inicio from '../services/inicio.js';
-import * as documentos from '../services/documentos.js';
+import { dadosEscola } from '../services/cabecalhoDocumentos.js';
 import * as historico from '../services/historico.js';
 import * as portal from '../services/portal.js';
-import * as declaracoes from '../services/declaracoes.js';
 import * as financas from '../services/financas.js';
 import * as avisos from '../services/avisos.js';
 import * as avisosEquipa from '../services/avisosEquipa.js';
-import { miniPautaModeloPdf } from '../aplicacao/conselho/index.js';
 import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 import * as direccaoTurma from '../services/direccaoTurma.js';
 import * as acompanhamento from '../services/acompanhamento.js';
@@ -42,29 +40,6 @@ const acao = (fn, estado = 200) => async (req, res) => {
 function enviarPdf(res, nome, buffer) {
   res.type('application/pdf').attachment(nome).send(buffer);
 }
-
-export const documentosCtrl = {
-  async miniPauta(req, res) {
-    const { params, query } = req.dados;
-    enviarPdf(res, `mini-pauta-${query.trimestre}-trimestre.pdf`,
-      await documentos.miniPauta(req.bd, req.utilizador, params.id, params.disciplinaId, query.trimestre));
-  },
-  async miniPautaFinal(req, res) {
-    const { params } = req.dados;
-    enviarPdf(res, 'mini-pauta-final.pdf', await miniPautaModeloPdf(req.bd, req.utilizador, params.id, params.disciplinaId));
-  },
-  async termo(req, res) {
-    enviarPdf(res, 'termo-frequencia-aproveitamento.pdf', await documentos.termo(req.bd, req.utilizador, req.dados.params.id, req.dados.query));
-  },
-  previa: acao((req, d, u) => documentos.previaCertificado(req.bd, u, d.params.id, d.query.ciclo)),
-  emitir: acao((req, d, u) => documentos.emitirCertificado(req.bd, u, d.params.id, d.body), 201),
-  declaracao: acao((req, d, u) => declaracoes.emitir(req.bd, u, d.params.id, d.body), 201),
-  listar: acao((req, d, u) => documentos.listarDocumentos(req.bd, u, d.params.id)),
-  async pdf(req, res) {
-    const r = await documentos.documentoPdf(req.bd, req.utilizador, req.dados.params.id);
-    enviarPdf(res, r.nome, r.pdf);
-  },
-};
 
 export const sistema = {
   saude: acao(async (req) => {
@@ -281,7 +256,7 @@ export const provasCtrl = {
 
 async function enviarRecibo(req, res, permitidos) {
   const d = await financas.dadosRecibo(req.bd, req.utilizador, req.dados.params.id, permitidos);
-  const escola = await documentos.dadosEscola(req.bd, req.utilizador.escolaId);
+  const escola = await dadosEscola(req.bd, req.utilizador.escolaId);
   enviarPdf(res, `recibo-${d.numeroTexto.replace('/', '-')}.pdf`, await reciboPdf({ ...d, escola }));
 }
 

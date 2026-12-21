@@ -4,7 +4,7 @@
 import { camel } from '../util/sql.js';
 import { normalizarTelefone } from '../util/telefone.js';
 import { motivosDeRisco } from './direccaoTurma.js';
-import { dadosEscola } from './documentos.js';
+import { dadosEscola } from './cabecalhoDocumentos.js';
 import { registar } from './auditoria.js';
 import * as pdf from '../pdf/gerador.js';
 

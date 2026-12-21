@@ -7,7 +7,7 @@ import { nota as fNota } from '../util/extenso.js';
 import { ehPedagogica } from '../middleware/autorizacao.js';
 import { obterTurmaAcessivel } from './turmas.js';
 import { SQL_ESTADO_ACESSO } from './pessoas.js';
-import { contexto } from './documentos.js';
+import { contexto } from './cabecalhoDocumentos.js';
 import { registar } from './auditoria.js';
 import * as pdf from '../pdf/gerador.js';
 
