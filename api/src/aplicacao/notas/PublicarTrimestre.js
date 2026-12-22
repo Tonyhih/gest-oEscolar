@@ -10,7 +10,7 @@ export class PublicarTrimestre extends CasoDeUsoNotas {
   async executar(u, { turmaId, trimestre }) {
     const { turma, regime, acesso } = await this.turma(u, turmaId);
     acesso.exigirPublicacao(turma);
-    regime.exigirNotasTrimestrais();
+    this.exigirDoRegime(regime, 'notasTrimestrais');
     (await this.repositorio.estadoTrimestre(turma, trimestre)).exigirPublicavel();
 
     // Faltam notas? Cada aluno activo tem de ter MT em todas as disciplinas (ou a descritiva, na Iniciação)
