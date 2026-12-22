@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { api } from '@/api/cliente.js';
+import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { kz, METODOS } from '@/util/formatar.js';
@@ -11,8 +11,8 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 // mês anterior, os maiores devedores (com o WhatsApp do encarregado) e os pedidos de documentos por tratar.
 const props = defineProps({ pedidosDocumentos: { type: Object, default: () => ({ pendentes: 0, prontos: 0 }) } });
 const auth = useAutenticacao();
-const relatorio = usePedido(() => api.get('/financas/relatorio'));
-const dividas = usePedido(() => api.get('/financas/dividas'), { inicial: [] });
+const relatorio = usePedido(() => recursoFinancas.relatorio());
+const dividas = usePedido(() => recursoFinancas.dividas(), { inicial: [] });
 const r = computed(() => relatorio.dados.value);
 const maiores = computed(() => dividas.dados.value.slice(0, 5));
 const totalDividas = computed(() => dividas.dados.value.reduce((s, d) => s + d.total, 0));

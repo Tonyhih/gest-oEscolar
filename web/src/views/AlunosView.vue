@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -14,7 +14,7 @@ const route = useRoute();
 const pesquisa = ref(String(route.query.pesquisa ?? ''));
 const pagina = ref(1);
 const { dados, carregando, erro, executar } = usePedido(
-  () => api.get('/alunos', { pesquisa: pesquisa.value || undefined, pagina: pagina.value, limite: 20 }),
+  () => recursoAlunos.listar({ pesquisa: pesquisa.value || undefined, pagina: pagina.value, limite: 20 }),
   { inicial: { dados: [], total: 0, pagina: 1, limite: 20 } });
 
 let espera;
@@ -33,7 +33,7 @@ const accao = useAccao();
 const novo = reactive({ nome: '', dataNascimento: '', sexo: 'F', numeroProcesso: '', naturalidade: '', morada: '', telefone: '' });
 async function criar() {
   const corpo = Object.fromEntries(Object.entries(novo).filter(([, v]) => v !== ''));
-  const r = await accao.correr(() => api.post('/alunos', corpo));
+  const r = await accao.correr(() => recursoAlunos.criar(corpo));
   if (r) router.push({ name: 'aluno', params: { id: r.id } });
 }
 </script>

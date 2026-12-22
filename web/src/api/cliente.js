@@ -4,7 +4,7 @@
 import * as armazem from '@/offline/armazem.js';
 import { marcarComLigacao, marcarSemLigacao } from '@/offline/estado.js';
 import { procurarAlunosGuardados } from '@/offline/alternativas.js';
-import { ComandoOffline } from '@/offline/ComandoOffline.js';
+import { ComandoOffline } from '@/offline/comandos.js';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1').replace(/\/+$/, '');
 
