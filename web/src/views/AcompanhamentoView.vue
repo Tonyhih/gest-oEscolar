@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, descarregar } from '@/api/cliente.js';
+import { acompanhamento as recursoAcompanhamento } from '@/api/recursos/academico.js';
 import { pautas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1 } from '@/util/formatar.js';
@@ -29,7 +29,7 @@ const atrasados = computed(() => q.value.todos !== '1');
 const vista = computed(() => (q.value.vista === 'professor' ? 'professor' : 'turma'));
 const mudar = (alt) => router.replace({ query: { ...q.value, ...alt } });
 
-const pedido = usePedido(() => api.get('/acompanhamento', { trimestre: trimestrePedido.value }));
+const pedido = usePedido(() => recursoAcompanhamento.obter({ trimestre: trimestrePedido.value }));
 const a = computed(() => pedido.dados.value);
 const n = computed(() => a.value?.trimestre);
 // O trimestre muda o pedido (também com o «voltar»); os outros filtros são só de apresentação
@@ -76,7 +76,7 @@ async function avisarTodos() {
   const quantos = comConta.value.length;
   if (!quantos) return;
   if (!confirm(`Enviar um lembrete na app a ${quantos === 1 ? comConta.value[0].nome : `${quantos} professores`}? Cada um vê no Início as turmas e disciplinas que faltam no ${n.value}.º trimestre e o prazo.`)) return;
-  const r = await lembretes.correr(() => api.post('/acompanhamento/lembretes', { trimestre: n.value }, undefined, { fila: false }));
+  const r = await lembretes.correr(() => recursoAcompanhamento.lembrarProfessores({ trimestre: n.value }, undefined, { fila: false }));
   if (r) lembretes.sucesso.value = textoLembretes(r);
 }
 
@@ -111,7 +111,7 @@ const aproveitamento = computed(() => {
   if (!ap) return null;
   return { ...ap, classes: classe.value ? ap.classes.filter((k) => k.codigo === classe.value) : ap.classes };
 });
-const pdf = () => accao.correr(() => descarregar('/acompanhamento/aproveitamento/pdf', `aproveitamento-${n.value}-trimestre.pdf`, { trimestre: n.value }));
+const pdf = () => accao.correr(() => recursoAcompanhamento.aproveitamentoPdf(`aproveitamento-${n.value}-trimestre.pdf`, { trimestre: n.value }));
 
 // ---- Em risco
 const emRisco = computed(() => (a.value?.emRisco ?? []).filter((r) => !classe.value || r.classe === classe.value));

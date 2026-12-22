@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, descarregar } from '@/api/cliente.js';
+import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -21,10 +21,10 @@ const separador = computed(() => (SEPARADORES.includes(route.query.separador) ? 
 const mudarSeparador = (s) => router.replace({ query: { ...route.query, separador: s === 'cobranca' ? undefined : s } });
 
 const accao = useAccao();
-const definicoes = usePedido(() => api.get('/plataforma/definicoes'), { inicial: { precoAluno: 0, pedidoAssinadoObrigatorio: false } });
-const resumo = usePedido(() => api.get('/plataforma/cobranca'), { inicial: { precoPlataforma: 0, escolas: [], totais: {} } });
+const definicoes = usePedido(() => recursoPlataforma.definicoes(), { inicial: { precoAluno: 0, pedidoAssinadoObrigatorio: false } });
+const resumo = usePedido(() => recursoPlataforma.cobranca(), { inicial: { precoPlataforma: 0, escolas: [], totais: {} } });
 const filtro = reactive({ estado: '', escola: '' });
-const notas = usePedido(() => api.get('/plataforma/notas-cobranca', { estado: filtro.estado || undefined, escola: filtro.escola || undefined }),
+const notas = usePedido(() => recursoPlataforma.notasCobranca({ estado: filtro.estado || undefined, escola: filtro.escola || undefined }),
   { inicial: { notas: [], totais: { porPagar: 0, pago: 0 } } });
 watch(filtro, () => notas.executar());
 const recarregar = () => { resumo.executar(); notas.executar(); };
@@ -37,7 +37,7 @@ async function gravarPrecoPlataforma() {
   erroPrecoPlataforma.value = '';
   const preco = lerPreco(precoPlataforma.value) ?? 0;
   if (Number.isNaN(preco)) { erroPrecoPlataforma.value = 'Escreva o preço só com algarismos (até 2 casas decimais), por exemplo 1500 ou 1500,50.'; return; }
-  const r = await accao.correr(() => api.patch('/plataforma/definicoes', { precoAluno: preco }, { fila: false }), 'Preço por aluno da plataforma gravado.');
+  const r = await accao.correr(() => recursoPlataforma.gravarDefinicoes({ precoAluno: preco }, { fila: false }), 'Preço por aluno da plataforma gravado.');
   if (r) { definicoes.dados.value = r; resumo.executar(); }
 }
 
@@ -53,7 +53,7 @@ async function gravarPrecoEscola(usarPlataforma = false) {
     precoEscola.erro = 'Escreva o preço só com algarismos (até 2 casas decimais), ou use o preço da plataforma.';
     return;
   }
-  const r = await accao.correr(() => api.put(`/plataforma/escolas/${precoEscola.escola.id}/preco-aluno`, { precoAluno: preco }, undefined, { fila: false }),
+  const r = await accao.correr(() => recursoPlataforma.precoAluno(precoEscola.escola.id, { precoAluno: preco }, undefined, { fila: false }),
     usarPlataforma ? 'A escola passou a usar o preço da plataforma.' : 'Preço por aluno da escola gravado.');
   if (r) { precoEscola.escola = null; resumo.executar(); }
 }
@@ -69,24 +69,24 @@ async function gerarNota() {
   const e = nova.escola;
   const total = valorCobranca(e.alunosMatriculados, e.precoAluno);
   if (!confirm(textoConfirmacaoNota({ escola: e.nome, alunos: e.alunosMatriculados, preco: e.precoAluno, total, referencia: nova.referencia.trim(), kz }))) return;
-  const r = await accao.correr(() => api.post(`/plataforma/escolas/${e.id}/notas-cobranca`,
+  const r = await accao.correr(() => recursoPlataforma.emitirNotaCobranca(e.id,
     { referencia: nova.referencia.trim(), observacao: nova.observacao.trim() || undefined }, undefined, { fila: false }),
   'Nota de cobrança gerada.');
   if (r) { notaCriada.value = r; nova.escola = null; recarregar(); }
 }
-const descarregarNota = (n) => accao.correr(() => descarregar(`/plataforma/notas-cobranca/${n.id}/pdf`, `nota-cobranca-${n.numero}-${n.ano}.pdf`));
+const descarregarNota = (n) => accao.correr(() => recursoPlataforma.notaCobrancaPdf(n.id, `nota-cobranca-${n.numero}-${n.ano}.pdf`));
 
 // ---------------------------------------------------------------- Pago ou não pago
 const pagamento = reactive({ notaId: null, data: hoje() });
 async function marcarPaga(n) {
   if (!confirm(textoConfirmacaoPagamento({ numeroTexto: n.numeroTexto, escola: n.escola, paga: true }))) return;
-  const r = await accao.correr(() => api.patch(`/plataforma/notas-cobranca/${n.id}/pagamento`, { paga: true, data: pagamento.data }, { fila: false }),
+  const r = await accao.correr(() => recursoPlataforma.pagamentoNotaCobranca(n.id, { paga: true, data: pagamento.data }, { fila: false }),
     `Nota ${n.numeroTexto} registada como paga.`);
   if (r) { pagamento.notaId = null; recarregar(); }
 }
 async function marcarNaoPaga(n) {
   if (!confirm(textoConfirmacaoPagamento({ numeroTexto: n.numeroTexto, escola: n.escola, paga: false }))) return;
-  const r = await accao.correr(() => api.patch(`/plataforma/notas-cobranca/${n.id}/pagamento`, { paga: false }, { fila: false }),
+  const r = await accao.correr(() => recursoPlataforma.pagamentoNotaCobranca(n.id, { paga: false }, { fila: false }),
     `Nota ${n.numeroTexto} registada como não paga.`);
   if (r) recarregar();
 }

@@ -34,6 +34,32 @@ describe('Registar e corrigir o local da escola', () => {
   });
 });
 
+describe('Mudar o nome da escola', () => {
+  let ctx;
+  beforeAll(async () => { ctx = await criarContexto(); });
+
+  it('o administrador muda o nome; fica na auditoria com o antigo; o código não muda', async () => {
+    const id = await escolaId(ctx, 'HBO-201');
+    const antes = (await ctx.um('SELECT nome FROM escolas WHERE id = $1', [id])).nome;
+    const r = await ctx.como(ADMIN).patch(`/plataforma/escolas/${id}/nome`).send({ nome: '  Escola Renomeada Fictícia  ' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ nome: 'Escola Renomeada Fictícia', codigo: 'HBO-201' });
+    const a = await ctx.um(`SELECT antes, depois FROM auditoria WHERE entidade_id = $1 AND accao = 'actualizar_nome'`, [id]);
+    expect(a).toEqual({ antes: { nome: antes }, depois: { nome: 'Escola Renomeada Fictícia' } });
+    // A lista da plataforma e a sessão da equipa já mostram o nome novo
+    expect((await ctx.como(ADMIN).get('/plataforma/escolas')).body.dados.find((e) => e.id === id).nome).toBe('Escola Renomeada Fictícia');
+    expect((await ctx.como(B.secretaria).get('/auth/eu')).body.escola.nome).toBe('Escola Renomeada Fictícia');
+  });
+
+  it('recusa nome curto, campos a mais, escola inexistente e quem não é da plataforma', async () => {
+    const id = await escolaId(ctx, 'LDA-101');
+    expect((await ctx.como(ADMIN).patch(`/plataforma/escolas/${id}/nome`).send({ nome: 'ab' })).status).toBe(400);
+    expect((await ctx.como(ADMIN).patch(`/plataforma/escolas/${id}/nome`).send({ nome: 'Nome Válido', codigo: 'X-1' })).status).toBe(400);
+    expect((await ctx.como(ADMIN).patch('/plataforma/escolas/00000000-0000-4000-8000-000000000000/nome').send({ nome: 'Nome Válido' })).status).toBe(404);
+    expect((await ctx.como(A.director).patch(`/plataforma/escolas/${id}/nome`).send({ nome: 'Nome Válido' })).status).toBe(403);
+  });
+});
+
 describe('Logótipo da escola', () => {
   let ctx;
   beforeAll(async () => { ctx = await criarContexto(); });
