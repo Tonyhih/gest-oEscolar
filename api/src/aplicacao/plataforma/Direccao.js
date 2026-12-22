@@ -3,20 +3,21 @@ import { naoEncontrado, regra } from '../../middleware/erros.js';
 import { Direccao, PERFIS_EQUIPA } from '../../dominio/plataforma/index.js';
 import { publico } from '../../vistas/utilizadores/publico.js';
 import { CasoDeUsoPlataforma, lerPedidoAssinado } from './CasoDeUsoPlataforma.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 const EXTENSOES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 /** RF02: conta do director. A palavra-passe provisória só é devolvida nesta resposta. */
 export class CriarDirector extends CasoDeUsoPlataforma {
   async executar(u, escolaId, { nome, email }) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       await this.exigirEscola(uow, escolaId);
       Direccao.exigirSemDirector(await uow.directoresActivos(escolaId));
       const { palavraPasseProvisoria, hash } = await this.provisoria();
       const director = await uow.inserirUtilizador({
         escola_id: escolaId, nome, email, perfil: 'director', palavra_passe_hash: hash, trocar_palavra_passe: true,
       });
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: director.id, accao: 'criar_director' });
+      eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: director.id, accao: 'criar_director' }));
       return { utilizador: publico(director), palavraPasseProvisoria };
     });
   }
@@ -46,7 +47,7 @@ export class EquipaDaEscola extends CasoDeUsoPlataforma {
  */
 export class MudarDirector extends CasoDeUsoPlataforma {
   async executar(u, escolaId, { novo, anterior }) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       // FOR UPDATE: duas trocas ao mesmo tempo na mesma escola esperam uma pela outra
       await this.exigirEscola(uow, escolaId, { bloquear: true });
       const antigos = await uow.directoresActivos(escolaId);
@@ -73,7 +74,7 @@ export class MudarDirector extends CasoDeUsoPlataforma {
         }
       }
       const anteriores = antigos.map((a) => ({ id: a.id, nome: a.nome, ficou: anterior }));
-      await this.registarNaEscola(uow, u, escolaId, {
+      this.registarNaEscola(eventos, u, escolaId, {
         entidade: 'utilizador', entidadeId: director.id, accao: 'mudar_director',
         antes: { directores: anteriores.map(({ id, nome }) => ({ id, nome })) },
         depois: { director: { id: director.id, nome: director.nome, funcaoAnterior }, anteriorFica: anterior },
@@ -102,7 +103,7 @@ export class NotaPedidoPalavraPasse extends CasoDeUsoPlataforma {
 export class RedefinirPalavraPasseDirector extends CasoDeUsoPlataforma {
   async executar(u, escolaId, { utilizadorId, pedido } = {}) {
     const anexo = pedido ? lerPedidoAssinado(pedido.ficheiro) : null;
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       Direccao.exigirPedidoSeObrigatorio(Boolean(anexo), await uow.pedidoAssinadoObrigatorio());
       await this.exigirEscola(uow, escolaId);
       const alvo = Direccao.alvoDaRedefinicao(await uow.directoresActivos(escolaId), utilizadorId);
@@ -114,7 +115,7 @@ export class RedefinirPalavraPasseDirector extends CasoDeUsoPlataforma {
       const chaves = [alvo.email && this.tentativas.chaveEntrada('email', alvo.email),
         alvo.nome_utilizador && this.tentativas.chaveEntrada('utilizador', alvo.nome_utilizador)].filter(Boolean);
       if (chaves.length) await this.tentativas.limparFalhas(uow.cliente, chaves);
-      await this.registarNaEscola(uow, u, escolaId, {
+      this.registarNaEscola(eventos, u, escolaId, {
         entidade: 'utilizador', entidadeId: director.id, accao: 'redefinir_palavra_passe_director',
         depois: { director: { id: director.id, nome: director.nome }, pedidoAssinado: guardado?.id ?? null },
       });
