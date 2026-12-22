@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   ListarAlunos, ObterAluno, CriarAluno, ActualizarAluno, DefinirEncarregados, CriarEncarregado, CriarProfessor, ActualizarProfessor,
   inserirEncarregadoPrincipal, encarregadoPorTelefone,
@@ -41,8 +42,16 @@ function pessoasFalsas(consultas = {}) {
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+    },
   };
   return { deps, registo, uow };
 }
@@ -75,6 +84,8 @@ describe('Alunos', () => {
     const { deps, registo } = pessoasFalsas();
     await new CriarAluno(deps).executar(secretaria, { nome: 'Bia' });
     expect(registo.alunos[0]).toMatchObject({ nome: 'Bia', escola_id: 'e1', numero_processo: expect.stringMatching(/^ESC-0*42$/) });
+    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'aluno', entidadeId: 'a9', accao: 'criar',
+      antes: null, depois: null, justificacao: null }]);
   });
 
   it('actualizar guarda antes e depois na auditoria', async () => {
