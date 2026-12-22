@@ -226,7 +226,7 @@ No front-end, as mesmas listas de perfis estão repetidas em `meta.perfis` de `w
 
 **Cobrança da plataforma às escolas** (`services/cobranca.js`, estilo antigo): preço por aluno (da plataforma ou da escola) × alunos matriculados, notas de cobrança "NC n/ano" e registo de pago/não pago. Os valores são calculados com `Number` e `Math.round(… * 100) / 100` (linhas 14, 98, 103), sem `Dinheiro`.
 
-**Comparticipações:** **Dúvida.** Não encontrei no código nenhuma regra de comparticipação, desconto, bolsa ou pagamento parcial por aluno. A palavra só aparece como natureza da escola (`'comparticipada'` em `001_inicial.sql`, linha 33, e `validacao/esquemas.js`, linha 54). Uma isenção faz-se hoje anulando a cobrança com motivo (`aplicacao/financas/Anulacoes.js`). É preciso confirmar com o responsável o que "comparticipação" deve significar no sistema.
+**Comparticipações:** **Resolvido (22 dez 2026).** Decisão do António (22 dez 2026): a comparticipação é o que os alunos pagam nas escolas públicas e comparticipadas, como a propina nas privadas; o nome no ecrã fica «Propina» em todas; cada escola define o seu valor e a sua multa por atraso. O código já faz isto: não há regra própria para a natureza `'comparticipada'` nem para `'publica'`, e uma isenção continua a fazer-se anulando a cobrança com motivo (`aplicacao/financas/Anulacoes.js`).
 
 ---
 
@@ -335,7 +335,7 @@ O `README.md` fala em "443 testes" da API; a contagem actual é maior (666 casos
 ## 13. Dúvidas registadas
 
 1. A produção está mesmo no Neon? O código só confirma PostgreSQL (secção 1.1).
-2. O que significa "comparticipação" no sistema? Não há regra no código (secção 8).
+2. ~~O que significa "comparticipação" no sistema?~~ Respondido a 22 dez 2026: a mesma regra da propina (secção 8).
 3. Uma grelha de notas enviada mais tarde pelo modo offline pode substituir uma correcção feita entretanto? (secção 6).
 4. Todas as alterações ficam na auditoria? Não há teste que o garanta (secção 7).
 5. `render.yaml` e a publicação no Render ainda são usados?
