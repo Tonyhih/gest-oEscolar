@@ -6,10 +6,12 @@ export const CICLOS = {
   ii_ciclo_geral: 'II Ciclo do Ensino Secundário Geral (10.ª, 11.ª e 12.ª classes)',
   ii_ciclo_tecnico: 'II Ciclo Técnico-Profissional (10.ª a 13.ª classes)',
   i_ciclo_tecnico: 'Formação Profissional Básica (7.ª, 8.ª e 9.ª classes, curso técnico)',
+  formacao_continua: 'Formação contínua (Agregação Pedagógica, cursos de curta duração)',
 };
 export const CICLOS_CURTOS = {
   primario: 'Ensino Primário', i_ciclo: 'I Ciclo', ii_ciclo_geral: 'II Ciclo geral', ii_ciclo_tecnico: 'II Ciclo técnico-profissional',
   i_ciclo_tecnico: 'Formação Profissional Básica',
+  formacao_continua: 'Formação contínua',
 };
 export const COMPONENTES = {
   geral: 'Formação Geral', especifica: 'Formação Específica', opcao: 'Opção',
@@ -49,4 +51,30 @@ export function celulaPrevia(d, i) {
 /** «Falta o nome do pai», «Falta a data de emissão do B.I.» */
 export function textoDadoEmFalta(f) {
   return `Falta ${/^(data|naturalidade|província|nacionalidade)/.test(f) ? 'a' : 'o'} ${f}`;
+}
+
+/** Formulário vazio da formação contínua (o PJschool não tem turmas destes cursos: a secretaria escreve os módulos). */
+export const formacaoVazia = () => ({
+  curso: '', dataConclusao: '', horas: '', creditos: '', coordenador: '', formador: '', certidaoFormador: '', accaoFormativa: '',
+  modulos: [{ nome: '', modalidade: 'Presencial', classificacao: '' }],
+});
+
+/** O formulário da formação contínua como a API o pede: números, sem módulos vazios nem campos em branco. */
+export function corpoFormacao(f) {
+  const texto = (v) => (String(v ?? '').trim() || undefined);
+  const numero = (v) => (v === '' || v === null || v === undefined ? undefined : Number(v));
+  return {
+    curso: texto(f.curso), dataConclusao: texto(f.dataConclusao), horas: numero(f.horas), creditos: numero(f.creditos),
+    coordenador: texto(f.coordenador), formador: texto(f.formador), certidaoFormador: texto(f.certidaoFormador),
+    accaoFormativa: texto(f.accaoFormativa),
+    modulos: f.modulos.filter((m) => String(m.nome ?? '').trim())
+      .map((m) => ({ nome: m.nome.trim(), modalidade: texto(m.modalidade), classificacao: numero(m.classificacao) })),
+  };
+}
+
+/** Já se pode emitir: curso, data, horas e pelo menos um módulo, todos com classificação de 0 a 20. */
+export function formacaoCompleta(f) {
+  const c = corpoFormacao(f);
+  const nota = (v) => typeof v === 'number' && v >= 0 && v <= 20;
+  return Boolean(c.curso && c.dataConclusao && c.horas > 0 && c.modulos.length && c.modulos.every((m) => nota(m.classificacao)));
 }

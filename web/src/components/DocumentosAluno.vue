@@ -1,10 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { api, descarregar } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { dataHora, nota1 } from '@/util/formatar.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
-import { CICLOS, CICLOS_CURTOS, celulaPrevia, cicloSugerido, textoDadoEmFalta, textoFalta } from '@/util/certificados.js';
+import {
+  CICLOS, CICLOS_CURTOS, celulaPrevia, cicloSugerido, corpoFormacao, formacaoCompleta, formacaoVazia, textoDadoEmFalta, textoFalta,
+} from '@/util/certificados.js';
 
 // Termo de frequência e aproveitamento e certificados (modelos do MED) de um aluno
 const props = defineProps({ aluno: { type: Object, required: true } });
@@ -55,13 +57,18 @@ const linhasPrevia = computed(() => {
   return linhas;
 });
 const conferidoPor = ref('');
+// Formação contínua: os módulos, as horas e as classificações escritos aqui
+const formacao = reactive(formacaoVazia());
+const eFormacao = computed(() => ciclo.value === 'formacao_continua');
+const podeEmitir = computed(() => (eFormacao.value
+  ? previa.value?.dadosEmFalta.length === 0 && formacaoCompleta(formacao) : previa.value?.completo));
 async function verificar() {
   previa.value = await accao.correr(() => api.get(`/alunos/${props.aluno.id}/certificados/previa`, { ciclo: ciclo.value }));
 }
 async function emitir(rascunho) {
   if (!rascunho && !confirm('Emitir o certificado com o número seguinte? Um certificado emitido não se pode apagar.')) return;
   const corpo = { ciclo: ciclo.value, rascunho, livroRegisto: livroRegisto.value || undefined, folhaRegisto: folhaRegisto.value || undefined,
-                  conferidoPor: conferidoPor.value || undefined };
+                  conferidoPor: conferidoPor.value || undefined, formacao: eFormacao.value ? corpoFormacao(formacao) : undefined };
   const doc = await accao.correr(() => api.post(`/alunos/${props.aluno.id}/certificados`, corpo),
     rascunho ? 'Rascunho gerado.' : 'Certificado emitido.');
   if (doc) {
@@ -114,7 +121,48 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
       </div>
 
       <template v-if="previa">
-        <div v-if="!previa.completo" class="alert alert-warning small mt-2 mb-2" role="status">
+        <div v-if="eFormacao" class="border rounded p-2 mt-2 mb-2">
+          <p class="small text-body-secondary mb-2">Escreva o curso, as horas e os módulos com a classificação de cada um (0 a 20). A média final é a média dos módulos.</p>
+          <div class="row g-2">
+            <div class="col-12 col-md-6"><label class="form-label small mb-0" for="f-curso">Formação em</label>
+              <input id="f-curso" v-model="formacao.curso" class="form-control form-control-sm" placeholder="Ex.: Agregação Pedagógica em Ensino da Matemática" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="f-data">Concluída em</label>
+              <input id="f-data" v-model="formacao.dataConclusao" type="date" class="form-control form-control-sm" /></div>
+            <div class="col-3 col-md-2"><label class="form-label small mb-0" for="f-horas">Horas</label>
+              <input id="f-horas" v-model="formacao.horas" type="number" min="1" class="form-control form-control-sm" /></div>
+            <div class="col-3 col-md-2"><label class="form-label small mb-0" for="f-cred">Créditos</label>
+              <input id="f-cred" v-model="formacao.creditos" type="number" min="0" step="0.5" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-4"><label class="form-label small mb-0" for="f-coord">Coordenador(a) Pedagógico(a)</label>
+              <input id="f-coord" v-model="formacao.coordenador" class="form-control form-control-sm" /></div>
+            <div class="col-8 col-md-4"><label class="form-label small mb-0" for="f-form">Formador(a)</label>
+              <input id="f-form" v-model="formacao.formador" class="form-control form-control-sm" /></div>
+            <div class="col-4 col-md-2"><label class="form-label small mb-0" for="f-cert">Certidão de aptidão n.º</label>
+              <input id="f-cert" v-model="formacao.certidaoFormador" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="f-accao">Acção formativa n.º</label>
+              <input id="f-accao" v-model="formacao.accaoFormativa" class="form-control form-control-sm" /></div>
+          </div>
+          <table class="table table-sm small mt-2 mb-1">
+            <thead><tr><th>Módulo</th><th>Modalidade</th><th>Classificação</th><th><span class="visually-hidden">Tirar</span></th></tr></thead>
+            <tbody>
+              <tr v-for="(m, i) in formacao.modulos" :key="i">
+                <td><input v-model="m.nome" class="form-control form-control-sm" :aria-label="`Módulo ${i + 1}`" /></td>
+                <td><input v-model="m.modalidade" class="form-control form-control-sm" :aria-label="`Modalidade do módulo ${i + 1}`" /></td>
+                <td style="width: 7rem"><input v-model="m.classificacao" type="number" min="0" max="20" class="form-control form-control-sm" :aria-label="`Classificação do módulo ${i + 1}`" /></td>
+                <td style="width: 3rem"><button type="button" class="btn btn-sm btn-outline-danger" :disabled="formacao.modulos.length === 1"
+                                                :aria-label="`Tirar o módulo ${i + 1}`" @click="formacao.modulos.splice(i, 1)">×</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="formacao.modulos.length >= 40"
+                  @click="formacao.modulos.push({ nome: '', modalidade: 'Presencial', classificacao: '' })">Mais um módulo</button>
+        </div>
+        <template v-if="eFormacao">
+          <div v-if="previa.dadosEmFalta.length" class="alert alert-warning small mt-2 mb-2" role="status">
+            <strong>Ainda não se pode emitir:</strong>
+            <ul class="mb-0"><li v-for="f in previa.dadosEmFalta" :key="f">{{ textoDadoEmFalta(f) }} (edite os dados do aluno acima).</li></ul>
+          </div>
+        </template>
+        <div v-else-if="!previa.completo" class="alert alert-warning small mt-2 mb-2" role="status">
           <strong>Ainda não se pode emitir:</strong>
           <ul class="mb-0">
             <li v-for="f in previa.emFalta" :key="f">{{ textoFalta(f) }}</li>
@@ -155,10 +203,10 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
         <div class="row g-2 align-items-end">
           <div class="col-6 col-md-3"><label class="form-label small mb-0" for="c-livro">{{ ciclo === 'ii_ciclo_tecnico' ? 'Livro de termos n.º' : 'Livro de registo n.º' }}</label><input id="c-livro" v-model="livroRegisto" class="form-control form-control-sm" /></div>
           <div class="col-6 col-md-2"><label class="form-label small mb-0" for="c-folha">Folha</label><input id="c-folha" v-model="folhaRegisto" class="form-control form-control-sm" /></div>
-          <div class="col-12 col-md-3"><label class="form-label small mb-0" for="c-conf">Conferido por</label><input id="c-conf" v-model="conferidoPor" class="form-control form-control-sm" /></div>
+          <div v-if="!eFormacao" class="col-12 col-md-3"><label class="form-label small mb-0" for="c-conf">Conferido por</label><input id="c-conf" v-model="conferidoPor" class="form-control form-control-sm" /></div>
           <div class="col-12 col-md-4 d-flex gap-2 flex-wrap">
             <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="accao.ocupado.value" @click="emitir(true)">Rascunho (PDF)</button>
-            <button type="button" class="btn btn-sm btn-primary" :disabled="!previa.completo || accao.ocupado.value" @click="emitir(false)">Emitir certificado</button>
+            <button type="button" class="btn btn-sm btn-primary" :disabled="!podeEmitir || accao.ocupado.value" @click="emitir(false)">Emitir certificado</button>
           </div>
         </div>
       </template>
