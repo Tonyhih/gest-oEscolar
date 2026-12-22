@@ -1,19 +1,26 @@
 import { NOTAS_DA_FORMULA, classificacaoFinalCurso, mediaArredondada, notaArredondadaOuNula } from '../avaliacao/MediasCertificado.js';
 
 // Certificados (modelos do MED): Ensino Primário (2.ª, 4.ª e 6.ª), I Ciclo (7.ª, 8.ª e 9.ª), II Ciclo geral
-// (10.ª, 11.ª e 12.ª) e II Ciclo técnico-profissional (10.ª a 13.ª: as notas das disciplinas são da 10.ª à 12.ª;
-// a 13.ª é o estágio). Regras sem SQL nem HTTP (saíram de services/documentos.js na Fase 3).
+// (10.ª, 11.ª e 12.ª), II Ciclo técnico-profissional (10.ª a 13.ª: as notas das disciplinas são da 10.ª à 12.ª;
+// a 13.ª é o estágio) e Formação Profissional Básica (I Ciclo técnico, 7.ª a 9.ª, com a Prova de Aptidão
+// Técnica). Regras sem SQL nem HTTP (saíram de services/documentos.js na Fase 3).
 
 export const CLASSES_CICLO = {
   primario: ['2', '4', '6'], i_ciclo: ['7', '8', '9'], ii_ciclo_geral: ['10', '11', '12'], ii_ciclo_tecnico: ['10', '11', '12'],
+  i_ciclo_tecnico: ['7', '8', '9'],
 };
 export const II_CICLO = ['ii_ciclo_geral', 'ii_ciclo_tecnico'];
-const RAMO_CICLO = { ii_ciclo_geral: 'geral', ii_ciclo_tecnico: 'tecnico_profissional' };
+/** Ciclos com curso (área ou especialidade) no certificado e o ramo que o curso tem de ter. */
+const RAMO_CICLO = { ii_ciclo_geral: 'geral', ii_ciclo_tecnico: 'tecnico_profissional', i_ciclo_tecnico: 'tecnico_profissional' };
+/** Ciclos técnicos: a Classificação Final do Curso junta a média das disciplinas e a prova (PAP no médio, PAT no básico). */
+const CICLO_TECNICO = ['ii_ciclo_tecnico', 'i_ciclo_tecnico'];
 /** Componentes de formação, pela ordem em que aparecem no certificado. */
 export const COMPONENTES = {
   ii_ciclo_geral: [['geral', 'Formação Geral'], ['especifica', 'Formação Específica'], ['opcao', 'Opção']],
   ii_ciclo_tecnico: [['sociocultural', 'Componente Sociocultural'], ['cientifica', 'Componente Científica'],
     ['tecnica', 'Componentes Técnica, Tecnológica e Prática']],
+  // Formação Profissional Básica (DE 479/18): os componentes dos planos do I Ciclo técnico no catálogo nacional
+  i_ciclo_tecnico: [['geral', 'Formação Geral'], ['especifica', 'Formação Específica'], ['tecnica', 'Formação Técnica, Tecnológica e Prática']],
 };
 /** Dados pessoais que o certificado leva. */
 export const CAMPOS_ALUNO = {
@@ -30,7 +37,8 @@ export const CAMPOS_ALUNO = {
 export class Certificado {
   /** Classes do ciclo, pela ordem do certificado. */
   static classes(ciclo) { return CLASSES_CICLO[ciclo]; }
-  static temCurso(ciclo) { return II_CICLO.includes(ciclo); }
+  static temCurso(ciclo) { return Boolean(RAMO_CICLO[ciclo]); }
+  static eTecnico(ciclo) { return CICLO_TECNICO.includes(ciclo); }
   static temComponentes(ciclo) { return Boolean(COMPONENTES[ciclo]); }
 
   /**
@@ -88,18 +96,31 @@ export class Certificado {
       const sem = contam.filter((d) => d.media === null).map((d) => d.nome);
       emFalta.push(sem.length ? `notas finais de ${sem.join(', ')}` : 'notas finais de todas as disciplinas, em todas as classes do ciclo');
     }
-    if (II_CICLO.includes(ciclo)) {
-      if (!curso) emFalta.push('curso do aluno (matrícula no sistema numa classe do II Ciclo)');
+    if (RAMO_CICLO[ciclo]) {
+      const nomeCiclo = ciclo === 'i_ciclo_tecnico' ? 'I Ciclo' : 'II Ciclo';
+      if (!curso) emFalta.push(`curso do aluno (matrícula no sistema numa classe do ${nomeCiclo})`);
       else if (curso.ramo !== RAMO_CICLO[ciclo]) {
+        const outro = ciclo === 'i_ciclo_tecnico' ? 'o certificado do I Ciclo geral'
+          : curso.ramo === 'geral' ? 'o certificado do II Ciclo geral' : 'o certificado do II Ciclo técnico-profissional';
         emFalta.push(curso.ramo === 'geral'
-          ? `o curso ${curso.nome} é do ensino geral: escolha o certificado do II Ciclo geral`
-          : `o curso ${curso.nome} é técnico-profissional: escolha o certificado do II Ciclo técnico-profissional`);
+          ? `o curso ${curso.nome} é do ensino geral: escolha ${outro}`
+          : `o curso ${curso.nome} é técnico-profissional: escolha ${outro}`);
       }
     }
 
-    // Técnico-profissional: Média Anual (MA), Prova de Aptidão Profissional (PAP), Estágio Curricular (NEC)
+    // Técnico-profissional: Média Anual (MA), Prova de Aptidão Profissional (PAP), Estágio Curricular (NEC).
+    // Formação Profissional Básica: só a fórmula do modelo, (2 × PC + PAP) / 3, com a Prova de Aptidão Técnica.
     let tecnico = null;
     let anoEstagio = null;
+    if (ciclo === 'i_ciclo_tecnico') {
+      const pap = notaArredondadaOuNula(estagio?.tfc_nota);
+      if (pap === null) emFalta.push('nota da prova de aptidão técnica (PAT: nota do TFC)');
+      const ma = mediaGeral;
+      const cfc = classificacaoFinalCurso({ ma, pap, nec: null }, '2pc_pap');
+      tecnico = { ma, pap, nec: null, cfc, formula: '2pc_pap' };
+      mediaGeral = cfc;
+      anoEstagio = estagio?.ano ?? null;
+    }
     if (ciclo === 'ii_ciclo_tecnico') {
       const nec = notaArredondadaOuNula(estagio?.nota);
       const pap = notaArredondadaOuNula(estagio?.tfc_nota);

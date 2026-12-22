@@ -318,7 +318,7 @@ export const dadosEscola = z.object({
   certificadoMostraNascimento: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
-const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico']);
+const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico', 'i_ciclo_tecnico']);
 export const queryCiclo = z.object({ ciclo: cicloCertificado });
 export const certificado = z.object({
   ciclo: cicloCertificado, livroRegisto: texto(1, 30).optional(), folhaRegisto: texto(1, 20).optional(), conferidoPor: texto(3).optional(),

@@ -56,6 +56,20 @@ describe('Certificado em PDF (modelo 2)', () => {
   });
 });
 
+describe('Certificado da Formação Profissional Básica', () => {
+  it('título, alínea d), «Curso de FORMAÇÃO PROFISSIONAL BÁSICA», PAT e visto municipal', async () => {
+    const t = await texto({ ...tecnico({ modelo: 2, visto: { cargo: 'Director(a)/Secretário(a) Municipal', nome: null } }),
+      ciclo: 'i_ciclo_tecnico', curso: { nome: 'Operador de Informática' }, tecnico: { ma: 12, pap: 15, nec: null, cfc: 13, formula: '2pc_pap' },
+      classes: [{ codigo: '7' }, { codigo: '8' }, { codigo: '9' }] });
+    expect(t).toContain(semEspacos('FORMAÇÃO PROFISSIONAL BÁSICA'));
+    expect(t).toContain(semEspacos('Curso de FORMAÇÃO PROFISSIONAL BÁSICA, na especialidade de Operador de Informática'));
+    expect(t).toContain(semEspacos('alínea d) do artigo 109.º'));
+    expect(t).toContain(semEspacos('Prova de Aptidão Profissional (PAT)'));
+    expect(t).toContain(semEspacos('Secretário(a) Municipal'));
+    expect(t).not.toContain('Subdirector');
+  });
+});
+
 describe('Reimpressão de um certificado emitido antes do modelo 2', () => {
   it('sai como foi emitido: sem visto, com a data de nascimento, (4×MA + PAP + NEC) / 6 e duas assinaturas', async () => {
     const t = await texto(tecnico({ tecnico: { ma: 13, pap: 14, nec: 15, cfc: 14 } }));

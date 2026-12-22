@@ -127,6 +127,26 @@ describe('Certificado (domínio)', () => {
     expect(p.emFalta).not.toContain('nota do estágio curricular (NEC)');
   });
 
+  it('Formação Profissional Básica: 7.ª a 9.ª, componentes do catálogo e CFC = (2 × PC + PAT) / 3', () => {
+    const p = Certificado.previa(base({
+      ciclo: 'i_ciclo_tecnico',
+      porClasse: new Map([['7', { ano: '2022' }], ['8', { ano: '2023' }], ['9', { ano: '2024' }]]),
+      existe: new Set(['d1|7', 'd1|8', 'd1|9']), notas: new Map([['d1|7', 11], ['d1|8', 12], ['d1|9', 13]]),
+      componentes: new Map([['d1', 'tecnica']]),
+      curso: { nome: 'Operador de Informática', ramo: 'tecnico_profissional' }, estagio: { nota: null, tfc_nota: 15, ano: '2024' },
+    }));
+    // PC = 12; (2 × 12 + 15) / 3 = 13
+    expect(p.tecnico).toEqual({ ma: 12, pap: 15, nec: null, cfc: 13, formula: '2pc_pap' });
+    expect(p.mediaGeral).toBe(13);
+    expect(p.componentes.map((c) => c.chave)).toEqual(['geral', 'especifica', 'tecnica']);
+    expect(p.emFalta).toEqual([]);
+    const semCurso = Certificado.previa(base({ ciclo: 'i_ciclo_tecnico', porClasse: new Map(), curso: null }));
+    expect(semCurso.emFalta).toContain('curso do aluno (matrícula no sistema numa classe do I Ciclo)');
+    expect(semCurso.emFalta).toContain('nota da prova de aptidão técnica (PAT: nota do TFC)');
+    const geral = Certificado.previa(base({ ciclo: 'i_ciclo_tecnico', porClasse: new Map(), curso: { nome: 'Ensino geral', ramo: 'geral' } }));
+    expect(geral.emFalta).toContain('o curso Ensino geral é do ensino geral: escolha o certificado do I Ciclo geral');
+  });
+
   it('curso do ensino geral no certificado técnico: pede o certificado certo', () => {
     const p = Certificado.previa(base({ ciclo: 'ii_ciclo_tecnico', porClasse: new Map(), curso: { nome: 'CFB', ramo: 'geral' } }));
     expect(p.emFalta).toContain('o curso CFB é do ensino geral: escolha o certificado do II Ciclo geral');

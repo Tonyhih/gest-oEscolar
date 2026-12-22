@@ -50,10 +50,12 @@ export class PreviaCertificado extends CasoDeUsoDocumentos {
     }
 
     // II Ciclo: curso (área ou especialidade) e componentes de formação
-    const curso = Certificado.temCurso(ciclo) ? await c.cursoDoAluno(alunoId) : null;
+    const curso = !Certificado.temCurso(ciclo) ? null
+      : ciclo === 'i_ciclo_tecnico' ? await c.cursoDoAluno(alunoId, codigos) : await c.cursoDoAluno(alunoId);
     const componentes = Certificado.temComponentes(ciclo)
       ? await c.componentesDisciplinas(u.escolaId, codigos, curso?.id ?? null) : new Map();
-    const estagio = ciclo === 'ii_ciclo_tecnico' ? await c.estagioDoAluno(alunoId) : null;
+    const estagio = ciclo === 'ii_ciclo_tecnico' ? await c.estagioDoAluno(alunoId)
+      : ciclo === 'i_ciclo_tecnico' ? await c.estagioDoAluno(alunoId, codigos) : null;
     // A fórmula da Classificação Final do Curso é da escola (Configuração › Dados da escola)
     const formula = ciclo === 'ii_ciclo_tecnico' ? (await this.dadosEscola(u)).formulaCfcTecnico ?? undefined : undefined;
 
