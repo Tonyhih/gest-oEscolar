@@ -406,7 +406,11 @@ export const filtroPedidosDocumentos = z.object({
   estado: z.enum(['abertos', 'todos', 'pendente', 'pronto', 'entregue', 'cancelado']).optional(), aluno: uuid.optional(),
 });
 export const declaracao = z.object({
-  tipo: z.enum(['frequencia', 'notas']), finalidade: texto(3, 200).optional(), anoLectivo: uuid.optional(),
+  tipo: z.enum(['frequencia', 'notas', 'conclusao', 'transferencia']), finalidade: texto(3, 200).optional(), anoLectivo: uuid.optional(),
+  // Transferência: para onde vai e até quando frequentou (por omissão, hoje)
+  escolaDestino: texto(3, 200).optional(), dataSaida: data.optional(),
+}).refine((d) => d.tipo !== 'transferencia' || d.escolaDestino, {
+  message: 'Escreva a escola para onde o aluno pediu transferência.', path: ['escolaDestino'],
 });
 export const paramsHistorico = z.object({ id: uuid, classe: z.enum(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']) });
 export const historicoClasse = z.object({
