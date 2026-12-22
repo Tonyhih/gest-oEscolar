@@ -3,7 +3,7 @@ import { DadosAlterados, PagamentoAnulado } from '../../dominio/partilhado/event
 
 /**
  * Anula um pagamento (só o director, com motivo): as cobranças que pagou voltam a pendentes e o recibo fica
- * marcado como anulado (o encarregado é avisado). Nada se apaga.
+ * marcado como anulado (o encarregado é avisado pelo observador dos avisos, F4.3). Nada se apaga.
  */
 export class AnularPagamento extends CasoDeUsoFinancas {
   async executar(u, { id, motivo }) {
@@ -18,8 +18,6 @@ export class AnularPagamento extends CasoDeUsoFinancas {
       eventos.registar(new PagamentoAnulado(u, {
         alunoId: linha.aluno_id, pagamentoId: id, numeroTexto: pagamento.numeroTexto, total: Number(linha.valor_total), motivo,
       }));
-      await this.avisos.recibo(uow.cliente, u.escolaId,
-        { alunoId: linha.aluno_id, pagamentoId: id, numeroTexto: pagamento.numeroTexto, anulado: true, motivo });
       return { id, estado: String(pagamento.estado) };
     });
   }

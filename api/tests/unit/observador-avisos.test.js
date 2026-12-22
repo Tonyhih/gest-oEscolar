@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ObservadorAvisos, criarPublicador } from '../../src/aplicacao/observadores/index.js';
 import {
   PublicadorEventos, EventosDaOperacao, TrimestrePublicado, DadosAlterados, FaltasMarcadas, FaltaDisciplinarMarcada,
+  PagamentoRegistado, PagamentoAnulado,
 } from '../../src/dominio/partilhado/eventos.js';
 
 const U = { id: 'u1', escolaId: 'e1' };
@@ -14,6 +15,7 @@ function notificadorFalso() {
     verificarFaltas: async (escolaId, disciplinaId, trimestre, matriculas) =>
       avisos.push({ cliente, tipo: 'limite', escolaId, disciplinaId, trimestre, matriculas }),
     faltaDisciplinar: async (escolaId, falta) => avisos.push({ cliente, tipo: 'vermelha', escolaId, falta }),
+    recibo: async (escolaId, dados) => avisos.push({ cliente, tipo: 'recibo', escolaId, dados }),
   });
   return { avisos, notificador };
 }
@@ -45,6 +47,20 @@ describe('ObservadorAvisos (F4.3)', () => {
       { cliente: 'c', tipo: 'vermelha', escolaId: 'e1',
         falta: { id: 'f9', alunoId: 'a1', aluno: 'Ana', disciplina: 'Matemática', data: '2026-12-10', ocorrencia: 'Indisciplina' } },
       { cliente: 'c', tipo: 'limite', escolaId: 'e1', disciplinaId: 'd1', trimestre: 1, matriculas: ['m1'] },
+    ]);
+  });
+
+  it('recibo emitido e anulado: um aviso ao encarregado em cada caso, com os dados de antes', async () => {
+    const { avisos, notificador } = notificadorFalso();
+    const p = new ObservadorAvisos(notificador).subscreverEm(new PublicadorEventos());
+    await p.publicar(new PagamentoRegistado(U, { alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', total: 5500, metodo: 'numerario' }),
+      { cliente: 'c' });
+    await p.publicar(new PagamentoAnulado(U, { alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', total: 5500, motivo: 'Erro' }),
+      { cliente: 'c' });
+    expect(avisos).toEqual([
+      { cliente: 'c', tipo: 'recibo', escolaId: 'e1', dados: { alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', total: 5500 } },
+      { cliente: 'c', tipo: 'recibo', escolaId: 'e1',
+        dados: { alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', anulado: true, motivo: 'Erro' } },
     ]);
   });
 

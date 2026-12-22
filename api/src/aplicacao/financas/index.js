@@ -9,7 +9,6 @@ import { geradorPdf } from '../../pdf/gerador.js';
 import { ApresentadorFinancas } from '../../vistas/financas/ApresentadorFinancas.js';
 import { camel } from '../../util/sql.js';
 import { publicador } from '../observadores/index.js';
-import { recibo } from '../avisos/index.js';
 import { ObterFichaFinanceira } from './ObterFichaFinanceira.js';
 import { GerarPropinas } from './GerarPropinas.js';
 import { CriarCobranca } from './CriarCobranca.js';
@@ -31,9 +30,8 @@ const relogio = { hoje: () => new Date().toISOString().slice(0, 10) };
 
 export function dependenciasFinancas(ligacao) {
   return {
-    // Os eventos das finanças vão para a auditoria pelo observador (F4.2)
+    // Os eventos das finanças vão para a auditoria (F4.2) e para o aviso do recibo (F4.3), pelos observadores
     repositorio: new RepositorioFinancas(ligacao, ligacao.contexto, { publicador }),
-    avisos: { recibo },
     relogio,
   };
 }
