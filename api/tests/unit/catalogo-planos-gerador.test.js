@@ -16,9 +16,16 @@ describe('Leitor de CSV do catálogo', () => {
 });
 
 describe('Gerador da migração dos dados do catálogo', () => {
-  it('a migração 041 é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
-    const migracao = readFileSync(new URL('../../migrations/041_catalogo_planos_dados.sql', import.meta.url), 'utf8');
+  it('a migração mais recente dos dados (050) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
+    const migracao = readFileSync(new URL('../../migrations/050_catalogo_planos_saude.sql', import.meta.url), 'utf8');
     expect(migracao).toBe(gerarSql(dados()));
+  });
+  it('uma grelha com componentes de fontes diferentes fica com a fonte da componente técnica', () => {
+    const { grelhas } = lerCatalogo(dados());
+    const fisio10 = grelhas.find((g) => g.curso === 'C047' && g.classe === '10');
+    expect(new Set(fisio10.linhas.map((l) => l.fonte)).size).toBe(2);
+    expect(fisio10.fonte.codigo).toBe('eftsb-fisioterapia');
+    expect(gerarSql(dados())).toContain("('its-luanda-proposta-2022',");
   });
   it('escapa as plicas nos nomes', () => {
     const d = dados();

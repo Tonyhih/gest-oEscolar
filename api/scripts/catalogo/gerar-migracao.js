@@ -64,7 +64,11 @@ export function lerCatalogo(linhasCsv) {
     disciplinas.set(l.disciplina_id, d);
     const chave = `${l.curso_id}|${l.classe}`;
     const g = grelhas.get(chave) ?? { curso: l.curso_id, classe: l.classe, fonte: fontePorUrl.get(l.fonte), completo: true, linhas: [] };
-    if (g.fonte.url !== l.fonte) throw new Error(`Grelha ${chave} com duas fontes.`);
+    // Uma grelha pode juntar componentes de fontes diferentes (na saúde, a técnica vem dos folhetos e as outras da
+    // proposta dos ITS); a grelha fica com a fonte da componente técnica.
+    if (g.fonte.url !== l.fonte && l.componente === 'tecnica' && !g.linhas.some((x) => x.componente === 'tecnica')) {
+      g.fonte = fontePorUrl.get(l.fonte);
+    }
     if (l.completo !== 'True' || !l.tempos_semanais) g.completo = false;
     if (g.linhas.some((x) => x.disciplina_id === l.disciplina_id)) throw new Error(`Disciplina repetida na grelha ${chave}: ${l.disciplina_id}`);
     g.linhas.push(l);
@@ -83,7 +87,8 @@ export function lerCatalogo(linhasCsv) {
 
 export function gerarSql(linhasCsv) {
   const { cursos, disciplinas, grelhas } = lerCatalogo(linhasCsv);
-  const fontes = FONTES.filter((f) => grelhas.some((g) => g.fonte === f));
+  const urls = new Set(grelhas.flatMap((g) => g.linhas.map((l) => l.fonte)));
+  const fontes = FONTES.filter((f) => urls.has(f.url));
   const out = [
     '-- Dados do catálogo nacional dos planos curriculares (tabelas na migração 040).',
     '-- Gerado por api/scripts/catalogo/gerar-migracao.js a partir de api/dados/planos-curriculares/. Não editar à mão.',

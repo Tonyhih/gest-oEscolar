@@ -1,6 +1,7 @@
 // Fontes das grelhas do catálogo, com um título legível. «oficial: false» mostra o selo «Fonte não oficial»:
 // as grelhas mais completas do técnico-profissional são cópias de documentos do MED (DNESTP) publicadas no
-// Scribd, sem data, e os cursos de saúde só têm os folhetos dos cursos.
+// Scribd, sem data. Nos cursos de saúde a componente técnica vem dos folhetos dos cursos e as componentes
+// sociocultural e científica vêm da proposta de currículo dos ITS de Luanda (2022), também no Scribd.
 export const FONTES = [
   { codigo: 'med-tp-scribd-2', oficial: false, url: 'https://www.scribd.com/document/802077254/PLANO-CURRICULAR-NOVO',
     titulo: 'Plano curricular do ensino técnico-profissional (cópia de documento do MED)', nota: 'Cópia no Scribd, sem data.' },
@@ -20,6 +21,9 @@ export const FONTES = [
     titulo: 'Plano curricular do Ensino Primário (INIDE, 2003)', nota: null },
   { codigo: 'de-169-24', oficial: true, url: 'https://angolex.com/paginas/decreto-executivo/regulamento-na-docencia-na-5a-e-6a-classe-169a-24a.html',
     titulo: 'Decreto Executivo n.º 169/24 (monodocência coadjuvada na 5.ª e 6.ª classe)', nota: null },
+  { codigo: 'its-luanda-proposta-2022', oficial: false, url: 'https://www.scribd.com/document/564602604/Proposta-Do-Plano-Curricular-saude',
+    titulo: 'Proposta de currículo dos cursos de saúde dos Institutos Técnicos de Saúde de Luanda (2022)',
+    nota: 'Cópia no Scribd. Usada só nas componentes sociocultural e científica dos cursos de saúde.' },
   { codigo: 'eftsb-analises', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_analises_clinicas.pdf',
     titulo: 'Folheto do curso de Análises Clínicas (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
   { codigo: 'eftsb-enfermagem', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_enfermagem.pdf',
