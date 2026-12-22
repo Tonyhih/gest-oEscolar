@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { lerCsv } from '../../scripts/catalogo/csv.js';
+import { gerarSql, lerDados, lerCatalogo, siglaDoCurso } from '../../scripts/catalogo/gerar-migracao.js';
+
+const dados = () => lerDados();
+const mudarPrimeira = (mudanca) => dados().map((l, i) => (i ? l : { ...l, ...mudanca }));
+
+describe('Leitor de CSV do catálogo', () => {
+  it('lê aspas, vírgulas dentro de aspas e aspas escapadas', () => {
+    expect(lerCsv('a,b\n"x, y","diz ""olá"""\r\n1,\n')).toEqual([{ a: 'x, y', b: 'diz "olá"' }, { a: '1', b: '' }]);
+  });
+  it('recusa linhas com colunas a mais ou a menos', () => {
+    expect(() => lerCsv('a,b\n1,2,3\n')).toThrow(/Linha 2/);
+  });
+});
+
+describe('Gerador da migração dos dados do catálogo', () => {
+  it('a migração 041 é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
+    const migracao = readFileSync(new URL('../../migrations/041_catalogo_planos_dados.sql', import.meta.url), 'utf8');
+    expect(migracao).toBe(gerarSql(dados()));
+  });
+  it('escapa as plicas nos nomes', () => {
+    const d = dados();
+    const id = d[0].disciplina_id;
+    expect(gerarSql(d.map((l) => (l.disciplina_id === id ? { ...l, disciplina: "Língua d'Teste" } : l)))).toContain("'Língua d''Teste'");
+  });
+  it('recusa uma fonte sem título, uma classe, uma componente ou tempos desconhecidos', () => {
+    expect(() => gerarSql(mudarPrimeira({ fonte: 'https://outra.ao/x' }))).toThrow(/Fonte sem título/);
+    expect(() => gerarSql(mudarPrimeira({ classe: '14' }))).toThrow(/Classe desconhecida/);
+    expect(() => gerarSql(mudarPrimeira({ componente: 'x' }))).toThrow(/Componente desconhecida/);
+    expect(() => gerarSql(mudarPrimeira({ tempos_semanais: '3,5' }))).toThrow(/Tempos inválidos/);
+  });
+  it('deixa a agregação pedagógica de fora e marca incompleta a grelha com tempos em falta', () => {
+    const { cursos, grelhas } = lerCatalogo(dados());
+    expect(cursos.some((c) => /Agregação/.test(c.nome))).toBe(false);
+    expect(grelhas.find((g) => g.curso === 'C045' && g.classe === '12').completo).toBe(false);
+    expect(new Set(cursos.map((c) => c.sigla)).size).toBe(cursos.length);
+  });
+  it('sugere as siglas dos cursos', () => {
+    expect(siglaDoCurso('Técnico de Contabilidade')).toBe('CON');
+    expect(siglaDoCurso('Técnico de Gestão de Recursos Humanos')).toBe('GRH');
+    expect(siglaDoCurso('Técnico de Contabilidade (pós-laboral)')).toBe('CONPL');
+    expect(siglaDoCurso('Auxiliar de Construção Civil / Pedreiro')).toBe('PED');
+  });
+});

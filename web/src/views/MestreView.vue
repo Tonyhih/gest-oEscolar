@@ -1,6 +1,8 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
+import { pautas } from '@/api/recursos/notas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -11,7 +13,7 @@ import ExcelTurmaInteira from '@/components/ExcelTurmaInteira.vue';
 // as pautas e o mapa geral são calculados a partir dessas notas. Nos trimestres fechados ou já publicados,
 // cada alteração pede uma justificação, que fica na auditoria.
 const auth = useAutenticacao();
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 const pesquisa = ref('');
 const lista = computed(() => {
   const q = pesquisa.value.trim().toLowerCase();
@@ -26,7 +28,7 @@ async function abrir(t) {
   aberta.value = aberta.value === t.id ? null : t.id;
   if (aberta.value && !disciplinas[t.id] && !t.avaliacao.avaliacaoQualitativa && !t.avaliacao.apenasEstagio) {
     try {
-      disciplinas[t.id] = (await api.get(`/turmas/${t.id}/pautas/trimestres/1`)).disciplinas;
+      disciplinas[t.id] = (await pautas.trimestral(t.id, 1)).disciplinas;
       erros[t.id] = null;
     } catch (e) { erros[t.id] = e.message; }
   }

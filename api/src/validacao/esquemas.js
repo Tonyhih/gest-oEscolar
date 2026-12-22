@@ -186,6 +186,18 @@ export const plano = z.object({ classe: uuid, curso: uuid.optional(), disciplina
 export const substituirPlano = z.object({ disciplinas: disciplinasPlano });
 export const filtroPlanos = z.object({ classe: uuid, curso: uuid.optional() });
 
+// Catálogo nacional dos planos curriculares (códigos de texto, como c001 e d001)
+const codigoCatalogo = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'Código do catálogo inválido.');
+const codigoClasse = z.enum(['INI', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+export const paramsGrelhaCatalogo = z.object({ codigo: codigoCatalogo, classe: codigoClasse });
+// Cada linha é uma disciplina do catálogo (catalogo) ou uma que a escola já tem (disciplina), nunca as duas
+const linhaDoCatalogo = z.object({
+  catalogo: codigoCatalogo.optional(), disciplina: uuid.optional(),
+  cargaHorariaSemanal: z.number().int().min(1).max(20).optional(), chave: z.boolean().default(false),
+  componente: z.enum(['geral', 'especifica', 'opcao', 'sociocultural', 'cientifica', 'tecnica']).nullable().optional(),
+}).refine((l) => Boolean(l.catalogo) !== Boolean(l.disciplina), { message: 'Indique a disciplina do catálogo ou a da escola.' });
+export const planoDoCatalogo = z.object({ classe: uuid, catalogoCurso: codigoCatalogo, disciplinas: z.array(linhaDoCatalogo).min(1).max(40) });
+
 // ---------------------------------------------------------------- Pessoas
 export const aluno = z.object({
   numeroProcesso: texto(1, 30).optional(),

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { ESTADOS_ACESSO } from '@/util/acessoPortal.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -9,7 +9,7 @@ import FolhasAcesso from '@/components/FolhasAcesso.vue';
 // Acesso dos encarregados de uma turma ao portal: quem já entrou, quem tem a conta activa e ainda não entrou, e quem falta.
 // «Folhas de acesso» imprime uma folha com QR por encarregado sem conta (reunião de pais).
 const props = defineProps({ turma: { type: String, required: true } });
-const estado = usePedido(() => api.get(`/turmas/${props.turma}/acessos-encarregados`));
+const estado = usePedido(() => recursoTurmas.acessosEncarregados(props.turma));
 const accao = useAccao();
 const folhas = ref(null);
 const aberto = ref(false);
@@ -22,7 +22,7 @@ const faltam = computed(() => (totais.value ? totais.value.codigo + totais.value
 
 async function imprimirFolhas() {
   resumo.value = '';
-  const r = await accao.correr(() => api.post(`/turmas/${props.turma}/acessos-encarregados`));
+  const r = await accao.correr(() => recursoTurmas.activarAcessosEncarregados(props.turma));
   if (!r) return;
   const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com a conta já activa`];
   if (r.jaActivos) partes.push(`${r.jaActivos} já ${r.jaActivos === 1 ? 'entrou' : 'entraram'} no portal`);
@@ -39,7 +39,7 @@ async function imprimirFolhas() {
 const resumoAlunos = ref('');
 async function imprimirFolhasAlunos() {
   resumoAlunos.value = '';
-  const r = await accao.correr(() => api.post(`/turmas/${props.turma}/acessos-alunos`));
+  const r = await accao.correr(() => recursoTurmas.activarAcessosAlunos(props.turma));
   if (!r) return;
   const partes = [`${r.folhas.length} ${r.folhas.length === 1 ? 'folha' : 'folhas'} com a conta já activa`];
   if (r.jaActivos) partes.push(`${r.jaActivos} ${r.jaActivos === 1 ? 'aluno já entrou' : 'alunos já entraram'} no portal`);

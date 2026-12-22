@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1, notaInteira } from '@/util/formatar.js';
 import { corDisciplina } from '@/util/disciplinas.js';
@@ -13,7 +13,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 const props = defineProps({ turma: { type: Object, required: true } });
 const emit = defineEmits(['voltar']);
 const accao = useAccao();
-const pedido = usePedido(() => api.get(`/turmas/${props.turma.id}/visao-unica`));
+const pedido = usePedido(() => recursoTurmas.visaoUnica(props.turma.id));
 const v = computed(() => pedido.dados.value);
 const minima = computed(() => v.value?.notaMinimaAprovacao ?? 10);
 const negativa = (x) => x !== null && x !== undefined && Number(x) < minima.value;
@@ -23,7 +23,7 @@ const escolhida = ref(null);
 watch(v, (d) => { if (d && !d.disciplinas.some((x) => x.id === escolhida.value)) escolhida.value = d.disciplinas[0]?.id ?? null; });
 const oculta = (d) => ({ oculta: d.id !== escolhida.value });
 
-const pdf = () => accao.correr(() => descarregar(`/turmas/${props.turma.id}/visao-unica/pdf`,
+const pdf = () => accao.correr(() => recursoTurmas.visaoUnicaPdf(props.turma.id,
   `mapa-geral-${props.turma.designacao.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`));
 </script>
 

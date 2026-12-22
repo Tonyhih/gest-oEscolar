@@ -6,6 +6,7 @@ import { semear } from '../../scripts/demonstracao/seed.js';
 import { criarBdPostgres } from '../../src/config/bd.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { comContexto } from '../../src/infra/ligacao.js';
+import { casosDoContrato } from './contrato-ligacao.js';
 
 // A ligação por pedido num PostgreSQL verdadeiro (o PGlite dos outros testes tem uma só sessão).
 // Precisa de um servidor descartável: TESTE_PG_URL com um superutilizador (no CI, um contentor postgres).
@@ -54,6 +55,9 @@ describe.skipIf(!URL_ADMIN)('Ligação por pedido no PostgreSQL (RLS)', { timeou
   });
 
   afterAll(async () => { await bd?.fechar(); });
+
+  // F5.3: os mesmos casos do contrato que correm no PGlite (contrato-ligacao-pglite.test.js)
+  casosDoContrato(() => ({ bd, escolaA, escolaB }));
 
   it('sem contexto, a API não vê linhas de nenhuma escola', async () => {
     expect((await bd.query('SELECT count(*)::int AS n FROM alunos')).rows[0].n).toBe(0);

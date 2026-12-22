@@ -7,6 +7,8 @@ import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
  *   pessoas      { inserirAluno(c, u, dados, { eventos }), inserirEncarregadoPrincipal(c, u, alunoId, dados) }
  *   acessos      { codigoNaMatricula(c, u, chave, encarregadoId, eventos) }
  *
+ * Um aluno novo matricula-se só pela fachada MatricularNovo (F5.1).
+ *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (emTransaccao(async (uow,
  * eventos) => ...)) e o observador grava-o na mesma transacção.
  */
@@ -35,14 +37,6 @@ export class CasoDeUsoMatriculas {
     await uow.historico(m.id, accao, u.id);
     eventos.registar(new DadosAlterados(u, { entidade: 'matricula', entidadeId: m.id, accao, depois: m }));
     return m;
-  }
-
-  /** Cria o aluno (e o encarregado, se indicado) e matricula-o. */
-  async criarAlunoEMatricular(uow, eventos, u, turma, { aluno, encarregado }) {
-    const a = await this.pessoas.inserirAluno(uow.cliente, u, aluno, { eventos });
-    const ee = encarregado ? await this.pessoas.inserirEncarregadoPrincipal(uow.cliente, u, a.id, encarregado) : null;
-    const m = await this.criarMatricula(uow, eventos, u, { alunoId: a.id, turma });
-    return { id: m.id, encarregadoId: ee?.id ?? null };
   }
 
   static exigirAlunoActivo(estado) {

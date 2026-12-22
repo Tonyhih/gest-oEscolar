@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { alunos as recursoAlunos, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -18,12 +20,12 @@ const router = useRouter();
 // Apagar a turma (quem cria turmas; a API recusa se já tiver alunos e explica porquê)
 const podeApagar = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
 async function apagarTurma() {
-  await accao.correr(() => api.delete(`/turmas/${props.id}`), 'Turma apagada.');
+  await accao.correr(() => recursoTurmas.apagar(props.id), 'Turma apagada.');
   if (!accao.erro.value) router.push({ name: 'turmas' });
 }
 
-const turma = usePedido(() => api.get(`/turmas/${props.id}`));
-const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
+const turma = usePedido(() => recursoTurmas.obter(props.id));
+const atribuicoes = usePedido(() => recursoTurmas.atribuicoes(props.id), { inicial: [] });
 const t = computed(() => turma.dados.value);
 const ehDT = computed(() => auth.dirige(props.id));
 const qualitativa = computed(() => t.value?.avaliacao.avaliacaoQualitativa);
@@ -52,7 +54,7 @@ function abrirDT() {
   professoresDT.executar();
 }
 async function gravarDT() {
-  const r = await accao.correr(() => api.patch(`/turmas/${props.id}`, { directorTurma: novoDT.value || null }),
+  const r = await accao.correr(() => recursoTurmas.actualizar(props.id, { directorTurma: novoDT.value || null }),
     novoDT.value ? 'Director de turma alterado.' : 'A turma ficou sem director de turma.');
   if (r) { turma.dados.value = { ...turma.dados.value, ...r }; editarDT.value = false; }
 }
@@ -64,32 +66,32 @@ const verAcessos = computed(() => auth.temPerfil('director', 'subdirector_admini
 const pesquisa = ref('');
 const resultados = ref([]);
 async function procurar() {
-  resultados.value = pesquisa.value.length < 2 ? [] : (await api.get('/alunos', { pesquisa: pesquisa.value, limite: 10 })).dados;
+  resultados.value = pesquisa.value.length < 2 ? [] : (await recursoAlunos.listar({ pesquisa: pesquisa.value, limite: 10 })).dados;
 }
 async function matricular(aluno) {
-  await accao.correr(() => api.post('/matriculas', { aluno: aluno.id, turma: props.id }), `${aluno.nome} matriculado(a).`);
+  await accao.correr(() => recursoMatriculas.matricular({ aluno: aluno.id, turma: props.id }), `${aluno.nome} matriculado(a).`);
   if (!accao.erro.value) { pesquisa.value = ''; resultados.value = []; turma.executar(); }
 }
 async function desistencia(aluno) {
   const motivo = prompt(`Desistência de ${aluno.nome}. Motivo (fica no relatório do conselho de notas):`);
   if (!motivo) return;
-  await accao.correr(() => api.post(`/matriculas/${aluno.matricula}/desistencia`, { motivo }), `Desistência de ${aluno.nome} registada.`);
+  await accao.correr(() => recursoMatriculas.desistir(aluno.matricula, { motivo }), `Desistência de ${aluno.nome} registada.`);
   turma.executar();
 }
 async function anular(aluno) {
   const motivo = prompt(`Motivo para anular a matrícula de ${aluno.nome}:`);
   if (!motivo) return;
-  await accao.correr(() => api.post(`/matriculas/${aluno.matricula}/anular`, { motivo }), 'Matrícula anulada.');
+  await accao.correr(() => recursoMatriculas.anular(aluno.matricula, { motivo }), 'Matrícula anulada.');
   turma.executar();
 }
 const mudanca = ref(null);
 async function prepararMudanca(aluno) {
-  const outras = (await api.get('/turmas', { anoLectivo: t.value.anoLectivoId })).filter((x) => x.id !== props.id);
+  const outras = (await recursoTurmas.listar({ anoLectivo: t.value.anoLectivoId })).filter((x) => x.id !== props.id);
   mudanca.value = { aluno, outras, turma: '', motivo: '' };
 }
 async function mudar() {
   const m = mudanca.value;
-  await accao.correr(() => api.post(`/matriculas/${m.aluno.matricula}/mudar-turma`, { turma: m.turma, motivo: m.motivo }),
+  await accao.correr(() => recursoMatriculas.mudarTurma(m.aluno.matricula, { turma: m.turma, motivo: m.motivo }),
     `${m.aluno.nome} mudou de turma.`);
   if (!accao.erro.value) { mudanca.value = null; turma.executar(); }
 }

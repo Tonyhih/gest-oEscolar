@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { documentosAluno } from '@/api/recursos/alunos.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { dataHora, nota1 } from '@/util/formatar.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -11,13 +11,13 @@ import {
 // Termo de frequência e aproveitamento e certificados (modelos do MED) de um aluno
 const props = defineProps({ aluno: { type: Object, required: true } });
 const accao = useAccao();
-const documentos = usePedido(() => api.get(`/alunos/${props.aluno.id}/documentos`), { inicial: [] });
+const documentos = usePedido(() => documentosAluno.listar(props.aluno.id), { inicial: [] });
 
 // ---------------------------------------------------------------- Termo
 const anos = computed(() => [...new Map((props.aluno.matriculas ?? []).filter((m) => m.estado !== 'anulada')
   .map((m) => [m.anoLectivo, m])).values()]);
 const anoTermo = ref(anos.value[0]?.anoLectivo ?? '');
-const termo = () => accao.correr(() => descarregar(`/alunos/${props.aluno.id}/termo`,
+const termo = () => accao.correr(() => documentosAluno.termoPdf(props.aluno.id,
   `termo-${props.aluno.numeroProcesso}.pdf`, { anoLectivo: anoTermo.value || undefined }));
 // Termo de exame: um por disciplina com nota de exame no ano escolhido
 const tipoExame = ref('nacional');
@@ -41,9 +41,9 @@ async function emitirDeclaracao() {
                   anoLectivo: comAno.value ? anoDeclaracao.value || undefined : undefined,
                   escolaDestino: transferencia ? escolaDestino.value.trim() || undefined : undefined,
                   dataSaida: transferencia ? dataSaida.value || undefined : undefined };
-  const doc = await accao.correr(() => api.post(`/alunos/${props.aluno.id}/declaracoes`, corpo), 'Declaração emitida.');
+  const doc = await accao.correr(() => documentosAluno.emitirDeclaracao(props.aluno.id, corpo), 'Declaração emitida.');
   if (doc) {
-    await descarregar(`/documentos/${doc.id}/pdf`, `declaracao-${tipoDeclaracao.value}-${doc.numeroTexto.replace('/', '-')}.pdf`);
+    await documentosAluno.documentoPdf(doc.id, `declaracao-${tipoDeclaracao.value}-${doc.numeroTexto.replace('/', '-')}.pdf`);
     finalidade.value = '';
     documentos.executar();
   }
@@ -80,20 +80,20 @@ const eFormacao = computed(() => ciclo.value === 'formacao_continua');
 const podeEmitir = computed(() => (eFormacao.value
   ? previa.value?.dadosEmFalta.length === 0 && formacaoCompleta(formacao) : previa.value?.completo));
 async function verificar() {
-  previa.value = await accao.correr(() => api.get(`/alunos/${props.aluno.id}/certificados/previa`, { ciclo: ciclo.value }));
+  previa.value = await accao.correr(() => documentosAluno.previaCertificado(props.aluno.id, { ciclo: ciclo.value }));
 }
 async function emitir(rascunho) {
   if (!rascunho && !confirm('Emitir o certificado com o número seguinte? Um certificado emitido não se pode apagar.')) return;
   const corpo = { ciclo: ciclo.value, rascunho, livroRegisto: livroRegisto.value || undefined, folhaRegisto: folhaRegisto.value || undefined,
                   conferidoPor: conferidoPor.value || undefined, formacao: eFormacao.value ? corpoFormacao(formacao) : undefined };
-  const doc = await accao.correr(() => api.post(`/alunos/${props.aluno.id}/certificados`, corpo),
+  const doc = await accao.correr(() => documentosAluno.emitirCertificado(props.aluno.id, corpo),
     rascunho ? 'Rascunho gerado.' : 'Certificado emitido.');
   if (doc) {
-    await descarregar(`/documentos/${doc.id}/pdf`, `certificado-${doc.numeroTexto.replace('/', '-')}.pdf`);
+    await documentosAluno.documentoPdf(doc.id, `certificado-${doc.numeroTexto.replace('/', '-')}.pdf`);
     documentos.executar();
   }
 }
-const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pdf`,
+const reimprimir = (d) => accao.correr(() => documentosAluno.documentoPdf(d.id,
   `${d.tipo === 'certificado' ? 'certificado' : d.tipo.replace('_', '-')}-${d.numeroTexto.replace('/', '-')}.pdf`));
 </script>
 
