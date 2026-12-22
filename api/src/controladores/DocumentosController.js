@@ -35,6 +35,10 @@ export class DocumentosController {
       await this.#casos(req.bd).termo.executar(req.utilizador, req.dados.params.id, req.dados.query));
   };
 
+  termoExame = async (req, res) => {
+    enviarPdf(res, 'termo-exame.pdf', await this.#casos(req.bd).termoExame.executar(req.utilizador, req.dados.params.id, req.dados.query));
+  };
+
   previa = async (req, res) => {
     res.json(await this.#casos(req.bd).previaCertificado.executar(req.utilizador, req.dados.params.id, req.dados.query.ciclo));
   };

@@ -14,13 +14,13 @@ import { ApresentadorPauta } from '../../vistas/notas/ApresentadorPauta.js';
 import { casosDeUsoNotas } from '../notas/index.js';
 import { casosDeUsoConselho } from '../conselho/index.js';
 import { MiniPautaTrimestre, PautaPdf } from './Pautas.js';
-import { TermoPdf } from './Termo.js';
+import { TermoPdf, TermoExamePdf } from './Termo.js';
 import { PreviaCertificado, EmitirCertificado } from './Certificados.js';
 import { EmitirDeclaracao } from './Declaracoes.js';
 import { ObterDocumento, ListarDocumentos, DocumentoPdf } from './Emitidos.js';
 import { catalogoDocumentos } from './catalogo.js';
 
-export { MiniPautaTrimestre, PautaPdf, TermoPdf, PreviaCertificado, EmitirCertificado, EmitirDeclaracao, ObterDocumento, ListarDocumentos, DocumentoPdf };
+export { MiniPautaTrimestre, PautaPdf, TermoPdf, TermoExamePdf, PreviaCertificado, EmitirCertificado, EmitirDeclaracao, ObterDocumento, ListarDocumentos, DocumentoPdf };
 
 /** As dependências dos casos de uso dos documentos, sobre a ligação do pedido. */
 export function dependenciasDocumentos(ligacao) {
@@ -46,7 +46,7 @@ export function dependenciasDocumentos(ligacao) {
     portal: { resumoMatricula },
     transicao: { decidirTransicao },
     cabecalho: { contexto, dadosEscola, hoje },
-    pdf: { pauta: pdf.pauta, termo: pdf.termo, certificado: pdf.certificado, declaracao: pdf.declaracao },
+    pdf: { pauta: pdf.pauta, termo: pdf.termo, termoExame: pdf.termoExame, certificado: pdf.certificado, declaracao: pdf.declaracao },
     catalogo: catalogoDocumentos,
   };
 }
@@ -58,6 +58,7 @@ export function casosDeUsoDocumentos(ligacao) {
     get miniPauta() { return new MiniPautaTrimestre(deps); },
     get pautaPdf() { return new PautaPdf(deps); },
     get termo() { return new TermoPdf(deps); },
+    get termoExame() { return new TermoExamePdf(deps); },
     get previaCertificado() { return new PreviaCertificado(deps); },
     get emitirCertificado() { return new EmitirCertificado(deps); },
     get emitirDeclaracao() { return new EmitirDeclaracao(deps); },

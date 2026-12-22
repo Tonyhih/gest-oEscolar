@@ -33,15 +33,36 @@ export class ConsultasDocumentos {
       WHERE m.aluno_id = $1 AND m.estado <> 'anulada' ORDER BY al.designacao DESC`, [alunoId]);
   }
 
-  /** A turma de uma metade do termo, com a classe, o ano lectivo e o director de turma. */
+  /**
+   * A turma de uma metade do termo, com a classe, o ano lectivo e o director de turma; para o termo técnico, o ramo,
+   * se é só de estágio, o curso e o coordenador do curso.
+   */
   turmaDoTermo(turmaId) {
     return this.#um(`
       SELECT t.*, c.codigo AS classe_codigo, c.nota_minima_aprovacao, c.minimo_negativa, c.max_negativas, c.classe_de_exame,
+             c.ramo AS ramo_classe, c.apenas_estagio, cu.nome AS curso_nome, cu.ramo AS curso_ramo, uc.nome AS coordenador_curso,
              ${SQL_DESIGNACAO_TURMA} AS designacao_curta, al.designacao AS ano, us.nome AS dt
       FROM turmas t JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
       JOIN anos_lectivos al ON al.id = t.ano_lectivo_id
       LEFT JOIN professores p ON p.id = t.director_turma_id LEFT JOIN utilizadores us ON us.id = p.utilizador_id
+      LEFT JOIN cursos cu ON cu.id = t.curso_id LEFT JOIN utilizadores uc ON uc.id = cu.coordenador_id
       WHERE t.id = $1`, [turmaId]);
+  }
+
+  /** O estágio de uma matrícula, para a folha da 13.ª do termo técnico (entidade, tutor, professor, datas, notas). */
+  estagioDaMatricula(matriculaId) {
+    return this.#um(`
+      SELECT e.entidade, e.orientador_entidade, us.nome AS professor_acompanhante, e.inicio, e.fim, e.nota,
+             e.tfc_tema, e.tfc_juri, e.tfc_data_defesa, e.tfc_nota
+      FROM estagios e LEFT JOIN professores p ON p.id = e.orientador_escola_id LEFT JOIN utilizadores us ON us.id = p.utilizador_id
+      WHERE e.matricula_id = $1`, [matriculaId]);
+  }
+
+  /** As notas de exame de uma matrícula, com a disciplina (termo de exame). */
+  examesDaMatricula(matriculaId) {
+    return this.#q(`
+      SELECT d.nome AS disciplina, x.nota, x.criado_em::date AS lancado_em FROM exames x JOIN disciplinas d ON d.id = x.disciplina_id
+      WHERE x.matricula_id = $1 ORDER BY d.nome`, [matriculaId]);
   }
 
   /** Número do aluno na turma (ordem alfabética, sem as matrículas anuladas). */

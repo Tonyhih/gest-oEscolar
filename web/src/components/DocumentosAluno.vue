@@ -19,6 +19,13 @@ const anos = computed(() => [...new Map((props.aluno.matriculas ?? []).filter((m
 const anoTermo = ref(anos.value[0]?.anoLectivo ?? '');
 const termo = () => accao.correr(() => descarregar(`/alunos/${props.aluno.id}/termo`,
   `termo-${props.aluno.numeroProcesso}.pdf`, { anoLectivo: anoTermo.value || undefined }));
+// Termo de exame: um por disciplina com nota de exame no ano escolhido
+const tipoExame = ref('nacional');
+const chamadaExame = ref(1);
+const dataExame = ref('');
+const termoExame = () => accao.correr(() => descarregar(`/alunos/${props.aluno.id}/termo-exame`,
+  `termo-exame-${props.aluno.numeroProcesso}.pdf`,
+  { anoLectivo: anoTermo.value || undefined, tipo: tipoExame.value, chamada: chamadaExame.value, data: dataExame.value || undefined }));
 
 // ---------------------------------------------------------------- Declarações
 const tipoDeclaracao = ref('frequencia');
@@ -104,6 +111,17 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
           </select></div>
         <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!anos.length || accao.ocupado.value" @click="termo">Descarregar PDF</button>
         <span v-if="!anos.length" class="small text-body-secondary">O aluno ainda não tem matrículas.</span>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-end mb-4">
+        <div><label class="form-label small mb-0" for="te-tipo">Termo de exame</label>
+          <select id="te-tipo" v-model="tipoExame" class="form-select form-select-sm">
+            <option value="nacional">Exame nacional</option><option value="recurso">Exame de recurso</option><option value="extraordinario">Exame extraordinário</option>
+          </select></div>
+        <div><label class="form-label small mb-0" for="te-chamada">Chamada</label>
+          <select id="te-chamada" v-model.number="chamadaExame" class="form-select form-select-sm"><option :value="1">1.ª</option><option :value="2">2.ª</option></select></div>
+        <div><label class="form-label small mb-0" for="te-data">Data do exame</label>
+          <input id="te-data" v-model="dataExame" type="date" class="form-control form-control-sm" /></div>
+        <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!anos.length || accao.ocupado.value" @click="termoExame">Descarregar termo de exame</button>
       </div>
 
       <h3 class="h6">Declaração</h3>

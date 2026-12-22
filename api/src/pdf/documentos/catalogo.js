@@ -17,6 +17,7 @@ import { listaDevedores } from './listaDevedores.js';
 import { listaCredenciais } from './listaCredenciais.js';
 import { relatorioFinanceiro } from './relatorioFinanceiro.js';
 import { boletim } from './boletim.js';
+import { termoExame } from './termoExame.js';
 
 export const CATALOGO = Object.freeze({
   miniPautaModelo,
@@ -35,6 +36,7 @@ export const CATALOGO = Object.freeze({
   listaCredenciais,
   relatorioFinanceiro,
   boletim,
+  termoExame,
 });
 
-export { miniPautaModelo, pauta, termo, certificado, declaracao, pedidoPalavraPasseDirector, notaCobranca, recibo, relatorioConselho, listaReuniaoPais, mapaGeralUnico, aproveitamentoEscola, listaDevedores, listaCredenciais, relatorioFinanceiro, boletim };
+export { miniPautaModelo, pauta, termo, certificado, declaracao, pedidoPalavraPasseDirector, notaCobranca, recibo, relatorioConselho, listaReuniaoPais, mapaGeralUnico, aproveitamentoEscola, listaDevedores, listaCredenciais, relatorioFinanceiro, boletim, termoExame };

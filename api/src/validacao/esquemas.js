@@ -318,6 +318,11 @@ export const dadosEscola = z.object({
   certificadoMostraNascimento: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
+// Termo de exame: o ano lectivo, o tipo de exame, a chamada e a data do exame (sem data, fica a linha em branco)
+export const queryTermoExame = z.object({
+  anoLectivo: uuid.optional(), tipo: z.enum(['nacional', 'recurso', 'extraordinario']).default('nacional'),
+  chamada: z.coerce.number().int().min(1).max(2).default(1), data: data.optional(),
+});
 const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico', 'i_ciclo_tecnico', 'formacao_continua']);
 export const queryCiclo = z.object({ ciclo: cicloCertificado });
 // Formação contínua (DE 479/18): o curso, as horas e os módulos escritos pela secretaria

@@ -17,4 +17,5 @@ export {
   listaCredenciais,
   relatorioFinanceiro,
   boletim,
+  termoExame,
 } from './documentos/catalogo.js';
