@@ -9,6 +9,8 @@ import PlanosCurriculares from './PlanosCurriculares.vue';
 import DadosEscola from './DadosEscola.vue';
 import CargaHoraria from './CargaHoraria.vue';
 import AutorizacaoTurmas from './AutorizacaoTurmas.vue';
+import TurmasView from '@/views/TurmasView.vue';
+import { TURMAS_NA_CONFIGURACAO } from '@/util/menu.js';
 
 const auth = useAutenticacao();
 // Direcção pedagógica: ano, avaliação, plano de estudos e carga horária; coordenação: cursos e planos;
@@ -16,6 +18,8 @@ const auth = useAutenticacao();
 const estrutura = computed(() => auth.pedagogica || auth.perfil === 'coordenador');
 const separadores = computed(() => [
   ...(auth.pedagogica ? [{ id: 'anos', texto: 'Ano lectivo', comp: AnosLectivos }, { id: 'classes', texto: 'Classes e avaliação', comp: ClassesEscola }] : []),
+  // O director cria e gere as turmas aqui (saíram do menu dele); /turmas traz para este separador
+  ...(TURMAS_NA_CONFIGURACAO.includes(auth.perfil) ? [{ id: 'turmas', texto: 'Turmas', comp: TurmasView, props: { separador: true } }] : []),
   ...(estrutura.value ? [{ id: 'cursos', texto: 'Cursos e disciplinas', comp: CursosDisciplinas },
     { id: 'planos', texto: 'Planos curriculares', comp: PlanosCurriculares },
     { id: 'carga', texto: 'Carga horária', comp: CargaHoraria }] : []),
@@ -38,5 +42,5 @@ const actual = computed(() => separadores.value.find((s) => s.id === activo.valu
               @click="escolher(s.id)">{{ s.texto }}</button>
     </li>
   </ul>
-  <KeepAlive><component :is="actual.comp" :key="actual.id" /></KeepAlive>
+  <KeepAlive><component :is="actual.comp" :key="actual.id" v-bind="actual.props" /></KeepAlive>
 </template>

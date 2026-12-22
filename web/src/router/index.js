@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { TURMAS_NA_CONFIGURACAO } from '@/util/menu.js';
 
 // Hash history (#/...): no GitHub Pages, recarregar a página não dá 404.
 // As vistas são carregadas só quando são precisas (import dinâmico), para a primeira página ser leve (RNF06).
@@ -144,6 +145,9 @@ export function criarRouter(auth) {
     scrollBehavior: () => ({ top: 0 }),
   });
   router.beforeEach(guarda(auth));
+  // O director tem as turmas em Configuração › Turmas: os atalhos e o «← Turmas» levam para lá, com o filtro
+  router.beforeEach((para) => (para.name === 'turmas' && TURMAS_NA_CONFIGURACAO.includes(auth.perfil)
+    ? { name: 'configuracao', query: { ...para.query, separador: 'turmas' } } : true));
   router.afterEach((para) => { document.title = `${para.meta.titulo ?? 'Início'} · PJschool`; });
   return router;
 }

@@ -51,6 +51,14 @@ const NUMEROS = {
   'rui@hbo201.test': '2014', 'marta@hbo201.test': '2015',
   'director@dem301.test': '3011', 'secretaria@dem301.test': '3012', 'prof.mat@dem301.test': '3013',
 };
+// O director abre as turmas em Configuração › Turmas (saíram do menu dele)
+async function turmasDoDirector(page) {
+  if (await page.getByRole('link', { name: 'Turmas', exact: true }).count()) throw new Error('O menu do director não devia ter «Turmas»');
+  await page.getByRole('link', { name: 'Configuração', exact: true }).click();
+  await page.getByRole('tab', { name: 'Turmas', exact: true }).click();
+  await page.getByRole('heading', { name: 'Turmas', level: 2 }).waitFor();
+}
+
 async function entrar(page, email) {
   await page.goto(`${URL}#/entrar?perfil=${perfilDe(email)}`);
   await page.locator('#email').fill(NUMEROS[email] ?? email);
@@ -269,7 +277,7 @@ let processoKiala = '';
     // 4. Director: exportar CSV e auditoria
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await turmasDoDirector(p);
     await p.getByRole('link', { name: /7\.ª A/ }).click();
     await p.getByRole('link', { name: 'Pautas' }).click();
     await p.getByRole('heading', { name: /Pauta final/ }).waitFor();
@@ -346,7 +354,7 @@ let processoKiala = '';
 
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await turmasDoDirector(p);
     await p.getByRole('link', { name: /9\.ª A/ }).click();
     await p.getByRole('link', { name: 'Pautas' }).click();
     await p.getByRole('heading', { name: /Pauta final/ }).waitFor();
@@ -1241,7 +1249,7 @@ let processoKiala = '';
     await p.getByText(/Não é possível apagar a disciplina Língua Portuguesa: faz parte de/).waitFor();
     await p.screenshot({ path: `${OUT}/33-apagar-recusado.png`, fullPage: true });
     ok('uma disciplina usada nos planos não se apaga: a mensagem diz porquê e o que fazer');
-    await p.getByRole('link', { name: 'Turmas', exact: true }).click();
+    await turmasDoDirector(p);
     await p.getByRole('button', { name: 'Nova turma' }).click();
     await p.locator('#t-classe').selectOption(await p.locator('#t-classe option', { hasText: /^7\.ª/ }).first().getAttribute('value'));
     await p.locator('#t-nome').fill('Z');

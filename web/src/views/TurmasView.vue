@@ -8,6 +8,9 @@ import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
+
+// Dentro da Configuração (director), como separador: o título passa a h2 e o «Configuração da escola» é o h1
+defineProps({ separador: { type: Boolean, default: false } });
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
@@ -54,7 +57,8 @@ const route = useRoute();
 const router = useRouter();
 const filtro = computed(() => (FILTROS_TURMAS[route.query.filtro] ? route.query.filtro : ''));
 const turmasFiltradas = computed(() => filtrarTurmas(turmas.dados.value, filtro.value));
-const mostrarTodas = () => router.replace({ query: {} });
+// Só tira o filtro: dentro da Configuração, o separador fica
+const mostrarTodas = () => router.replace({ query: { ...route.query, filtro: undefined } });
 
 // Filtro «sem director de turma»: escolher o DT na própria linha e gravar todas de uma vez
 const escolheDT = computed(() => filtro.value === 'sem-dt' && auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo'));
@@ -85,7 +89,8 @@ const grupos = computed(() => {
 
 <template>
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0">{{ auth.perfil === 'professor' ? 'As minhas turmas' : 'Turmas' }}</h1>
+    <h2 v-if="separador" class="h5 mb-0">Turmas</h2>
+    <h1 v-else class="h4 mb-0">{{ auth.perfil === 'professor' ? 'As minhas turmas' : 'Turmas' }}</h1>
     <div class="d-flex gap-2 align-items-center">
       <label for="ano" class="small">Ano lectivo</label>
       <select id="ano" v-model="anoId" class="form-select form-select-sm w-auto">
