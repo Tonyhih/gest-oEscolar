@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import { DarAcessoEncarregado, DarAcessoAluno, Educandos, ResumoAluno, BoletimPdf, resumoMatricula } from '../../src/aplicacao/portal/index.js';
 import { Portal } from '../../src/dominio/portal/index.js';
 import { PortalController } from '../../src/controladores/PortalController.js';
@@ -38,9 +39,18 @@ function portalFalso(consultas = {}, extra = {}) {
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     ligacao: { query: async (sql) => { if (/plano_disciplinas/.test(sql)) return { rows: [{ id: 'd1', sigla: 'MAT', nome: 'Matemática', chave: true }] }; return { rows: [] }; } },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     credenciais: { gerarHash: async (t) => `hash:${t}`, gerarPalavraPasseProvisoria: () => 'Provisoria1' },
     avaliacao: { notaNecessaria: () => ({ precisa: 8 }) },
     provas: { proximas: async () => [{ data: '2027-01-10', sigla: 'MAT' }] },

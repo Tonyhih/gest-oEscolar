@@ -5,7 +5,6 @@ import { alunosPermitidos, resumoMatricula } from './partilhado.js';
  * Base dos casos de uso do portal (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioPortal da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido (para os serviços que ainda a pedem)
- *   auditoria    { registar(executor, u, registo) }
  *   credenciais  { gerarHash(texto), gerarPalavraPasseProvisoria() }
  *   avaliacao    { notaNecessaria(dados) }
  *   provas       { proximas(bd, turmaId) }
@@ -13,11 +12,14 @@ import { alunosPermitidos, resumoMatricula } from './partilhado.js';
  *   cabecalho    { dadosEscola(bd, escolaId) }
  *   pdf          { boletim(d) }
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoPortal {
-  constructor({ repositorio, ligacao, auditoria, credenciais, avaliacao, provas, financas, cabecalho, pdf }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, avaliacao, provas, financas, cabecalho, pdf });
+  constructor({ repositorio, ligacao, credenciais, avaliacao, provas, financas, cabecalho, pdf }) {
+    Object.assign(this, { repositorio, ligacao, credenciais, avaliacao, provas, financas, cabecalho, pdf });
   }
 
   get consultas() { return this.repositorio.consultas; }
