@@ -1,7 +1,7 @@
 // Casos de uso dos avisos (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre a ligação do
-// pedido (req.bd), já no ContextoEscola do utilizador. Os outros módulos criam avisos dentro das suas
-// transacções com as funções no fim deste ficheiro.
-import { RepositorioAvisos, ConsultasAvisos } from '../../repositorios/RepositorioAvisos.js';
+// pedido (req.bd), já no ContextoEscola do utilizador. Os avisos que nascem noutros módulos (notas publicadas,
+// faltas, recibos) são criados pelo observador dos avisos (aplicacao/observadores, F4.3), dentro das transacções deles.
+import { RepositorioAvisos } from '../../repositorios/RepositorioAvisos.js';
 import { publicador } from '../observadores/index.js';
 import * as acompanhamento from '../acompanhamento/index.js';
 import { alunosPermitidos } from '../portal/partilhado.js';
@@ -48,11 +48,3 @@ export function casosDeUsoAvisos(ligacao) {
     get lembrarProfessores() { return new LembrarProfessores(deps); },
   };
 }
-
-// Para as transacções dos outros módulos (notas, faltas, finanças): `c` é o cliente da transacção deles.
-const notificador = (c) => new NotificadorDeAvisos(ConsultasAvisos.de(c), avisos);
-export const notasPublicadas = (c, escolaId, turmaId, trimestre) => notificador(c).notasPublicadas(escolaId, turmaId, trimestre);
-export const verificarFaltas = (c, escolaId, disciplinaId, trimestre, matriculas) =>
-  notificador(c).verificarFaltas(escolaId, disciplinaId, trimestre, matriculas);
-export const faltaDisciplinar = (c, escolaId, falta) => notificador(c).faltaDisciplinar(escolaId, falta);
-export const recibo = (c, escolaId, dados) => notificador(c).recibo(escolaId, dados);

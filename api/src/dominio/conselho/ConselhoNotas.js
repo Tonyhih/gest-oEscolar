@@ -1,13 +1,15 @@
 import { conflito, proibido, regra } from '../partilhado/erros.js';
 import { ehPedagogica } from '../partilhado/perfis.js';
+import { EstadoConselho } from './EstadoConselho.js';
 
 /**
  * Conselho de notas de uma turma no fim do ano (F1.3): abre-se depois de publicado o 3.º trimestre, recebe os
  * votos (valores que se somam à nota final calculada), fecha-se com a acta e só a direcção pedagógica o reabre.
- * Sem SQL nem HTTP: os métodos verificam e devolvem o que se grava; o serviço grava.
+ * Sem SQL nem HTTP: os métodos verificam e devolvem o que se grava; o serviço grava. O estado da acta (aberta ou
+ * fechada) é um EstadoConselho (padrão State, F4.6), que diz o que se pode fazer em cada um.
  */
 export class ConselhoNotas {
-  static ESTADOS = Object.freeze(['aberto', 'fechado']);
+  static ESTADOS = Object.freeze(EstadoConselho.valores);
 
   /** A Iniciação (descritiva) e a 13.ª classe (só estágio) não têm conselho de notas com votos. */
   static exigirTurmaComVotos(turma) {
@@ -63,37 +65,33 @@ export class ConselhoNotas {
   }
 
   #id;
+  /** @type {EstadoConselho} */
   #estado;
 
   /** @param {{ id: string, estado: string }} dados */
   constructor({ id, estado }) {
-    if (!ConselhoNotas.ESTADOS.includes(estado)) throw new TypeError(`Estado do conselho de notas desconhecido: ${estado}`);
     this.#id = id;
-    this.#estado = estado;
+    this.#estado = EstadoConselho.de(estado);
   }
 
   static daLinha(linha) { return new ConselhoNotas({ id: linha.id, estado: linha.estado }); }
 
   get id() { return this.#id; }
-  get estado() { return this.#estado; }
+  get estado() { return this.#estado.valor; }
 
-  exigirAberto() {
-    if (this.#estado !== 'aberto') throw regra('A acta do conselho de notas está fechada. Só o director a pode reabrir.');
-  }
+  exigirAberto() { this.#estado.exigirAberto(); }
 
   /** Fecha a acta. @returns {{ estado: 'fechado' }} */
   fechar() {
-    this.exigirAberto();
-    this.#estado = 'fechado';
+    this.#estado = this.#estado.fechar();
     return { estado: 'fechado' };
   }
 
   /** Reabre a acta fechada (quem pode reabrir verifica-se com exigirReabertura). @returns {{ estado: 'aberto' }} */
   reabrir() {
-    if (this.#estado !== 'fechado') throw regra('A acta do conselho de notas já está aberta.');
-    this.#estado = 'aberto';
+    this.#estado = this.#estado.reabrir();
     return { estado: 'aberto' };
   }
 
-  paraLinha() { return { id: this.#id, estado: this.#estado }; }
+  paraLinha() { return { id: this.#id, estado: this.#estado.valor }; }
 }

@@ -12,7 +12,7 @@ export class LancarNotas extends CasoDeUsoNotas {
   async executar(u, { turmaId, disciplinaId, trimestre, itens, justificacao, versao }) {
     const { turma, regime, escala, acesso } = await this.turma(u, turmaId);
     acesso.exigirLancamento(turma, disciplinaId);
-    regime.exigirNotasNumericas();
+    this.exigirDoRegime(regime, 'notasNumericas');
     await this.exigirDisciplinaDoPlano(turma, disciplinaId);
     (await this.repositorio.estadoTrimestre(turma, trimestre)).exigirLancavel(u, justificacao);
 

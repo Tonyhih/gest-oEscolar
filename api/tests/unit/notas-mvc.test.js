@@ -13,7 +13,7 @@ const TURMA = {
 };
 
 /** Dependências falsas: os casos de uso testam-se sem base de dados (injecção manual). */
-function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
+function falsas({ estado = { aberto: true }, activas, emFalta = 0, turma = {} } = {}) {
   const registo = { gravadas: [], eventos: new EventosDaOperacao(), publicacoes: [] };
   const uow = {
     cliente: 'cliente-da-transaccao',
@@ -28,7 +28,7 @@ function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
       notasEmFalta: async () => emFalta,
       emTransaccao: (fn) => fn(uow, registo.eventos),
     },
-    turmas: { obterAcessivel: async () => ({ ...TURMA }), disciplinas: async () => [{ id: 'mat', sigla: 'MAT' }] },
+    turmas: { obterAcessivel: async () => ({ ...TURMA, ...turma }), disciplinas: async () => [{ id: 'mat', sigla: 'MAT' }] },
   };
   return { deps, registo };
 }
@@ -63,6 +63,24 @@ describe('Caso de uso LancarNotas', () => {
     const e = await new LancarNotas(deps).executar({ ...professor, perfil: 'director' },
       { turmaId: 't1', disciplinaId: 'fis', trimestre: 1, itens: [] }).catch((x) => x);
     expect(e.estado).toBe(404);
+  });
+});
+
+describe('Os regimes respondem e o caso de uso recusa (Liskov, F4.5)', () => {
+  const director = { id: 'u2', perfil: 'director', escolaId: 'e1' };
+  it('na Iniciação não se lançam notas numéricas: 422 com a razão do regime, e nada se grava', async () => {
+    const { deps, registo } = falsas({ turma: { avaliacao_qualitativa: true } });
+    const e = await new LancarNotas(deps).executar(director, { turmaId: 't1', disciplinaId: 'mat', trimestre: 1, itens: [] }).catch((x) => x);
+    expect(e.estado).toBe(422);
+    expect(e.message).toBe('Na Iniciação a avaliação é descritiva, sem notas numéricas.');
+    expect(registo.gravadas).toEqual([]);
+  });
+  it('a 13.ª classe não publica trimestres: 422 com a razão do regime', async () => {
+    const { deps, registo } = falsas({ turma: { apenas_estagio: true } });
+    const e = await new PublicarTrimestre(deps).executar(director, { turmaId: 't1', trimestre: 1 }).catch((x) => x);
+    expect(e.estado).toBe(422);
+    expect(e.message).toBe('A 13.ª classe não tem notas trimestrais para publicar.');
+    expect(registo.publicacoes).toEqual([]);
   });
 });
 

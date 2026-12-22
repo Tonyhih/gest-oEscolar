@@ -18,7 +18,7 @@ export const OPCOES_ANTERIOR = [
 export function corpoMudanca(form) {
   const novo = form.modo === 'equipa'
     ? { utilizadorId: form.utilizadorId }
-    : { nome: form.nome.trim(), email: form.email.trim() };
+    : { nome: form.nome.trim(), email: form.email.trim(), ...(form.telefone?.trim() ? { telefone: form.telefone.trim() } : {}) };
   return { novo, anterior: form.anterior || 'desactivar' };
 }
 
