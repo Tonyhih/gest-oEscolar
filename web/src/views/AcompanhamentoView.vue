@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, descarregar } from '@/api/cliente.js';
+import { pautas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1 } from '@/util/formatar.js';
 import {
@@ -88,7 +89,7 @@ async function publicarLote() {
   const nomes = Object.fromEntries(lista.map((t) => [t.id, t.designacao]));
   const r = await publicacao.correr(async () => {
     // Sem rede não fica na fila: quem publica precisa de saber já quais turmas ficaram publicadas
-    const res = await api.post(`/trimestres/${n.value}/publicar`, { turmas: lista.map((t) => t.id) }, undefined, { fila: false });
+    const res = await pautas.publicarVariasTurmas(n.value, lista.map((t) => t.id), { fila: false });
     // Nenhuma publicada: mostra-se como erro, com o motivo de cada turma
     if (!res.publicadas.length) throw new Error(textoPublicacaoLote(res, nomes));
     return res;

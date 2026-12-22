@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
+import { pautas } from '@/api/recursos/notas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -26,7 +27,7 @@ async function abrir(t) {
   aberta.value = aberta.value === t.id ? null : t.id;
   if (aberta.value && !disciplinas[t.id] && !t.avaliacao.avaliacaoQualitativa && !t.avaliacao.apenasEstagio) {
     try {
-      disciplinas[t.id] = (await api.get(`/turmas/${t.id}/pautas/trimestres/1`)).disciplinas;
+      disciplinas[t.id] = (await pautas.trimestral(t.id, 1)).disciplinas;
       erros[t.id] = null;
     } catch (e) { erros[t.id] = e.message; }
   }
