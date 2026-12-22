@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   EstadoAcessoRestrito, AbrirAcessoRestrito, FecharAcessoRestrito, DefinirPedidoObrigatorio, MINUTOS_ABERTO,
 } from '../../src/aplicacao/acessoRestrito/index.js';
@@ -21,9 +22,18 @@ function acessoFalso({ aberto, bloqueado = false } = {}) {
     definirPedidoObrigatorio: async (...a) => registo.definicoes.push(a),
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     ligacao: 'ligacao',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     credenciais: { comparar: async (t, h) => h === `hash:${t}` },
     tentativas: {
       chave: (u) => `chave:${u.id}`,

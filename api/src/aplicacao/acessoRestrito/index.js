@@ -2,7 +2,7 @@
 // pedido monta os seus sobre a ligação do pedido (req.bd), no contexto da plataforma.
 import { createHash } from 'node:crypto';
 import { RepositorioAcessoRestrito, ConsultasAcessoRestrito } from '../../repositorios/RepositorioAcessoRestrito.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { exigirNaoBloqueado, limparFalhas, registarFalha } from '../tentativas/index.js';
 import { comparar } from '../../infra/seguranca/credenciais.js';
 import { AcessoRestrito, MINUTOS_ABERTO } from '../../dominio/acessoRestrito/index.js';
@@ -16,9 +16,9 @@ const chave = (u) => createHash('sha256').update(`acesso_restrito:${u.id}`).dige
 /** As dependências dos casos de uso do acesso restrito, sobre a ligação do pedido. */
 export function dependenciasAcessoRestrito(ligacao) {
   return {
-    repositorio: new RepositorioAcessoRestrito(ligacao, ligacao.contexto),
+    // Os eventos do acesso restrito vão para a auditoria pelo observador, na mesma transacção (F4.2)
+    repositorio: new RepositorioAcessoRestrito(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     credenciais: { comparar },
     tentativas: { chave, exigirNaoBloqueado, registarFalha, limparFalhas },
   };
