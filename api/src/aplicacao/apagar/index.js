@@ -1,7 +1,7 @@
 // Casos de uso de apagar o que se criou nos painéis da direcção (Fase 3): raiz de composição do módulo. Cada
 // pedido monta os seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioApagar } from '../../repositorios/RepositorioApagar.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { verificarCoordenacao } from '../estrutura/partilhado.js';
 import { camel } from '../../util/sql.js';
 import {
@@ -13,8 +13,7 @@ export { ApagarTurma, ApagarConta, ApagarAno, ApagarClasse, ApagarCurso, ApagarD
 /** As dependências dos casos de uso de apagar, sobre a ligação do pedido. */
 export function dependenciasApagar(ligacao) {
   return {
-    repositorio: new RepositorioApagar(ligacao, ligacao.contexto),
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
+    repositorio: new RepositorioApagar(ligacao, ligacao.contexto, { publicador }),
     coordenacao: { verificar: (u, cursoId) => verificarCoordenacao(ligacao, u, cursoId) },
     camel,
   };

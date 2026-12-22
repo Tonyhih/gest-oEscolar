@@ -1,19 +1,22 @@
 import { Eliminacao } from '../../dominio/apagar/index.js';
 import { RegistoEmUso } from '../../repositorios/RepositorioApagar.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso de apagar (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioApagar da ligação do pedido (consultas e emTransaccao)
- *   auditoria    { registar(executor, u, registo) }
  *   coordenacao  { verificar(u, cursoId) }  o coordenador só gere os planos dos cursos que coordena
  *   camel        converte as linhas para camelCase (o «antes» da auditoria)
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse apaga um tipo de registo. A configuração que só existe por causa do
  * registo vai com ele, numa transacção, e fica tudo na auditoria.
  */
 export class CasoDeUsoApagar {
-  constructor({ repositorio, auditoria, coordenacao, camel }) {
-    Object.assign(this, { repositorio, auditoria, coordenacao, camel });
+  constructor({ repositorio, coordenacao, camel }) {
+    Object.assign(this, { repositorio, coordenacao, camel });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -28,15 +31,12 @@ export class CasoDeUsoApagar {
     }
   }
 
-  /** Apaga e regista na auditoria, com o mesmo cliente da transacção. */
-  #registo(uow, u, entidade, id, antes) {
-    return this.auditoria.registar(uow.cliente, u, { entidade, entidadeId: id, accao: 'apagar', antes });
-  }
-
+  /** Apaga e regista o evento na unidade de trabalho: o observador grava a auditoria na mesma transacção. */
   apagarERegistar(nome, sugestao, u, entidade, id, apagar, antes) {
-    return this.apagarComMotivo(nome, sugestao, async (uow) => {
+    return this.apagarComMotivo(nome, sugestao, async (uow, eventos) => {
       await apagar(uow);
-      await this.#registo(uow, u, entidade, id, typeof antes === 'function' ? await antes(uow) : antes);
+      const anterior = typeof antes === 'function' ? await antes(uow) : antes;
+      eventos.registar(new DadosAlterados(u, { entidade, entidadeId: id, accao: 'apagar', antes: anterior }));
     });
   }
 }
