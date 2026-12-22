@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { descarregar } from '@/api/cliente.js';
+import { portal as recursoPortal } from '@/api/recursos/acessos.js';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import MiniPautaAluno from '@/components/portal/MiniPautaAluno.vue';
 import { nota1, SITUACOES } from '@/util/formatar.js';
@@ -43,7 +43,7 @@ const soMac = computed(() => linhas.value.length > 0 && linhas.value.every((l) =
 
 // Boletim em PDF: do trimestre que se está a ver (em «Ano», do último publicado)
 const trimestreBoletim = computed(() => (vista.value === 'ano' ? r.value?.trimestresPublicados.at(-1) : vista.value) ?? null);
-const boletim = () => descarregar(`/portal/alunos/${r.value.aluno.id}/boletim`,
+const boletim = () => recursoPortal.boletimPdf(r.value.aluno.id,
   `boletim-${trimestreBoletim.value}-trimestre.pdf`, { trimestre: trimestreBoletim.value });
 </script>
 
