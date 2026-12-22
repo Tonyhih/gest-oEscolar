@@ -37,12 +37,12 @@ function acompanhamentoFalso({ ano = { id: 'a1', designacao: '2026/2027' } } = {
     faltas: async () => [],
   };
   const deps = {
-    repositorio: { consultas },
+    // publicar guarda o que o observador da auditoria gravaria
+    repositorio: { consultas, publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))) },
     risco: { motivosDeRisco: (regras, mts) => mts.filter((m) => m.mt < regras.notaMinimaAprovacao && m.chave).map((m) => `Negativa em disciplina-chave (${m.sigla})`) },
     relogio: { hoje: () => '2027-02-01' },
     camel: (x) => x,
     ligacao: 'ligacao',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     cabecalho: { dadosEscola: async () => ({ nome: 'Escola' }) },
     pdf: { aproveitamentoEscola: async (d) => { registo.pdf.push(d); return 'PDF'; } },
   };
@@ -76,7 +76,7 @@ describe('ObterAcompanhamento', () => {
   it('o PDF de aproveitamento fica na auditoria', async () => {
     const { deps, registo } = acompanhamentoFalso();
     expect(await new AproveitamentoPdf(deps).executar(dir, { trimestre: 1 })).toBe('PDF');
-    expect(registo.auditoria[0]).toMatchObject({ executor: null, accao: 'exportar_aproveitamento' });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', entidade: 'escola', accao: 'exportar_aproveitamento' });
     expect(registo.pdf[0]).toMatchObject({ escola: { nome: 'Escola' }, anoLectivo: '2026/2027', trimestre: 1, emRisco: 1 });
   });
 });

@@ -1,7 +1,7 @@
 // Casos de uso do acompanhamento pedagógico da escola (Fase 3): raiz de composição do módulo. Cada pedido monta os
 // seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioAcompanhamento } from '../../repositorios/RepositorioAcompanhamento.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { motivosDeRisco } from '../../dominio/direccaoTurma/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
@@ -19,12 +19,11 @@ export const trimestreCorrente = (trimestres, dia = relogio.hoje()) => corrente(
 /** As dependências dos casos de uso do acompanhamento, sobre a ligação do pedido. */
 export function dependenciasAcompanhamento(ligacao) {
   return {
-    repositorio: new RepositorioAcompanhamento(ligacao, ligacao.contexto),
+    repositorio: new RepositorioAcompanhamento(ligacao, ligacao.contexto, { publicador }),
     risco: { motivosDeRisco },
     relogio,
     camel,
     ligacao,
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     cabecalho: { dadosEscola },
     pdf: { aproveitamentoEscola: geradorPdf(ligacao).aproveitamentoEscola },
   };
