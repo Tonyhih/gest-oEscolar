@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
+import { classes as recursoClasses, cursos as recursoCursos, disciplinas as recursoDisciplinas, planosCurriculares } from '@/api/recursos/estrutura.js';
 import { cursosDoCatalogo, disciplinasDoCatalogo, grelhaDoCatalogo, gravarPlanoDoCatalogo } from '@/api/recursos/catalogo.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -13,9 +13,9 @@ import {
   juntarDisciplina, linhasDoPlano, totalSemanal,
 } from '@/util/planoCurricular.js';
 
-const classes = usePedido(() => api.get('/classes'), { inicial: [] });
-const cursos = usePedido(() => api.get('/cursos'), { inicial: [] });
-const disciplinas = usePedido(() => api.get('/disciplinas'), { inicial: [] });
+const classes = usePedido(() => recursoClasses.listar(), { inicial: [] });
+const cursos = usePedido(() => recursoCursos.listar(), { inicial: [] });
+const disciplinas = usePedido(() => recursoDisciplinas.listar(), { inicial: [] });
 const catalogo = usePedido(() => cursosDoCatalogo(), { inicial: [] });
 const catalogoDisciplinas = usePedido(() => disciplinasDoCatalogo(), { inicial: [], imediato: false });
 const accao = useAccao();
@@ -64,7 +64,7 @@ async function carregar() {
     } else if (escolha.value.startsWith('esc:')) {
       cursoDaEscola.value = escolha.value.slice(4);
     }
-    const lista = await api.get('/planos-curriculares', { classe: classeId.value, curso: cursoDaEscola.value || undefined });
+    const lista = await planosCurriculares.listar({ classe: classeId.value, curso: cursoDaEscola.value || undefined });
     // Sem curso, a API devolve todos os planos da classe; escolhemos o que não tem curso
     plano.value = lista.find((p) => (p.curso ?? null) === (cursoDaEscola.value ?? null)) ?? null;
     linhas.value = linhasDoPlano({ grelha: grelha.value, plano: plano.value, disciplinasEscola: disciplinas.dados.value });
@@ -118,14 +118,14 @@ async function gravar() {
   } else {
     const escolhidas = corpoDaEscola(linhas.value, comComponente);
     r = await accao.correr(() => (plano.value
-      ? api.put(`/planos-curriculares/${plano.value.id}`, { disciplinas: escolhidas })
-      : api.post('/planos-curriculares', { classe: classeId.value, curso: cursoDaEscola.value || undefined, disciplinas: escolhidas })),
+      ? planosCurriculares.gravar(plano.value.id, { disciplinas: escolhidas })
+      : planosCurriculares.criar({ classe: classeId.value, curso: cursoDaEscola.value || undefined, disciplinas: escolhidas })),
     'Plano curricular gravado.');
   }
   if (r) carregar();
 }
 async function apagar() {
-  await accao.correr(() => api.delete(`/planos-curriculares/${plano.value.id}`), 'Plano curricular apagado.');
+  await accao.correr(() => planosCurriculares.apagar(plano.value.id), 'Plano curricular apagado.');
   if (!accao.erro.value) carregar();
 }
 </script>

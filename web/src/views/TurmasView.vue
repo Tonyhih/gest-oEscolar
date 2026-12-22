@@ -2,7 +2,7 @@
 import { classeComCurso } from '@/util/cursos.js';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { anosLectivos, classes as recursoClasses, cursos as recursoCursos } from '@/api/recursos/estrutura.js';
 import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
@@ -16,7 +16,7 @@ import { FILTROS_TURMAS, filtrarTurmas } from '@/util/filtroTurmas.js';
 const auth = useAutenticacao();
 const gere = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
 
-const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
+const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
 const anoId = ref('');
 watch(() => anos.dados.value, (lista) => { if (!anoId.value) anoId.value = lista.find((a) => a.activo)?.id ?? lista[0]?.id ?? ''; });
 const turmas = usePedido(() => (anoId.value ? recursoTurmas.listar({ anoLectivo: anoId.value }) : Promise.resolve([])), { inicial: [], imediato: false });
@@ -29,8 +29,8 @@ const podeCriar = computed(() => gere.value && (!COLUNA_AUTORIZACAO[auth.perfil]
 const semAutorizacao = computed(() => gere.value && !podeCriar.value);
 
 // Criação de turmas (direcção e secretaria)
-const classes = usePedido(() => (gere.value ? api.get('/classes') : Promise.resolve([])), { inicial: [] });
-const cursos = usePedido(() => (gere.value ? api.get('/cursos') : Promise.resolve([])), { inicial: [] });
+const classes = usePedido(() => (gere.value ? recursoClasses.listar() : Promise.resolve([])), { inicial: [] });
+const cursos = usePedido(() => (gere.value ? recursoCursos.listar() : Promise.resolve([])), { inicial: [] });
 const professores = usePedido(() => (gere.value ? recursoProfessores.listar() : Promise.resolve([])), { inicial: [] });
 const mostrarForm = ref(false);
 const nova = reactive({ classe: '', curso: '', nome: 'A', turno: 'manha', sala: '', capacidade: 40, directorTurma: '' });

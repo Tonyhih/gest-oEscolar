@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive } from 'vue';
-import { api } from '@/api/cliente.js';
+import { anosLectivos } from '@/api/recursos/estrutura.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { data as fData } from '@/util/formatar.js';
@@ -11,7 +11,7 @@ import BotaoApagar from '@/components/BotaoApagar.vue';
 
 // Anos lectivos e trimestres. Os trimestres abrem e fecham sozinhos pelas datas (os anos novos começam
 // assim); a direcção só mexe para prolongar o prazo da escola ou de uma turma. Quem preferir, abre e fecha à mão.
-const { dados, carregando, erro, executar } = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
+const { dados, carregando, erro, executar } = usePedido(() => anosLectivos.listar(), { inicial: [] });
 const accao = useAccao();
 // Só o director torna activo outro ano lectivo (o subdirector pedagógico cria anos e abre trimestres)
 const podeActivar = useAutenticacao().perfil === 'director';
@@ -28,15 +28,15 @@ const novo = reactive({
 });
 
 async function criar() {
-  await accao.correr(() => api.post('/anos-lectivos', novo), 'Ano lectivo criado.');
+  await accao.correr(() => anosLectivos.criar(novo), 'Ano lectivo criado.');
   executar();
 }
 async function activar(a) {
-  await accao.correr(() => api.post(`/anos-lectivos/${a.id}/activar`), `${a.designacao} é agora o ano lectivo activo.`);
+  await accao.correr(() => anosLectivos.activar(a.id), `${a.designacao} é agora o ano lectivo activo.`);
   executar();
 }
 async function apagar(a) {
-  await accao.correr(() => api.delete(`/anos-lectivos/${a.id}`), `${a.designacao} apagado.`);
+  await accao.correr(() => anosLectivos.apagar(a.id), `${a.designacao} apagado.`);
   executar();
 }
 const dia = (v) => (v ? String(v).slice(0, 10) : null);
@@ -45,14 +45,14 @@ const trimestresDe = (a, muda = () => ({})) => a.trimestres.map((x) => ({
   numero: x.numero, inicio: dia(x.inicio), fim: dia(x.fim), aberto: x.abertoManual ?? x.aberto, ...muda(x) }));
 
 async function mudarModo(a, pelasDatas) {
-  await accao.correr(() => api.patch(`/anos-lectivos/${a.id}`, { trimestresPelasDatas: pelasDatas }),
+  await accao.correr(() => anosLectivos.actualizar(a.id, { trimestresPelasDatas: pelasDatas }),
     pelasDatas ? 'Os trimestres passam a abrir e fechar sozinhos pelas datas.' : 'Os trimestres passam a abrir e fechar à mão.');
   executar();
 }
 /** À mão: abrir ou fechar um trimestre para o lançamento de notas. */
 async function alternarTrimestre(a, t) {
   const manual = t.abertoManual ?? t.aberto;
-  await accao.correr(() => api.patch(`/anos-lectivos/${a.id}`, { trimestres: trimestresDe(a, (x) => (x.numero === t.numero ? { aberto: !manual } : {})) }),
+  await accao.correr(() => anosLectivos.actualizar(a.id, { trimestres: trimestresDe(a, (x) => (x.numero === t.numero ? { aberto: !manual } : {})) }),
     `${t.numero}.º trimestre ${manual ? 'fechado' : 'aberto'} para lançamento.`);
   executar();
 }
@@ -60,7 +60,7 @@ async function alternarTrimestre(a, t) {
 const prazos = reactive({});
 const prazoDe = (a, t) => prazos[`${a.id}-${t.numero}`] ?? dia(t.prolongadoAte) ?? '';
 async function prolongar(a, t, ate) {
-  await accao.correr(() => api.patch(`/anos-lectivos/${a.id}`, { trimestres: trimestresDe(a, (x) => (x.numero === t.numero ? { prolongadoAte: ate || null } : {})) }),
+  await accao.correr(() => anosLectivos.actualizar(a.id, { trimestres: trimestresDe(a, (x) => (x.numero === t.numero ? { prolongadoAte: ate || null } : {})) }),
     ate ? `${t.numero}.º trimestre: prazo prolongado até ${fData(ate)}.` : `${t.numero}.º trimestre: o prazo volta a ser o fim do trimestre.`);
   delete prazos[`${a.id}-${t.numero}`];
   executar();
@@ -76,7 +76,7 @@ function estado(a, t) {
 // Prazo prolongado só para uma turma (ano lectivo activo)
 const activo = computed(() => dados.value.find((a) => a.activo));
 const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
-const prolongamentos = usePedido(() => (activo.value ? api.get(`/anos-lectivos/${activo.value.id}/prolongamentos`) : Promise.resolve([])), { inicial: [], imediato: false });
+const prolongamentos = usePedido(() => (activo.value ? anosLectivos.prolongamentos(activo.value.id) : Promise.resolve([])), { inicial: [], imediato: false });
 const nomeTurma = computed(() => Object.fromEntries(turmas.dados.value.map((t) => [t.id, t.designacao])));
 const pt = reactive({ turma: '', trimestre: 1, ate: '' });
 async function prolongarTurma(turma, trimestre, ate) {

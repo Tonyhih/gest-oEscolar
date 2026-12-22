@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { disciplinas as recursoDisciplinas } from '@/api/recursos/estrutura.js';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { lerNota } from '@/util/formatar.js';
@@ -10,7 +10,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 const props = defineProps({ aluno: { type: Object, required: true } });
 const accao = useAccao();
 const historico = usePedido(() => recursoAlunos.historico(props.aluno.id), { inicial: [] });
-const disciplinas = usePedido(() => api.get('/disciplinas'), { inicial: [] });
+const disciplinas = usePedido(() => recursoDisciplinas.listar(), { inicial: [] });
 
 // Classes que o aluno já tem no sistema (as notas dessas vêm das pautas)
 const noSistema = computed(() => new Set((props.aluno.matriculas ?? []).filter((m) => m.estado !== 'anulada')
