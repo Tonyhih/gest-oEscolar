@@ -27,6 +27,8 @@ describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
     }
     expect(new Set(equipa.map((u) => u.nome_utilizador).filter(Boolean)).size)
       .toBe(equipa.filter((u) => u.nome_utilizador).length); // únicos
+    // A função que os escolhe vê as outras escolas (corre sem RLS): senão podia repetir o número de outra escola
+    expect((await ctx.um(`SELECT prosecdef FROM pg_proc WHERE proname = 'gerar_nome_utilizador'`)).prosecdef).toBe(true);
     // A base de dados recusa os antigos «PJ…»
     const um = equipa.find((u) => u.nome_utilizador);
     await expect(ctx.um(`UPDATE utilizadores SET nome_utilizador = 'PJ7K2M9Q' WHERE nome_utilizador = $1`, [um.nome_utilizador])).rejects.toThrow();

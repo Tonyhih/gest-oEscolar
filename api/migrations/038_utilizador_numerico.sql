@@ -5,7 +5,11 @@
 -- Todas as contas com o utilizador PJ… recebem o número novo; o PJ… deixa de entrar (o email continua).
 ALTER TABLE utilizadores DROP CONSTRAINT IF EXISTS utilizadores_nome_utilizador_check;
 
-CREATE OR REPLACE FUNCTION gerar_nome_utilizador() RETURNS text LANGUAGE plpgsql AS $$
+-- SECURITY DEFINER: corre como o dono das tabelas, que não está sujeito à RLS. Sem isto, chamada pela API
+-- (pjschool_app) só via os utilizadores da própria escola e podia escolher um número já usado noutra escola.
+-- Só devolve um número livre: os nomes de utilizador não são segredo.
+CREATE OR REPLACE FUNCTION gerar_nome_utilizador() RETURNS text LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   tamanho int := 4;
   falhas int := 0;
