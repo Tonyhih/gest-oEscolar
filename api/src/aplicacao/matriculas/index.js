@@ -22,8 +22,8 @@ export function dependenciasMatriculas(ligacao) {
     pessoas: { inserirAluno, inserirEncarregadoPrincipal },
     // O código de acesso do encarregado nasce com a matrícula, dentro da transacção dela
     acessos: {
-      codigoNaMatricula: (cliente, u, chave, encarregadoId) =>
-        casosDeUsoAcessos(ligacao, { chave }).codigoNaMatricula.executar(cliente, u, encarregadoId),
+      codigoNaMatricula: (cliente, u, chave, encarregadoId, eventos) =>
+        casosDeUsoAcessos(ligacao, { chave }).codigoNaMatricula.executar(cliente, u, encarregadoId, eventos),
     },
   };
 }

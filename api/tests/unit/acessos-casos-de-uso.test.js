@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   PedirAcesso, ResolverPedidoAcesso, EstadoAcessosTurma, GerarCodigoAluno, GerarCodigosAlunosTurma, EntrarComCodigoAntigo,
   ContarPedidosAcesso, ProcurarPorTelefone,
@@ -30,9 +31,18 @@ function acessosFalsos(consultas = {}) {
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa leva a lista de eventos (como a verdadeira) e guarda o que o observador da
+    // auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(Object.assign(uow, { eventos }), eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     credenciais: {
       gerarHash: async (t) => `hash:${t}`, gerarSenha: () => 'senha', gastarTempo: async () => {},
       codigoProvisorio: (t) => (/^[A-Z2-9]{4}-?[A-Z2-9]{4}$/.test(t) ? t : null),
@@ -61,7 +71,8 @@ describe('Pedidos de acesso', () => {
     const { deps, registo } = acessosFalsos({ pedidoPendenteBloqueado: async () => ({ id: 'p1', encarregado: null }) });
     expect(await new ResolverPedidoAcesso(deps).executar(secretaria, 'p1', { aprovar: false })).toEqual({ estado: 'recusado', acesso: null });
     expect(registo.resolvidos).toEqual([{ id: 'p1', estado: 'recusado', por: 'u1' }]);
-    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'pedido_acesso', entidadeId: 'p1', accao: 'recusar' }]);
+    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'pedido_acesso', entidadeId: 'p1', accao: 'recusar',
+      antes: null, depois: null, justificacao: null }]);
   });
 
   it('aprovar sem o número na ficha é recusado; um pedido que não existe dá 404', async () => {

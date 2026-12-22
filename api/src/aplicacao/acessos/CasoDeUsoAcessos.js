@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { conflito, naoEncontrado, proibido, regra } from '../../middleware/erros.js';
 import { CodigoAcesso } from '../../dominio/acessos/CodigoAcesso.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 // Acesso dos encarregados de educação e dos alunos ao portal, sem email (Fase 3: casos de uso):
 //  1. a escola gera as credenciais (na matrícula, na ficha do aluno, para a turma toda ou ao aprovar um pedido)
@@ -28,7 +29,6 @@ export const jaEntrou = (a) => Boolean(a.utilizador_id) && a.conta_estado === 'a
  * Base dos casos de uso dos acessos ao portal. Dependências (injecção manual pelo construtor, ARCHITECTURE §4):
  *   repositorio    RepositorioAcessos da ligação do pedido (consultas e emTransaccao)
  *   ligacao        a ligação do pedido, para os serviços que ainda a pedem (bloqueio por tentativas, sessão)
- *   auditoria      { registar(executor, u, registo) }
  *   credenciais    { gerarHash, gerarSenha, codigoProvisorio, gastarTempo }
  *   sessoes        { carregarUtilizador(executor, id), iniciarSessao(config, u) }
  *   tentativas     { comBloqueio(bd, chave, fn), chaveEntrada(tipo, valor) }
@@ -38,13 +38,16 @@ export const jaEntrou = (a) => Boolean(a.utilizador_id) && a.conta_estado === 'a
  *   config         configuração da API (para emitir a sessão)
  *   aleatorio      bytes aleatórios (os testes passam bytes fixos)
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento nos eventos da unidade de trabalho (uow.eventos, que
+ * também chegam aos passos partilhados abaixo) e o observador grava-o na mesma transacção.
+ *
  * Responsabilidade única: cada subclasse é uma operação; esta base só junta os passos que várias partilham.
  * Inversão de dependências: nada aqui importa o SQL, o Express ou os serviços; tudo chega pelo construtor.
  */
 export class CasoDeUsoAcessos {
-  constructor({ repositorio, ligacao, auditoria, credenciais, sessoes, tentativas, pessoas, direccaoTurma, chave, config,
+  constructor({ repositorio, ligacao, credenciais, sessoes, tentativas, pessoas, direccaoTurma, chave, config,
     aleatorio = randomBytes }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, sessoes, tentativas, pessoas, direccaoTurma, chave, config, aleatorio });
+    Object.assign(this, { repositorio, ligacao, credenciais, sessoes, tentativas, pessoas, direccaoTurma, chave, config, aleatorio });
   }
 
   // ---------------------------------------------------------------------- Códigos
@@ -176,7 +179,7 @@ export class CasoDeUsoAcessos {
     const credencial = cred ?? await this.credencial();
     const utilizadorId = await this.contaEncarregado(uow, encarregado, credencial,
       (id) => this.exigirPrimeiraActivacao(uow, u, id));
-    await this.auditoria.registar(uow.cliente, u, { entidade: 'encarregado', entidadeId: encarregado.id, accao: 'codigo_acesso_portal' });
+    uow.eventos.registar(new DadosAlterados(u, { entidade: 'encarregado', entidadeId: encarregado.id, accao: 'codigo_acesso_portal' }));
     return { codigo: credencial.codigo, expiraEm: null, utilizadorId };
   }
 
@@ -239,7 +242,7 @@ export class CasoDeUsoAcessos {
     });
     await uow.ligarEncarregadoAConta(e.id, id);
     await uow.gastarCodigosDoEncarregado(e.id);
-    await this.auditoria.registar(uow.cliente, u, { entidade: 'encarregado', entidadeId: e.id, accao: 'utilizador_portal', depois: { utilizador } });
+    uow.eventos.registar(new DadosAlterados(u, { entidade: 'encarregado', entidadeId: e.id, accao: 'utilizador_portal', depois: { utilizador } }));
     return this.folhaUtilizador(uow, u, e, { utilizador, palavraPasse, nova: false });
   }
 
@@ -265,7 +268,7 @@ export class CasoDeUsoAcessos {
   /** Credenciais novas do aluno (n.º de processo e código): a conta fica logo activa. */
   async novoCodigoAluno(uow, u, aluno, cred) {
     await this.contaAluno(uow, { ...aluno, escola_id: u.escolaId }, cred);
-    await this.auditoria.registar(uow.cliente, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'codigo_acesso_portal' });
+    uow.eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'codigo_acesso_portal' }));
     return {
       codigo: cred.codigo, expiraEm: null,
       aluno: { id: aluno.id, nome: aluno.nome, numeroProcesso: aluno.numero_processo, turma: aluno.turma, contaActiva: true },

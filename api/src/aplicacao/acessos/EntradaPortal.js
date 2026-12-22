@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { ErroAplicacao, conflito } from '../../middleware/erros.js';
 import { CodigoAcesso } from '../../dominio/acessos/CodigoAcesso.js';
 import { CasoDeUsoAcessos } from './CasoDeUsoAcessos.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 const limpar = (codigo) => CodigoAcesso.limpar(codigo);
 
@@ -59,7 +60,7 @@ export class ActivarConta extends CasoDeUsoAcessos {
       }
       await this.ligarFichas(uow, ca.escola_id, n, id);
       const codigoRecuperacao = await this.novaRecuperacao(uow, id);
-      await this.auditoria.registar(uow.cliente, { id, escolaId: ca.escola_id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+      uow.eventos.registar(new DadosAlterados({ id, escolaId: ca.escola_id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' }));
       return { id, codigoRecuperacao };
     });
     return this.sessaoCom(r.id, r.codigoRecuperacao);
@@ -91,7 +92,7 @@ export class RecuperarConta extends CasoDeUsoAcessos {
       await uow.definirPalavraPasse(id, hash);
       const novo = await this.novaRecuperacao(uow, id);
       const conta = await this.sessoes.carregarUtilizador(uow.cliente, id);
-      await this.auditoria.registar(uow.cliente, conta, { entidade: 'utilizador', entidadeId: id, accao: 'recuperar_palavra_passe' });
+      uow.eventos.registar(new DadosAlterados(conta, { entidade: 'utilizador', entidadeId: id, accao: 'recuperar_palavra_passe' }));
       return novo;
     });
     return this.sessaoCom(id, codigoRecuperacao);
@@ -127,7 +128,7 @@ export class ActivarContaAluno extends CasoDeUsoAcessos {
       }
       await uow.gastarCodigosDoAluno(ca.id);
       const codigoRecuperacao = await this.novaRecuperacao(uow, id);
-      await this.auditoria.registar(uow.cliente, { id, escolaId: ca.escola_id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+      uow.eventos.registar(new DadosAlterados({ id, escolaId: ca.escola_id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' }));
       return { id, codigoRecuperacao };
     });
     return this.sessaoCom(r.id, r.codigoRecuperacao);
@@ -182,14 +183,14 @@ export class EntrarComCodigoAntigo extends CasoDeUsoAcessos {
           if (!a || a.estado !== 'activo' || limpar(a.numero_processo) !== limpar(identificador)) return null;
           if (a.utilizador_id) await verificar(a.utilizador_id);
           const id = await this.contaAluno(uow, a, { hash });
-          await this.auditoria.registar(uow.cliente, { ...sistema, id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+          uow.eventos.registar(new DadosAlterados({ ...sistema, id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' }));
           return id;
         }
         if (perfil && perfil !== 'encarregado') return null;
         const e = await uow.encarregado(ca.encarregado_id);
         if (!e?.telefone_normalizado || e.telefone_normalizado !== this.pessoas.normalizarTelefone(identificador)) return null;
         const id = await this.contaEncarregado(uow, e, { hash }, verificar);
-        await this.auditoria.registar(uow.cliente, { ...sistema, id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' });
+        uow.eventos.registar(new DadosAlterados({ ...sistema, id }, { entidade: 'utilizador', entidadeId: id, accao: 'activar_conta_portal' }));
         return id;
       } catch (erro) {
         if (erro === ERRO_ANTIGO || erro.estado === 409 || erro.estado === 422) return null;

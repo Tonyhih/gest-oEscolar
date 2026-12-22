@@ -2,6 +2,7 @@ import { camel } from '../../util/sql.js';
 import { naoEncontrado, regra } from '../../middleware/erros.js';
 import { CasoDeUsoAcessos, SEM_TELEFONE } from './CasoDeUsoAcessos.js';
 import { ConsultasAcessos } from '../../repositorios/RepositorioAcessos.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Para a ficha: «Este número já é de Joana Lukeny (mãe da Graça Lukeny)». */
 export class ProcurarPorTelefone extends CasoDeUsoAcessos {
@@ -28,11 +29,11 @@ export class GerarCodigoEncarregado extends CasoDeUsoAcessos {
 
 /**
  * Na matrícula: o código nasce com a ficha. Corre dentro da transacção da matrícula (MatricularNovo), por
- * isso recebe o cliente dessa transacção em vez de abrir outra.
+ * isso recebe o cliente e os eventos dessa transacção em vez de abrir outra.
  */
 export class CodigoNaMatricula extends CasoDeUsoAcessos {
-  async executar(cliente, u, encarregadoId) {
-    const uow = ConsultasAcessos.doCliente(cliente);
+  async executar(cliente, u, encarregadoId, eventos) {
+    const uow = ConsultasAcessos.doCliente(cliente, eventos);
     const e = await uow.encarregado(encarregadoId);
     if (e.utilizador_id) return this.folha(uow, u, e, { codigo: null, expiraEm: null });
     if (!e.telefone_normalizado) return this.criarUtilizadorEncarregado(uow, u, e);
@@ -64,9 +65,9 @@ export class CriarUtilizadorEncarregado extends CasoDeUsoAcessos {
       await this.exigirPrimeiraActivacao(uow, u, conta.id);
       const palavraPasse = this.credenciais.gerarSenha();
       await uow.porPalavraPasseProvisoria(conta.id, await this.credenciais.gerarHash(palavraPasse));
-      await this.auditoria.registar(uow.cliente, u, {
+      uow.eventos.registar(new DadosAlterados(u, {
         entidade: 'encarregado', entidadeId: e.id, accao: 'repor_palavra_passe', depois: { utilizador: conta.nome_utilizador },
-      });
+      }));
       return this.folhaUtilizador(uow, u, e, { utilizador: conta.nome_utilizador, palavraPasse, nova: true });
     });
   }
