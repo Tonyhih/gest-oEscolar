@@ -56,11 +56,21 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
     /** Faz login (com cache) e devolve o token. */
     async token(email, palavraPasse = PALAVRA_PASSE) {
       if (!tokens.has(email)) {
-        const r = await request(app).post('/api/v1/auth/login').send({ email, palavraPasse });
+        const r = await request(app).post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
         if (r.status !== 200) throw new Error(`Login falhou para ${email}: ${r.status} ${JSON.stringify(r.body)}`);
         tokens.set(email, r.body.token);
       }
       return tokens.get(email);
+    },
+    /**
+     * A equipa da escola não entra com o email: os testes nomeiam a conta pelo email e entram com o número
+     * dela (4827). Outros identificadores (telemóvel, processo, email do encarregado ou da plataforma) ficam.
+     */
+    async numero(email) {
+      if (typeof email !== 'string' || !email.includes('@')) return email;
+      const [conta] = (await bd.query(`SELECT nome_utilizador FROM utilizadores WHERE lower(email) = lower($1)
+        AND perfil NOT IN ('admin_plataforma', 'aluno', 'encarregado')`, [email])).rows;
+      return conta?.nome_utilizador ?? email;
     },
     /** Guarda o token devolvido pela API (por exemplo, depois de trocar a palavra-passe). */
     guardarToken(email, token) { tokens.set(email, token); },

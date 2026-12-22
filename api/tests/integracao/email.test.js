@@ -10,7 +10,7 @@ beforeEach(() => { caixaDeTeste().length = 0; });
 const ultimo = (para) => caixaDeTeste().filter((m) => m.para === para).at(-1);
 /** O código da ligação no email (o que vem depois de ?codigo=). */
 const codigoDe = (m) => decodeURIComponent(m.texto.match(/\?codigo=([^\s]+)/)[1]);
-const entrar = (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse });
+const entrar = async (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
 
 describe('email: estado do envio', () => {
   it('sem chave, fora de produção, o envio está disponível (caixa em memória)', async () => {
@@ -28,6 +28,8 @@ describe('email: confirmação', () => {
     expect(m.assunto).toBe('Confirme o seu email no PJschool');
     expect(m.texto).toContain('http://localhost:5173/#/confirmar-email?codigo=');
     expect(m.html).toContain('Confirmar o email');
+    // A equipa entra com o utilizador ou o telemóvel: o email lembra-lhe o número
+    expect(m.texto).toContain(`use o seu utilizador, ${criar.body.utilizador.nomeUtilizador}, ou o seu telemóvel`);
 
     const antes = await entrar('rita.confirma@lda101.test', criar.body.palavraPasse);
     expect(antes.body.utilizador.emailConfirmado).toBe(false);
@@ -107,6 +109,7 @@ describe('email: recuperar a palavra-passe', () => {
     const m = ultimo(A.secretaria);
     expect(m.assunto).toBe('Recuperar a palavra-passe do PJschool');
     expect(m.texto).toContain('#/repor-palavra-passe?codigo=');
+    expect(m.texto).toContain(`use o seu utilizador, ${await ctx.numero(A.secretaria)},`);
 
     const curta = await ctx.anonimo().post('/api/v1/auth/email/repor').send({ codigo: codigoDe(m), palavraPasse: 'curta' });
     expect(curta.status).toBe(400);

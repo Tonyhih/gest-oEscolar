@@ -10,6 +10,10 @@ import IconeMenu from '@/components/IconeMenu.vue';
 import FolhaAcessoEquipa from '@/components/FolhaAcessoEquipa.vue';
 import { ErroFicheiro } from '@/util/ficheiroLista.js';
 import { ACEITES_LISTA_UTILIZADORES, lerListaUtilizadores, modeloListaUtilizadores } from '@/util/listaUtilizadores.js';
+import { telefoneLegivel } from '@/util/acessoPortal.js';
+
+// O número como as pessoas o escrevem para entrar, sem o +244 («923 456 789»)
+const telemovel = (t) => telefoneLegivel(t).replace(/^\+244 /, '');
 
 // Contas da equipa da escola: o sistema gera o utilizador (4 números) e a palavra-passe,
 // que é fixa. A palavra-passe só aparece uma vez (o sistema guarda apenas o hash): entrega-se ou imprime-se
@@ -21,12 +25,14 @@ const { dados, carregando, erro, executar } = usePedido(
 const accao = useAccao();
 const credenciais = ref(null);
 
-const novo = reactive({ nome: '', email: '', perfil: 'professor' });
+const novo = reactive({ nome: '', telefone: '', email: '', perfil: 'professor' });
 async function criar() {
-  const r = await accao.correr(() => api.post('/utilizadores', { ...novo, email: novo.email.trim() || undefined }));
+  const r = await accao.correr(() => api.post('/utilizadores', {
+    ...novo, telefone: novo.telefone.trim() || undefined, email: novo.email.trim() || undefined,
+  }));
   if (r) {
-    credenciais.value = { nome: r.utilizador.nome, utilizador: r.utilizador.nomeUtilizador, email: r.utilizador.email, palavraPasse: r.palavraPasse };
-    Object.assign(novo, { nome: '', email: '', perfil: 'professor' });
+    credenciais.value = { nome: r.utilizador.nome, utilizador: r.utilizador.nomeUtilizador, telefone: telemovel(r.utilizador.telefone), palavraPasse: r.palavraPasse };
+    Object.assign(novo, { nome: '', telefone: '', email: '', perfil: 'professor' });
     executar();
   }
 }
@@ -35,9 +41,18 @@ async function repor(u) {
   if (!confirm(`Gerar uma palavra-passe nova para ${u.nome}? A actual deixa de funcionar e as sessões abertas terminam.`)) return;
   const r = await accao.correr(() => api.post(`/utilizadores/${u.id}/repor-palavra-passe`));
   if (r) {
-    credenciais.value = { nome: u.nome, utilizador: r.nomeUtilizador, email: u.email, palavraPasse: r.palavraPasse };
+    credenciais.value = { nome: u.nome, utilizador: r.nomeUtilizador, telefone: telemovel(u.telefone), palavraPasse: r.palavraPasse };
     executar();
   }
+}
+
+// O telemóvel com que a pessoa entra (também o pode indicar ao criar a conta ou na lista do Excel)
+async function mudarTelefone(u) {
+  const escrito = prompt(`Telemóvel de ${u.nome}, sem o +244 (para entrar no PJschool). Deixe em branco para o tirar.`, telemovel(u.telefone));
+  if (escrito === null) return;
+  await accao.correr(() => api.patch(`/utilizadores/${u.id}`, { telefone: escrito.trim() }),
+    escrito.trim() ? `${u.nome} já pode entrar com o telemóvel.` : `Telemóvel de ${u.nome} retirado.`);
+  executar();
 }
 
 async function alternar(u) {
@@ -91,7 +106,7 @@ async function escolherLista(ev) {
 async function gerarAcessos() {
   const enviadas = lista.value.linhas;
   const r = await accao.correr(() => api.post('/utilizadores/importar', {
-    linhas: enviadas.map(({ nome, numeroAgente, email, perfil }) => ({ nome, numeroAgente, email, perfil })),
+    linhas: enviadas.map(({ nome, numeroAgente, telefone, email, perfil }) => ({ nome, numeroAgente, telefone, email, perfil })),
   }));
   if (!r) return;
   // As linhas da API contam só as enviadas: volta-se ao número da pessoa no ficheiro
@@ -104,7 +119,7 @@ async function gerarAcessos() {
   executar();
 }
 const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c) => ({
-  nome: c.utilizador.nome, utilizador: c.utilizador.nomeUtilizador, email: c.utilizador.email, numeroAgente: c.numeroAgente,
+  nome: c.utilizador.nome, utilizador: c.utilizador.nomeUtilizador, telefone: telemovel(c.utilizador.telefone), numeroAgente: c.numeroAgente,
   palavraPasse: c.palavraPasse, ...extraFolha() })));
 </script>
 
@@ -125,7 +140,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
     <dl class="credenciais mt-2 mb-2">
       <dt>Utilizador</dt><dd id="novo-utilizador" class="font-monospace">{{ credenciais.utilizador }}</dd>
       <dt>Palavra-passe</dt><dd id="nova-palavra-passe" class="font-monospace">{{ credenciais.palavraPasse }}</dd>
-      <template v-if="credenciais.email"><dt>Ou entre com o email</dt><dd>{{ credenciais.email }}</dd></template>
+      <template v-if="credenciais.telefone"><dt>Ou entre com o telemóvel</dt><dd>{{ credenciais.telefone }}</dd></template>
     </dl>
     <div class="d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-sm btn-outline-dark" @click="imprimirFolha">Imprimir folha de acesso</button>
@@ -136,10 +151,17 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
   <form class="card card-body shadow-sm mb-3" @submit.prevent="criar">
     <h2 class="h6">Novo utilizador</h2>
     <div class="row g-2">
-      <div class="col-md-4"><label class="form-label" for="u-nome">Nome</label><input id="u-nome" v-model="novo.nome" class="form-control" required /></div>
-      <div class="col-md-3">
+      <div class="col-md-3"><label class="form-label" for="u-nome">Nome</label><input id="u-nome" v-model="novo.nome" class="form-control" required /></div>
+      <div class="col-md-2">
+        <label class="form-label" for="u-telefone">Telemóvel <span class="text-body-secondary small">(opcional)</span></label>
+        <input id="u-telefone" v-model="novo.telefone" type="tel" inputmode="tel" class="form-control" placeholder="923 456 789"
+               aria-describedby="u-telefone-ajuda" />
+        <div id="u-telefone-ajuda" class="form-text">Sem o +244. Entra com ele ou com o utilizador.</div>
+      </div>
+      <div class="col-md-2">
         <label class="form-label" for="u-email">Email <span class="text-body-secondary small">(opcional)</span></label>
-        <input id="u-email" v-model="novo.email" type="email" class="form-control" />
+        <input id="u-email" v-model="novo.email" type="email" class="form-control" aria-describedby="u-email-ajuda" />
+        <div id="u-email-ajuda" class="form-text">Só para recuperar a palavra-passe.</div>
       </div>
       <div class="col-md-3">
         <label class="form-label" for="u-perfil">Perfil</label>
@@ -157,8 +179,8 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div>
         <h2 id="t-lista-excel" class="h6 mb-1">Importar uma lista do Excel</h2>
-        <p class="small text-body-secondary mb-0">Colunas: <strong>Nome</strong>, <strong>N.º de agente</strong>, Email (opcional) e Perfil
-          (opcional; em branco é professor). O n.º de agente fica na ficha do professor e o sistema gera o acesso de cada pessoa.</p>
+        <p class="small text-body-secondary mb-0">Colunas: <strong>Nome</strong>, <strong>N.º de agente</strong>, Telemóvel (sem o +244), Email e
+          Perfil (opcionais; em branco é professor). O n.º de agente fica na ficha do professor e o sistema gera o acesso de cada pessoa.</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm" @click="descarregarModelo">Descarregar modelo</button>
@@ -173,11 +195,11 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
         <span class="text-danger">{{ lista.erros.length }} com problemas (ficam de fora)</span></template>.</p>
       <div class="table-responsive border rounded mb-2" style="max-height: 22rem">
         <table class="table table-sm mb-0 align-middle small">
-          <thead class="sticky-top"><tr><th>N.º</th><th>Nome</th><th>N.º de agente</th><th>Email</th><th>Perfil</th><th></th></tr></thead>
+          <thead class="sticky-top"><tr><th>N.º</th><th>Nome</th><th>N.º de agente</th><th>Telemóvel</th><th>Email</th><th>Perfil</th><th></th></tr></thead>
           <tbody>
             <tr v-for="l in lista.linhas" :key="`ok-${l.linha}`"><td>{{ l.linha }}</td><td>{{ l.nome }}</td><td class="font-monospace">{{ l.numeroAgente || '—' }}</td>
-              <td>{{ l.email || '—' }}</td><td>{{ NOMES[l.perfil] }}</td><td></td></tr>
-            <tr v-for="e in lista.erros" :key="`erro-${e.linha}`" class="table-danger"><td>{{ e.linha }}</td><td>{{ e.nome }}</td><td colspan="4">{{ e.motivo }}</td></tr>
+              <td class="font-monospace">{{ l.telefone || '—' }}</td><td>{{ l.email || '—' }}</td><td>{{ NOMES[l.perfil] }}</td><td></td></tr>
+            <tr v-for="e in lista.erros" :key="`erro-${e.linha}`" class="table-danger"><td>{{ e.linha }}</td><td>{{ e.nome }}</td><td colspan="5">{{ e.motivo }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -224,11 +246,16 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0" @repetir="executar()">
     <div class="table-responsive card shadow-sm">
       <table class="table table-hover mb-0 align-middle">
-        <thead><tr><th>Nome</th><th>Utilizador</th><th>Email</th><th>Perfil</th><th>Palavra-passe</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Nome</th><th>Utilizador</th><th>Telemóvel</th><th>Email</th><th>Perfil</th><th>Palavra-passe</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           <tr v-for="u in dados.dados" :key="u.id">
             <td>{{ u.nome }}</td>
             <td class="font-monospace">{{ u.nomeUtilizador ?? '—' }}</td>
+            <td class="text-nowrap">
+              <span class="font-monospace small">{{ telemovel(u.telefone) || '—' }}</span>
+              <button v-if="u.perfil !== 'aluno' && u.perfil !== 'encarregado'" type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" :aria-label="`Mudar o telemóvel de ${u.nome}`"
+                      data-mudar-telefone @click="mudarTelefone(u)">{{ u.telefone ? 'Mudar' : 'Pôr' }}</button>
+            </td>
             <td class="small">{{ u.email ?? '—' }}</td><td>{{ NOMES_PERFIL[u.perfil] }}</td>
             <td class="small">
               <span v-if="u.senhaGerida" class="badge text-bg-primary-subtle text-primary-emphasis" title="Gerada pelo sistema e entregue à pessoa">Gerada</span>

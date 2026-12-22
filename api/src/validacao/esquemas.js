@@ -115,20 +115,28 @@ export const filtroAuditoriaPlataforma = z.object({
 });
 
 // ---------------------------------------------------------------- Utilizadores
+// Telemóvel da equipa (para entrar): sem o +244, com ou sem espaços; gravado normalizado (244923456789)
+const telefoneNormalizado = z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().trim().max(25)
+  .refine((t) => /^\d{9,15}$/.test(normalizar(t)), 'Número de telemóvel inválido.').transform(normalizar));
+const telefoneEquipa = z.preprocess((v) => (v === '' || v === null ? undefined : v), telefoneNormalizado.optional());
 // O sistema gera o nome de utilizador (4 números) e a palavra-passe: o email é opcional
 export const novoUtilizador = z.object({
-  nome: texto(3), email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()),
+  nome: texto(3), email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()), telefone: telefoneEquipa,
   perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']),
 });
-// Lista em Excel: nome, n.º de agente, email (opcional) e perfil (opcional; sem perfil, é professor)
+// Lista em Excel: nome, n.º de agente, telemóvel, email e perfil (opcionais; sem perfil, é professor)
 export const importarUtilizadores = z.object({
   linhas: z.array(z.object({
     nome: texto(3), numeroAgente: z.preprocess((v) => (v === '' || v === null ? undefined : String(v).trim()), texto(1, 30).optional()),
-    email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()),
+    email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()), telefone: telefoneEquipa,
     perfil: novoUtilizador.shape.perfil.default('professor'),
   })).min(1).max(300),
 });
-export const actualizarUtilizador = z.object({ nome: texto(3).optional(), estado: estado.optional() });
+// telefone: '' ou null tira o número da conta
+export const actualizarUtilizador = z.object({
+  nome: texto(3).optional(), estado: estado.optional(),
+  telefone: z.preprocess((v) => (v === '' ? null : v), z.union([z.null(), telefoneNormalizado]).optional()),
+});
 export const filtroUtilizadores = z.object({
   perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']).optional(),
 });

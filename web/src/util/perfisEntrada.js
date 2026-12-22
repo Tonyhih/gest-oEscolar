@@ -1,5 +1,5 @@
 // Perfis do ecrã de entrada: textos da apresentação e os passos de «Como aceder».
-// A entrada é a mesma para todos (utilizador numérico, email, telemóvel ou n.º de processo, e a palavra-passe); o perfil escolhido só adapta o ecrã.
+// A entrada é a mesma para todos (utilizador numérico, telemóvel, n.º de processo ou email, e a palavra-passe; a equipa da escola não entra com o email); o perfil escolhido só adapta o ecrã.
 export const PERFIS_ENTRADA = {
   aluno: {
     area: 'Área do aluno',
@@ -29,7 +29,7 @@ export const PERFIS_ENTRADA = {
     passos: [
       'A conta é criada pela direcção da escola, que lhe atribui as turmas e as disciplinas.',
       'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
@@ -61,8 +61,8 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Painel com a transição por classe', 'Publicação e correcção de notas', 'Utilizadores e auditoria'],
     passos: [
       'A conta do director é criada pela administração da plataforma.',
-      'Recebe o email de acesso e uma palavra-passe provisória; no primeiro acesso, escolha uma só sua.',
-      'O director cria as contas dos subdirectores, da coordenação, da secretaria e dos professores: o sistema gera o utilizador PJ e a palavra-passe.',
+      'Recebe o utilizador (4 números) e uma palavra-passe provisória; no primeiro acesso, escolha uma só sua e, em «Utilizadores», junte o seu telemóvel para entrar também com ele.',
+      'O director cria as contas dos subdirectores, da coordenação, da secretaria e dos professores: o sistema gera o utilizador (4 números) e a palavra-passe.',
       'Cada conta criada pelo director tem a sua opção neste ecrã (Subdirector pedagógico, Subdirector administrativo, Coordenador, Professor, Secretária).',
     ],
   },
@@ -78,7 +78,7 @@ export const PERFIS_ENTRADA = {
     passos: [
       'A conta é criada pelo director da escola.',
       'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Escolha a opção «Subdirector pedagógico» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Escolha a opção «Subdirector pedagógico» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
@@ -94,7 +94,7 @@ export const PERFIS_ENTRADA = {
     passos: [
       'A conta é criada pelo director da escola.',
       'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Escolha a opção «Subdirector administrativo» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Escolha a opção «Subdirector administrativo» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
@@ -110,7 +110,7 @@ export const PERFIS_ENTRADA = {
     passos: [
       'A conta é criada pelo director da escola.',
       'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Escolha a opção «Coordenador» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Escolha a opção «Coordenador» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },
@@ -126,7 +126,7 @@ export const PERFIS_ENTRADA = {
     passos: [
       'A conta é criada pelo director da escola.',
       'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
+      'Entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
   },

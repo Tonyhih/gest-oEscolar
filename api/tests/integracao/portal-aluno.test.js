@@ -8,7 +8,7 @@ let ctx, helder, graca, turmaA7, fis, mat;
 
 const HELDER = 'LDA-101-0008'; // conta de aluno do seed
 const anonimo = () => request(ctx.app);
-const entrar = (email, palavraPasse, perfil) => anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const entrar = async (email, palavraPasse, perfil) => anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 
 beforeAll(async () => {
   ctx = await criarContexto();

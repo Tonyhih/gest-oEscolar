@@ -28,6 +28,9 @@ export const ENTRADAS = {
   encarregado: { opcao: 'Encarregado', de: 'de um encarregado de educação', perfis: ['encarregado'] },
 };
 
+/** Contas da equipa da escola: entram com o utilizador (4 algarismos) ou o telemóvel, não com o email. */
+const EQUIPA_DA_ESCOLA = ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'professor', 'secretaria'];
+
 const MENSAGENS = {
   utilizador: 'Utilizador ou palavra-passe incorrectos.',
   email: 'Email ou palavra-passe incorrectos.',
@@ -47,6 +50,28 @@ export const Entrada = {
     // O encarregado sem telemóvel entra com o utilizador gerado (LDA-101-0008-01)
     if (perfil === 'encarregado' && (/[a-z]/i.test(identificador) || !telefoneValido(identificador))) return 'utilizador';
     return perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
+  },
+
+  /**
+   * A conta pode entrar com o email? A equipa da escola não (o email fica só para o confirmar e recuperar a
+   * palavra-passe); a administração da plataforma e os encarregados que o tenham sim.
+   */
+  entraComEmail(perfilDaConta) { return !EQUIPA_DA_ESCOLA.includes(perfilDaConta); },
+
+  /** Para quem da equipa escreveu o email e a palavra-passe certa: diz-lhe com que entrar. */
+  mensagemEntrarSemEmail(nomeUtilizador) {
+    return `A equipa da escola já não entra com o email. Entre com o seu utilizador${nomeUtilizador ? `, ${nomeUtilizador},` : ''} ou com o seu número de telemóvel.`;
+  },
+
+  /**
+   * Ordem de procura quando o identificador serve a várias contas (o telemóvel de um professor que também é
+   * encarregado): primeiro as da opção escolhida, para a palavra-passe certa abrir a conta certa.
+   */
+  porOpcao(perfilEscolhido, contas) {
+    const perfis = ENTRADAS[perfilEscolhido]?.perfis;
+    if (!perfis) return contas;
+    const daOpcao = (c) => perfis.includes(c.perfil);
+    return [...contas.filter(daOpcao), ...contas.filter((c) => !daOpcao(c))];
   },
 
   /** A mensagem para credenciais erradas, conforme a forma do identificador. */

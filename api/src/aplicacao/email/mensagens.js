@@ -18,13 +18,19 @@ ${paragrafos.map((p) => `<p style="font-size:15px;line-height:1.5;margin:0 0 14p
 </td></tr></table></td></tr></table></body></html>`;
 }
 
+/** Lembra à equipa com que entra (o email serve para recuperar, não para entrar). */
+const comQueEntra = (utilizador) => (utilizador
+  ? [`Para entrar no PJschool, use o seu utilizador, ${utilizador}, ou o seu telemóvel, e a palavra-passe.`] : []);
+
 /** Email com a ligação para confirmar o endereço. */
-export function mensagemConfirmacao({ nome, escola, ligacao, dias }) {
+
+export function mensagemConfirmacao({ nome, escola, utilizador, ligacao, dias }) {
   const ola = `Olá${primeiroNome(nome) ? `, ${primeiroNome(nome)}` : ''}.`;
   const paragrafos = [
     ola,
     escola ? `A sua conta no PJschool (${escola}) tem este email.` : 'A sua conta no PJschool tem este email.',
     'Confirme-o para o poder usar se um dia se esquecer da palavra-passe.',
+    ...comQueEntra(utilizador),
   ];
   const rodape = `A ligação vale ${dias} dias. Se não reconhece esta conta, ignore este email.`;
   return {
@@ -35,9 +41,9 @@ export function mensagemConfirmacao({ nome, escola, ligacao, dias }) {
 }
 
 /** Email com a ligação para escolher uma palavra-passe nova. */
-export function mensagemRecuperacao({ nome, ligacao, minutos }) {
+export function mensagemRecuperacao({ nome, utilizador, ligacao, minutos }) {
   const ola = `Olá${primeiroNome(nome) ? `, ${primeiroNome(nome)}` : ''}.`;
-  const paragrafos = [ola, 'Pediu para recuperar a palavra-passe do PJschool. Carregue no botão para escolher uma nova.'];
+  const paragrafos = [ola, 'Pediu para recuperar a palavra-passe do PJschool. Carregue no botão para escolher uma nova.', ...comQueEntra(utilizador)];
   const rodape = `A ligação vale ${minutos} minutos e só pode ser usada uma vez. Se não foi você que pediu, ignore este email: a palavra-passe actual continua a valer.`;
   return {
     assunto: 'Recuperar a palavra-passe do PJschool',

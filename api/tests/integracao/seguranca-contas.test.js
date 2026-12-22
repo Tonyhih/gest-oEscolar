@@ -7,7 +7,7 @@ import { problemaPalavraPasse } from '../../src/validacao/palavraPasse.js';
 let ctx;
 const post = (url, corpo) => ctx.anonimo().post(`/api/v1${url}`).send(corpo);
 const eu = (token) => ctx.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${token}`);
-const entrar = (email, palavraPasse = PALAVRA_PASSE) => post('/auth/login', { email, palavraPasse });
+const entrar = async (email, palavraPasse = PALAVRA_PASSE) => post('/auth/login', { email: await ctx.numero(email), palavraPasse });
 /** Entra com as credenciais geradas pela escola e escolhe a palavra-passe (devolve a sessão nova). */
 async function primeiraEntrada(identificador, codigo, nova) {
   const r = await entrar(identificador, codigo);
@@ -117,7 +117,7 @@ describe('Força bruta', { timeout: 60000 }, () => {
     expect(sexta.body.codigo).toBe('LIMITE');
   });
 
-  it('10 falhas com o mesmo email bloqueiam essa conta 15 minutos, mesmo com a palavra-passe certa', async () => {
+  it('10 falhas com o mesmo utilizador bloqueiam essa conta 15 minutos, mesmo com a palavra-passe certa', async () => {
     for (let i = 0; i < 10; i++) expect((await entrar(B.rui, `errada-${i}xyz`)).status).toBe(401);
     const certa = await entrar(B.rui);
     expect(certa.status).toBe(429);

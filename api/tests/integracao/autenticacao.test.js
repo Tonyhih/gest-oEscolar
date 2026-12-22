@@ -5,7 +5,7 @@ import { criarContexto, A, B, ADMIN, PALAVRA_PASSE } from './contexto.js';
 let ctx;
 beforeAll(async () => { ctx = await criarContexto(); });
 
-const login = (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse });
+const login = async (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
 
 describe('Login (RF05)', () => {
   it('devolve o token e os dados da sessão, sem o hash da palavra-passe', async () => {
@@ -20,9 +20,9 @@ describe('Login (RF05)', () => {
     expect((await login(A.secretaria.toUpperCase(), PALAVRA_PASSE)).status).toBe(200);
   });
 
-  it('dá a mesma mensagem para palavra-passe errada e para email inexistente', async () => {
-    const errada = await login(A.secretaria, 'errada');
-    const inexistente = await login('ninguem@nada.test', 'errada');
+  it('dá a mesma mensagem para palavra-passe errada e para utilizador inexistente', async () => {
+    const errada = await login(A.secretaria, 'errada');  // entra com o número da secretaria
+    const inexistente = await login('99999', 'errada');  // nenhuma conta tem 5 algarismos sem esgotar os de 4
     expect(errada.status).toBe(401);
     expect(inexistente.status).toBe(401);
     expect(errada.body.mensagem).toBe(inexistente.body.mensagem);
@@ -30,7 +30,7 @@ describe('Login (RF05)', () => {
 
   it('limita as tentativas falhadas por IP (429)', { timeout: 30000 }, async () => {  // também cria uma base de dados nova
     const c = await criarContexto({ limiteLogin: 2 });
-    const tentar = () => c.anonimo().post('/api/v1/auth/login').send({ email: A.secretaria, palavraPasse: 'errada' });
+    const tentar = async () => c.anonimo().post('/api/v1/auth/login').send({ email: await c.numero(A.secretaria), palavraPasse: 'errada' });
     expect((await tentar()).status).toBe(401);
     expect((await tentar()).status).toBe(401);
     expect((await tentar()).status).toBe(429);
@@ -87,7 +87,7 @@ describe('Escola inactiva (RF03)', () => {
     const escolaB = await c.um(`SELECT id FROM escolas WHERE codigo = 'HBO-201'`);
     const r = await c.como(ADMIN).patch(`/plataforma/escolas/${escolaB.id}`).send({ estado: 'inactivo' });
     expect(r.status).toBe(200);
-    expect((await c.anonimo().post('/api/v1/auth/login').send({ email: B.director, palavraPasse: PALAVRA_PASSE })).status).toBe(401);
+    expect((await c.anonimo().post('/api/v1/auth/login').send({ email: await c.numero(B.director), palavraPasse: PALAVRA_PASSE })).status).toBe(401);
     expect((await c.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${tokenB}`)).status).toBe(401);
     // A Escola A continua a funcionar
     expect((await c.como(A.director).get('/auth/eu')).status).toBe(200);
@@ -143,8 +143,8 @@ describe('Atribuição em massa (OWASP A04)', () => {
 });
 
 describe('Login com a opção escolhida no ecrã de entrada', () => {
-  const entrarComo = (email, palavraPasse, perfil) =>
-    ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+  const entrarComo = async (email, palavraPasse, perfil) =>
+    ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 
   it('entra quando a conta é do perfil escolhido', async () => {
     expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'professor')).status).toBe(200);

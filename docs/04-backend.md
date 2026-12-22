@@ -322,7 +322,7 @@ Exemplo com `curl`:
 
 ```bash
 TOKEN=$(curl -s localhost:3000/api/v1/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"director@lda101.test","palavraPasse":"Teste#2026"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
+  -d '{"email":"1011","palavraPasse":"Teste#2026"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).token')
 curl -s localhost:3000/api/v1/turmas -H "Authorization: Bearer $TOKEN"
 ```
 

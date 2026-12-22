@@ -21,7 +21,7 @@ beforeAll(async () => {
   const t = await ctx.token(EMAIL, conta.body.palavraPasseProvisoria);
   await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${t}`)
     .send({ actual: conta.body.palavraPasseProvisoria, nova: 'PortalNovo#1' });
-  const r = await ctx.anonimo().post('/api/v1/auth/login').send({ email: EMAIL, palavraPasse: 'PortalNovo#1' });
+  const r = await ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(EMAIL), palavraPasse: 'PortalNovo#1' });
   auth = { Authorization: `Bearer ${r.body.token}` };
 });
 

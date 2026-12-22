@@ -4,7 +4,7 @@ import { criarContexto, A, alunoPorNome } from './contexto.js';
 // Credenciais novas para quem já tem conta: o código novo passa logo a ser a palavra-passe provisória,
 // a palavra-passe anterior e a folha anterior deixam de servir e as sessões abertas terminam.
 let ctx;
-const entrar = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const entrar = async (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 const trocar = (token, actual, nova) => ctx.anonimo().post('/api/v1/auth/palavra-passe')
   .set('Authorization', `Bearer ${token}`).send({ actual, nova });
 

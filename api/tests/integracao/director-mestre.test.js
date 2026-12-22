@@ -13,7 +13,7 @@ beforeAll(async () => {
   graca = await alunoPorNome(ctx, 'Graça Lukeny');
 });
 
-const login = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const login = async (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 const comoPdf = (pedido) => pedido.buffer(true)
   .parse((res, cb) => { const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => cb(null, Buffer.concat(p))); });
 const PJ = /^[1-9]\d{3}$/; // o utilizador gerado: 4 algarismos

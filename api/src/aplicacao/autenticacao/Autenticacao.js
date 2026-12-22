@@ -32,12 +32,17 @@ export class CasoDeUsoAutenticacao {
  */
 export class Entrar extends CasoDeUsoAutenticacao {
   async executar({ email, palavraPasse, perfil }) {
-    // O campo aceita o email, o nome de utilizador (4 algarismos), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+    // O campo aceita o nome de utilizador (4 algarismos) ou o telemóvel (equipa), o telemóvel (encarregados), o n.º de
+    // processo (alunos) ou o email (administração da plataforma)
     const identificador = email.trim();
     const forma = Entrada.forma(identificador, perfil, this.telefone.valido);
     // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
     const utilizador = await this.tentativas.comBloqueio(this.ligacao, this.tentativas.chaveEntrada(forma, identificador),
       () => this.#verificarCredenciais(identificador, palavraPasse, forma, perfil));
+    // A equipa entra com o utilizador ou o telemóvel; com a palavra-passe certa, a mensagem diz o utilizador
+    if (forma === 'email' && !Entrada.entraComEmail(utilizador.perfil)) {
+      throw new ErroAplicacao(Entrada.mensagemEntrarSemEmail(utilizador.nomeUtilizador), 403, 'ENTRAR_SEM_EMAIL');
+    }
     const perfilErrado = Entrada.perfilErrado(perfil, utilizador.perfil);
     if (perfilErrado) throw new ErroAplicacao(perfilErrado, 403, 'PERFIL_DIFERENTE');
     return this.sessoes.iniciar(utilizador);
@@ -45,7 +50,8 @@ export class Entrar extends CasoDeUsoAutenticacao {
 
   /**
    * Contas que correspondem ao identificador: o email; o nome de utilizador gerado (4 algarismos, equipa da escola); o
-   * telemóvel (encarregados); o utilizador gerado do encarregado sem telemóvel; ou o n.º de processo (alunos).
+   * telemóvel (equipa e encarregados: o mesmo número pode estar nas duas); o utilizador gerado do encarregado sem
+   * telemóvel; ou o n.º de processo (alunos).
    * O mesmo n.º de processo pode existir em escolas diferentes: a palavra-passe decide qual é.
    */
   async #contas(identificador, perfil) {
@@ -64,7 +70,7 @@ export class Entrar extends CasoDeUsoAutenticacao {
 
   /** A conta com este identificador e esta palavra-passe, activa e de uma escola activa (senão, 401). */
   async #verificarCredenciais(identificador, palavraPasse, forma, perfil) {
-    const contas = await this.#contas(identificador, perfil);
+    const contas = Entrada.porOpcao(perfil, await this.#contas(identificador, perfil));
     // As palavras-passe que o sistema gera (o código provisório do aluno e do encarregado, e a da equipa) aceitam
     // minúsculas, espaços e a falta do hífen, como vêm copiadas do papel ou do WhatsApp. Só nessas contas, para
     // não afrouxar as palavras-passe escolhidas pelas pessoas

@@ -14,7 +14,7 @@ describe('Limite geral de pedidos', { timeout: 60000 }, () => {
   const LIMITE = 5;
   beforeAll(async () => { ctx = await criarContexto({ limiteGeral: { limite: LIMITE, janelaMs: 60000 } }); });
 
-  const entrar = async (email) => (await ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse: PALAVRA_PASSE })).body.token;
+  const entrar = async (email) => (await ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse: PALAVRA_PASSE })).body.token;
   const eu = (token) => ctx.anonimo().get('/api/v1/auth/eu').set('Authorization', `Bearer ${token}`);
 
   it('conta por sessão: passado o limite, 429 e evento; outra sessão do mesmo IP continua a funcionar', async () => {
@@ -54,7 +54,7 @@ describe('Limite das rotas caras (PDF e importação)', { timeout: 60000 }, () =
     expect(r.body).toMatchObject({ codigo: 'LIMITE_DOCUMENTOS', mensagem: expect.stringMatching(/Demasiados documentos/) });
     expect(eventos()).toEqual(['limite_documentos']);
     // Uma nova sessão do mesmo utilizador não reinicia a contagem
-    const novoToken = (await ctx.anonimo().post('/api/v1/auth/login').send({ email: A.director, palavraPasse: PALAVRA_PASSE })).body.token;
+    const novoToken = (await ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(A.director), palavraPasse: PALAVRA_PASSE })).body.token;
     expect((await ctx.anonimo().get('/api/v1/utilizadores/credenciais/pdf').set('Authorization', `Bearer ${novoToken}`)).status).toBe(429);
     expect((await ctx.como(A.subPedagogico).get('/acompanhamento/aproveitamento/pdf')).status).toBe(200);
   });

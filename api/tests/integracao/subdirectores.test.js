@@ -32,7 +32,7 @@ describe('Contas de subdirector', () => {
   });
 
   it('cada um entra pela sua opção do ecrã de entrada e não por outra', async () => {
-    const entrar = (email, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse: PALAVRA_PASSE, perfil });
+    const entrar = async (email, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse: PALAVRA_PASSE, perfil });
     expect((await entrar(A.subPedagogico, 'subdirector_pedagogico')).status).toBe(200);
     expect((await entrar(A.subAdministrativo, 'subdirector_administrativo')).status).toBe(200);
     const r = await entrar(A.subAdministrativo, 'secretaria');

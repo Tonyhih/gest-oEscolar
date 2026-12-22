@@ -231,7 +231,7 @@ describe('Auditoria do administrador e do director da escola', () => {
 
   it('o director da escola vê o preço, a nota, o pagamento e a palavra-passe na auditoria da escola', async () => {
     const r = await ctx.como(ADMIN).post(`/plataforma/escolas/${lda}/director/palavra-passe`).send({});
-    const entrada = await ctx.anonimo().post('/api/v1/auth/login').send({ email: A.director, palavraPasse: r.body.palavraPasseProvisoria });
+    const entrada = await ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(A.director), palavraPasse: r.body.palavraPasseProvisoria });
     const troca = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${entrada.body.token}`)
       .send({ actual: r.body.palavraPasseProvisoria, nova: 'DirectorNovo#2026' });
     expect(troca.status).toBe(200);

@@ -3,7 +3,7 @@ import { criarContexto, comAcessoRestrito, A, B, ADMIN, PALAVRA_PASSE } from './
 import { MAX_FALHAS } from '../../src/dominio/autenticacao/index.js';
 
 // Redefinir a palavra-passe do director (administração da plataforma, página Acesso restrito), quando ele a pede
-const login = (ctx, email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse });
+const login = async (ctx, email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
 const escolaId = async (ctx, codigo) => (await ctx.um('SELECT id FROM escolas WHERE codigo = $1', [codigo])).id;
 const conta = (ctx, email) => ctx.um('SELECT id, nome, perfil, estado, trocar_palavra_passe, senha_gerida FROM utilizadores WHERE email = $1', [email]);
 // Pedido assinado e carimbado: um PDF mínimo (só os primeiros bytes contam para o tipo)

@@ -10,8 +10,8 @@ const ficheiro = (conteudo, nome) => {
 
 describe('lista da equipa em Excel', () => {
   it('reconhece as colunas pelo título, em qualquer ordem', () => {
-    expect(['Nome completo', 'Número de agente', 'E-mail', 'Função', 'Outra'].map(campoDoTitulo))
-      .toEqual(['nome', 'numeroAgente', 'email', 'perfil', null]);
+    expect(['Nome completo', 'Número de agente', 'E-mail', 'Função', 'Telemóvel', 'Outra'].map(campoDoTitulo))
+      .toEqual(['nome', 'numeroAgente', 'email', 'perfil', 'telefone', null]);
   });
 
   it('perfil pelo texto; em branco é professor', () => {
@@ -22,22 +22,24 @@ describe('lista da equipa em Excel', () => {
   it('organiza as linhas e separa as que têm problemas', () => {
     const r = organizarLista([
       ['Lista da equipa (fictícia)'],
-      ['Email', 'Nome', 'N.º de agente', 'Perfil'],
-      ['Prof.Um@Exemplo.test', 'Professora Um Fictícia', 'AG-1', ''],
+      ['Email', 'Nome', 'N.º de agente', 'Perfil', 'Telemóvel'],
+      ['Prof.Um@Exemplo.test', 'Professora Um Fictícia', 'AG-1', '', '923 000 111'],
       ['', 'Coordenador Fictício', '', 'Coordenador'],
       ['', 'Sem Agente Fictício', '', ''],
       ['', 'Perfil Estranho', 'AG-3', 'Contínuo'],
       ['mau-email', 'Email Mau Fictício', 'AG-4', ''],
+      ['', 'Telemóvel Mau Fictício', 'AG-5', '', '12345'],
       ['', '', '', ''],
     ]);
     expect(r.linhas).toEqual([
-      { linha: 1, nome: 'Professora Um Fictícia', numeroAgente: 'AG-1', email: 'prof.um@exemplo.test', perfil: 'professor' },
-      { linha: 2, nome: 'Coordenador Fictício', numeroAgente: '', email: '', perfil: 'coordenador' },
+      { linha: 1, nome: 'Professora Um Fictícia', numeroAgente: 'AG-1', telefone: '923 000 111', email: 'prof.um@exemplo.test', perfil: 'professor' },
+      { linha: 2, nome: 'Coordenador Fictício', numeroAgente: '', telefone: '', email: '', perfil: 'coordenador' },
     ]);
     expect(r.erros.map((e) => [e.linha, e.motivo])).toEqual([
       [3, 'Falta o n.º de agente.'],
       [4, 'Perfil desconhecido: «Contínuo».'],
       [5, 'Email inválido: «mau-email».'],
+      [6, 'Telemóvel inválido: «12345».'],
     ]);
   });
 
@@ -51,7 +53,7 @@ describe('lista da equipa em Excel', () => {
     const bytes = modeloListaUtilizadores();
     const folha = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']);
     expect(folha).toContain('type="list"');
-    expect(lerXlsx(bytes)[0]).toEqual(['Nome', 'N.º de agente', 'Email (opcional)', 'Perfil (opcional)']);
+    expect(lerXlsx(bytes)[0]).toEqual(['Nome', 'N.º de agente', 'Telemóvel (opcional)', 'Email (opcional)', 'Perfil (opcional)']);
     await expect(lerListaUtilizadores(ficheiro(bytes, 'lista-da-equipa.xlsx'))).rejects.toThrow('Não encontrámos pessoas');
   });
 
