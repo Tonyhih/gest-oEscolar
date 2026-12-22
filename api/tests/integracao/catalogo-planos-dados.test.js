@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050)
+// Dados do catálogo nacional dos planos curriculares (migrações 041, 050 e 051)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -47,8 +47,10 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
                      WHERE p.curso = 'c001' AND p.classe_codigo = '10'`)).toEqual({ oficial: false });
     expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
                      WHERE p.curso = 'c032' AND p.classe_codigo = '7'`)).toEqual({ oficial: true });
-    // Saúde: a componente técnica dos folhetos ainda está por confirmar
-    expect(await um(`SELECT bool_or(completo) AS algum FROM catalogo_planos WHERE curso IN ('c044', 'c045', 'c046', 'c047')`)).toEqual({ algum: false });
+    // Saúde: as disciplinas dos folhetos contam como válidas; só ficam incompletas as grelhas sem tempos
+    expect((await todos(`SELECT curso || '|' || classe_codigo AS g FROM catalogo_planos
+                          WHERE curso IN ('c044', 'c045', 'c046', 'c047') AND NOT completo ORDER BY 1`)).map((r) => r.g))
+      .toEqual(['c045|12', 'c045|13']);
     expect(await um(`SELECT total_fonte, nota IS NOT NULL AS tem_nota FROM catalogo_planos WHERE curso = 'c010' AND classe_codigo = '12'`))
       .toEqual({ total_fonte: 32, tem_nota: true });
   });

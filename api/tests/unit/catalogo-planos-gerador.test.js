@@ -16,8 +16,8 @@ describe('Leitor de CSV do catálogo', () => {
 });
 
 describe('Gerador da migração dos dados do catálogo', () => {
-  it('a migração mais recente dos dados (050) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
-    const migracao = readFileSync(new URL('../../migrations/050_catalogo_planos_saude.sql', import.meta.url), 'utf8');
+  it('a migração mais recente dos dados (051) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
+    const migracao = readFileSync(new URL('../../migrations/051_catalogo_saude_folhetos_validos.sql', import.meta.url), 'utf8');
     expect(migracao).toBe(gerarSql(dados()));
   });
   it('uma grelha com componentes de fontes diferentes fica com a fonte da componente técnica', () => {
