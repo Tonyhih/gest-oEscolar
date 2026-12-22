@@ -6,11 +6,12 @@ import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
+import { useGrelhaNotas, textoDaNota as txt } from '@/composables/useGrelhaNotas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { aplicarRascunho, apagarRascunho, chaveRascunho, guardarRascunho, lerColagem, lerRascunho } from '@/util/rascunhoNotas.js';
 import { lerNota, nota1, notaInteira } from '@/util/formatar.js';
 import { primeiroEUltimoNome } from '@/util/disciplinas.js';
-import { arredondar, macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
+import { arredondar } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -54,9 +55,6 @@ const resumoFiltro = computed(() => [turma.value?.designacao, disciplina.value?.
 
 const detalhe = usePedido(() => (sel.value.turma ? recursoTurmas.obter(sel.value.turma) : null), { imediato: false });
 const av = computed(() => detalhe.dados.value?.avaliacao);
-const escala = computed(() => av.value?.escalaMaxima ?? 20);
-const minima = computed(() => av.value?.notaMinimaAprovacao ?? 10);
-const pesos = computed(() => av.value?.pesosAc ?? PESOS_AC);
 const trimestres = computed(() => {
   const ano = anos.dados.value.find((a) => a.id === detalhe.dados.value?.anoLectivoId) ?? anos.dados.value.find((a) => a.activo);
   return ano?.trimestres ?? [1, 2, 3].map((numero) => ({ numero, aberto: false }));
@@ -114,7 +112,6 @@ function mudar(campo, valor, evento) {
 const linhas = ref([]);
 const chave = ref('');
 const recuperadas = ref({ repostas: 0, ignoradas: 0 });
-const txt = (v) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
 // Ao mudar os filtros depressa, uma resposta atrasada (de um filtro anterior) não substitui a grelha actual
 let ultimoPedido = 0;
 const grelha = usePedido(async () => {
@@ -164,9 +161,16 @@ watch(() => [sel.value.turma, sel.value.disciplina, sel.value.trimestre].join(),
   grelha.executar();
 });
 
-const publicada = computed(() => linhas.value[0]?.publicada ?? false);
-// Aberto nesta turma: a grelha diz (conta o prazo prolongado da turma); sem alunos, vale o do ano lectivo
-const abertoNaTurma = computed(() => linhas.value[0]?.aberto ?? Boolean(estadoTrimestre.value?.aberto));
+// Escala, estado do trimestre, validação das células e MAC/MT previstos: as regras partilhadas da grelha (F5.5).
+// As colunas da grelha são AV1-AV5, depois as provas (índices 5 e 6) e, no fim do ano, a PF.
+const { escala, minima, pesos, publicada, abertoNaTurma, erroCelula, negativa, macPrevisto: mac, mtPrevista: mt } = useGrelhaNotas({
+  avaliacao: av,
+  linhas,
+  estadoTrimestre,
+  podeEditar: () => podeEditar.value,
+  soMac,
+  campos: { acs: (l) => l.ed.slice(0, 5), npp: (l) => l.ed[5], npt: (l) => l.ed[6] },
+});
 const podeEditar = computed(() => abertoNaTurma.value && !publicada.value);
 /** A PF lança-se mesmo com o 3.º trimestre fechado (o exame é depois), até à publicação. */
 const podePF = computed(() => iPF.value >= 0 && !publicada.value);
@@ -177,24 +181,6 @@ const aviso = computed(() => {
   return publicada.value ? 'Notas já publicadas: só consulta.' : 'Trimestre fechado: só consulta.';
 });
 
-function erroCelula(valor) {
-  const n = lerNota(valor);
-  if (n === null) return '';
-  if (Number.isNaN(n)) return 'Não é um número';
-  if (n < 0 || n > escala.value) return `Entre 0 e ${escala.value}`;
-  return '';
-}
-/** MAC e MT previstos enquanto o professor escreve (os oficiais são calculados pelo servidor ao gravar). */
-function mac(l) {
-  if (!podeEditar.value) return l.mac;
-  const acs = l.ed.slice(0, 5).map(lerNota);
-  if (acs.every((a) => a === null)) return l.ac.every((a) => a === null) ? l.mac : null;
-  return macPonderada(acs, pesos.value);
-}
-function mt(l) {
-  if (!podeEditar.value) return l.mt;
-  return soMac.value ? mac(l) : mtDe(mac(l), lerNota(l.ed[5]), lerNota(l.ed[6]));
-}
 /** CAP = (MT1 + MT2 + MT3) / 3, com a MT deste trimestre a ser escrita. */
 function cap(l) {
   if (!podeEditar.value) return l.cap ?? null;
@@ -214,7 +200,6 @@ function cf(l) {
 }
 /** Nota gravada na coluna k, para a consulta. */
 const lida = (l, k) => valorDe(l, COLUNAS.value[k].campo);
-const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const alteradas = computed(() => linhas.value.filter((l) => l.ed.join('|') !== l.original));
 /** Linhas com notas do trimestre alteradas (sem contar a PF) e linhas com a PF alterada. */
