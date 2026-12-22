@@ -16,6 +16,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     const reg = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => null);
     if (!reg) return;
+    // Pede ao browser para não apagar sozinho o que a aplicação guardou (o iPhone apaga-o quando falta espaço)
+    navigator.storage?.persist?.().catch(() => {});
     // Versão nova já descarregada: o aviso do topo oferece «Actualizar» (senão entra na próxima abertura)
     // Fica também em window.pjschoolVersaoNova: a aplicação pode carregar depois deste aviso (página inicial pública)
     const avisar = (w) => { window.pjschoolVersaoNova = w; window.dispatchEvent(new CustomEvent('pjschool:versao-nova', { detail: w })); };

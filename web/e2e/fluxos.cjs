@@ -9,8 +9,8 @@ const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
 const PW = 'Teste#2026';
 const PIN = '470918';
 // 401 (login errado), 403 (conta de outro perfil), 409 (conflito) e a falta de rede são provocados de propósito.
-// Achado conhecido (relatório da Fase 0, não corrigido nesta fase): sem rede, o service worker não serve
-// /icones/icone.svg?v=2 (index.html pede-o com «?v=2» e sw-modelo.js procura na cache sem ignorar a query).
+// Sem rede, o service worker serve os ícones pedidos com «?v=2» a partir da cache (sw-modelo.js, soVersaoNaQuery);
+// fica na lista por segurança, para versões antigas do service worker ainda instaladas.
 const ERROS_CONHECIDOS = /status of 40[139]|ERR_INTERNET_DISCONNECTED|ERR_FAILED \(http:\/\/localhost:4173\/icones\/icone\.svg\?v=2,/;
 const erros = [];
 const passos = [];

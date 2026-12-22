@@ -52,7 +52,14 @@ jobs:
           npm install --no-save "playwright@${PLAYWRIGHT_VERSAO}"
           npx playwright install --with-deps chromium
 
+      - name: Sem internet no motor do Safari (WebKit, o do iPhone)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps webkit
+          node e2e/semInternetSafari.cjs
+
       - name: Fluxos no browser
+        if: always()
         working-directory: web
         run: npm run e2e
 
