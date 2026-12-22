@@ -57,8 +57,8 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
       titulo: 'Escola',
       itens: [...item('configuracao', 'Configuração'), ...item('utilizadores', 'Utilizadores'), ...item('auditoria', 'Auditoria')],
     },
-    // O perfil só aparece no menu do professor; os outros abrem-no pelo nome no topo
-    { titulo: 'Conta', itens: professor ? item('perfil', 'Perfil') : [] },
+    // O Perfil (dados da conta, email e palavra-passe) também abre pelo nome no fundo do menu
+    { titulo: 'Conta', itens: item('perfil', 'Perfil') },
   ];
   return grupos.filter((g) => g.itens.length);
 }

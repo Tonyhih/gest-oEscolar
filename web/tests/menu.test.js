@@ -14,13 +14,14 @@ describe('menu lateral', () => {
     expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'Direcção de turma', 'Lançar notas', 'Mapa geral', 'Perfil']);
   });
 
-  it('director: o Início no topo, 12 itens, contas e auditoria em «Escola»', () => {
+  it('director: o Início no topo, contas e auditoria em «Escola», e o Perfil em «Conta»', () => {
     const grupos = gruposMenu('director');
-    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Escola']);
+    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Escola', 'Conta']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
     expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Turmas', 'Distribuição', 'Acesso mestre']);
     expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Matrículas', 'Pagamentos', 'Documentos', 'Estágios']);
-    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
+    expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
+    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Perfil']);
     expect(nomes('director')).not.toContain('Painel');
   });
 
@@ -33,6 +34,9 @@ describe('menu lateral', () => {
     expect(sa).toEqual(expect.arrayContaining(['Matrículas', 'Pagamentos', 'Documentos', 'Alunos']));
     for (const item of ['Painel', 'Utilizadores', 'Auditoria', 'Acesso mestre']) expect(sa).not.toContain(item);
     expect(sa).toContain('Pedidos de acesso');
+    // O Perfil (email e palavra-passe) à vista no menu dos dois subdirectores
+    expect(sp.at(-1)).toBe('Perfil');
+    expect(sa.at(-1)).toBe('Perfil');
   });
 
   it('família: o Início (dashboard) e uma página para cada parte da informação do aluno', () => {
