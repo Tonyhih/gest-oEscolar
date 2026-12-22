@@ -36,10 +36,10 @@ function quadroFalso({ quadro = null, fotos = [], publicado = null } = {}) {
     fotografia: async () => ({ tipo: 'image/png', b64: 'iVBO\nRw==' }),
   };
   const deps = {
-    repositorio: { consultas },
+    // publicar guarda o que o observador da auditoria gravaria
+    repositorio: { consultas, publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))) },
     turmas: { listar: async () => turmas },
     portal: { alunosPermitidos: async () => [{ id: 'a2' }] },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     imagem: { lerFotografia: () => ({ tipo: 'image/png', base64: 'AAA' }) },
   };
   return { deps, registo };
@@ -77,7 +77,7 @@ describe('Quadro de honra especial', () => {
     expect((await erro(new GuardarFotografiaQuadro(deps).executar(director, 'a2', { imagem: 'x' }))).codigo).toBe('REGRA');
     expect(await new GuardarFotografiaQuadro(deps).executar(director, 'a1', { imagem: 'x' })).toEqual({ fotografia: true });
     expect(registo.fotografias[0]).toMatchObject({ quadroId: 'q1', alunoId: 'a1', tipo: 'image/png', base64: 'AAA' });
-    expect(registo.auditoria[0]).toMatchObject({ executor: null, entidade: 'quadro_honra', accao: 'fotografia', depois: { aluno: 'a1' } });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', entidade: 'quadro_honra', accao: 'fotografia', depois: { aluno: 'a1' } });
   });
 
   it('publicar guarda a lista sem o processo nem o id da turma; o estado marca quem tem fotografia', async () => {
