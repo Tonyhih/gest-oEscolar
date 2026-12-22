@@ -32,53 +32,48 @@ export class CasoDeUsoAutenticacao {
  */
 export class Entrar extends CasoDeUsoAutenticacao {
   async executar({ email, palavraPasse, perfil }) {
-    // O campo aceita o email, o nome de utilizador (PJ…), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+    // O campo aceita o email, o nome de utilizador (4 algarismos), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
     const identificador = email.trim();
     const forma = Entrada.forma(identificador, perfil, this.telefone.valido);
     // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
     const utilizador = await this.tentativas.comBloqueio(this.ligacao, this.tentativas.chaveEntrada(forma, identificador),
-      () => this.#verificarCredenciais(identificador, palavraPasse, forma));
+      () => this.#verificarCredenciais(identificador, palavraPasse, forma, perfil));
     const perfilErrado = Entrada.perfilErrado(perfil, utilizador.perfil);
     if (perfilErrado) throw new ErroAplicacao(perfilErrado, 403, 'PERFIL_DIFERENTE');
     return this.sessoes.iniciar(utilizador);
   }
 
   /**
-   * Contas que correspondem ao identificador: o email; o nome de utilizador gerado (PJ…, equipa da escola); o
+   * Contas que correspondem ao identificador: o email; o nome de utilizador gerado (4 algarismos, equipa da escola); o
    * telemóvel (encarregados); o utilizador gerado do encarregado sem telemóvel; ou o n.º de processo (alunos).
    * O mesmo n.º de processo pode existir em escolas diferentes: a palavra-passe decide qual é.
    */
-  async #contas(identificador) {
+  async #contas(identificador, perfil) {
     const c = this.consultas;
     if (identificador.includes('@')) return c.contasPorEmail(identificador);
-    // Nome de utilizador gerado (PJ…), sem distinguir maiúsculas
-    if (NOME_UTILIZADOR.test(identificador)) {
-      const porNome = await c.contasPorNomeUtilizador(identificador.toUpperCase());
-      if (porNome.length) return porNome;
-    }
+    // Nome de utilizador gerado da equipa (4 algarismos). Um n.º de processo só com algarismos pode ser igual:
+    // juntam-se as duas contas e a palavra-passe decide (pela opção do aluno, só o processo)
+    const porNome = NOME_UTILIZADOR.test(identificador) && perfil !== 'aluno' ? await c.contasPorNomeUtilizador(identificador) : [];
     const porTelefone = await c.contasPorTelefone(this.telefone.normalizar(identificador));
-    if (porTelefone.length) return porTelefone;
+    if (porTelefone.length) return [...porNome, ...porTelefone];
     const processo = Entrada.processo(identificador);
-    if (!processo) return [];
+    if (!processo) return porNome;
     const encarregados = /\d{2}$/.test(processo) ? await c.encarregadosPorUtilizadorGerado(processo) : [];
-    return [...encarregados, ...await c.alunosPorProcesso(processo)];
+    return [...porNome, ...encarregados, ...await c.alunosPorProcesso(processo)];
   }
 
   /** A conta com este identificador e esta palavra-passe, activa e de uma escola activa (senão, 401). */
-  async #verificarCredenciais(identificador, palavraPasse, forma) {
-    const contas = await this.#contas(identificador);
-    // A palavra-passe provisória do aluno e do encarregado (o código da escola) aceita minúsculas e falta do hífen
-    const provisoria = this.credenciais.codigoProvisorio(palavraPasse);
-    // A gerada pelo sistema aceita minúsculas e espaços (copiada do papel ou do WhatsApp): só nessas contas,
-    // para não afrouxar as palavras-passe escolhidas pelas pessoas
-    const gerada = provisoria ? null : this.credenciais.senhaGerada(palavraPasse);
+  async #verificarCredenciais(identificador, palavraPasse, forma, perfil) {
+    const contas = await this.#contas(identificador, perfil);
+    // As palavras-passe que o sistema gera (o código provisório do aluno e do encarregado, e a da equipa) aceitam
+    // minúsculas, espaços e a falta do hífen, como vêm copiadas do papel ou do WhatsApp. Só nessas contas, para
+    // não afrouxar as palavras-passe escolhidas pelas pessoas
+    const copiada = this.credenciais.codigoProvisorio(palavraPasse) ?? this.credenciais.senhaGerada(palavraPasse);
     let u = null;
     for (const c of contas) {
       if (await this.credenciais.comparar(palavraPasse, c.palavra_passe_hash)
-        || (provisoria && provisoria !== palavraPasse && c.trocar_palavra_passe
-          && await this.credenciais.comparar(provisoria, c.palavra_passe_hash))
-        || (gerada && (c.senha_gerida || c.trocar_palavra_passe)
-          && await this.credenciais.comparar(gerada, c.palavra_passe_hash))) {
+        || (copiada && copiada !== palavraPasse && (c.senha_gerida || c.trocar_palavra_passe)
+          && await this.credenciais.comparar(copiada, c.palavra_passe_hash))) {
         u = c; break;
       }
     }

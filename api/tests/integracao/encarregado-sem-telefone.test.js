@@ -44,7 +44,7 @@ describe('Encarregado sem telemóvel', () => {
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ tipo: 'utilizador', utilizador: 'LDA-101-0007-01', nova: false,
       encarregado: { id: avo.id, nome: 'Rosa Lukeny', contaActiva: true }, escola: { nome: expect.any(String) } });
-    expect(r.body.palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(r.body.palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(r.body.alunos.map((a) => a.nome)).toEqual(['Graça Lukeny']);
     palavraPasse = r.body.palavraPasse;
     const ficha = await ctx.como(A.secretaria).get(`/alunos/${graca.id}`);

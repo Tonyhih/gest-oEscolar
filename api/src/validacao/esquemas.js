@@ -8,7 +8,7 @@ import { municipioOficial, provinciaOficial } from '../dominio/angola.js';
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
 
 // ---------------------------------------------------------------- Autenticação
-// «email» aceita o email, o nome de utilizador (PJ…), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
+// «email» aceita o email, o nome de utilizador (4 números), o número de telemóvel (encarregados) ou o n.º de processo (alunos)
 const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o utilizador, o email, o telemóvel ou o n.º de processo.').max(200);
 export const login = z.object({
   email: emailOuTelefone, palavraPasse: z.string().min(1).max(200),
@@ -115,7 +115,7 @@ export const filtroAuditoriaPlataforma = z.object({
 });
 
 // ---------------------------------------------------------------- Utilizadores
-// O sistema gera o nome de utilizador (PJ…) e a palavra-passe: o email é opcional
+// O sistema gera o nome de utilizador (4 números) e a palavra-passe: o email é opcional
 export const novoUtilizador = z.object({
   nome: texto(3), email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()),
   perfil: z.enum(['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']),

@@ -11,7 +11,7 @@ import FolhaAcessoEquipa from '@/components/FolhaAcessoEquipa.vue';
 import { ErroFicheiro } from '@/util/ficheiroLista.js';
 import { ACEITES_LISTA_UTILIZADORES, lerListaUtilizadores, modeloListaUtilizadores } from '@/util/listaUtilizadores.js';
 
-// Contas da equipa da escola: o sistema gera o utilizador (PJ + 6 letras e números) e a palavra-passe,
+// Contas da equipa da escola: o sistema gera o utilizador (4 números) e a palavra-passe,
 // que é fixa. A palavra-passe só aparece uma vez (o sistema guarda apenas o hash): entrega-se ou imprime-se
 // nesse momento; se se perder, gera-se uma nova.
 const auth = useAutenticacao();
@@ -112,7 +112,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
       <h1 class="h4 mb-0">Utilizadores da escola</h1>
-      <span class="text-body-secondary small">O sistema gera o utilizador (PJ…) e a palavra-passe de cada conta.</span>
+      <span class="text-body-secondary small">O sistema gera o utilizador (4 números) e a palavra-passe de cada conta.</span>
     </div>
     <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-2" :disabled="accao.ocupado.value" @click="listaPdf">
       <IconeMenu nome="chave" :tamanho="16" />Lista de acessos (PDF)

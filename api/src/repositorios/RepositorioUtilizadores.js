@@ -27,7 +27,7 @@ export class ConsultasUtilizadores {
 
   get #executor() { return { query: async (sql, p) => ({ rows: await this.#q(sql, p) }) }; }
 
-  /** A equipa da escola, com o nome de utilizador gerado (PJ…). */
+  /** A equipa da escola, com o nome de utilizador gerado (4 números). */
   equipa(escolaId, { perfil, pagina, limite }) {
     const p = [escolaId];
     let filtro = '';

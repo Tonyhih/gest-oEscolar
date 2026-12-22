@@ -63,7 +63,7 @@ paths:
               required: [email, palavraPasse]
               additionalProperties: false
               properties:
-                email: { type: string, description: 'Utilizador gerado (PJ + 6 letras e números, equipa da escola), email, telemóvel (encarregado) ou n.º de processo (aluno, RF83)', example: 'PJ7K2M9Q' }
+                email: { type: string, description: 'Utilizador gerado (4 números, equipa da escola), email, telemóvel (encarregado) ou n.º de processo (aluno, RF83)', example: '4827' }
                 palavraPasse: { type: string, minLength: 1 }
                 perfil: { type: string, enum: [director, professor, secretaria, aluno, encarregado] }
       responses:
@@ -897,7 +897,7 @@ paths:
       tags: [Utilizadores]
       summary: Criar utilizador da escola (RF07) – DE
       description: |
-        O sistema gera o nome de utilizador (`PJ` + 6 letras e números, sem I, O, 0 e 1) e a palavra-passe (12 maiúsculas e algarismos em 3 grupos, `K7PQ-4XZM-9TRB`).
+        O sistema gera o nome de utilizador (`PJ` + 6 letras e números, sem I, O, 0 e 1) e a palavra-passe (8 maiúsculas e algarismos em 2 grupos, `K7PQ-4XZM`).
         A palavra-passe é fixa (o utilizador não a troca), guardada em hash para o login e cifrada (AES-256-GCM) para a lista
         do director. O email é opcional: quem o tiver entra também com ele.
       requestBody:
@@ -997,7 +997,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  nomeUtilizador: { type: string, example: PJ7K2M9Q }
+                  nomeUtilizador: { type: string, example: '4827' }
                   palavraPasse: { type: string }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
@@ -2690,7 +2690,7 @@ components:
           properties:
             id: { $ref: '#/components/schemas/Uuid' }
             nome: { type: string }
-        nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (PJ…), equipa da escola' }
+        nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (4 números), equipa da escola' }
         senhaGerida: { type: boolean, description: Palavra-passe gerada pelo sistema e gerida pelo director (não se troca) }
         trocarPalavraPasse: { type: boolean, description: Primeiro acesso ou palavra-passe reposta }
         turmasDirigidas: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
@@ -2700,7 +2700,7 @@ components:
         id: { $ref: '#/components/schemas/Uuid' }
         nome: { type: string }
         email: { type: [string, 'null'] }
-        nomeUtilizador: { type: [string, 'null'], example: PJ7K2M9Q }
+        nomeUtilizador: { type: [string, 'null'], example: '4827' }
         senhaGerida: { type: boolean, description: Só na listagem }
         perfil: { $ref: '#/components/schemas/Perfil' }
         estado: { $ref: '#/components/schemas/Estado' }

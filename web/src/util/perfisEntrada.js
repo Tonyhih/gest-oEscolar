@@ -1,5 +1,5 @@
 // Perfis do ecrã de entrada: textos da apresentação e os passos de «Como aceder».
-// A entrada é a mesma para todos (utilizador PJ…, email, telemóvel ou n.º de processo, e a palavra-passe); o perfil escolhido só adapta o ecrã.
+// A entrada é a mesma para todos (utilizador numérico, email, telemóvel ou n.º de processo, e a palavra-passe); o perfil escolhido só adapta o ecrã.
 export const PERFIS_ENTRADA = {
   aluno: {
     area: 'Área do aluno',
@@ -28,7 +28,7 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Avaliação contínua e MAC calculado', 'Faltas por aula', 'Mapa geral e conselho de notas'],
     passos: [
       'A conta é criada pela direcção da escola, que lhe atribui as turmas e as disciplinas.',
-      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
       'Entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
@@ -77,7 +77,7 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Lançamento de notas por turma', 'Aproveitamento e alunos em risco', 'Turmas, pautas e plano de estudos'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
       'Escolha a opção «Subdirector pedagógico» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
@@ -93,7 +93,7 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Receita do mês e devedores', 'Matrículas e preçário', 'Relatório mensal em PDF'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
       'Escolha a opção «Subdirector administrativo» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
@@ -109,7 +109,7 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Cursos e disciplinas-chave', 'Professores por turma', 'Estágios e TFC'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
       'Escolha a opção «Coordenador» e entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],
@@ -125,7 +125,7 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Matrículas e importação de listas', 'Propinas e recibos em PDF', 'Declarações e certificados'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (PJ seguido de 6 letras e números) e a palavra-passe.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
       'Entre com o utilizador PJ (ou com o email, se a escola o registou) e essa palavra-passe.',
       'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
     ],

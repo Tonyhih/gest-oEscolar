@@ -1,6 +1,6 @@
 // Lista da equipa em Excel (ou CSV) para gerar as credenciais de várias pessoas de uma vez.
 // Colunas: Nome, N.º de agente, Email (opcional) e Perfil (opcional; sem perfil, a pessoa é professor).
-// O n.º de agente fica na ficha do professor; os outros dados geram o utilizador PJ… e a palavra-passe.
+// O n.º de agente fica na ficha do professor; os outros dados geram o utilizador numérico e a palavra-passe.
 import { strToU8, zipSync } from 'fflate';
 import { descodificar, ErroFicheiro, lerCsv, lerXlsx, TAMANHO_MAXIMO } from './ficheiroLista.js';
 

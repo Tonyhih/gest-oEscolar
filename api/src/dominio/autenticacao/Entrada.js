@@ -3,8 +3,8 @@
  * que opção aceita que perfis, como se lê o identificador escrito e quanto dura uma sessão.
  */
 
-/** Nome de utilizador gerado: «PJ» + 6 letras e números (sem I, O, 0 e 1). */
-export const NOME_UTILIZADOR = /^PJ[A-HJ-NP-Z2-9]{6}$/i;
+/** Nome de utilizador gerado da equipa da escola: 4 algarismos (5 ou 6 quando os de 4 se esgotarem), sem começar por 0. */
+export const NOME_UTILIZADOR = /^[1-9]\d{3,5}$/;
 
 /**
  * Uma sessão dura no máximo 7 dias desde a última entrada com a palavra-passe (ou o código de activação ou

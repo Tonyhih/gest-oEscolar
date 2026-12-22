@@ -26,7 +26,7 @@ export function listaCredenciais(d) {
     cor: (li, ci) => (ci === 4 && !d.linhas[li].gerida ? '#666' : undefined),
   });
   doc.font('Times-Roman').fontSize(8.5).text(
-    'Entra-se com o utilizador (PJ…) ou com o email, e a palavra-passe. Por segurança, o sistema não guarda as palavras-passe '
+    'Entra-se com o utilizador (4 números) ou com o email, e a palavra-passe. Por segurança, o sistema não guarda as palavras-passe '
     + 'de forma legível: cada uma é mostrada uma só vez, ao criar a conta ou ao gerar uma nova, para ser entregue à pessoa. '
     + '«Gerada»: palavra-passe gerada pelo sistema (fixa). «Própria»: escolhida pelo próprio. Se alguém perder a sua, '
     + 'gere uma nova em Utilizadores › Nova palavra-passe.',

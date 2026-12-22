@@ -16,10 +16,10 @@ beforeAll(async () => {
 const login = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
 const comoPdf = (pedido) => pedido.buffer(true)
   .parse((res, cb) => { const p = []; res.on('data', (c) => p.push(c)); res.on('end', () => cb(null, Buffer.concat(p))); });
-const PJ = /^PJ[A-HJ-NP-Z2-9]{6}$/;
+const PJ = /^[1-9]\d{3}$/; // o utilizador gerado: 4 algarismos
 
-describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, () => {
-  it('as contas da escola já existentes têm um nome de utilizador PJ; encarregados e alunos não', async () => {
+describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
+  it('as contas da escola já existentes passaram a ter um utilizador de 4 algarismos; encarregados e alunos não', async () => {
     const equipa = await ctx.todos(`SELECT perfil, nome_utilizador FROM utilizadores WHERE escola_id IS NOT NULL`);
     for (const u of equipa) {
       if (['aluno', 'encarregado'].includes(u.perfil)) expect(u.nome_utilizador).toBeNull();
@@ -27,26 +27,39 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
     }
     expect(new Set(equipa.map((u) => u.nome_utilizador).filter(Boolean)).size)
       .toBe(equipa.filter((u) => u.nome_utilizador).length); // únicos
-    // Letras e números: pelo menos um de cada
-    for (const u of equipa.filter((x) => x.nome_utilizador)) {
-      expect(u.nome_utilizador.slice(2)).toMatch(/\d/);
-      expect(u.nome_utilizador.slice(2)).toMatch(/[A-Z]/);
-    }
+    // A base de dados recusa os antigos «PJ…»
+    const um = equipa.find((u) => u.nome_utilizador);
+    await expect(ctx.um(`UPDATE utilizadores SET nome_utilizador = 'PJ7K2M9Q' WHERE nome_utilizador = $1`, [um.nome_utilizador])).rejects.toThrow();
   });
 
-  it('entra-se com o PJ (maiúsculas ou minúsculas) ou com o email', async () => {
+  it('um aluno com um n.º de processo igual ao utilizador de alguém da equipa entra pela opção «Aluno»', async () => {
+    const { nome_utilizador: numero } = await ctx.um('SELECT nome_utilizador FROM utilizadores WHERE email = $1', [A.lurdes]);
+    const { id } = await ctx.um("SELECT a.id FROM alunos a JOIN escolas e ON e.id = a.escola_id WHERE e.codigo = 'LDA-101' ORDER BY a.numero_processo LIMIT 1");
+    await ctx.um('UPDATE alunos SET numero_processo = $2 WHERE id = $1', [id, numero]);
+    const c = await ctx.como(A.secretaria).post(`/alunos/${id}/codigo-acesso`);
+    expect(c.status).toBe(201);
+    for (const perfil of ['aluno', undefined]) {
+      const r = await login(numero, c.body.codigo, perfil);
+      expect(r.status).toBe(200);
+      expect(r.body.utilizador.perfil).toBe('aluno');
+    }
+    // E a professora continua a entrar com o mesmo número
+    expect((await login(numero, PALAVRA_PASSE, 'professor')).body.utilizador?.perfil).toBe('professor');
+  });
+
+  it('entra-se com o utilizador de 4 algarismos (com espaços à volta também) ou com o email', async () => {
     const { nome_utilizador: pj } = await ctx.um('SELECT nome_utilizador FROM utilizadores WHERE email = $1', [A.lurdes]);
-    for (const id of [pj, pj.toLowerCase(), A.lurdes]) {
+    for (const id of [pj, ` ${pj} `, A.lurdes]) {
       const r = await login(id, PALAVRA_PASSE, 'professor');
       expect(r.status).toBe(200);
       expect(r.body.utilizador).toMatchObject({ nomeUtilizador: pj, senhaGerida: false });
     }
   });
 
-  it('a mesma mensagem para um PJ inexistente e para a palavra-passe errada', async () => {
+  it('a mesma mensagem para um utilizador inexistente e para a palavra-passe errada', async () => {
     const { nome_utilizador: pj } = await ctx.um('SELECT nome_utilizador FROM utilizadores WHERE email = $1', [A.secretaria]);
     const errada = await login(pj, 'Errada#2026');
-    const inexistente = await login(pj === 'PJ2222AA' ? 'PJ3333AA' : 'PJ2222AA', 'Errada#2026');
+    const inexistente = await login(pj === '1111' ? '1112' : '1111', 'Errada#2026');
     expect(errada.status).toBe(401);
     expect(inexistente.status).toBe(401);
     expect(errada.body.mensagem).toBe('Utilizador ou palavra-passe incorrectos.');
@@ -84,7 +97,7 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
     const r = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Professor Que Copia à Mão', perfil: 'professor' });
     const { nomeUtilizador: pj } = r.body.utilizador;
     const { palavraPasse } = r.body;
-    expect(palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     for (const escrita of [palavraPasse.toLowerCase(), palavraPasse.replace(/-/g, ''), palavraPasse.replace(/-/g, ' '), ` ${palavraPasse} `]) {
       expect((await login(pj.toLowerCase(), escrita, 'professor')).status, escrita).toBe(200);
     }
@@ -95,10 +108,14 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
   it('uma palavra-passe gerada antes (10 letras) entra com espaços copiados; a escolhida pela pessoa não', async () => {
     const { gerarHash } = await import('../../src/infra/seguranca/credenciais.js');
     const antiga = 'rUhsDYc2xx';
+    const tresGrupos = 'K7PQ-4XZM-9TRB';
     const { id, nomeUtilizador: pj } = (await ctx.como(A.director).post('/utilizadores').send({ nome: 'Conta Com Senha Antiga', perfil: 'secretaria' })).body.utilizador;
     await ctx.um('UPDATE utilizadores SET palavra_passe_hash = $2 WHERE id = $1', [id, await gerarHash(antiga)]);
     expect((await login(pj, `${antiga} `, 'secretaria')).status).toBe(200);
     expect((await login(pj, antiga.toLowerCase(), 'secretaria')).status).toBe(401); // as maiúsculas destas contam
+    // As de 3 grupos (geradas pouco antes de passarem a 2) também entram como foram copiadas
+    await ctx.um('UPDATE utilizadores SET palavra_passe_hash = $2 WHERE id = $1', [id, await gerarHash(tresGrupos)]);
+    expect((await login(pj, 'k7pq 4xzm 9trb', 'secretaria')).status).toBe(200);
     // Palavra-passe escolhida pela pessoa: o espaço a mais não é tirado
     expect((await login(A.secretaria, `${PALAVRA_PASSE} `, 'secretaria')).status).toBe(401);
   });
@@ -154,10 +171,10 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
 });
 
 describe('Geração das palavras-passe', { timeout: 60000 }, () => {
-  it('gera palavras-passe de 3 grupos de 4 maiúsculas e algarismos (sem I, O, 0 e 1) que passam a regra', () => {
+  it('gera palavras-passe de 2 grupos de 4 maiúsculas e algarismos (sem I, O, 0 e 1) que passam a regra', () => {
     for (let i = 0; i < 300; i += 1) {
       const s = gerarSenha();
-      expect(s).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+      expect(s).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
       expect(problemaPalavraPasse(s)).toBeNull();
     }
   });

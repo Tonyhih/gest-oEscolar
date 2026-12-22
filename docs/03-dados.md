@@ -104,6 +104,7 @@ erDiagram
 | `021_pedidos_idempotentes.sql` | Tabela `pedidos_idempotentes` (utilizador, chave de envio, método, caminho, estado e resposta): um registo feito sem internet que chegue duas vezes ao servidor é gravado uma só vez; guardada 30 dias |
 | `028_autorizacao_turmas.sql` | `escolas.subpedagogico_cria_turmas` e `subadministrativo_cria_turmas` (por omissão `true`): o director autoriza ou não cada subdirector a criar turmas (RF102) |
 | `037_email_confirmado.sql` | `utilizadores.email_confirmado_em` (volta a `NULL` por gatilho quando o email muda) e tabela `ligacoes_email` (ligações de confirmação do email e de recuperação da palavra-passe: tipo, email para onde foi enviada, `resumo` SHA-256 do código, validade e uso; o código em si nunca é guardado), com RLS pela escola do utilizador |
+| `038_utilizador_numerico.sql` | `utilizadores.nome_utilizador` da equipa passa a 4 algarismos aleatórios (`gerar_nome_utilizador()`: 1000–9999, 5 e depois 6 algarismos quando os de 4 se esgotarem), únicos em toda a plataforma; as contas com «PJ…» recebem o número novo (o «PJ…» deixa de entrar; o email continua). O utilizador gerado do encarregado sem telemóvel não muda. |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

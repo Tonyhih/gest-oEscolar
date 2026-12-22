@@ -34,7 +34,7 @@ export class CasoDeUsoEquipa {
   }
 }
 
-/** RF07: a equipa da escola, com o nome de utilizador gerado (PJ…). */
+/** RF07: a equipa da escola, com o nome de utilizador gerado (4 números). */
 export class ListarEquipa extends CasoDeUsoEquipa {
   executar(u, filtros) { return this.consultas.equipa(u.escolaId, filtros); }
 }

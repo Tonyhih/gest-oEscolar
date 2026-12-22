@@ -98,7 +98,7 @@ segurança (migração 023), havia também uma cópia cifrada para a lista em PD
 - A lista de acessos em PDF é só do director (403 para todos os outros, incluindo os subdirectores), não tem
   palavras-passe, não inclui a conta do próprio director, vai com `Cache-Control: no-store` e cada exportação fica na
   auditoria (`exportar_credenciais`).
-- O nome de utilizador (PJ + 6) não é segredo; o bloqueio por identificador (10 falhas) e o limite por IP aplicam-se a ele
+- O nome de utilizador (4 números) não é segredo; o bloqueio por identificador (10 falhas) e o limite por IP aplicam-se a ele
   como ao email, com a mesma mensagem genérica («Utilizador ou palavra-passe incorrectos»).
 - **Acesso mestre:** só o perfil director (os subdirectores não). Com o trimestre aberto, lança como o professor; fechado ou
   publicado, exige justificação; tudo fica na auditoria (`lancar_director`, `lancar_exame_director`,

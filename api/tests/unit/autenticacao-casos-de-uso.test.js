@@ -78,9 +78,11 @@ function autenticacaoFalsa(contas = [], extra = {}) {
 
 describe('Entrada (domínio)', () => {
   it('lê a forma do identificador e diz a opção certa', () => {
-    expect(['a@b.ao', 'PJABCDEF', '923 456 789', 'LDA-101-0008-01', '12345'].map((i, n) =>
+    expect(['a@b.ao', '4827', '923 456 789', 'LDA-101-0008-01', '12345'].map((i, n) =>
       Entrada.forma(i, [undefined, undefined, undefined, 'encarregado', 'aluno'][n], telefone.valido)))
       .toEqual(['email', 'utilizador', 'telefone', 'utilizador', 'processo']);
+    // 4 algarismos pela opção do aluno é um n.º de processo, não o utilizador da equipa
+    expect(Entrada.forma('4827', 'aluno', telefone.valido)).toBe('processo');
     expect(Entrada.perfilErrado('aluno', 'professor')).toMatch(/«Professor»/);
     expect(Entrada.perfilErrado('director', 'admin_plataforma')).toBeNull();
     expect(Entrada.limiteDaSessao(0, SESSAO_MAXIMA_S)).toBeNull();

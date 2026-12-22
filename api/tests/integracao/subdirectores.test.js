@@ -18,7 +18,7 @@ describe('Contas de subdirector', () => {
       expect(r.status).toBe(201);
       expect(r.body.utilizador).toMatchObject({ perfil });
       expect(r.body.palavraPasse).toBeTypeOf('string');
-      expect(r.body.utilizador.nomeUtilizador).toMatch(/^PJ[A-Z0-9]{6}$/);
+      expect(r.body.utilizador.nomeUtilizador).toMatch(/^[1-9]\d{3}$/);
     }
     const lista = await ctx.como(A.director).get('/utilizadores?perfil=subdirector_pedagogico');
     expect(lista.body.dados.map((u) => u.email)).toContain('subdirector_pedagogico@lda101.test');
