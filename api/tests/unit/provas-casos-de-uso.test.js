@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import { ObterDatasProvas, DefinirDatasProvas, ProximasProvas } from '../../src/aplicacao/provas/index.js';
 import { Provas, nomeProva } from '../../src/dominio/provas/index.js';
 import { ProvasController } from '../../src/controladores/ProvasController.js';
@@ -19,13 +20,22 @@ function provasFalsas(linhas = []) {
     proximas: async () => [{ data: '2027-02-01', prova: 'npt', trimestre: 2, sigla: 'MAT', disciplina: 'Matemática', tecnico: true }],
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     turmas: { obterTurmaAcessivel: async (u, id) => ({ id, ano_lectivo_id: 'a1' }) },
     acesso: {
       exigirLeitura: () => registo.acesso.push('ler'),
       exigirProfessor: (u) => { registo.acesso.push('professor'); if (u.perfil !== 'professor') throw new Error('não é o professor'); },
     },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     camel: (x) => x,
   };
   return { deps, registo };
