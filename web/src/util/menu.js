@@ -3,6 +3,9 @@
 // API (perfil.painel(), Fase 2); a API volta a verificar as permissões.
 import { painelDe } from './paineisAntigos.js';
 
+/** Perfis cujas turmas ficam num separador da Configuração, e não no menu. */
+export const TURMAS_NA_CONFIGURACAO = ['director'];
+
 /**
  * Grupos do menu para um perfil.
  * @param {string} perfil
@@ -31,7 +34,8 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
       titulo: professor ? 'Turmas e avaliação' : 'Avaliação',
       itens: [
         ...item('acompanhamento', 'Acompanhamento'),
-        ...item('turmas', professor ? 'As minhas turmas' : 'Turmas'),
+        // O director abre as turmas em Configuração › Turmas (TURMAS_NA_CONFIGURACAO)
+        ...(TURMAS_NA_CONFIGURACAO.includes(perfil) ? [] : item('turmas', professor ? 'As minhas turmas' : 'Turmas')),
         ...(ehDirectorTurma ? item('direccao-turma', 'Direcção de turma') : []),
         ...item('lancar-notas', 'Lançar notas'),
         ...item('mapa-geral', 'Mapa geral'),

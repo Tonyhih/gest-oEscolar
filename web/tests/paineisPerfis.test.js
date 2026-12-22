@@ -36,7 +36,7 @@ describe('painel do perfil no front-end', () => {
 
   it('o menu só mostra as páginas do painel', () => {
     const painel = { vista: 'escola', blocos: [], paginas: ['turmas', 'pagamentos'] };
-    const itens = gruposMenu('director', { painel }).flatMap((g) => g.itens.map((i) => i.nome));
+    const itens = gruposMenu('secretaria', { painel }).flatMap((g) => g.itens.map((i) => i.nome));
     expect(itens).toEqual(['inicio', 'turmas', 'pagamentos']);
   });
 

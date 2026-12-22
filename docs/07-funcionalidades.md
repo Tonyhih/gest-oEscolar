@@ -78,6 +78,7 @@ Oito páginas em HTML simples, uma por funcionalidade, para o Google mostrar o P
 Os cálculos são feitos na base de dados com números exactos, o que evita o erro de arredondamento do JavaScript.
 
 ### Carga horária e distribuição
+- **Turmas do director** (Configuração › Turmas): no menu do director, as turmas não aparecem à parte; criam-se e abrem-se neste separador. Os atalhos do Início e o «← Turmas» da página de uma turma levam para lá, com o filtro escolhido. Os outros perfis continuam com «Turmas» no menu.
 - **Planos curriculares** (Configuração › Planos curriculares): o director ou a coordenação escolhe a classe (e o curso) e vê só as disciplinas do plano, com os tempos e as disciplinas-chave.
   - **Retirar** tira a disciplina do plano. **Juntar disciplina**, por baixo da lista, volta a pôr uma retirada ou junta outra da escola, uma do catálogo nacional ou uma **nova disciplina** (nome e sigla, criada logo na escola).
   - As mudanças só ficam com **Gravar plano**; até lá aparece «Há alterações por gravar».

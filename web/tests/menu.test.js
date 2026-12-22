@@ -18,7 +18,8 @@ describe('menu lateral', () => {
     const grupos = gruposMenu('director');
     expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Escola', 'Conta']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
-    expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Turmas', 'Distribuição', 'Acesso mestre']);
+    // As turmas do director estão em Configuração › Turmas
+    expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Distribuição', 'Acesso mestre']);
     expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Matrículas', 'Pagamentos', 'Documentos', 'Estágios']);
     expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
     expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Perfil']);
@@ -64,5 +65,15 @@ describe('menu lateral', () => {
       const n = itensMenu(p, { ehDirectorTurma: true }).map((i) => i.nome);
       expect(new Set(n).size).toBe(n.length);
     }
+  });
+});
+
+describe('Turmas do director na Configuração', () => {
+  it('só o director perde «Turmas» no menu; os outros perfis ficam como estavam', () => {
+    expect(nomes('director')).not.toContain('Turmas');
+    expect(nomes('director')).toContain('Configuração');
+    expect(nomes('subdirector_pedagogico')).toContain('Turmas');
+    expect(nomes('secretaria')).toContain('Turmas');
+    expect(nomes('professor')).toContain('As minhas turmas');
   });
 });
