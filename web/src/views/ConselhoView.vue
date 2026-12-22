@@ -1,6 +1,5 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
 import { conselho as recursoConselho } from '@/api/recursos/conselho.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';

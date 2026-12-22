@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
+import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { lerNota } from '@/util/formatar.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -8,7 +9,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 // Notas finais de classes feitas antes de a escola usar o sistema, ou noutra escola (para os certificados)
 const props = defineProps({ aluno: { type: Object, required: true } });
 const accao = useAccao();
-const historico = usePedido(() => api.get(`/alunos/${props.aluno.id}/historico`), { inicial: [] });
+const historico = usePedido(() => recursoAlunos.historico(props.aluno.id), { inicial: [] });
 const disciplinas = usePedido(() => api.get('/disciplinas'), { inicial: [] });
 
 // Classes que o aluno já tem no sistema (as notas dessas vêm das pautas)
@@ -43,7 +44,7 @@ async function gravar() {
     anoLectivo: form.anoLectivo, ...(form.escolaOrigem ? { escolaOrigem: form.escolaOrigem } : {}),
     notas: preenchidas.value.map(([disciplina, v]) => ({ disciplina, notaFinal: lerNota(v) })),
   };
-  const r = await accao.correr(() => api.put(`/alunos/${props.aluno.id}/historico/${form.classe}`, corpo),
+  const r = await accao.correr(() => recursoAlunos.gravarHistorico(props.aluno.id, form.classe, corpo),
     `Notas da ${form.classe}.ª classe gravadas.`);
   if (r) { historico.dados.value = r; aberto.value = false; }
 }

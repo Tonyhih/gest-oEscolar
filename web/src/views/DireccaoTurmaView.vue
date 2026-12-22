@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
+import { encarregados as recursoEncarregados } from '@/api/recursos/alunos.js';
 import { faltas as recursoFaltas } from '@/api/recursos/faltas.js';
 import { conselho as recursoConselho } from '@/api/recursos/conselho.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
@@ -24,7 +25,7 @@ const route = useRoute();
 const router = useRouter();
 const accao = useAccao();
 
-const area = usePedido(() => api.get('/professores/eu'));
+const area = usePedido(() => recursoProfessores.eu());
 const turmas = computed(() => (area.dados.value?.turmas ?? []).filter((t) => t.ehDirectorTurma));
 const q = computed(() => route.query);
 const turma = computed(() => turmas.value.find((t) => t.id === q.value.turma));
@@ -95,14 +96,14 @@ async function justificar(f) {
 const contactos = usePedido(() => recursoTurmas.encarregados(turma.value.id), { imediato: false });
 const codigos = ref({});
 async function gerarCodigo(e) {
-  const f = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`), `Conta activa para ${e.nome}.`);
+  const f = await accao.correr(() => recursoEncarregados.codigoAcesso(e.id), `Conta activa para ${e.nome}.`);
   if (!f) return;
   codigos.value = { ...codigos.value, [e.id]: f };
   contactos.executar();
 }
 // Encarregado sem telemóvel: o sistema cria o utilizador (n.º de processo do educando + dois algarismos)
 async function criarUtilizador(e, alunoId) {
-  const f = await accao.correr(() => api.post(`/encarregados/${e.id}/utilizador-portal`, { aluno: alunoId }), `Utilizador criado para ${e.nome}.`);
+  const f = await accao.correr(() => recursoEncarregados.criarUtilizadorPortal(e.id, { aluno: alunoId }), `Utilizador criado para ${e.nome}.`);
   if (!f) return;
   codigos.value = { ...codigos.value, [e.id]: f };
   contactos.executar();

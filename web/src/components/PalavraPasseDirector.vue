@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref, watch } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
 import { useAccao } from '@/composables/usePedido.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import { textoConfirmacaoPalavraPasse } from '@/util/mudarDirector.js';
@@ -28,7 +28,7 @@ async function carregarPedidos() {
   pedidos.value = [];
   erroPedidos.value = null;
   try {
-    pedidos.value = await api.get(`/plataforma/escolas/${props.escola.id}/director/pedidos`);
+    pedidos.value = await recursoPlataforma.pedidosDirector(props.escola.id);
   } catch (e) {
     if (e?.codigo === 'ACESSO_RESTRITO') { emit('fechado'); return; }
     erroPedidos.value = e.message ?? 'Não foi possível carregar os pedidos anteriores.';
@@ -36,9 +36,9 @@ async function carregarPedidos() {
 }
 watch(() => props.escola.id, carregarPedidos, { immediate: true });
 
-const descarregarNota = () => accao.correr(() => descarregar(`/plataforma/escolas/${props.escola.id}/director/palavra-passe/nota`,
+const descarregarNota = () => accao.correr(() => recursoPlataforma.notaPalavraPasseDirector(props.escola.id,
   'pedido-redefinicao-palavra-passe-director.pdf'));
-const descarregarPedido = (p) => accao.correr(() => descarregar(`/plataforma/escolas/${props.escola.id}/director/pedidos/${p.id}`,
+const descarregarPedido = (p) => accao.correr(() => recursoPlataforma.pedidoDirectorPdf(props.escola.id, p.id,
   p.nomeFicheiro || `pedido-${p.id}`));
 async function escolherPedido(evento) {
   senha.erroPedido = '';
@@ -52,7 +52,7 @@ async function redefinir() {
   const escola = props.escola;
   if (props.obrigatorio && !senha.pedido) { senha.erroPedido = 'Anexe o pedido assinado e carimbado pelo director (é obrigatório).'; return; }
   if (!confirm(textoConfirmacaoPalavraPasse({ escola: escola.nome, director: escola.directorNome, comPedido: Boolean(senha.pedido) }))) return;
-  const r = await accao.correr(() => api.post(`/plataforma/escolas/${escola.id}/director/palavra-passe`, senha.pedido ? { pedido: senha.pedido } : {},
+  const r = await accao.correr(() => recursoPlataforma.novaPalavraPasseDirector(escola.id, senha.pedido ? { pedido: senha.pedido } : {},
     undefined, { fila: false }), 'Palavra-passe do director redefinida.');
   if (r) {
     emit('redefinida', { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria });
