@@ -5,9 +5,9 @@ import { anosLectivos } from '@/api/recursos/estrutura.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas, pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
+import { useGrelhaNotas, textoDaNota as txt } from '@/composables/useGrelhaNotas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { lerNota, nota1 } from '@/util/formatar.js';
-import { macPonderada, mtDe, PESOS_AC } from '@/util/avaliacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
@@ -28,9 +28,6 @@ const atribuicao = computed(() => atribuicoes.dados.value.find((a) => a.discipli
 const route = useRoute();
 const router = useRouter();
 const sigla = computed(() => atribuicao.value?.sigla ?? route.query.sigla ?? 'disciplina');
-const escala = computed(() => t.value?.avaliacao.escalaMaxima ?? 20);
-const minima = computed(() => t.value?.avaliacao.notaMinimaAprovacao ?? 10);
-const pesos = computed(() => t.value?.avaliacao.pesosAc ?? PESOS_AC);
 const AC = [0, 1, 2, 3, 4];
 // Regras da classe, vindas da API (avaliacao.grelhas, do regime de avaliação): as provas do trimestre (NPP e NPT,
 // ou CP1 e CP2 no técnico), se só há MAC (3.º trimestre das classes de exame do geral) e se há PF
@@ -56,18 +53,23 @@ const grelha = usePedido(async () => {
 watch(trimestre, () => grelha.executar());
 // Outra disciplina ou turma no endereço: volta a pedir tudo (o ecrã também é refeito pelo RouterView)
 watch(() => [props.id, props.disciplina].join(), () => { turma.executar(); atribuicoes.executar(); grelha.executar(); });
-const txt = (v) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
 
 const estadoTrimestre = computed(() => {
   const ano = anos.dados.value.find((a) => a.id === t.value?.anoLectivoId);
   return ano?.trimestres.find((x) => x.numero === trimestre.value);
 });
-const publicada = computed(() => linhas.value[0]?.publicada ?? false);
+// Escala, estado do trimestre, validação das células e MAC/MT previstos: as regras partilhadas da grelha (F5.5)
+const { escala, minima, pesos, publicada, abertoNaTurma, erroCelula, negativa, macAntigo, macPrevisto, mtPrevista } = useGrelhaNotas({
+  avaliacao: () => t.value?.avaliacao,
+  linhas,
+  estadoTrimestre,
+  podeEditar: () => podeEditar.value,
+  soMac: semProvas,
+  campos: { acs: (l) => l.ed.ac, npp: (l) => l.ed.npp, npt: (l) => l.ed.npt },
+});
 const ehProfessorDaDisciplina = computed(() => auth.perfil === 'professor' && atribuicao.value?.professor === auth.utilizador.professorId);
 // Acesso mestre: o director altera qualquer grelha; com o trimestre fechado ou publicado, com justificação
 const mestre = computed(() => auth.mestre);
-// Aberto nesta turma: a grelha diz (conta o prazo prolongado da turma); sem alunos, vale o do ano lectivo
-const abertoNaTurma = computed(() => linhas.value[0]?.aberto ?? Boolean(estadoTrimestre.value?.aberto));
 const bloqueado = computed(() => publicada.value || !abertoNaTurma.value);
 const podeEditar = computed(() => mestre.value || (ehProfessorDaDisciplina.value && !bloqueado.value));
 const precisaJustificacao = computed(() => mestre.value && bloqueado.value);
@@ -81,31 +83,6 @@ const motivoSoLeitura = computed(() => {
   return '';
 });
 
-/** Erro de uma célula: não é número ou está fora da escala da classe. */
-function erroCelula(valor) {
-  const n = lerNota(valor);
-  if (n === null) return '';
-  if (Number.isNaN(n)) return 'Não é um número';
-  if (n < 0 || n > escala.value) return `Entre 0 e ${escala.value}`;
-  return '';
-}
-/** Nota antiga, lançada antes da avaliação contínua: tem MAC mas nenhuma AC. */
-const macAntigo = (l) => l.mac !== null && l.ac.every((a) => a === null);
-/**
- * MAC e MT previstos enquanto o professor escreve (os oficiais são calculados pelo servidor ao gravar).
- * Sem AC escritas, uma nota antiga mantém o MAC que tinha.
- */
-function macPrevisto(l) {
-  if (!podeEditar.value) return l.mac;
-  const acs = l.ed.ac.map(lerNota);
-  if (acs.every((a) => a === null)) return macAntigo(l) ? l.mac : null;
-  return macPonderada(acs, pesos.value);
-}
-function mtPrevista(l) {
-  if (!podeEditar.value) return l.mt;
-  return semProvas.value ? macPrevisto(l) : mtDe(macPrevisto(l), lerNota(l.ed.npp), lerNota(l.ed.npt));
-}
-const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const temErros = computed(() => linhas.value.some((l) => [...l.ed.ac, l.ed.npp, l.ed.npt].some(erroCelula)));
 const podeCorrigir = computed(() => auth.pedagogica && publicada.value && !mestre.value);
