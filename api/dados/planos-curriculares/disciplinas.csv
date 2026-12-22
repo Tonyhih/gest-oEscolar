@@ -1,0 +1,223 @@
+disciplina_id,disciplina,sigla_sugerida,nomes_na_fonte,n_cursos
+D001,Língua Portuguesa,LP,Língua Portuguesa | Português,32
+D002,Língua Estrangeira (Inglês ou Francês),LEIF,Inglês ou Francês | Inglês/Francês | Língua Estrangeira (Inglês ou Francês) | Língua Inglesa / Francesa | Língua Inglesa ou Francesa,21
+D003,Formação de Atitudes Integradoras,FAI,Formação de Atitudes Integradoras,16
+D004,Educação Física,EF,Educação Física,27
+D005,Matemática,MAT,Matemática,28
+D006,Sociologia,SOC,Sociologia,2
+D007,Informática Aplicada à Contabilidade,IAC,Informática Aplicada à Contabilidade,2
+D008,Contabilidade Financeira,CF,Contabilidade Financeira,4
+D009,Administração de Empresas,AE,Administração de Empresas,2
+D010,Documentação e Legislação Comercial,DLC,Documentação e Legislação Comercial,5
+D011,Técnicas de Cálculo e Estatística,TCE,Técnica de Cálculo e Estatística | Técnicas de Cálculo e Estatística,5
+D012,Documentação e Legislação Fiscal,DLF,Documentação e Legislação Fiscal,3
+D013,Direito,DIR,Direito,2
+D014,Economia,ECO,Economia,4
+D015,Contabilidade Analítica,CA,Contabilidade Analítica,3
+D016,Análise Económica e Financeira,AEF,Análise Económica e Financeira,2
+D017,Projecto Tecnológico,PT,Projecto Tecnológico,24
+D018,Estágio Curricular Supervisionado,ECS,Estágio Curricular Supervisionado,23
+D019,Matemática I,MI,Matemática I,3
+D020,Matemática II,MI2,Matemática II,3
+D021,Francês,FRA,Francês,1
+D022,Inglês,ING,Inglês,1
+D023,Informática,INF,Informática,15
+D024,Contabilidade Empresarial,CE,Contabilidade Empresarial,2
+D025,"Documentação e Legislação Comercial, Laboral e Fiscal",DLCLF,"Documentação e Legislação Comercial, Laboral e Fiscal",2
+D026,Práticas de Secretariado,PS,Prática de Secretariado | Práticas de Secretariado,3
+D027,Psicologia,PSI,Psicologia,2
+D028,Português Técnico,PT2,Português Técnico,2
+D029,Inglês Técnico,IT,Inglês Técnico,2
+D030,Francês Técnico,FT,Francês Técnico,2
+D031,Base de Dados,BD,Base de Dados,2
+D032,Organização e Administração de Empresas,OAE,Organização e Administração de Empresas,4
+D033,Técnicas e Linguagem de Programação,TLP,Técnicas e Linguagem de Programação | Técnicas e Linguagens de Programação,4
+D034,Tecnologias de Informação e de Comunicação,TIC,Tecnologias de Informação e de Comunicação,4
+D035,Noções de Direito,ND,Noções de Direito,6
+D036,Redes de Computadores,RC,Redes de Computadores,2
+D037,Informática Aplicada à Gestão,IAG,Informática Aplicada à Gestão,2
+D038,Empreendedorismo,EMP,Empreendedorismo,15
+D039,Sistema de Informação,SI,Sistema de Informação,2
+D040,Instalação e Manutenção de Equipamentos Informáticos,IMEI,Instalação e Manutenção de Equipamentos Informáticos,2
+D041,Língua Inglesa,LI,Língua Inglesa,2
+D042,"Ciências Integradas (História, Geografia e Biologia)",CIHGB,"Ciências Integradas (História, Geografia e Biologia)",5
+D043,Física,FIS,Física,13
+D044,Sistemas Informáticos,SI2,Sistemas Informáticos,1
+D045,Aplicações Informáticas,AI,Aplicações Informáticas,1
+D046,Electrotecnia,ELE,Electrotecnia,2
+D047,Redes Informáticas e Periféricos,RIP,Redes Informáticas e Periféricos,1
+D048,Química,QUI,Química,13
+D049,"Ciências Integradas (História, Sociologia e Biologia)",CIHSB,"Ciências Integradas (História, Sociologia e Biologia)",2
+D050,História Económica,HE,História Económica,2
+D051,Práticas Administrativas,PA,Práticas Administrativas,2
+D052,Introdução à Economia,IE,Introdução à Economia,7
+D053,Geografia,GEO,Geografia,6
+D054,Introdução à Contabilidade,IC,Introdução à Contabilidade,1
+D055,Legislação Comercial,LC,Legislação Comercial,2
+D056,Contabilidade Geral,CG,Contabilidade Geral,1
+D057,Sociologia das Organizações,SO,Sociologia das Organizações,2
+D058,Informática de Gestão,IG,Informática de Gestão,4
+D059,Formação e Desenvolvimento do Pessoal,FDP,Formação e Desenvolvimento do Pessoal,1
+D060,Teoria da Administração e do Trabalho,TAT,Teoria da Administração e do Trabalho,1
+D061,Sistema de Comunicação e Informação em Recursos Humanos,SCIRH,Sistema de Comunicação e Informação em Recursos Humanos,1
+D062,Direito e Legislação Social e do Trabalho,DLST,Direito e Legislação Social e do Trabalho,1
+D063,Planeamento e Análise de Funções,PAF,Planeamento e Análise de Funções,1
+D064,Psicologia Social e do Trabalho,PST,Psicologia Social e do Trabalho,1
+D065,Rotina de Trabalho,RT,Rotina de Trabalho,1
+D066,Organização e Gestão de Recursos Humanos,OGRH,Organização e Gestão de Recursos Humanos,1
+D067,"Análise de Crédito, Financiamento e Investimento",ACFI,"Análise de Crédito, Financiamento e Investimento",1
+D068,Direito Económico,DE,Direito Económico,1
+D069,Organização e Gestão de Empresas Financeiras,OGEF,Organização e Gestão de Empresas Financeiras,1
+D070,"Técnicas de Recepção, Atendimento e Cobrança",TRAC,"Técnicas de Recepção, Atendimento e Cobrança",1
+D071,Processos Financeiros Orçamentários,PFO,Processos Financeiros Orçamentários,1
+D072,Legislação Contabilística Tributária,LCT,Legislação Contabilística Tributária,1
+D073,Mercado de Capitais e Bolsas de Valores,MCBV,Mercado de Capitais e Bolsas de Valores,1
+D074,Análise Económica e Financeira da Empresa,AEFE,Análise Económica e Financeira da Empresa,2
+D075,Contabilidade Bancária,CB,Contabilidade Bancária,1
+D076,Geografia Económica,GE,Geografia Económica,1
+D077,Contabilidade Comercial,CC,Contabilidade Comercial,1
+D078,Higiene e Segurança Alimentar,HSA,Higiene e Segurança Alimentar,1
+D079,Gestão de Aprovisionamento,GA,Gestão de Aprovisionamento,1
+D080,Noções de Direito Económico,NDE,Noções de Direito Económico,1
+D081,Psicologia do Consumidor,PC,Psicologia do Consumidor,1
+D082,Gestão da Cadeia de Fornecedores,GCF,Gestão da Cadeia de Fornecedores,1
+D083,Organização e Gestão de Empresas Comerciais,OGEC,Organização e Gestão de Empresas Comerciais,1
+D084,Comércio Internacional,CI,Comércio Internacional,1
+D085,Técnicas de Negociação e Vendas,TNV,Técnicas de Negociação e Vendas,1
+D086,Protecção e Defesa do Consumidor,PDC,Protecção e Defesa do Consumidor,1
+D087,Custos Associados à Gestão de Stock,CAGS,Custos Associados à Gestão de Stock,1
+D088,Fiscalidade,FIS2,Fiscalidade,1
+D089,Contabilidade de Custo,CC2,Contabilidade de Custo,1
+D090,Técnicas de Organização Empresarial,TOE,Técnicas de Organização Empresarial,1
+D091,Gestão de Recursos Humanos,GRH,Gestão de Recursos Humanos,1
+D092,Gestão Comercial,GC,Gestão Comercial,1
+D093,Gestão Orçamental,GO,Gestão Orçamental,1
+D094,Geometria Descritiva,GD,Geometria Descritiva,2
+D095,Desenho de Projecto,DP,Desenho de Projecto,1
+D096,Técnicas de Construção Civil,TCC,Técnicas de Construção Civil,1
+D097,Informática Aplicada,IA,Informática Aplicada,1
+D098,Organização e Gestão Industrial,OGI,Organização e Gestão Industrial,5
+D099,Técnicas de Medições e Orçamentos,TMO,Técnicas de Medições e Orçamentos,2
+D100,Desenho de Construção Civil,DCC,Desenho de Construção Civil,1
+D101,Tecnologia da Construção,TC,Tecnologia da Construção,1
+D102,Técnicas de Condução de Obras – Edifícios,TCOE,Técnicas de Condução de Obras – Edifícios,1
+D103,Práticas Oficinais,PO,Prática Oficinal | Práticas Oficinais,5
+D104,Técnicas de Condução de Obras – Infra-Estruturas Urbanas,TCOIU,Técnicas de Condução de Obras – Infra-Estruturas Urbanas,1
+D105,Técnicas de Condução de Obras – Construção Tradicional Eco Ambiental,TCOCTE,Técnicas de Condução de Obras – Construção Tradicional Eco Ambiental,1
+D106,Técnicas de Topografia,TT,Técnicas de Topografia,1
+D107,Electricidade,ELE2,Electricidade,1
+D108,Tecnologias Eléctricas,TE,Tecnologias Eléctricas,1
+D109,Desenho Técnico,DT,Desenho Técnico,6
+D110,Máquinas Eléctricas,ME,Máquinas Eléctricas,1
+D111,Instalações Eléctricas,IE2,Instalações Eléctricas,1
+D112,Electricidade e Electrónica,EE,Electricidade e Electrónica,1
+D113,Tecnologias das Telecomunicações,TT2,Tecnologias das Telecomunicações,1
+D114,Sistemas Digitais,SD,Sistemas Digitais,1
+D115,Telecomunicações,TEL,Telecomunicações,1
+D116,Sistemas de Exploração e Arquitectura de Computadores,SEAC,Sistemas de Exploração e Arquitectura de Computadores,2
+D117,Técnicas de Reparação de Equipamentos Informáticos,TREI,Técnicas de Reparação de Equipamentos Informáticos,1
+D118,Organização e Gestão de Empresas,OGE,Organização e Gestão de Empresas,1
+D119,Redes Informáticas,RI,Redes Informáticas,1
+D120,Refrigeração,REF,Refrigeração,1
+D121,Máquinas e Instalações Frigoríficas,MIF,Máquinas e Instalações Frigoríficas,1
+D122,Segurança no Mar,SM,Segurança no Mar,4
+D123,Técnica de Electricidade,TE2,Técnica de Electricidade,1
+D124,Máquinas de Combustão Interna,MCI,Máquinas de Combustão Interna,1
+D125,Máquinas e Equipamentos Auxiliares,MEA,Máquinas e Equipamentos Auxiliares,1
+D126,Introdução à Pesca e Aquicultura,IPA,Introdução à Pesca e Aquicultura,1
+D127,Construção de Artes e Instalações Aquícolas,CAIA,Construção de Artes e Instalações Aquícolas,1
+D128,Biologia Marinha,BM,Biologia Marinha,2
+D129,"Manuseamento, Processamento e Conservação do Pescado",MPCP,"Manuseamento, Processamento e Conservação do Pescado",1
+D130,Trabalho no Campo e Laboratoriais,TCL,Trabalho no Campo e Laboratoriais,1
+D131,Navegação,NAV,Navegação,1
+D132,Técnica de Pesca,TP,Técnica de Pesca,1
+D133,Manobra e R.I.E.A.M.,MR,Manobra e R.I.E.A.M.,1
+D134,Língua Estrangeira,LE,Língua Estrangeira,5
+D135,Biologia,BIO,Biologia,2
+D136,Filosofia,FIL,Filosofia,4
+D137,Geologia,GEO2,Geologia,1
+D138,"Opção (Geometria Descritiva, Sociologia ou Psicologia)",OGDSP,"Opção (Geometria Descritiva, Sociologia ou Psicologia)",1
+D139,Introdução ao Direito,ID,Introdução ao Direito,1
+D140,História,HIS,História,4
+D141,"Opção (Antropologia, Sociologia ou Psicologia)",OASP,"Opção (Antropologia, Sociologia ou Psicologia)",1
+D142,Desenvolvimento Económico e Social,DES,Desenvolvimento Económico e Social,1
+D143,Língua Estrangeira (II),LEI,Língua Estrangeira (II),1
+D144,Literatura,LIT,Literatura,1
+D145,"Opção (Antropologia, Psicologia, Desenvolvimento Económico e Social ou Sociologia)",OAPDES,"Opção (Antropologia, Psicologia, Desenvolvimento Económico e Social ou Sociologia)",1
+D146,Desenho,DES2,Desenho,1
+D147,História das Artes,HA,História das Artes,1
+D148,Técnica de Expressão Artística,TEA,Técnica de Expressão Artística,1
+D149,Teoria e Prática do Design,TPD,Teoria e Prática do Design,1
+D150,Opção (Psicologia ou Sociologia),OPS,Opção (Psicologia ou Sociologia),1
+D151,Educação Moral e Cívica,EMC,Educação Moral e Cívica,2
+D152,Educação Visual e Plástica,EVP,Educação Visual e Plástica,1
+D153,Educação Laboral,EL,Educação Laboral,1
+D154,Estudo do Meio,EM,Estudo do Meio,1
+D155,Educação Manual e Plástica,EMP2,Educação Manual e Plástica,2
+D156,Educação Musical,EM2,Educação Musical,2
+D157,Ciências da Natureza,CN,Ciências da Natureza,1
+D158,Língua de Angola de origem africana,LAOA,Língua de Angola de origem africana,1
+D159,Cidadania e Desenvolvimento,CD,Cidadania e Desenvolvimento,1
+D160,Ciências Integradas,CI2,Ciências Integradas,1
+D161,Educação Física e Artística,EFA,Educação Física e Artística,1
+D162,Ética e Deontologia,ED,Ética e Deontologia | Ética e Deontologia Profissional,4
+D163,"Informação, Educação e Comunicação",IEC,"Informação, Educação e Comunicação",4
+D164,Anatomia e Fisiologia Humana,AFH,Anatomia e Fisiologia Humana,4
+D165,Microbiologia Geral,MG,Microbiologia Geral,1
+D166,Hematologia,HEM,Hematologia,1
+D167,Imunologia,IMU,Imunologia,1
+D168,Urinologia,URI,Urinologia,1
+D169,Imunohematologia,IMU2,Imunohematologia,1
+D170,Microbiologia de Água e Alimentos,MAA,Microbiologia de Água e Alimentos,1
+D171,Química Clínica,QC,Química Clínica,1
+D172,Bioquímica Clínica,BC,Bioquímica Clínica,1
+D173,Práticas de Análises Clínicas,PAC,Práticas de Análises Clínicas,1
+D174,Gestão em Análises Clínicas,GAC,Gestão em Análises Clínicas,1
+D175,Técnicas de Enfermagem,TE3,Técnicas de Enfermagem,1
+D176,Enfermagem em Patologia Médico-Cirúrgica,EPM,Enfermagem em Patologia Médico-Cirúrgica,1
+D177,Saúde da Mulher,SM2,Saúde da Mulher,1
+D178,Saúde da Criança,SC,Saúde da Criança,1
+D179,Enfermagem em Saúde Mental,ESM,Enfermagem em Saúde Mental,1
+D180,Epidemiologia e Estatística,EE2,Epidemiologia e Estatística,1
+D181,Estágio Parcelar,EP,Estágio Parcelar,2
+D182,Enfermagem em Saúde Colectiva,ESC,Enfermagem em Saúde Colectiva,1
+D183,Farmacologia,FAR,Farmacologia,3
+D184,Doenças Correntes,DC,Doenças Correntes,1
+D185,Enfermagem em Urgência,EU,Enfermagem em Urgência,1
+D186,Nutrição e Dietética,ND2,Nutrição e Dietética,1
+D187,Gestão em Enfermagem,GE2,Gestão em Enfermagem,1
+D188,Anatomia da Cabeça e Pescoço,ACP,Anatomia da Cabeça e Pescoço,1
+D189,Patologia e Semiologia,PS2,Patologia e Semiologia,1
+D190,Exodontia,EXO,Exodontia,1
+D191,Microbiologia e Esterilização,ME2,Microbiologia e Esterilização,1
+D192,Morfologia Dentária,MD,Morfologia Dentária,1
+D193,Radiologia Dentária,RD,Radiologia Dentária,1
+D194,Aparelhagem Instrumental,AI2,Aparelhagem Instrumental,1
+D195,Terapêutica Dentária,TD,Terapêutica Dentária,1
+D196,Práticas de Estomatologia,PE,Práticas de Estomatologia,1
+D197,Gestão em Estomatologia,GE3,Gestão em Estomatologia,1
+D198,Biofísica,BIO2,Biofísica,1
+D199,Recursos Fisioterapêuticos,RF,Recursos Fisioterapêuticos,1
+D200,Noções de Técnicas de Enfermagem,NTE,Noções de Técnicas de Enfermagem,1
+D201,Noções de Imagiologia,NI,Noções de Imagiologia,1
+D202,Patologia,PAT,Patologia,1
+D203,Fisioterapia Músculo-Esquelética,FM,Fisioterapia Músculo-Esquelética,1
+D204,Fisioterapia Neuromuscular,FN,Fisioterapia Neuromuscular,1
+D205,Psicologia Aplicada à Fisioterapia,PAF2,Psicologia Aplicada à Fisioterapia,1
+D206,Fisioterapia Cardio-Respiratória,FC,Fisioterapia Cardio-Respiratória,1
+D207,Ortoprotesia em Fisioterapia,OF,Ortoprotesia em Fisioterapia,1
+D208,Fisioterapia Materno-Infantil,FM2,Fisioterapia Materno-Infantil,1
+D209,Gestão em Fisioterapia,GF,Gestão em Fisioterapia,1
+D210,Contexto Social e Político de Angola,CSPA,Contexto Social e Político de Angola,1
+D211,Complemento de Matemática,CM,Complemento de Matemática,1
+D212,"Política Educativa, Administração e Gestão Escolar",PEAGE,"Política Educativa, Administração e Gestão Escolar",1
+D213,Análise Sociológica da Educação,ASE,Análise Sociológica da Educação,1
+D214,Psicologia do Desenvolvimento e da Aprendizagem,PDA,Psicologia do Desenvolvimento e da Aprendizagem,1
+D215,Gestão do Currículo Escolar na Sala de Aula,GCESA,Gestão do Currículo Escolar na Sala de Aula,1
+D216,Metodologia de Ensino e Avaliação da Matemática,MEAM,Metodologia de Ensino e Avaliação da Matemática,1
+D217,Prática Pedagógica,PP,Prática Pedagógica,1
+D218,Diferenciação e Inclusão Pedagógica,DIP,Diferenciação e Inclusão Pedagógica,1
+D219,Metodologia da Investigação Científica em Educação,MICE,Metodologia da Investigação Científica em Educação,1
+D220,Dimensão Cívica e Deontológica da Profissão Docente,DCDPD,Dimensão Cívica e Deontológica da Profissão Docente,1
+D221,Estágio Profissional Supervisionado,EPS,Estágio Profissional Supervisionado,1
+D222,Seminário de Estágio,SE,Seminário de Estágio,1

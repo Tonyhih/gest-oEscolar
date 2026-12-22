@@ -1,0 +1,67 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { PGlite } from '@electric-sql/pglite';
+import { aplicarMigracoes } from '../../src/bd/migracoes.js';
+
+// Dados do catálogo nacional dos planos curriculares (migração 041)
+let bd;
+const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
+const todos = async (sql, p) => (await bd.query(sql, p)).rows;
+const total = (curso, classe) => um(`SELECT sum(carga_horaria_semanal)::int AS t FROM catalogo_plano_disciplinas
+                                     WHERE curso = $1 AND classe_codigo = $2`, [curso, classe]).then((r) => r.t);
+
+beforeAll(async () => {
+  bd = new PGlite();
+  await aplicarMigracoes(bd);
+}, 60000);
+
+describe('Catálogo dos planos curriculares, com os dados', () => {
+  it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 37 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 124 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 209 });
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 29 });
+  });
+
+  it('o técnico médio segue os tempos do DP 167/23 (32, 32, 32 e 28)', async () => {
+    for (const curso of ['c001', 'c018']) {
+      expect([await total(curso, '10'), await total(curso, '11'), await total(curso, '12'), await total(curso, '13')]).toEqual([32, 32, 32, 28]);
+    }
+    // A 13.ª tem Projecto Tecnológico além do estágio
+    const d13 = await todos(`SELECT d.nome FROM catalogo_plano_disciplinas pd JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina
+                             WHERE pd.curso = 'c001' AND pd.classe_codigo = '13'`);
+    expect(d13.map((x) => x.nome).join(' | ')).toMatch(/Projecto Tecnológico/);
+  });
+
+  it('cada grelha só tem disciplinas do seu curso, com componente no técnico-profissional', async () => {
+    const semComponente = await um(`SELECT count(*)::int AS n FROM catalogo_plano_disciplinas pd JOIN catalogo_cursos c ON c.codigo = pd.curso
+                                    WHERE c.ramo = 'tecnico_profissional' AND pd.componente IS NULL`);
+    expect(semComponente).toEqual({ n: 0 });
+    const contabilidade = await todos(`SELECT DISTINCT disciplina FROM catalogo_plano_disciplinas WHERE curso = 'c001'`);
+    const enfermagem = await todos(`SELECT DISTINCT disciplina FROM catalogo_plano_disciplinas WHERE curso = 'c037'`);
+    expect(contabilidade.length).toBeGreaterThan(10);
+    expect(enfermagem.map((x) => x.disciplina)).not.toEqual(contabilidade.map((x) => x.disciplina));
+  });
+
+  it('marca as fontes não oficiais e as grelhas incompletas', async () => {
+    expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
+                     WHERE p.curso = 'c001' AND p.classe_codigo = '10'`)).toEqual({ oficial: false });
+    expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
+                     WHERE p.curso = 'c020' AND p.classe_codigo = '7'`)).toEqual({ oficial: true });
+    // Saúde: só a componente técnica
+    expect(await um(`SELECT bool_or(completo) AS algum FROM catalogo_planos WHERE curso IN ('c036', 'c037', 'c038', 'c039')`)).toEqual({ algum: false });
+    expect(await um(`SELECT total_fonte, nota IS NOT NULL AS tem_nota FROM catalogo_planos WHERE curso = 'c010' AND classe_codigo = '12'`))
+      .toEqual({ total_fonte: 32, tem_nota: true });
+  });
+
+  it('o Primário e o I Ciclo geral ficam sem curso; os pós-laborais são cursos à parte', async () => {
+    expect((await todos('SELECT codigo FROM catalogo_cursos WHERE NOT com_curso ORDER BY 1')).map((r) => r.codigo))
+      .toEqual(['c028', 'c033', 'c034', 'c035']);
+    expect((await todos('SELECT codigo FROM catalogo_cursos WHERE pos_laboral ORDER BY 1')).map((r) => r.codigo))
+      .toEqual(['c002', 'c004', 'c006']);
+  });
+
+  it('os nomes unificados guardam os nomes como estão nas fontes', async () => {
+    const lp = await um(`SELECT nome, nomes_originais FROM catalogo_disciplinas WHERE codigo = 'd001'`);
+    expect(lp).toEqual({ nome: 'Língua Portuguesa', nomes_originais: ['Português'] });
+  });
+});

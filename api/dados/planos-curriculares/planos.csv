@@ -1,0 +1,1061 @@
+curso_id,classe,componente,disciplina_id,nome_na_fonte,tempos_semanais
+C001,10,sociocultural,D001,Língua Portuguesa,3
+C001,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C001,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C001,10,sociocultural,D004,Educação Física,2
+C001,10,cientifica,D005,Matemática,5
+C001,10,cientifica,D006,Sociologia,3
+C001,10,cientifica,D007,Informática Aplicada à Contabilidade,4
+C001,10,tecnica,D008,Contabilidade Financeira,4
+C001,10,tecnica,D009,Administração de Empresas,3
+C001,10,tecnica,D010,Documentação e Legislação Comercial,3
+C001,11,sociocultural,D001,Língua Portuguesa,3
+C001,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C001,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C001,11,sociocultural,D004,Educação Física,2
+C001,11,cientifica,D005,Matemática,4
+C001,11,cientifica,D007,Informática Aplicada à Contabilidade,4
+C001,11,tecnica,D008,Contabilidade Financeira,5
+C001,11,tecnica,D011,Técnica de Cálculo e Estatística,3
+C001,11,tecnica,D009,Administração de Empresas,3
+C001,11,tecnica,D012,Documentação e Legislação Fiscal,3
+C001,12,cientifica,D005,Matemática,5
+C001,12,cientifica,D013,Direito,3
+C001,12,cientifica,D014,Economia,3
+C001,12,tecnica,D008,Contabilidade Financeira,5
+C001,12,tecnica,D015,Contabilidade Analítica,6
+C001,12,tecnica,D016,Análise Económica e Financeira,4
+C001,12,tecnica,D017,Projecto Tecnológico,6
+C001,13,tecnica,D017,Projecto Tecnológico,8
+C001,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C002,10,sociocultural,D001,Língua Portuguesa,3
+C002,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C002,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C002,10,cientifica,D019,Matemática I,4
+C002,10,cientifica,D014,Economia,3
+C002,10,tecnica,D007,Informática Aplicada à Contabilidade,3
+C002,10,tecnica,D008,Contabilidade Financeira,4
+C002,11,sociocultural,D001,Língua Portuguesa,3
+C002,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C002,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C002,11,cientifica,D019,Matemática I,4
+C002,11,tecnica,D007,Informática Aplicada à Contabilidade,3
+C002,11,tecnica,D008,Contabilidade Financeira,3
+C002,11,tecnica,D011,Técnica de Cálculo e Estatística,3
+C002,11,tecnica,D010,Documentação e Legislação Comercial,3
+C002,12,cientifica,D019,Matemática I,4
+C002,12,cientifica,D013,Direito,3
+C002,12,tecnica,D008,Contabilidade Financeira,5
+C002,12,tecnica,D011,Técnica de Cálculo e Estatística,3
+C002,12,tecnica,D009,Administração de Empresas,3
+C002,12,tecnica,D012,Documentação e Legislação Fiscal,3
+C002,13,cientifica,D020,Matemática II,4
+C002,13,cientifica,D006,Sociologia,3
+C002,13,tecnica,D015,Contabilidade Analítica,4
+C002,13,tecnica,D016,Análise Económica e Financeira,4
+C002,13,tecnica,D009,Administração de Empresas,4
+C002,13,tecnica,D017,Projecto Tecnológico,4
+C002,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C003,10,sociocultural,D001,Língua Portuguesa,3
+C003,10,sociocultural,D021,Francês,3
+C003,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C003,10,sociocultural,D004,Educação Física,2
+C003,10,cientifica,D005,Matemática,4
+C003,10,cientifica,D022,Inglês,3
+C003,10,cientifica,D014,Economia,3
+C003,10,cientifica,D023,Informática,2
+C003,10,tecnica,D024,Contabilidade Empresarial,3
+C003,10,tecnica,D025,"Documentação e Legislação Comercial, Laboral e Fiscal",3
+C003,10,tecnica,D026,Prática de Secretariado,4
+C003,11,sociocultural,D001,Língua Portuguesa,3
+C003,11,sociocultural,D021,Francês,3
+C003,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C003,11,sociocultural,D004,Educação Física,2
+C003,11,cientifica,D005,Matemática,3
+C003,11,cientifica,D022,Inglês,3
+C003,11,cientifica,D027,Psicologia,3
+C003,11,cientifica,D023,Informática,2
+C003,11,tecnica,D024,Contabilidade Empresarial,4
+C003,11,tecnica,D025,"Documentação e Legislação Comercial, Laboral e Fiscal",3
+C003,11,tecnica,D026,Prática de Secretariado,4
+C003,12,cientifica,D005,Matemática,4
+C003,12,cientifica,D027,Psicologia,3
+C003,12,cientifica,D023,Informática,2
+C003,12,tecnica,D011,Técnicas de Cálculo e Estatística,3
+C003,12,tecnica,D026,Prática de Secretariado,5
+C003,12,tecnica,D028,Português Técnico,3
+C003,12,tecnica,D029,Inglês Técnico,3
+C003,12,tecnica,D030,Francês Técnico,3
+C003,12,tecnica,D017,Projecto Tecnológico,6
+C003,13,tecnica,D017,Projecto Tecnológico,8
+C003,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C004,10,sociocultural,D001,Língua Portuguesa,3
+C004,10,sociocultural,D002,Inglês ou Francês,3
+C004,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C004,10,cientifica,D019,Matemática I,4
+C004,10,cientifica,D023,Informática,2
+C004,10,tecnica,D024,Contabilidade Empresarial,3
+C004,10,tecnica,D026,Prática de Secretariado,5
+C004,11,sociocultural,D001,Língua Portuguesa,3
+C004,11,sociocultural,D002,Inglês ou Francês,3
+C004,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C004,11,cientifica,D019,Matemática I,3
+C004,11,cientifica,D023,Informática,2
+C004,11,tecnica,D024,Contabilidade Empresarial,3
+C004,11,tecnica,D011,Técnicas de Cálculo e Estatística,3
+C004,11,tecnica,D026,Prática de Secretariado,4
+C004,12,cientifica,D019,Matemática I,4
+C004,12,cientifica,D014,Economia,3
+C004,12,cientifica,D027,Psicologia,3
+C004,12,cientifica,D023,Informática,2
+C004,12,tecnica,D011,Técnicas de Cálculo e Estatística,3
+C004,12,tecnica,D025,"Documentação e Legislação Comercial, Laboral e Fiscal",3
+C004,12,tecnica,D026,Prática de Secretariado,5
+C004,13,cientifica,D020,Matemática II,4
+C004,13,cientifica,D027,Psicologia,3
+C004,13,tecnica,D025,"Documentação e Legislação Comercial, Laboral e Fiscal",3
+C004,13,tecnica,D028,Português Técnico,3
+C004,13,tecnica,D029,Inglês Técnico,3
+C004,13,tecnica,D030,Francês Técnico,3
+C004,13,tecnica,D017,Projecto Tecnológico,4
+C004,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C005,10,sociocultural,D001,Língua Portuguesa,3
+C005,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C005,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C005,10,sociocultural,D004,Educação Física,2
+C005,10,cientifica,D005,Matemática,4
+C005,10,cientifica,D031,Base de Dados,4
+C005,10,tecnica,D032,Organização e Administração de Empresas,4
+C005,10,tecnica,D033,Técnicas e Linguagem de Programação,6
+C005,10,tecnica,D034,Tecnologias de Informação e de Comunicação,4
+C005,11,sociocultural,D001,Língua Portuguesa,3
+C005,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C005,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C005,11,sociocultural,D004,Educação Física,2
+C005,11,cientifica,D005,Matemática,4
+C005,11,cientifica,D035,Noções de Direito,3
+C005,11,tecnica,D032,Organização e Administração de Empresas,3
+C005,11,tecnica,D036,Redes de Computadores,3
+C005,11,tecnica,D033,Técnicas e Linguagem de Programação,3
+C005,11,tecnica,D034,Tecnologias de Informação e de Comunicação,3
+C005,11,tecnica,D037,Informática Aplicada à Gestão,3
+C005,12,cientifica,D005,Matemática,4
+C005,12,tecnica,D038,Empreendedorismo,4
+C005,12,tecnica,D032,Organização e Administração de Empresas,4
+C005,12,tecnica,D033,Técnicas e Linguagem de Programação,4
+C005,12,tecnica,D034,Tecnologias de Informação e de Comunicação,4
+C005,12,tecnica,D037,Informática Aplicada à Gestão,4
+C005,12,tecnica,D039,Sistema de Informação,4
+C005,12,tecnica,D040,Instalação e Manutenção de Equipamentos Informáticos,2
+C005,12,tecnica,D017,Projecto Tecnológico,2
+C005,13,tecnica,D017,Projecto Tecnológico,8
+C005,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C006,10,sociocultural,D001,Língua Portuguesa,3
+C006,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C006,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C006,10,cientifica,D019,Matemática I,4
+C006,10,cientifica,D031,Base de Dados,4
+C006,10,tecnica,D032,Organização e Administração de Empresas,3
+C006,10,tecnica,D033,Técnicas e Linguagem de Programação,3
+C006,10,tecnica,D034,Tecnologias de Informação e de Comunicação,4
+C006,11,sociocultural,D001,Língua Portuguesa,3
+C006,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C006,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C006,11,cientifica,D019,Matemática I,4
+C006,11,tecnica,D032,Organização e Administração de Empresas,4
+C006,11,tecnica,D036,Redes de Computadores,3
+C006,11,tecnica,D033,Técnicas e Linguagem de Programação,3
+C006,11,tecnica,D034,Tecnologias de Informação e de Comunicação,4
+C006,12,cientifica,D019,Matemática I,4
+C006,12,tecnica,D032,Organização e Administração de Empresas,4
+C006,12,tecnica,D033,Técnicas e Linguagem de Programação,4
+C006,12,tecnica,D034,Tecnologias de Informação e de Comunicação,3
+C006,12,tecnica,D037,Informática Aplicada à Gestão,4
+C006,12,tecnica,D040,Instalação e Manutenção de Equipamentos Informáticos,2
+C006,13,cientifica,D020,Matemática II,4
+C006,13,cientifica,D035,Noções de Direito,3
+C006,13,tecnica,D038,Empreendedorismo,4
+C006,13,tecnica,D037,Informática Aplicada à Gestão,4
+C006,13,tecnica,D039,Sistema de Informação,4
+C006,13,tecnica,D017,Projecto Tecnológico,4
+C006,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C007,7,geral,D001,Língua Portuguesa,3
+C007,7,geral,D041,Língua Inglesa,3
+C007,7,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C007,7,geral,D004,Educação Física,2
+C007,7,especifica,D005,Matemática,5
+C007,7,especifica,D043,Física,3
+C007,7,tecnica,D044,Sistemas Informáticos,6
+C007,7,tecnica,D045,Aplicações Informáticas,4
+C007,7,tecnica,D046,Electrotecnia,4
+C007,8,geral,D001,Língua Portuguesa,3
+C007,8,geral,D041,Língua Inglesa,3
+C007,8,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C007,8,geral,D004,Educação Física,2
+C007,8,especifica,D005,Matemática,5
+C007,8,especifica,D043,Física,3
+C007,8,tecnica,D044,Sistemas Informáticos,4
+C007,8,tecnica,D045,Aplicações Informáticas,4
+C007,8,tecnica,D047,Redes Informáticas e Periféricos,3
+C007,8,tecnica,D046,Electrotecnia,3
+C007,9,geral,D001,Língua Portuguesa,3
+C007,9,geral,D041,Língua Inglesa,3
+C007,9,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C007,9,geral,D004,Educação Física,2
+C007,9,especifica,D005,Matemática,4
+C007,9,especifica,D048,Química,4
+C007,9,tecnica,D045,Aplicações Informáticas,4
+C007,9,tecnica,D047,Redes Informáticas e Periféricos,4
+C007,9,tecnica,D035,Noções de Direito,3
+C007,9,tecnica,D032,Organização e Administração de Empresas,3
+C007,9,tecnica,D018,Estágio Curricular Supervisionado,10
+C008,7,geral,D001,Língua Portuguesa,3
+C008,7,geral,D002,Língua Inglesa ou Francesa,3
+C008,7,geral,D049,"Ciências Integradas (História, Sociologia e Biologia)",2
+C008,7,geral,D004,Educação Física,2
+C008,7,especifica,D005,Matemática,5
+C008,7,especifica,D050,História Económica,3
+C008,7,tecnica,D023,Informática,2
+C008,7,tecnica,D051,Práticas Administrativas,4
+C008,7,tecnica,D026,Práticas de Secretariado,4
+C008,7,tecnica,D052,Introdução à Economia,4
+C008,8,geral,D001,Língua Portuguesa,3
+C008,8,geral,D002,Língua Inglesa ou Francesa,3
+C008,8,geral,D049,"Ciências Integradas (História, Sociologia e Biologia)",2
+C008,8,geral,D004,Educação Física,2
+C008,8,especifica,D005,Matemática,5
+C008,8,especifica,D050,História Económica,3
+C008,8,especifica,D053,Geografia,3
+C008,8,tecnica,D023,Informática,2
+C008,8,tecnica,D051,Práticas Administrativas,3
+C008,8,tecnica,D026,Práticas de Secretariado,3
+C008,8,tecnica,D035,Noções de Direito,3
+C008,9,geral,D001,Língua Portuguesa,3
+C008,9,geral,D002,Língua Inglesa ou Francesa,3
+C008,9,geral,D049,"Ciências Integradas (História, Sociologia e Biologia)",2
+C008,9,geral,D004,Educação Física,2
+C008,9,especifica,D005,Matemática,4
+C008,9,especifica,D053,Geografia,3
+C008,9,tecnica,D023,Informática,2
+C008,9,tecnica,D051,Práticas Administrativas,3
+C008,9,tecnica,D026,Práticas de Secretariado,4
+C008,9,tecnica,D054,Introdução à Contabilidade,3
+C008,9,tecnica,D055,Legislação Comercial,3
+C008,9,tecnica,D018,Estágio Curricular Supervisionado,10
+C009,7,geral,D001,Língua Portuguesa,3
+C009,7,geral,D041,Língua Inglesa,3
+C009,7,geral,D049,"Ciências Integradas (História, Sociologia e Biologia)",2
+C009,7,geral,D004,Educação Física,2
+C009,7,especifica,D005,Matemática,5
+C009,7,especifica,D050,História Económica,3
+C009,7,tecnica,D023,Informática,2
+C009,7,tecnica,D051,Práticas Administrativas,4
+C009,7,tecnica,D056,Contabilidade Geral,4
+C009,7,tecnica,D052,Introdução à Economia,4
+C009,8,geral,D001,Língua Portuguesa,3
+C009,8,geral,D041,Língua Inglesa,3
+C009,8,geral,D049,"Ciências Integradas (História, Sociologia e Biologia)",2
+C009,8,geral,D004,Educação Física,2
+C009,8,especifica,D005,Matemática,5
+C009,8,especifica,D050,História Económica,3
+C009,8,especifica,D053,Geografia,3
+C009,8,tecnica,D023,Informática,2
+C009,8,tecnica,D051,Práticas Administrativas,3
+C009,8,tecnica,D056,Contabilidade Geral,3
+C009,8,tecnica,D035,Noções de Direito,3
+C009,9,geral,D001,Língua Portuguesa,3
+C009,9,geral,D041,Língua Inglesa,3
+C009,9,geral,D049,"Ciências Integradas (História, Sociologia e Biologia)",2
+C009,9,geral,D004,Educação Física,2
+C009,9,especifica,D005,Matemática,4
+C009,9,especifica,D053,Geografia,3
+C009,9,tecnica,D023,Informática,2
+C009,9,tecnica,D051,Práticas Administrativas,3
+C009,9,tecnica,D056,Contabilidade Geral,4
+C009,9,tecnica,D032,Organização e Administração de Empresas,3
+C009,9,tecnica,D055,Legislação Comercial,3
+C009,9,tecnica,D018,Estágio Curricular Supervisionado,10
+C010,10,sociocultural,D001,Língua Portuguesa,3
+C010,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C010,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C010,10,sociocultural,D004,Educação Física,2
+C010,10,cientifica,D005,Matemática,4
+C010,10,cientifica,D052,Introdução à Economia,3
+C010,10,cientifica,D057,Sociologia das Organizações,3
+C010,10,cientifica,D038,Empreendedorismo,2
+C010,10,cientifica,D058,Informática de Gestão,2
+C010,10,tecnica,D059,Formação e Desenvolvimento do Pessoal,3
+C010,10,tecnica,D060,Teoria da Administração e do Trabalho,3
+C010,10,tecnica,D061,Sistema de Comunicação e Informação em Recursos Humanos,2
+C010,11,sociocultural,D001,Língua Portuguesa,3
+C010,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C010,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C010,11,sociocultural,D004,Educação Física,2
+C010,11,cientifica,D005,Matemática,4
+C010,11,cientifica,D062,Direito e Legislação Social e do Trabalho,3
+C010,11,cientifica,D038,Empreendedorismo,2
+C010,11,cientifica,D058,Informática de Gestão,2
+C010,11,tecnica,D059,Formação e Desenvolvimento do Pessoal,3
+C010,11,tecnica,D060,Teoria da Administração e do Trabalho,3
+C010,11,tecnica,D061,Sistema de Comunicação e Informação em Recursos Humanos,2
+C010,11,tecnica,D063,Planeamento e Análise de Funções,3
+C010,12,cientifica,D005,Matemática,4
+C010,12,cientifica,D064,Psicologia Social e do Trabalho,4
+C010,12,cientifica,D038,Empreendedorismo,2
+C010,12,tecnica,D059,Formação e Desenvolvimento do Pessoal,4
+C010,12,tecnica,D060,Teoria da Administração e do Trabalho,4
+C010,12,tecnica,D063,Planeamento e Análise de Funções,4
+C010,12,tecnica,D065,Rotina de Trabalho,3
+C010,12,tecnica,D066,Organização e Gestão de Recursos Humanos,4
+C010,12,tecnica,D017,Projecto Tecnológico,4
+C010,13,tecnica,D017,Projecto Tecnológico,8
+C010,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C011,10,sociocultural,D001,Língua Portuguesa,3
+C011,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C011,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C011,10,sociocultural,D004,Educação Física,2
+C011,10,cientifica,D005,Matemática,4
+C011,10,cientifica,D052,Introdução à Economia,4
+C011,10,cientifica,D058,Informática de Gestão,2
+C011,10,tecnica,D008,Contabilidade Financeira,4
+C011,10,tecnica,D010,Documentação e Legislação Comercial,4
+C011,10,tecnica,D067,"Análise de Crédito, Financiamento e Investimento",4
+C011,11,sociocultural,D001,Língua Portuguesa,3
+C011,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C011,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C011,11,sociocultural,D004,Educação Física,2
+C011,11,cientifica,D005,Matemática,4
+C011,11,cientifica,D068,Direito Económico,2
+C011,11,cientifica,D058,Informática de Gestão,2
+C011,11,tecnica,D008,Contabilidade Financeira,4
+C011,11,tecnica,D069,Organização e Gestão de Empresas Financeiras,2
+C011,11,tecnica,D070,"Técnicas de Recepção, Atendimento e Cobrança",4
+C011,11,tecnica,D067,"Análise de Crédito, Financiamento e Investimento",4
+C011,12,cientifica,D005,Matemática,4
+C011,12,tecnica,D038,Empreendedorismo,2
+C011,12,tecnica,D069,Organização e Gestão de Empresas Financeiras,3
+C011,12,tecnica,D071,Processos Financeiros Orçamentários,3
+C011,12,tecnica,D072,Legislação Contabilística Tributária,3
+C011,12,tecnica,D067,"Análise de Crédito, Financiamento e Investimento",3
+C011,12,tecnica,D073,Mercado de Capitais e Bolsas de Valores,4
+C011,12,tecnica,D074,Análise Económica e Financeira da Empresa,4
+C011,12,tecnica,D075,Contabilidade Bancária,4
+C011,12,tecnica,D017,Projecto Tecnológico,2
+C011,13,tecnica,D017,Projecto Tecnológico,8
+C011,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C012,10,sociocultural,D001,Língua Portuguesa,3
+C012,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C012,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C012,10,sociocultural,D004,Educação Física,2
+C012,10,cientifica,D005,Matemática,4
+C012,10,cientifica,D052,Introdução à Economia,4
+C012,10,cientifica,D076,Geografia Económica,3
+C012,10,cientifica,D058,Informática de Gestão,2
+C012,10,tecnica,D077,Contabilidade Comercial,4
+C012,10,tecnica,D078,Higiene e Segurança Alimentar,2
+C012,10,tecnica,D079,Gestão de Aprovisionamento,3
+C012,11,sociocultural,D001,Língua Portuguesa,3
+C012,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C012,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C012,11,sociocultural,D004,Educação Física,2
+C012,11,cientifica,D005,Matemática,4
+C012,11,cientifica,D080,Noções de Direito Económico,3
+C012,11,cientifica,D081,Psicologia do Consumidor,3
+C012,11,cientifica,D058,Informática de Gestão,2
+C012,11,tecnica,D077,Contabilidade Comercial,4
+C012,11,tecnica,D010,Documentação e Legislação Comercial,3
+C012,11,tecnica,D082,Gestão da Cadeia de Fornecedores,3
+C012,12,cientifica,D005,Matemática,4
+C012,12,tecnica,D038,Empreendedorismo,2
+C012,12,tecnica,D083,Organização e Gestão de Empresas Comerciais,4
+C012,12,tecnica,D084,Comércio Internacional,3
+C012,12,tecnica,D085,Técnicas de Negociação e Vendas,3
+C012,12,tecnica,D086,Protecção e Defesa do Consumidor,3
+C012,12,tecnica,D087,Custos Associados à Gestão de Stock,4
+C012,12,tecnica,D088,Fiscalidade,3
+C012,12,tecnica,D089,Contabilidade de Custo,4
+C012,12,tecnica,D017,Projecto Tecnológico,2
+C012,13,tecnica,D017,Projecto Tecnológico,8
+C012,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C013,10,sociocultural,D001,Língua Portuguesa,3
+C013,10,sociocultural,D002,Língua Inglesa / Francesa,3
+C013,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C013,10,sociocultural,D004,Educação Física,2
+C013,10,cientifica,D005,Matemática,4
+C013,10,cientifica,D052,Introdução à Economia,4
+C013,10,cientifica,D058,Informática de Gestão,2
+C013,10,tecnica,D008,Contabilidade Financeira,4
+C013,10,tecnica,D010,Documentação e Legislação Comercial,4
+C013,10,tecnica,D090,Técnicas de Organização Empresarial,4
+C013,11,sociocultural,D001,Língua Portuguesa,3
+C013,11,sociocultural,D002,Língua Inglesa / Francesa,3
+C013,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C013,11,sociocultural,D004,Educação Física,2
+C013,11,cientifica,D005,Matemática,4
+C013,11,cientifica,D035,Noções de Direito,3
+C013,11,cientifica,D057,Sociologia das Organizações,3
+C013,11,cientifica,D058,Informática de Gestão,2
+C013,11,tecnica,D008,Contabilidade Financeira,4
+C013,11,tecnica,D091,Gestão de Recursos Humanos,3
+C013,11,tecnica,D090,Técnicas de Organização Empresarial,3
+C013,12,cientifica,D005,Matemática,4
+C013,12,tecnica,D090,Técnicas de Organização Empresarial,4
+C013,12,tecnica,D012,Documentação e Legislação Fiscal,4
+C013,12,tecnica,D092,Gestão Comercial,2
+C013,12,tecnica,D011,Técnicas de Cálculo e Estatística,4
+C013,12,tecnica,D093,Gestão Orçamental,4
+C013,12,tecnica,D074,Análise Económica e Financeira da Empresa,4
+C013,12,tecnica,D015,Contabilidade Analítica,4
+C013,12,tecnica,D017,Projecto Tecnológico,2
+C013,13,tecnica,D017,Projecto Tecnológico,8
+C013,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C014,10,sociocultural,D001,Português,3
+C014,10,sociocultural,D002,Inglês ou Francês,3
+C014,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C014,10,sociocultural,D004,Educação Física,2
+C014,10,cientifica,D005,Matemática,5
+C014,10,cientifica,D043,Física,2
+C014,10,cientifica,D048,Química,2
+C014,10,cientifica,D094,Geometria Descritiva,2
+C014,10,tecnica,D038,Empreendedorismo,2
+C014,10,tecnica,D095,Desenho de Projecto,3
+C014,10,tecnica,D096,Técnicas de Construção Civil,3
+C014,10,tecnica,D097,Informática Aplicada,3
+C014,11,sociocultural,D001,Português,3
+C014,11,sociocultural,D002,Inglês ou Francês,3
+C014,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C014,11,sociocultural,D004,Educação Física,2
+C014,11,cientifica,D005,Matemática,4
+C014,11,cientifica,D043,Física,2
+C014,11,cientifica,D048,Química,2
+C014,11,cientifica,D094,Geometria Descritiva,2
+C014,11,tecnica,D038,Empreendedorismo,2
+C014,11,tecnica,D095,Desenho de Projecto,4
+C014,11,tecnica,D096,Técnicas de Construção Civil,3
+C014,11,tecnica,D097,Informática Aplicada,3
+C014,12,cientifica,D005,Matemática,5
+C014,12,cientifica,D043,Física,2
+C014,12,cientifica,D098,Organização e Gestão Industrial,2
+C014,12,tecnica,D038,Empreendedorismo,2
+C014,12,tecnica,D095,Desenho de Projecto,4
+C014,12,tecnica,D096,Técnicas de Construção Civil,5
+C014,12,tecnica,D099,Técnicas de Medições e Orçamentos,4
+C014,12,tecnica,D097,Informática Aplicada,4
+C014,12,tecnica,D017,Projecto Tecnológico,4
+C014,13,tecnica,D017,Projecto Tecnológico,8
+C014,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C015,10,sociocultural,D001,Português,3
+C015,10,sociocultural,D002,Inglês ou Francês,3
+C015,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C015,10,sociocultural,D004,Educação Física,2
+C015,10,cientifica,D005,Matemática,5
+C015,10,cientifica,D043,Física,2
+C015,10,cientifica,D048,Química,2
+C015,10,cientifica,D023,Informática,2
+C015,10,tecnica,D038,Empreendedorismo,2
+C015,10,tecnica,D100,Desenho de Construção Civil,3
+C015,10,tecnica,D101,Tecnologia da Construção,3
+C015,10,tecnica,D102,Técnicas de Condução de Obras – Edifícios,3
+C015,11,sociocultural,D001,Português,3
+C015,11,sociocultural,D002,Inglês ou Francês,3
+C015,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C015,11,sociocultural,D004,Educação Física,2
+C015,11,cientifica,D005,Matemática,4
+C015,11,cientifica,D043,Física,2
+C015,11,cientifica,D048,Química,2
+C015,11,tecnica,D038,Empreendedorismo,2
+C015,11,tecnica,D100,Desenho de Construção Civil,3
+C015,11,tecnica,D101,Tecnologia da Construção,3
+C015,11,tecnica,D102,Técnicas de Condução de Obras – Edifícios,3
+C015,11,tecnica,D103,Práticas Oficinais,3
+C015,12,cientifica,D005,Matemática,5
+C015,12,cientifica,D043,Física,2
+C015,12,cientifica,D098,Organização e Gestão Industrial,2
+C015,12,tecnica,D038,Empreendedorismo,2
+C015,12,tecnica,D100,Desenho de Construção Civil,3
+C015,12,tecnica,D102,Técnicas de Condução de Obras – Edifícios,2
+C015,12,tecnica,D104,Técnicas de Condução de Obras – Infra-Estruturas Urbanas,3
+C015,12,tecnica,D105,Técnicas de Condução de Obras – Construção Tradicional Eco Ambiental,3
+C015,12,tecnica,D106,Técnicas de Topografia,3
+C015,12,tecnica,D103,Práticas Oficinais,3
+C015,12,tecnica,D017,Projecto Tecnológico,4
+C015,13,tecnica,D099,Técnicas de Medições e Orçamentos,4
+C015,13,tecnica,D017,Projecto Tecnológico,8
+C015,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C016,10,sociocultural,D001,Português,3
+C016,10,sociocultural,D002,Inglês ou Francês,3
+C016,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C016,10,sociocultural,D004,Educação Física,2
+C016,10,cientifica,D005,Matemática,5
+C016,10,cientifica,D043,Física,2
+C016,10,cientifica,D048,Química,2
+C016,10,cientifica,D023,Informática,2
+C016,10,tecnica,D038,Empreendedorismo,2
+C016,10,tecnica,D107,Electricidade,4
+C016,10,tecnica,D108,Tecnologias Eléctricas,2
+C016,10,tecnica,D103,Práticas Oficinais,3
+C016,11,sociocultural,D001,Português,3
+C016,11,sociocultural,D002,Inglês ou Francês,3
+C016,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C016,11,sociocultural,D004,Educação Física,2
+C016,11,cientifica,D005,Matemática,4
+C016,11,cientifica,D043,Física,2
+C016,11,cientifica,D048,Química,2
+C016,11,tecnica,D038,Empreendedorismo,2
+C016,11,tecnica,D109,Desenho Técnico,3
+C016,11,tecnica,D110,Máquinas Eléctricas,2
+C016,11,tecnica,D111,Instalações Eléctricas,2
+C016,11,tecnica,D108,Tecnologias Eléctricas,2
+C016,11,tecnica,D103,Práticas Oficinais,3
+C016,12,cientifica,D005,Matemática,5
+C016,12,cientifica,D043,Física,2
+C016,12,cientifica,D098,Organização e Gestão Industrial,2
+C016,12,tecnica,D038,Empreendedorismo,2
+C016,12,tecnica,D110,Máquinas Eléctricas,4
+C016,12,tecnica,D111,Instalações Eléctricas,4
+C016,12,tecnica,D108,Tecnologias Eléctricas,4
+C016,12,tecnica,D103,Práticas Oficinais,5
+C016,12,tecnica,D017,Projecto Tecnológico,4
+C016,13,tecnica,D017,Projecto Tecnológico,8
+C016,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C017,10,sociocultural,D001,Português,3
+C017,10,sociocultural,D002,Inglês ou Francês,3
+C017,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C017,10,sociocultural,D004,Educação Física,2
+C017,10,cientifica,D005,Matemática,5
+C017,10,cientifica,D043,Física,2
+C017,10,cientifica,D048,Química,2
+C017,10,cientifica,D023,Informática,2
+C017,10,tecnica,D038,Empreendedorismo,2
+C017,10,tecnica,D112,Electricidade e Electrónica,3
+C017,10,tecnica,D113,Tecnologias das Telecomunicações,3
+C017,10,tecnica,D103,Prática Oficinal,3
+C017,11,sociocultural,D001,Português,3
+C017,11,sociocultural,D002,Inglês ou Francês,3
+C017,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C017,11,sociocultural,D004,Educação Física,2
+C017,11,cientifica,D005,Matemática,4
+C017,11,cientifica,D043,Física,2
+C017,11,cientifica,D048,Química,2
+C017,11,tecnica,D038,Empreendedorismo,2
+C017,11,tecnica,D109,Desenho Técnico,3
+C017,11,tecnica,D112,Electricidade e Electrónica,2
+C017,11,tecnica,D114,Sistemas Digitais,2
+C017,11,tecnica,D113,Tecnologias das Telecomunicações,2
+C017,11,tecnica,D103,Prática Oficinal,3
+C017,12,cientifica,D005,Matemática,5
+C017,12,cientifica,D043,Física,2
+C017,12,cientifica,D098,Organização e Gestão Industrial,2
+C017,12,tecnica,D038,Empreendedorismo,2
+C017,12,tecnica,D112,Electricidade e Electrónica,3
+C017,12,tecnica,D114,Sistemas Digitais,4
+C017,12,tecnica,D115,Telecomunicações,4
+C017,12,tecnica,D113,Tecnologias das Telecomunicações,3
+C017,12,tecnica,D103,Prática Oficinal,3
+C017,12,tecnica,D017,Projecto Tecnológico,4
+C017,13,tecnica,D017,Projecto Tecnológico,8
+C017,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C018,10,sociocultural,D001,Português,3
+C018,10,sociocultural,D002,Inglês ou Francês,3
+C018,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C018,10,sociocultural,D004,Educação Física,2
+C018,10,cientifica,D005,Matemática,5
+C018,10,cientifica,D043,Física,2
+C018,10,cientifica,D048,Química,2
+C018,10,cientifica,D046,Electrotecnia,2
+C018,10,tecnica,D038,Empreendedorismo,2
+C018,10,tecnica,D033,Técnicas e Linguagens de Programação,3
+C018,10,tecnica,D116,Sistemas de Exploração e Arquitectura de Computadores,2
+C018,10,tecnica,D034,Tecnologias de Informação e de Comunicação,4
+C018,11,sociocultural,D001,Português,3
+C018,11,sociocultural,D002,Inglês ou Francês,3
+C018,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C018,11,sociocultural,D004,Educação Física,2
+C018,11,cientifica,D005,Matemática,4
+C018,11,cientifica,D043,Física,2
+C018,11,cientifica,D048,Química,2
+C018,11,cientifica,D046,Electrotecnia,2
+C018,11,tecnica,D038,Empreendedorismo,2
+C018,11,tecnica,D109,Desenho Técnico,3
+C018,11,tecnica,D033,Técnicas e Linguagens de Programação,3
+C018,11,tecnica,D116,Sistemas de Exploração e Arquitectura de Computadores,4
+C018,12,cientifica,D005,Matemática,5
+C018,12,cientifica,D043,Física,2
+C018,12,cientifica,D098,Organização e Gestão Industrial,2
+C018,12,tecnica,D038,Empreendedorismo,2
+C018,12,tecnica,D033,Técnicas e Linguagens de Programação,6
+C018,12,tecnica,D117,Técnicas de Reparação de Equipamentos Informáticos,7
+C018,12,tecnica,D116,Sistemas de Exploração e Arquitectura de Computadores,4
+C018,12,tecnica,D017,Projecto Tecnológico,4
+C018,13,tecnica,D017,Projecto Tecnológico,8
+C018,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C019,10,sociocultural,D001,Português,3
+C019,10,sociocultural,D002,Inglês ou Francês,3
+C019,10,sociocultural,D003,Formação de Atitudes Integradoras,2
+C019,10,sociocultural,D004,Educação Física,2
+C019,10,cientifica,D005,Matemática,5
+C019,10,cientifica,D043,Física,2
+C019,10,cientifica,D048,Química,2
+C019,10,tecnica,D038,Empreendedorismo,2
+C019,10,tecnica,D033,Técnicas e Linguagens de Programação,4
+C019,10,tecnica,D116,Sistemas de Exploração e Arquitectura de Computadores,4
+C019,10,tecnica,D034,Tecnologias de Informação e de Comunicação,3
+C019,11,sociocultural,D001,Português,3
+C019,11,sociocultural,D002,Inglês ou Francês,3
+C019,11,sociocultural,D003,Formação de Atitudes Integradoras,2
+C019,11,sociocultural,D004,Educação Física,2
+C019,11,cientifica,D005,Matemática,4
+C019,11,cientifica,D043,Física,2
+C019,11,cientifica,D048,Química,2
+C019,11,tecnica,D038,Empreendedorismo,2
+C019,11,tecnica,D109,Desenho Técnico,3
+C019,11,tecnica,D033,Técnicas e Linguagens de Programação,4
+C019,11,tecnica,D116,Sistemas de Exploração e Arquitectura de Computadores,3
+C019,11,tecnica,D034,Tecnologias de Informação e de Comunicação,2
+C019,12,cientifica,D005,Matemática,5
+C019,12,cientifica,D043,Física,2
+C019,12,cientifica,D118,Organização e Gestão de Empresas,4
+C019,12,tecnica,D038,Empreendedorismo,2
+C019,12,tecnica,D033,Técnicas e Linguagens de Programação,6
+C019,12,tecnica,D119,Redes Informáticas,6
+C019,12,tecnica,D034,Tecnologias de Informação e de Comunicação,3
+C019,12,tecnica,D017,Projecto Tecnológico,4
+C019,13,tecnica,D017,Projecto Tecnológico,8
+C019,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C020,7,geral,D001,Português,3
+C020,7,geral,D002,Inglês/Francês,3
+C020,7,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C020,7,geral,D004,Educação Física,2
+C020,7,especifica,D005,Matemática,5
+C020,7,especifica,D043,Física,3
+C020,7,especifica,D023,Informática,2
+C020,7,tecnica,D120,Refrigeração,4
+C020,7,tecnica,D121,Máquinas e Instalações Frigoríficas,4
+C020,7,tecnica,D109,Desenho Técnico,2
+C020,7,tecnica,D122,Segurança no Mar,2
+C020,8,geral,D001,Português,3
+C020,8,geral,D002,Inglês/Francês,3
+C020,8,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C020,8,geral,D004,Educação Física,2
+C020,8,especifica,D005,Matemática,5
+C020,8,especifica,D043,Física,3
+C020,8,especifica,D023,Informática,2
+C020,8,tecnica,D120,Refrigeração,3
+C020,8,tecnica,D121,Máquinas e Instalações Frigoríficas,3
+C020,8,tecnica,D123,Técnica de Electricidade,3
+C020,8,tecnica,D103,Práticas Oficinais,3
+C020,9,geral,D004,Educação Física,2
+C020,9,especifica,D005,Matemática,4
+C020,9,especifica,D048,Química,4
+C020,9,tecnica,D038,Empreendedorismo,3
+C020,9,tecnica,D120,Refrigeração,6
+C020,9,tecnica,D123,Técnica de Electricidade,4
+C020,9,tecnica,D103,Práticas Oficinais,5
+C020,9,tecnica,D017,Projecto Tecnológico,4
+C021,7,geral,D001,Português,3
+C021,7,geral,D002,Inglês/Francês,3
+C021,7,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C021,7,geral,D004,Educação Física,2
+C021,7,especifica,D005,Matemática,5
+C021,7,especifica,D043,Física,3
+C021,7,especifica,D023,Informática,2
+C021,7,tecnica,D124,Máquinas de Combustão Interna,4
+C021,7,tecnica,D125,Máquinas e Equipamentos Auxiliares,4
+C021,7,tecnica,D109,Desenho Técnico,2
+C021,7,tecnica,D122,Segurança no Mar,2
+C021,8,geral,D001,Português,3
+C021,8,geral,D002,Inglês/Francês,3
+C021,8,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C021,8,geral,D004,Educação Física,2
+C021,8,especifica,D005,Matemática,5
+C021,8,especifica,D043,Física,3
+C021,8,especifica,D023,Informática,2
+C021,8,tecnica,D124,Máquinas de Combustão Interna,3
+C021,8,tecnica,D125,Máquinas e Equipamentos Auxiliares,4
+C021,8,tecnica,D109,Desenho Técnico,2
+C021,8,tecnica,D103,Práticas Oficinais,3
+C021,9,geral,D004,Educação Física,2
+C021,9,especifica,D005,Matemática,4
+C021,9,especifica,D048,Química,4
+C021,9,tecnica,D038,Empreendedorismo,3
+C021,9,tecnica,D124,Máquinas de Combustão Interna,5
+C021,9,tecnica,D125,Máquinas e Equipamentos Auxiliares,4
+C021,9,tecnica,D103,Práticas Oficinais,6
+C021,9,tecnica,D017,Projecto Tecnológico,4
+C022,7,geral,D001,Português,3
+C022,7,geral,D002,Inglês/Francês,3
+C022,7,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C022,7,geral,D004,Educação Física,2
+C022,7,especifica,D005,Matemática,5
+C022,7,especifica,D048,Química,3
+C022,7,especifica,D023,Informática,2
+C022,7,tecnica,D126,Introdução à Pesca e Aquicultura,3
+C022,7,tecnica,D127,Construção de Artes e Instalações Aquícolas,3
+C022,7,tecnica,D128,Biologia Marinha,4
+C022,7,tecnica,D122,Segurança no Mar,2
+C022,8,geral,D001,Português,3
+C022,8,geral,D002,Inglês/Francês,3
+C022,8,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C022,8,geral,D004,Educação Física,2
+C022,8,especifica,D005,Matemática,5
+C022,8,especifica,D048,Química,3
+C022,8,especifica,D023,Informática,2
+C022,8,tecnica,D126,Introdução à Pesca e Aquicultura,3
+C022,8,tecnica,D127,Construção de Artes e Instalações Aquícolas,3
+C022,8,tecnica,D128,Biologia Marinha,3
+C022,8,tecnica,D129,"Manuseamento, Processamento e Conservação do Pescado",3
+C022,9,geral,D004,Educação Física,2
+C022,9,especifica,D005,Matemática,4
+C022,9,especifica,D043,Física,4
+C022,9,tecnica,D038,Empreendedorismo,3
+C022,9,tecnica,D126,Introdução à Pesca e Aquicultura,3
+C022,9,tecnica,D127,Construção de Artes e Instalações Aquícolas,4
+C022,9,tecnica,D129,"Manuseamento, Processamento e Conservação do Pescado",4
+C022,9,tecnica,D130,Trabalho no Campo e Laboratoriais,4
+C022,9,tecnica,D017,Projecto Tecnológico,4
+C023,7,geral,D001,Português,3
+C023,7,geral,D002,Inglês/Francês,3
+C023,7,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C023,7,geral,D004,Educação Física,2
+C023,7,especifica,D005,Matemática,5
+C023,7,especifica,D043,Física,3
+C023,7,especifica,D023,Informática,2
+C023,7,tecnica,D131,Navegação,5
+C023,7,tecnica,D132,Técnica de Pesca,5
+C023,7,tecnica,D122,Segurança no Mar,2
+C023,8,geral,D001,Português,3
+C023,8,geral,D002,Inglês/Francês,3
+C023,8,geral,D042,"Ciências Integradas (História, Geografia e Biologia)",2
+C023,8,geral,D004,Educação Física,2
+C023,8,especifica,D005,Matemática,5
+C023,8,especifica,D043,Física,3
+C023,8,especifica,D023,Informática,2
+C023,8,tecnica,D131,Navegação,4
+C023,8,tecnica,D132,Técnica de Pesca,3
+C023,8,tecnica,D133,Manobra e R.I.E.A.M.,3
+C023,8,tecnica,D128,Biologia Marinha,2
+C023,9,geral,D004,Educação Física,2
+C023,9,especifica,D005,Matemática,4
+C023,9,especifica,D048,Química,4
+C023,9,tecnica,D038,Empreendedorismo,3
+C023,9,tecnica,D131,Navegação,6
+C023,9,tecnica,D132,Técnica de Pesca,6
+C023,9,tecnica,D133,Manobra e R.I.E.A.M.,3
+C023,9,tecnica,D017,Projecto Tecnológico,4
+C024,10,geral,D001,Língua Portuguesa,4
+C024,10,geral,D134,Língua Estrangeira,3
+C024,10,geral,D005,Matemática,5
+C024,10,geral,D023,Informática,4
+C024,10,geral,D004,Educação Física,2
+C024,10,especifica,D043,Física,4
+C024,10,especifica,D048,Química,4
+C024,10,especifica,D135,Biologia,4
+C024,11,geral,D001,Língua Portuguesa,3
+C024,11,geral,D134,Língua Estrangeira,3
+C024,11,geral,D005,Matemática,4
+C024,11,geral,D004,Educação Física,2
+C024,11,geral,D136,Filosofia,2
+C024,11,especifica,D043,Física,4
+C024,11,especifica,D048,Química,4
+C024,11,especifica,D135,Biologia,4
+C024,11,especifica,D137,Geologia,2
+C024,11,opcao,D138,"Opção (Geometria Descritiva, Sociologia ou Psicologia)",2
+C024,12,geral,D001,Língua Portuguesa,3
+C024,12,geral,D134,Língua Estrangeira,3
+C024,12,geral,D005,Matemática,4
+C024,12,geral,D004,Educação Física,2
+C024,12,geral,D136,Filosofia,2
+C024,12,especifica,D043,Física,4
+C024,12,especifica,D048,Química,4
+C024,12,especifica,D135,Biologia,4
+C024,12,especifica,D137,Geologia,2
+C024,12,opcao,D138,"Opção (Geometria Descritiva, Sociologia ou Psicologia)",2
+C025,10,geral,D001,Língua Portuguesa,4
+C025,10,geral,D134,Língua Estrangeira,3
+C025,10,geral,D005,Matemática,5
+C025,10,geral,D023,Informática,4
+C025,10,geral,D004,Educação Física,2
+C025,10,especifica,D139,Introdução ao Direito,3
+C025,10,especifica,D052,Introdução à Economia,3
+C025,10,especifica,D140,História,3
+C025,10,especifica,D053,Geografia,3
+C025,11,geral,D001,Língua Portuguesa,3
+C025,11,geral,D134,Língua Estrangeira,3
+C025,11,geral,D005,Matemática,4
+C025,11,geral,D004,Educação Física,2
+C025,11,geral,D136,Filosofia,2
+C025,11,especifica,D139,Introdução ao Direito,3
+C025,11,especifica,D052,Introdução à Economia,2
+C025,11,especifica,D140,História,3
+C025,11,especifica,D053,Geografia,3
+C025,11,opcao,D141,"Opção (Antropologia, Sociologia ou Psicologia)",2
+C025,12,geral,D001,Língua Portuguesa,3
+C025,12,geral,D134,Língua Estrangeira,3
+C025,12,geral,D004,Educação Física,2
+C025,12,geral,D136,Filosofia,2
+C025,12,especifica,D139,Introdução ao Direito,2
+C025,12,especifica,D052,Introdução à Economia,3
+C025,12,especifica,D140,História,3
+C025,12,especifica,D053,Geografia,3
+C025,12,especifica,D142,Desenvolvimento Económico e Social,4
+C025,12,opcao,D141,"Opção (Antropologia, Sociologia ou Psicologia)",2
+C026,10,geral,D001,Língua Portuguesa,4
+C026,10,geral,D134,Língua Estrangeira,3
+C026,10,geral,D005,Matemática,3
+C026,10,geral,D023,Informática,4
+C026,10,geral,D004,Educação Física,2
+C026,10,especifica,D143,Língua Estrangeira (II),4
+C026,10,especifica,D140,História,3
+C026,10,especifica,D053,Geografia,3
+C026,11,geral,D001,Língua Portuguesa,4
+C026,11,geral,D134,Língua Estrangeira,3
+C026,11,geral,D005,Matemática,2
+C026,11,geral,D004,Educação Física,2
+C026,11,geral,D136,Filosofia,2
+C026,11,especifica,D143,Língua Estrangeira (II),4
+C026,11,especifica,D140,História,3
+C026,11,especifica,D053,Geografia,3
+C026,11,especifica,D144,Literatura,2
+C026,11,opcao,D145,"Opção (Antropologia, Psicologia, Desenvolvimento Económico e Social ou Sociologia)",2
+C026,12,geral,D001,Língua Portuguesa,4
+C026,12,geral,D134,Língua Estrangeira,3
+C026,12,geral,D004,Educação Física,2
+C026,12,geral,D136,Filosofia,2
+C026,12,especifica,D143,Língua Estrangeira (II),4
+C026,12,especifica,D140,História,3
+C026,12,especifica,D053,Geografia,3
+C026,12,especifica,D144,Literatura,2
+C026,12,opcao,D145,"Opção (Antropologia, Psicologia, Desenvolvimento Económico e Social ou Sociologia)",2
+C027,10,geral,D001,Língua Portuguesa,4
+C027,10,geral,D134,Língua Estrangeira,3
+C027,10,geral,D005,Matemática,3
+C027,10,geral,D023,Informática,4
+C027,10,geral,D004,Educação Física,2
+C027,10,especifica,D146,Desenho,3
+C027,10,especifica,D094,Geometria Descritiva,3
+C027,10,especifica,D147,História das Artes,2
+C027,10,especifica,D148,Técnica de Expressão Artística,3
+C027,11,geral,D001,Língua Portuguesa,4
+C027,11,geral,D134,Língua Estrangeira,3
+C027,11,geral,D004,Educação Física,2
+C027,11,geral,D136,Filosofia,2
+C027,11,especifica,D146,Desenho,3
+C027,11,especifica,D149,Teoria e Prática do Design,3
+C027,11,especifica,D094,Geometria Descritiva,3
+C027,11,especifica,D147,História das Artes,3
+C027,11,especifica,D148,Técnica de Expressão Artística,4
+C027,11,opcao,D150,Opção (Psicologia ou Sociologia),2
+C027,12,geral,D001,Língua Portuguesa,4
+C027,12,geral,D134,Língua Estrangeira,3
+C027,12,geral,D004,Educação Física,2
+C027,12,geral,D136,Filosofia,2
+C027,12,especifica,D146,Desenho,2
+C027,12,especifica,D149,Teoria e Prática do Design,3
+C027,12,especifica,D147,História das Artes,3
+C027,12,especifica,D148,Técnica de Expressão Artística,4
+C027,12,opcao,D150,Opção (Psicologia ou Sociologia),2
+C028,7,,D001,Língua Portuguesa,4
+C028,7,,D002,Língua Estrangeira (Inglês ou Francês),3
+C028,7,,D005,Matemática,4
+C028,7,,D135,Biologia,2
+C028,7,,D043,Física,3
+C028,7,,D048,Química,2
+C028,7,,D053,Geografia,2
+C028,7,,D140,História,3
+C028,7,,D004,Educação Física,2
+C028,7,,D151,Educação Moral e Cívica,1
+C028,7,,D152,Educação Visual e Plástica,2
+C028,7,,D153,Educação Laboral,2
+C028,8,,D001,Língua Portuguesa,4
+C028,8,,D002,Língua Estrangeira (Inglês ou Francês),3
+C028,8,,D005,Matemática,4
+C028,8,,D135,Biologia,2
+C028,8,,D043,Física,2
+C028,8,,D048,Química,3
+C028,8,,D053,Geografia,2
+C028,8,,D140,História,3
+C028,8,,D004,Educação Física,2
+C028,8,,D151,Educação Moral e Cívica,1
+C028,8,,D152,Educação Visual e Plástica,2
+C028,8,,D153,Educação Laboral,2
+C028,9,,D001,Língua Portuguesa,4
+C028,9,,D002,Língua Estrangeira (Inglês ou Francês),3
+C028,9,,D005,Matemática,4
+C028,9,,D135,Biologia,3
+C028,9,,D043,Física,2
+C028,9,,D048,Química,2
+C028,9,,D053,Geografia,3
+C028,9,,D140,História,2
+C028,9,,D004,Educação Física,2
+C028,9,,D151,Educação Moral e Cívica,1
+C028,9,,D152,Educação Visual e Plástica,2
+C028,9,,D153,Educação Laboral,2
+C033,1,,D001,Língua Portuguesa,9
+C033,1,,D005,Matemática,7
+C033,1,,D154,Estudo do Meio,3
+C033,1,,D155,Educação Manual e Plástica,2
+C033,1,,D156,Educação Musical,1
+C033,1,,D004,Educação Física,2
+C033,2,,D001,Língua Portuguesa,9
+C033,2,,D005,Matemática,7
+C033,2,,D154,Estudo do Meio,3
+C033,2,,D155,Educação Manual e Plástica,2
+C033,2,,D156,Educação Musical,1
+C033,2,,D004,Educação Física,2
+C033,3,,D001,Língua Portuguesa,9
+C033,3,,D005,Matemática,7
+C033,3,,D154,Estudo do Meio,3
+C033,3,,D155,Educação Manual e Plástica,2
+C033,3,,D156,Educação Musical,1
+C033,3,,D004,Educação Física,2
+C033,4,,D001,Língua Portuguesa,9
+C033,4,,D005,Matemática,7
+C033,4,,D154,Estudo do Meio,3
+C033,4,,D155,Educação Manual e Plástica,2
+C033,4,,D156,Educação Musical,1
+C033,4,,D004,Educação Física,2
+C034,5,,D001,Língua Portuguesa,8
+C034,5,,D005,Matemática,6
+C034,5,,D157,Ciências da Natureza,4
+C034,5,,D140,História,2
+C034,5,,D053,Geografia,2
+C034,5,,D151,Educação Moral e Cívica,2
+C034,5,,D155,Educação Manual e Plástica,2
+C034,5,,D156,Educação Musical,1
+C034,5,,D004,Educação Física,2
+C034,6,,D001,Língua Portuguesa,8
+C034,6,,D005,Matemática,6
+C034,6,,D157,Ciências da Natureza,4
+C034,6,,D140,História,2
+C034,6,,D053,Geografia,2
+C034,6,,D151,Educação Moral e Cívica,2
+C034,6,,D155,Educação Manual e Plástica,2
+C034,6,,D156,Educação Musical,1
+C034,6,,D004,Educação Física,2
+C035,5,,D001,Língua Portuguesa,6
+C035,5,,D158,Língua de Angola de origem africana,2
+C035,5,,D134,Língua Estrangeira,2
+C035,5,,D159,Cidadania e Desenvolvimento,2
+C035,5,,D005,Matemática,6
+C035,5,,D160,Ciências Integradas,5
+C035,5,,D161,Educação Física e Artística,5
+C035,6,,D001,Língua Portuguesa,6
+C035,6,,D158,Língua de Angola de origem africana,2
+C035,6,,D134,Língua Estrangeira,2
+C035,6,,D159,Cidadania e Desenvolvimento,2
+C035,6,,D005,Matemática,6
+C035,6,,D160,Ciências Integradas,5
+C035,6,,D161,Educação Física e Artística,5
+C036,10,tecnica,D162,Ética e Deontologia,3
+C036,10,tecnica,D163,"Informação, Educação e Comunicação",3
+C036,10,tecnica,D164,Anatomia e Fisiologia Humana,4
+C036,11,tecnica,D165,Microbiologia Geral,3
+C036,11,tecnica,D166,Hematologia,3
+C036,11,tecnica,D167,Imunologia,3
+C036,11,tecnica,D168,Urinologia,3
+C036,12,tecnica,D165,Microbiologia Geral,3
+C036,12,tecnica,D166,Hematologia,3
+C036,12,tecnica,D167,Imunologia,3
+C036,12,tecnica,D169,Imunohematologia,4
+C036,12,tecnica,D170,Microbiologia de Água e Alimentos,4
+C036,12,tecnica,D171,Química Clínica,3
+C036,12,tecnica,D172,Bioquímica Clínica,3
+C036,12,tecnica,D173,Práticas de Análises Clínicas,4
+C036,13,tecnica,D017,Projecto Tecnológico,4
+C036,13,tecnica,D174,Gestão em Análises Clínicas,3
+C036,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C037,10,tecnica,D162,Ética e Deontologia,2
+C037,10,tecnica,D163,"Informação, Educação e Comunicação",2
+C037,10,tecnica,D164,Anatomia e Fisiologia Humana,4
+C037,10,tecnica,D175,Técnicas de Enfermagem,4
+C037,10,tecnica,D176,Enfermagem em Patologia Médico-Cirúrgica,2
+C037,10,tecnica,D177,Saúde da Mulher,3
+C037,10,tecnica,D178,Saúde da Criança,3
+C037,11,tecnica,D164,Anatomia e Fisiologia Humana,3
+C037,11,tecnica,D175,Técnicas de Enfermagem,4
+C037,11,tecnica,D176,Enfermagem em Patologia Médico-Cirúrgica,3
+C037,11,tecnica,D177,Saúde da Mulher,3
+C037,11,tecnica,D178,Saúde da Criança,3
+C037,11,tecnica,D179,Enfermagem em Saúde Mental,3
+C037,11,tecnica,D180,Epidemiologia e Estatística,2
+C037,11,tecnica,D181,Estágio Parcelar,15
+C037,12,tecnica,D176,Enfermagem em Patologia Médico-Cirúrgica,
+C037,12,tecnica,D177,Saúde da Mulher,
+C037,12,tecnica,D178,Saúde da Criança,
+C037,12,tecnica,D179,Enfermagem em Saúde Mental,
+C037,12,tecnica,D180,Epidemiologia e Estatística,
+C037,12,tecnica,D182,Enfermagem em Saúde Colectiva,
+C037,12,tecnica,D183,Farmacologia,
+C037,12,tecnica,D184,Doenças Correntes,
+C037,12,tecnica,D185,Enfermagem em Urgência,
+C037,12,tecnica,D186,Nutrição e Dietética,
+C037,12,tecnica,D187,Gestão em Enfermagem,
+C037,12,tecnica,D181,Estágio Parcelar,
+C037,13,tecnica,D176,Enfermagem em Patologia Médico-Cirúrgica,
+C037,13,tecnica,D177,Saúde da Mulher,
+C037,13,tecnica,D178,Saúde da Criança,
+C037,13,tecnica,D179,Enfermagem em Saúde Mental,
+C037,13,tecnica,D180,Epidemiologia e Estatística,
+C037,13,tecnica,D182,Enfermagem em Saúde Colectiva,
+C037,13,tecnica,D183,Farmacologia,
+C037,13,tecnica,D184,Doenças Correntes,
+C037,13,tecnica,D185,Enfermagem em Urgência,
+C037,13,tecnica,D186,Nutrição e Dietética,
+C037,13,tecnica,D187,Gestão em Enfermagem,
+C037,13,tecnica,D017,Projecto Tecnológico,4
+C037,13,tecnica,D181,Estágio Parcelar,
+C037,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C038,10,tecnica,D162,Ética e Deontologia,3
+C038,10,tecnica,D163,"Informação, Educação e Comunicação",3
+C038,10,tecnica,D164,Anatomia e Fisiologia Humana,4
+C038,11,tecnica,D188,Anatomia da Cabeça e Pescoço,3
+C038,11,tecnica,D189,Patologia e Semiologia,3
+C038,11,tecnica,D190,Exodontia,3
+C038,11,tecnica,D191,Microbiologia e Esterilização,3
+C038,12,tecnica,D188,Anatomia da Cabeça e Pescoço,4
+C038,12,tecnica,D192,Morfologia Dentária,4
+C038,12,tecnica,D193,Radiologia Dentária,4
+C038,12,tecnica,D194,Aparelhagem Instrumental,4
+C038,12,tecnica,D195,Terapêutica Dentária,4
+C038,12,tecnica,D196,Práticas de Estomatologia,4
+C038,12,tecnica,D183,Farmacologia,3
+C038,13,tecnica,D017,Projecto Tecnológico,4
+C038,13,tecnica,D197,Gestão em Estomatologia,4
+C038,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C039,10,tecnica,D162,Ética e Deontologia Profissional,2
+C039,10,tecnica,D163,"Informação, Educação e Comunicação",2
+C039,10,tecnica,D164,Anatomia e Fisiologia Humana,4
+C039,11,tecnica,D198,Biofísica,2
+C039,11,tecnica,D199,Recursos Fisioterapêuticos,2
+C039,11,tecnica,D200,Noções de Técnicas de Enfermagem,2
+C039,11,tecnica,D201,Noções de Imagiologia,2
+C039,11,tecnica,D202,Patologia,2
+C039,11,tecnica,D203,Fisioterapia Músculo-Esquelética,2
+C039,11,tecnica,D204,Fisioterapia Neuromuscular,3
+C039,11,tecnica,D181,Estágio Parcelar,15
+C039,12,tecnica,D202,Patologia,2
+C039,12,tecnica,D203,Fisioterapia Músculo-Esquelética,2
+C039,12,tecnica,D204,Fisioterapia Neuromuscular,3
+C039,12,tecnica,D205,Psicologia Aplicada à Fisioterapia,2
+C039,12,tecnica,D183,Farmacologia,3
+C039,12,tecnica,D206,Fisioterapia Cardio-Respiratória,4
+C039,12,tecnica,D207,Ortoprotesia em Fisioterapia,3
+C039,12,tecnica,D208,Fisioterapia Materno-Infantil,3
+C039,12,tecnica,D209,Gestão em Fisioterapia,3
+C039,12,tecnica,D181,Estágio Parcelar,15
+C039,13,tecnica,D017,Projecto Tecnológico,3
+C039,13,tecnica,D018,Estágio Curricular Supervisionado,20
+C040,1.º ano,,D210,Contexto Social e Político de Angola,3
+C040,1.º ano,,D001,Língua Portuguesa,2
+C040,1.º ano,,D211,Complemento de Matemática,4
+C040,1.º ano,,D212,"Política Educativa, Administração e Gestão Escolar",3
+C040,1.º ano,,D213,Análise Sociológica da Educação,3
+C040,1.º ano,,D214,Psicologia do Desenvolvimento e da Aprendizagem,3
+C040,1.º ano,,D215,Gestão do Currículo Escolar na Sala de Aula,3
+C040,1.º ano,,D216,Metodologia de Ensino e Avaliação da Matemática,6
+C040,1.º ano,,D217,Prática Pedagógica,3
+C040,2.º ano,,D218,Diferenciação e Inclusão Pedagógica,2
+C040,2.º ano,,D219,Metodologia da Investigação Científica em Educação,2
+C040,2.º ano,,D220,Dimensão Cívica e Deontológica da Profissão Docente,2
+C040,2.º ano,,D221,Estágio Profissional Supervisionado,20
+C040,2.º ano,,D222,Seminário de Estágio,4
