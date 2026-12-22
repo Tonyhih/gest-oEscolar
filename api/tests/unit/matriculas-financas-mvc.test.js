@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
+import { criarPublicador } from '../../src/aplicacao/observadores/index.js';
 import { AnularMatricula, ConfirmarMatricula, Matricular, MudarTurma } from '../../src/aplicacao/matriculas/index.js';
 import { AnularPagamento, GerarPropinas, ObterFichaFinanceira, RegistarPagamento } from '../../src/aplicacao/financas/index.js';
 import { ApresentadorFinancas } from '../../src/vistas/financas/ApresentadorFinancas.js';
@@ -113,6 +114,11 @@ const cobranca = (x = {}) => ({ id: 'c1', descricao: 'Propina – Setembro 2026'
 
 function financasFalsas({ cobrancas = [cobranca()], pagamento = {} } = {}) {
   const registo = { gravados: [], estados: [], auditoria: [], avisos: [], propinas: [] };
+  // O publicador da aplicação, com a auditoria e o aviso do recibo falsos (F4.2 e F4.3)
+  const publicador = criarPublicador({
+    registarAuditoria: async (c, autor, r) => registo.auditoria.push({ executor: c, ...r }),
+    notificador: (c) => ({ recibo: async (_e, d) => registo.avisos.push(d) }),
+  });
   const uow = {
     cliente: 'cliente-da-transaccao',
     cobrancasDoAluno: async (ids) => cobrancas.filter((c) => ids.includes(c.id)).map((c) => new Cobranca(c)),
@@ -132,16 +138,15 @@ function financasFalsas({ cobrancas = [cobranca()], pagamento = {} } = {}) {
       inicioPrimeiroTrimestre: async () => null,
       cobrancasDoAluno: async () => cobrancas.map((linha) => ({ linha, cobranca: new Cobranca(linha) })),
       pagamentosDoAluno: async () => [{ id: 'p1', numero: 7, ano: 2026, valor_total: 5500, estado: 'valido', itens: [{ valor: '5000.00', multa: '500.00' }] }],
-      // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+      // A unidade de trabalho falsa publica os eventos registados no publicador da aplicação, no fim, com o cliente
       emTransaccao: async (fn) => {
         const eventos = new EventosDaOperacao();
         const r = await fn(uow, eventos);
-        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        await eventos.publicar(publicador, { cliente: 'cliente-da-transaccao' });
         return r;
       },
-      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+      publicar: async (...eventos) => { for (const e of eventos) await publicador.publicar(e, { cliente: 'transaccao-propria' }); },
     },
-    avisos: { recibo: async (_c, _e, d) => registo.avisos.push(d) },
     relogio: { hoje: () => '2026-10-01' },
   };
   return { deps, registo };
@@ -155,7 +160,7 @@ describe('Casos de uso das finanças', () => {
     const { p: gravado } = registo.gravados[0];
     expect(gravado.total.kwanzas).toBe(5500);
     expect(gravado.itens[0].cobranca.estado.valor).toBe('paga');
-    expect(registo.avisos[0]).toEqual({ alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', total: 5500 });
+    expect(registo.avisos).toEqual([{ alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', total: 5500 }]);
     expect(registo.auditoria[0]).toMatchObject({ executor: 'cliente-da-transaccao', depois: { recibo: '7/2026', total: 5500 } });
   });
 
@@ -175,7 +180,7 @@ describe('Casos de uso das finanças', () => {
     expect(await new AnularPagamento(deps).executar({ ...secretaria, perfil: 'director' }, { id: 'p1', motivo: 'Erro' }))
       .toEqual({ id: 'p1', estado: 'anulado' });
     expect(registo.estados).toEqual([['pagamento', 'anulado', 'Erro'], ['cobranca', 'pendente']]);
-    expect(registo.avisos[0]).toMatchObject({ anulado: true, numeroTexto: '7/2026' });
+    expect(registo.avisos).toEqual([{ alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', anulado: true, motivo: 'Erro' }]);
     expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'aluno', entidadeId: 'a1', accao: 'anular_pagamento',
       antes: { recibo: '7/2026', total: 5500 }, justificacao: 'Erro' }]);
     const anulado = financasFalsas({ pagamento: { estado: 'anulado' } });
