@@ -2,7 +2,7 @@
 // pedido (req.bd), já no ContextoEscola do utilizador. Os outros módulos criam avisos dentro das suas
 // transacções com as funções no fim deste ficheiro.
 import { RepositorioAvisos, ConsultasAvisos } from '../../repositorios/RepositorioAvisos.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import * as acompanhamento from '../acompanhamento/index.js';
 import { alunosPermitidos } from '../portal/partilhado.js';
 import { camel } from '../../util/sql.js';
@@ -28,10 +28,9 @@ const relogio = {
 /** As dependências dos casos de uso dos avisos, sobre a ligação do pedido. */
 export function dependenciasAvisos(ligacao) {
   return {
-    repositorio: new RepositorioAvisos(ligacao, ligacao.contexto),
+    repositorio: new RepositorioAvisos(ligacao, ligacao.contexto, { publicador }),
     portal: { alunosPermitidos: (u) => alunosPermitidos(ligacao, u) },
     acompanhamento: { obter: (u, filtro) => acompanhamento.obter(ligacao, u, filtro) },
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     relogio,
     avisos,
     camel,

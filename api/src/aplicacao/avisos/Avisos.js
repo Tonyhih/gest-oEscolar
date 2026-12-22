@@ -1,20 +1,23 @@
 import { NotificadorDeAvisos } from './Notificador.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso dos avisos (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio     RepositorioAvisos da ligação do pedido (consultas)
  *   portal          { alunosPermitidos(u) }  os alunos que a conta do portal pode ver
  *   acompanhamento  { obter(u, { trimestre }) }  o lançamento das notas por turma e disciplina
- *   auditoria       { registar(executor, u, registo) }
  *   relogio         { hoje(), hojeEmAngola() }  (AAAA-MM-DD)
  *   avisos          o texto de cada aviso (domínio, criarAvisos)
  *   camel           converte as linhas para camelCase
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoAvisos {
-  constructor({ repositorio, portal, acompanhamento, auditoria, relogio, avisos, camel }) {
-    Object.assign(this, { repositorio, portal, acompanhamento, auditoria, relogio, avisos, camel });
+  constructor({ repositorio, portal, acompanhamento, relogio, avisos, camel }) {
+    Object.assign(this, { repositorio, portal, acompanhamento, relogio, avisos, camel });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -72,8 +75,8 @@ export class LembrarProfessores extends CasoDeUsoAvisos {
     }
     const avisados = professores.filter((p) => p.avisado).length;
     if (avisados) {
-      await this.auditoria.registar(null, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'lembrar_professores',
-        depois: { trimestre: a.trimestre, professores: professores.filter((p) => p.avisado).map((p) => p.nome) } });
+      await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'lembrar_professores',
+        depois: { trimestre: a.trimestre, professores: professores.filter((p) => p.avisado).map((p) => p.nome) } }));
     }
     return { trimestre: a.trimestre, avisados, jaAvisados: professores.length - avisados, professores };
   }

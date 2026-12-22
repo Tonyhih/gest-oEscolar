@@ -29,7 +29,8 @@ function avisosFalsos({ alunos = ['a1'], atrasadas = [], lembretesJaFeitos = [] 
     professor: prof && { utilizador: prof, nome: `Prof ${prof}` }, turma: { designacao: turma }, disciplina: { nome: 'Física' }, emFalta, publicado,
   });
   const deps = {
-    repositorio: { consultas },
+    // publicar guarda o que o observador da auditoria gravaria
+    repositorio: { consultas, publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))) },
     portal: { alunosPermitidos: async () => alunos.map((id) => ({ id })) },
     acompanhamento: {
       obter: async () => ({
@@ -37,7 +38,6 @@ function avisosFalsos({ alunos = ['a1'], atrasadas = [], lembretesJaFeitos = [] 
         lancamento: { prazo: null, linhas: [linha('p1', '10.ª A', 3), linha('p1', '10.ª B', 1), linha('p2', '11.ª A', 0), linha('p3', '12.ª A', 2, true), linha(null, '9.ª', 4)] },
       }),
     },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     relogio: { hoje: () => '2027-03-01', hojeEmAngola: () => '2027-03-02' },
     avisos: Avisos,
     camel: (x) => x,
@@ -87,7 +87,7 @@ describe('Avisos do portal e da equipa', () => {
     const r = await new LembrarProfessores(deps).executar({ id: 'dir', escolaId: 'e1' }, { trimestre: 2 });
     expect(r).toEqual({ trimestre: 2, avisados: 1, jaAvisados: 0, professores: [{ nome: 'Prof p1', disciplinas: 2, avisado: true }] });
     expect(registo.equipa[0]).toMatchObject({ utilizadorId: 'p1', chave: 'lembrete-notas:ano:2:2027-03-02', criadoPor: 'dir' });
-    expect(registo.auditoria[0]).toMatchObject({ executor: null, accao: 'lembrar_professores', depois: { trimestre: 2, professores: ['Prof p1'] } });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'lembrar_professores', depois: { trimestre: 2, professores: ['Prof p1'] } });
     const outra = avisosFalsos({ lembretesJaFeitos: ['p1'] });
     expect((await new LembrarProfessores(outra.deps).executar({ id: 'dir', escolaId: 'e1' }, { trimestre: 2 })).jaAvisados).toBe(1);
     expect(outra.registo.auditoria).toEqual([]);
