@@ -1,7 +1,7 @@
 // Casos de uso das matrículas (fase 4 da arquitectura-alvo, docs/08). Cada pedido monta os seus sobre a
 // ligação do pedido (req.bd), que já está no ContextoEscola do utilizador.
 import { RepositorioMatriculas } from '../../repositorios/RepositorioMatriculas.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { inserirAluno, inserirEncarregadoPrincipal } from '../pessoas/partilhado.js';
 import { casosDeUsoAcessos } from '../acessos/index.js';
 import { ListarMatriculas } from './ListarMatriculas.js';
@@ -17,8 +17,8 @@ export { ListarMatriculas, Matricular, ConfirmarMatricula, MudarTurma, AnularMat
 
 export function dependenciasMatriculas(ligacao) {
   return {
-    repositorio: new RepositorioMatriculas(ligacao, ligacao.contexto),
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
+    // Os eventos das matrículas vão para a auditoria pelo observador, na mesma transacção (F4.2)
+    repositorio: new RepositorioMatriculas(ligacao, ligacao.contexto, { publicador }),
     pessoas: { inserirAluno, inserirEncarregadoPrincipal },
     // O código de acesso do encarregado nasce com a matrícula, dentro da transacção dela
     acessos: {
