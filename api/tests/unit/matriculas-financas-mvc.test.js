@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import { AnularMatricula, ConfirmarMatricula, Matricular, MudarTurma } from '../../src/aplicacao/matriculas/index.js';
 import { AnularPagamento, GerarPropinas, ObterFichaFinanceira, RegistarPagamento } from '../../src/aplicacao/financas/index.js';
 import { ApresentadorFinancas } from '../../src/vistas/financas/ApresentadorFinancas.js';
@@ -123,9 +124,15 @@ function financasFalsas({ cobrancas = [cobranca()], pagamento = {} } = {}) {
       inicioPrimeiroTrimestre: async () => null,
       cobrancasDoAluno: async () => cobrancas.map((linha) => ({ linha, cobranca: new Cobranca(linha) })),
       pagamentosDoAluno: async () => [{ id: 'p1', numero: 7, ano: 2026, valor_total: 5500, estado: 'valido', itens: [{ valor: '5000.00', multa: '500.00' }] }],
-      emTransaccao: (fn) => fn(uow),
+      // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
     },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     avisos: { recibo: async (_c, _e, d) => registo.avisos.push(d) },
     relogio: { hoje: () => '2026-10-01' },
   };
@@ -161,6 +168,8 @@ describe('Casos de uso das finanças', () => {
       .toEqual({ id: 'p1', estado: 'anulado' });
     expect(registo.estados).toEqual([['pagamento', 'anulado', 'Erro'], ['cobranca', 'pendente']]);
     expect(registo.avisos[0]).toMatchObject({ anulado: true, numeroTexto: '7/2026' });
+    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'aluno', entidadeId: 'a1', accao: 'anular_pagamento',
+      antes: { recibo: '7/2026', total: 5500 }, justificacao: 'Erro' }]);
     const anulado = financasFalsas({ pagamento: { estado: 'anulado' } });
     await expect(new AnularPagamento(anulado.deps).executar(secretaria, { id: 'p1', motivo: 'x' })).rejects.toThrow('O pagamento já está anulado.');
     expect(anulado.registo.estados).toEqual([]);
@@ -170,6 +179,7 @@ describe('Casos de uso das finanças', () => {
     const { deps, registo } = financasFalsas();
     expect(await new GerarPropinas(deps).executar(secretaria, { rubricaId: 'r1' })).toEqual({ alunos: 2, criadas: 2, jaExistiam: 2 });
     expect(registo.propinas.slice(0, 2).map((p) => p.descricao)).toEqual(['Propina – Setembro 2026', 'Propina – Janeiro 2027']);
+    expect(registo.auditoria).toMatchObject([{ executor: 'cliente-da-transaccao', accao: 'gerar_propinas', depois: { rubrica: 'Propina', criadas: 2 } }]);
   });
 
   it('a ficha soma em cêntimos e a vista devolve Kz', async () => {

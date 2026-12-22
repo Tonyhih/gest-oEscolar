@@ -8,7 +8,7 @@ import { alunosPermitidos, exigirPropinasVisiveis } from '../portal/partilhado.j
 import { geradorPdf } from '../../pdf/gerador.js';
 import { ApresentadorFinancas } from '../../vistas/financas/ApresentadorFinancas.js';
 import { camel } from '../../util/sql.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { recibo } from '../avisos/index.js';
 import { ObterFichaFinanceira } from './ObterFichaFinanceira.js';
 import { GerarPropinas } from './GerarPropinas.js';
@@ -31,8 +31,8 @@ const relogio = { hoje: () => new Date().toISOString().slice(0, 10) };
 
 export function dependenciasFinancas(ligacao) {
   return {
-    repositorio: new RepositorioFinancas(ligacao, ligacao.contexto),
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
+    // Os eventos das finanças vão para a auditoria pelo observador (F4.2)
+    repositorio: new RepositorioFinancas(ligacao, ligacao.contexto, { publicador }),
     avisos: { recibo },
     relogio,
   };
@@ -55,9 +55,8 @@ export function casosDeUsoFinancas(ligacao) {
 export function dependenciasTesouraria(ligacao) {
   const pdf = geradorPdf(ligacao);
   return {
-    repositorio: new RepositorioTesouraria(ligacao, ligacao.contexto),
+    repositorio: new RepositorioTesouraria(ligacao, ligacao.contexto, { publicador }),
     anos: { activo: (escolaId) => anoActivo(ligacao, escolaId) },
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     cabecalho: { escola: (escolaId) => dadosEscola(ligacao, escolaId) },
     pdf: { listaDevedores: pdf.listaDevedores, relatorioFinanceiro: pdf.relatorioFinanceiro, recibo: pdf.recibo },
     portal: { alunosPermitidos: (u) => alunosPermitidos(ligacao, u), exigirPropinasVisiveis: (u) => exigirPropinasVisiveis(ligacao, u) },

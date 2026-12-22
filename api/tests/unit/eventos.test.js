@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   EventoDominio, DadosAlterados, TrimestrePublicado, NotasLancadas, PagamentoRegistado, PublicadorEventos, EventosDaOperacao,
-  FaltasMarcadas, FaltaDisciplinarMarcada,
+  FaltasMarcadas, FaltaDisciplinarMarcada, PagamentoAnulado,
 } from '../../src/dominio/partilhado/eventos.js';
 
 const U = { id: 'u1', escolaId: 'e1', nome: 'Não entra no evento' };
@@ -36,6 +36,11 @@ describe('Eventos do domínio (F4.1)', () => {
       .toEqual({ entidade: 'aluno', entidadeId: 'a1', accao: 'registar_pagamento', depois: { recibo: '12/2026', total: 5000, metodo: 'tpa' } });
     expect(new DadosAlterados(U, { entidade: 'turma', entidadeId: 't1', accao: 'editar', depois: { sala: 'B2' } }).registoAuditoria())
       .toEqual({ entidade: 'turma', entidadeId: 't1', accao: 'editar', antes: null, depois: { sala: 'B2' }, justificacao: null });
+  });
+
+  it('a anulação de um pagamento descreve-se para a auditoria como antes', () => {
+    expect(new PagamentoAnulado(U, { alunoId: 'a1', pagamentoId: 'p1', numeroTexto: '7/2026', total: 5500, motivo: 'Erro' }).registoAuditoria())
+      .toEqual({ entidade: 'aluno', entidadeId: 'a1', accao: 'anular_pagamento', antes: { recibo: '7/2026', total: 5500 }, justificacao: 'Erro' });
   });
 
   it('as faltas descrevem-se para a auditoria como antes', () => {
