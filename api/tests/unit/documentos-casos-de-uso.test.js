@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   PautaPdf, TermoPdf, PreviaCertificado, EmitirCertificado, EmitirDeclaracao, DocumentoPdf, ListarDocumentos, MiniPautaTrimestre,
 } from '../../src/aplicacao/documentos/index.js';
@@ -39,9 +40,18 @@ function documentosFalsos(consultas = {}, extra = {}) {
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     alunos: { obterAluno: async () => ALUNO },
     turmas: {
       obterTurmaAcessivel: async () => ({ id: 't9', designacao_curta: '9.ª A', avaliacao_qualitativa: false }),
@@ -189,7 +199,7 @@ describe('PDFs e documentos emitidos', () => {
     expect(d.anos.map((a) => a.classe)).toEqual(['9.ª', '8.ª']);
     expect(d.anos[0].disciplinas[0]).toMatchObject({ ct: [11, null, null], f: [0, 3, 0], cf: 11, obs: 'Aprovado' });
     expect(d.encarregado).toEqual({ nome: 'Rosa' });
-    expect(registo.auditoria[0]).toMatchObject({ executor: null, accao: 'emitir_termo' });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'emitir_termo' });
   });
 
   it('reimprimir: o professor não pode; a declaração sai com o nome do seu tipo', async () => {

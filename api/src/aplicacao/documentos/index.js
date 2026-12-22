@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. Mini-pautas, pautas e termo em
 // PDF; certificados e declarações numerados; reimpressão do que foi emitido.
 import { RepositorioDocumentos } from '../../repositorios/RepositorioDocumentos.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { obterAluno } from '../pessoas/partilhado.js';
@@ -26,9 +26,9 @@ export function dependenciasDocumentos(ligacao) {
   const pdf = geradorPdf(ligacao);
   const notas = casosDeUsoNotas(ligacao);
   return {
-    repositorio: new RepositorioDocumentos(ligacao, ligacao.contexto),
+    // Os eventos dos documentos (emissões e termo) vão para a auditoria pelo observador (F4.2)
+    repositorio: new RepositorioDocumentos(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     alunos: { obterAluno },
     turmas: { obterTurmaAcessivel, disciplinasDaTurma },
     notas: {

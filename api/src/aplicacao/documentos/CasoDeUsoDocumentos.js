@@ -5,7 +5,6 @@ import { naoEncontrado } from '../../middleware/erros.js';
  * Base dos casos de uso dos documentos oficiais (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioDocumentos da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido, para os serviços que ainda a pedem (alunos, turmas, histórico, portal)
- *   auditoria    { registar(executor, u, registo) }
  *   alunos       { obterAluno(bd, u, id) }
  *   turmas       { obterTurmaAcessivel(bd, u, id), disciplinasDaTurma(bd, turma) }
  *   notas        { obterGrelha(u, args), pautaTrimestral(u, args), pautaFinal(u, args), apresentarPauta(p) }
@@ -16,12 +15,15 @@ import { naoEncontrado } from '../../middleware/erros.js';
  *   cabecalho    { contexto(bd, u, turma), dadosEscola(bd, escolaId), hoje() }
  *   pdf          { pauta(d), termo(d), certificado(d), declaracao(d) }
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, no termo) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação; esta base junta o que várias usam.
  * Inversão de dependências: sem SQL nem Express; tudo chega pelo construtor.
  */
 export class CasoDeUsoDocumentos {
-  constructor({ repositorio, ligacao, auditoria, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf });
+  constructor({ repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf }) {
+    Object.assign(this, { repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf });
   }
 
   get consultas() { return this.repositorio.consultas; }

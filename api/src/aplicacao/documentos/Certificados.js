@@ -1,6 +1,7 @@
 import { ErroAplicacao } from '../../middleware/erros.js';
 import { Certificado, DocumentoEmitido } from '../../dominio/documentos/index.js';
 import { CasoDeUsoDocumentos } from './CasoDeUsoDocumentos.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Prévia do certificado: junta as notas finais das classes do ciclo (do sistema e, para as classes feitas
@@ -69,7 +70,7 @@ export class EmitirCertificado extends CasoDeUsoDocumentos {
     const escola = await this.dadosEscola(u);
     const dataEmissao = this.cabecalho.hoje();
     const ano = DocumentoEmitido.anoDe(dataEmissao);
-    const id = await this.repositorio.emTransaccao(async (uow) => {
+    const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       let numero = null;
       if (!rascunho) {
         await uow.bloquearNumeracao(u.escolaId);
@@ -84,10 +85,10 @@ export class EmitirCertificado extends CasoDeUsoDocumentos {
       const documento = await uow.inserirDocumento({
         escolaId: u.escolaId, tipo: 'certificado', ciclo, numero, ano, alunoId, rascunho: Boolean(rascunho), dados, emitidoPor: u.id,
       });
-      await this.auditoria.registar(uow.cliente, u, {
+      eventos.registar(new DadosAlterados(u, {
         entidade: 'aluno', entidadeId: alunoId, accao: rascunho ? 'rascunho_certificado' : 'emitir_certificado',
         depois: { documento, numero: dados.numeroTexto, ciclo },
-      });
+      }));
       return documento;
     });
     return this.documento(u, id);
