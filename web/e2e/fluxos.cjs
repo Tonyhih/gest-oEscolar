@@ -405,7 +405,8 @@ let processoKiala = '';
     await p.screenshot({ path: `${OUT}/14-historico.png`, fullPage: true });
     await p.close();
 
-    // 5d'. Certificado do técnico-profissional: o ciclo vem sugerido pela classe e a prévia mostra MA, PAP e NEC
+    // 5d'. Certificado do técnico-profissional: o ciclo vem sugerido pela classe e a prévia mostra PC e PAP (fórmula
+    // oficial da escola por omissão, (2 × PC + PAP) / 3, sem a nota do estágio)
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@hbo201.test');
     await p.getByRole('link', { name: 'Alunos', exact: true }).click();
@@ -415,9 +416,10 @@ let processoKiala = '';
     if (await p.locator('#c-ciclo').inputValue() !== 'ii_ciclo_tecnico') throw new Error('Ciclo sugerido errado');
     await p.getByRole('button', { name: 'Verificar dados' }).click();
     await p.getByText('Faltam as notas da 10.ª classe (matrícula no sistema ou histórico escolar).').waitFor();
-    await p.locator('tr', { hasText: 'Nota do Estágio Curricular (NEC)' }).getByText('15', { exact: true }).waitFor();
+    await p.locator('tr', { hasText: 'Prova de Aptidão Profissional (PAP: nota do TFC)' }).getByText('14', { exact: true }).waitFor();
+    await p.locator('tr', { hasText: 'Classificação Final por Curso = (2 × PC + PAP) / 3' }).waitFor();
     await p.getByLabel('Livro de termos n.º').waitFor();
-    ok('certificado do técnico-profissional: ciclo sugerido, o que falta e as notas do estágio e da PAP');
+    ok('certificado do técnico-profissional: ciclo sugerido, o que falta, a PAP e a fórmula da escola');
     await p.close();
 
     // 5e. Portal: a secretaria dá acesso à encarregada da Graça; a encarregada entra e vê o 1.º trimestre (publicado no passo 3)
