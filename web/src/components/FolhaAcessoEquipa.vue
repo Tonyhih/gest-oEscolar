@@ -33,10 +33,10 @@ defineExpose({ imprimir });
       <p>Para: <strong>{{ folha.nome }}</strong><template v-if="folha.numeroAgente"> · N.º de agente {{ folha.numeroAgente }}</template></p>
       <dl>
         <dt>Utilizador</dt><dd>{{ folha.utilizador }}</dd>
-        <dt>Palavra-passe</dt><dd>{{ folha.palavraPasse }}</dd>
+        <dt>Palavra-passe provisória</dt><dd>{{ folha.palavraPasse }}</dd>
         <template v-if="folha.telefone"><dt>Ou entre com o telemóvel</dt><dd>{{ folha.telefone }}</dd></template>
       </dl>
-      <p class="nota">Entre em {{ folha.endereco }}. Não partilhe esta folha. A palavra-passe não fica guardada de forma
+      <p class="nota">Entre em {{ folha.endereco }}. No primeiro acesso, escolha uma palavra-passe só sua. Não partilhe esta folha. A palavra-passe não fica guardada de forma
         legível no sistema: se a perder, peça uma nova ao director. Entregue em {{ fData(folha.hoje) }}.</p>
     </div>
     </div>

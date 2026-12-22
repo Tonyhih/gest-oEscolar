@@ -1101,15 +1101,30 @@ let processoKiala = '';
     ok('turmas: sem autorização do director, o subdirector pedagógico não cria turmas; o director volta a autorizar');
     await p.close();
 
-    // A professora criada entra com o utilizador numérico (em minúsculas também) e a palavra-passe gerada, sem a trocar
+    // A professora criada entra com o utilizador numérico (em minúsculas também) e a palavra-passe provisória,
+    // escolhe a sua e, daí em diante, entra com ela; a provisória deixa de servir
     p = await novaPagina(browser);
     await p.goto(`${URL}#/entrar?perfil=professor`);
     await p.getByLabel('Utilizador ou telemóvel').fill(pj.toLowerCase());
     await p.getByLabel('Palavra-passe').fill(senhaGerada);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.waitForURL(/#\/trocar-palavra-passe/);
+    await p.getByLabel('Palavra-passe actual').fill(senhaGerada);
+    await p.getByLabel('Nova palavra-passe', { exact: true }).fill('Professora#2026');
+    await p.getByLabel('Repita a nova palavra-passe').fill('Professora#2026');
+    await p.getByRole('button', { name: 'Gravar' }).click();
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
-    if (await p.locator('.lateral').getByRole('link', { name: 'Palavra-passe' }).count()) throw new Error('A palavra-passe gerida não se troca');
-    ok('a conta gerada entra com o utilizador numérico, sem trocar a palavra-passe (gerida pelo director)');
+    await p.close();
+    p = await novaPagina(browser);
+    await p.goto(`${URL}#/entrar?perfil=professor`);
+    await p.getByLabel('Utilizador ou telemóvel').fill(pj);
+    await p.getByLabel('Palavra-passe').fill(senhaGerada);
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByText('Utilizador ou palavra-passe incorrectos.').waitFor();
+    await p.getByLabel('Palavra-passe').fill('Professora#2026');
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByRole('heading', { name: /Olá/ }).waitFor();
+    ok('a conta criada pelo director entra com a provisória, escolhe a sua e passa a entrar com ela (a provisória deixa de servir)');
     await p.close();
 
     // 7. Telemóvel (360 px): professora a lançar notas

@@ -25,14 +25,15 @@ export class CasoDeUsoEquipa {
   get consultas() { return this.repositorio.consultas; }
 
   /**
-   * Nova palavra-passe gerida: fixa (o utilizador não a troca) e guardada só em hash. É devolvida uma única
-   * vez, para o director a entregar; ninguém a pode ler depois. Se se perder, gera-se outra.
+   * Nova palavra-passe provisória, gerada pelo sistema: a pessoa entra com ela e escolhe logo uma só sua (a troca é
+   * obrigatória no primeiro acesso). Guardada só em hash e devolvida uma única vez, para o director a entregar.
+   * Se se perder, gera-se outra (volta a ser provisória).
    */
-  async senhaGerida() {
+  async senhaProvisoria() {
     const palavraPasse = this.credenciais.gerarSenha();
     return {
       palavraPasse,
-      campos: { palavra_passe_hash: await this.credenciais.gerarHash(palavraPasse), trocar_palavra_passe: false, senha_gerida: true },
+      campos: { palavra_passe_hash: await this.credenciais.gerarHash(palavraPasse), trocar_palavra_passe: true, senha_gerida: false },
     };
   }
 }
@@ -44,12 +45,12 @@ export class ListarEquipa extends CasoDeUsoEquipa {
 
 /**
  * RF07: cria um utilizador na escola do director, com o nome de utilizador (gerado na base de dados) e a
- * palavra-passe gerida; um professor recebe logo a ficha em professores.
+ * palavra-passe provisória; um professor recebe logo a ficha em professores.
  */
 export class CriarUtilizador extends CasoDeUsoEquipa {
   async executar(u, { nome, email, telefone, perfil }) {
     if (telefone) Equipa.exigirTelefoneLivre(telefone, await this.consultas.telefonesOcupados([telefone]));
-    const { palavraPasse, campos } = await this.senhaGerida();
+    const { palavraPasse, campos } = await this.senhaProvisoria();
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome, email: email ?? null, telefone: telefone ?? null, perfil, ...campos });
       if (perfil === 'professor') await uow.inserirProfessor({ escola_id: u.escolaId, utilizador_id: novo.id });
@@ -71,7 +72,7 @@ export class ImportarEquipa extends CasoDeUsoEquipa {
       telefones: await this.consultas.telefonesOcupados(linhas.map((l) => l.telefone).filter(Boolean)),
     });
     // Os hashes calculam-se antes (em paralelo), para a transacção ser curta
-    const senhas = await Promise.all(aCriar.map(() => this.senhaGerida()));
+    const senhas = await Promise.all(aCriar.map(() => this.senhaProvisoria()));
     const criados = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const res = [];
       for (const [i, l] of aCriar.entries()) {
@@ -111,11 +112,11 @@ export class ActualizarUtilizador extends CasoDeUsoEquipa {
   }
 }
 
-/** RF08: palavra-passe gerida nova para uma conta da equipa; as sessões abertas dessa conta terminam. */
+/** RF08: palavra-passe provisória nova para uma conta da equipa (troca no primeiro acesso); as sessões abertas dessa conta terminam. */
 export class ReporPalavraPasse extends CasoDeUsoEquipa {
   async executar(u, id) {
     Equipa.exigirOutraConta(u, id);
-    const { palavraPasse, campos } = await this.senhaGerida();
+    const { palavraPasse, campos } = await this.senhaProvisoria();
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       const r = await uow.reporPalavraPasse(id, u.escolaId, campos);
       if (!r) throw naoEncontrado('Utilizador');

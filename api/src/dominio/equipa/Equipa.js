@@ -82,6 +82,12 @@ export class Equipa {
   }
 
   /** A conta do próprio director não é gerida: ele muda a sua em «Palavra-passe». */
+  /** «Provisória», «Gerada» ou «Própria» (ver linhaDeAcesso). */
+  static estadoSenha(r) {
+    if (r.trocar_palavra_passe) return 'Provisória';
+    return r.senha_gerida ? 'Gerada' : 'Própria';
+  }
+
   static exigirOutraConta(u, id) {
     if (id === u.id) throw regra('A sua palavra-passe não é gerida: altere-a em «Palavra-passe».');
   }
@@ -90,11 +96,14 @@ export class Equipa {
     if (u.perfil !== 'director') throw proibido('Só o director vê a lista de acessos.');
   }
 
-  /** Uma linha da lista de acessos: sem palavras-passe, só se foi gerada pelo sistema ou escolhida. */
+  /**
+   * Uma linha da lista de acessos, sem palavras-passe: «Provisória» (gerada pelo sistema, ainda por trocar),
+   * «Gerada» (contas antigas, fixa) ou «Própria» (escolhida pela pessoa).
+   */
   static linhaDeAcesso(r) {
     return {
       nome: r.nome, perfil: NOMES_FUNCOES[r.perfil] ?? r.perfil, utilizador: r.nome_utilizador ?? '—', telefone: Equipa.telefoneLegivel(r.telefone), email: r.email,
-      senha: r.senha_gerida ? 'Gerada' : 'Própria', gerida: r.senha_gerida, activo: r.estado === 'activo',
+      senha: Equipa.estadoSenha(r), gerida: Boolean(r.senha_gerida || r.trocar_palavra_passe), activo: r.estado === 'activo',
     };
   }
 }

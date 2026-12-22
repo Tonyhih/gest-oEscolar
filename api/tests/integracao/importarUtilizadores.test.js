@@ -19,9 +19,9 @@ describe('Utilizadores: importar uma lista do Excel', { timeout: 60000 }, () => 
       expect(c.utilizador.nomeUtilizador).toMatch(/^[1-9]\d{3}$/);
       expect(c.palavraPasse.length).toBeGreaterThanOrEqual(8);
     }
-    const ficha = await ctx.um(`SELECT p.numero_agente, u.perfil, u.senha_gerida FROM professores p JOIN utilizadores u ON u.id = p.utilizador_id
+    const ficha = await ctx.um(`SELECT p.numero_agente, u.perfil, u.senha_gerida, u.trocar_palavra_passe FROM professores p JOIN utilizadores u ON u.id = p.utilizador_id
                                WHERE u.id = $1`, [r.body.criados[0].utilizador.id]);
-    expect(ficha).toMatchObject({ numero_agente: 'AG-9001', perfil: 'professor', senha_gerida: true });
+    expect(ficha).toMatchObject({ numero_agente: 'AG-9001', perfil: 'professor', senha_gerida: false, trocar_palavra_passe: true });
     const coord = await ctx.um(`SELECT perfil FROM utilizadores WHERE id = $1`, [r.body.criados[2].utilizador.id]);
     expect(coord.perfil).toBe('coordenador');
     // A palavra-passe devolvida entra
