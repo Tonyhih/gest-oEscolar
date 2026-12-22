@@ -3,6 +3,7 @@ import { classeComCurso } from '@/util/cursos.js';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -16,7 +17,7 @@ const gere = computed(() => auth.temPerfil('director', 'subdirector_pedagogico',
 const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
 const anoId = ref('');
 watch(() => anos.dados.value, (lista) => { if (!anoId.value) anoId.value = lista.find((a) => a.activo)?.id ?? lista[0]?.id ?? ''; });
-const turmas = usePedido(() => (anoId.value ? api.get('/turmas', { anoLectivo: anoId.value }) : Promise.resolve([])), { inicial: [], imediato: false });
+const turmas = usePedido(() => (anoId.value ? recursoTurmas.listar({ anoLectivo: anoId.value }) : Promise.resolve([])), { inicial: [], imediato: false });
 watch(anoId, () => turmas.executar());
 
 // Os subdirectores criam turmas só se o director os autorizar (ligado por omissão); o director muda em Configuração > Permissões
@@ -37,12 +38,12 @@ async function criar() {
   const corpo = { ...nova, anoLectivo: anoId.value };
   for (const k of ['curso', 'sala', 'directorTurma']) if (!corpo[k]) delete corpo[k];
   if (!classeComCurso(classeNova.value)) delete corpo.curso;
-  await accao.correr(() => api.post('/turmas', corpo), 'Turma criada.');
+  await accao.correr(() => recursoTurmas.criar(corpo), 'Turma criada.');
   if (!accao.erro.value) { mostrarForm.value = false; turmas.executar(); }
 }
 
 async function apagar(t) {
-  await accao.correr(() => api.delete(`/turmas/${t.id}`), `Turma ${t.designacao} apagada.`);
+  await accao.correr(() => recursoTurmas.apagar(t.id), `Turma ${t.designacao} apagada.`);
   turmas.executar();
 }
 
@@ -61,7 +62,7 @@ async function gravarDT() {
   const lista = dtPorGravar.value;
   const n = lista.length;
   await accao.correr(async () => {
-    for (const [id, professor] of lista) await api.patch(`/turmas/${id}`, { directorTurma: professor });
+    for (const [id, professor] of lista) await recursoTurmas.actualizar(id, { directorTurma: professor });
     return true;
   }, n === 1 ? 'Director de turma gravado.' : `${n} directores de turma gravados.`);
   for (const id of Object.keys(escolhaDT)) delete escolhaDT[id];

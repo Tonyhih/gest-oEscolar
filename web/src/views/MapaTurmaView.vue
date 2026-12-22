@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import VisaoUnica from '@/components/VisaoUnica.vue';
@@ -10,7 +10,7 @@ import VisaoUnica from '@/components/VisaoUnica.vue';
 // a visão única com todas as disciplinas, a MT dos três trimestres e a nota final de cada aluno, com PDF.
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
-const turma = usePedido(() => api.get(`/turmas/${props.id}`));
+const turma = usePedido(() => recursoTurmas.obter(props.id));
 const t = computed(() => turma.dados.value);
 const voltar = () => router.push({ name: 'turma', params: { id: props.id } });
 </script>
