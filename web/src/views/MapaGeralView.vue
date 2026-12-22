@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
@@ -20,7 +20,7 @@ const route = useRoute();
 const router = useRouter();
 const accao = useAccao();
 
-const area = usePedido(() => api.get('/professores/eu'));
+const area = usePedido(() => recursoProfessores.eu());
 /** Só as turmas com grelha de notas onde o professor lecciona. */
 const turmas = computed(() => (area.dados.value?.turmas ?? []).filter((t) => t.avaliacao === 'numerica' && t.disciplinas.length));
 const q = computed(() => route.query);

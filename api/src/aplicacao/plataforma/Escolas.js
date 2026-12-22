@@ -31,6 +31,19 @@ export class MudarEstadoEscola extends CasoDeUsoPlataforma {
   }
 }
 
+/** O nome da escola (corrigir um erro ou acompanhar uma mudança oficial). Fica na auditoria, com o antigo. */
+export class MudarNomeEscola extends CasoDeUsoPlataforma {
+  async executar(u, id, { nome }) {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
+      const antes = await uow.nomeDaEscola(id);
+      if (!antes) throw naoEncontrado('Escola');
+      const escola = await uow.mudarNome(id, nome);
+      eventos.registar(new DadosAlterados(u, { entidade: 'escola', entidadeId: id, accao: 'actualizar_nome', antes, depois: { nome } }));
+      return camel(escola);
+    });
+  }
+}
+
 /** Província e município da escola (da lista oficial; o esquema de validação já os uniformiza). */
 export class MudarLocalEscola extends CasoDeUsoPlataforma {
   async executar(u, id, { provincia, municipio }) {

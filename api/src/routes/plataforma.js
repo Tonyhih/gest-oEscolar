@@ -16,6 +16,7 @@ export function rotasPlataforma(r, { AP, acessoRestrito, caro, logotipo: EC }) {
   r.get('/plataforma/escolas', ...AP, v({ query: paginacao }), PC.listar);
   r.post('/plataforma/escolas', ...AP, v({ body: E.escola }), PC.criar);
   r.patch('/plataforma/escolas/:id', ...AP, v({ params: paramsId, body: E.estadoEscola }), PC.actualizar);
+  r.patch('/plataforma/escolas/:id/nome', ...AP, v({ params: paramsId, body: E.nomeEscola }), PC.actualizarNome);
   r.patch('/plataforma/escolas/:id/local', ...AP, v({ params: paramsId, body: E.localEscola }), PC.actualizarLocal);
   r.get('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), EC.logotipoDaEscola);
   r.put('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId, body: E.logotipo }), EC.guardarLogotipoDaEscola);

@@ -22,7 +22,7 @@ export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamen
   exportar_relatorio_conselho: 'Relatório do conselho', justificar: 'Justificação', exportar_pauta: 'Exportação de pauta', marcar: 'Registo de faltas',
   // Administração da plataforma
   criar_director: 'Conta do director criada', estado_activo: 'Escola activada', estado_inactivo: 'Escola desactivada',
-  actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
+  actualizar_nome: 'Nome da escola', actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
   preco_aluno_plataforma: 'Preço por aluno da plataforma', definir_preco_aluno: 'Preço por aluno da escola',
   emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar',
   abrir_acesso_restrito: 'Acesso restrito aberto', acesso_restrito_recusado: 'Acesso restrito recusado (palavra-passe errada)' };
