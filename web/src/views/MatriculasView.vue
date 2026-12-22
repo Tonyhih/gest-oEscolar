@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { api } from '@/api/cliente.js';
+import { encarregados as recursoEncarregados, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -43,7 +44,7 @@ async function matricular() {
   const encarregado = telefone.trim() ? ficha.encarregado : semTelefone;
   const corpo = { aluno, turma: turmaFicha.value,
     ...(ficha.comEncarregado ? { encarregado, acessoPortal: ficha.acessoPortal } : {}) };
-  const r = await accao.correr(() => api.post('/matriculas/novas', corpo));
+  const r = await accao.correr(() => recursoMatriculas.matricularNovo(corpo));
   if (r) {
     ultima.value = r;
     conhecido.value = null;
@@ -59,7 +60,7 @@ const conhecido = ref(null);
 async function procurarTelefone() {
   conhecido.value = null;
   if (ficha.encarregado.telefone.replace(/\D/g, '').length < 9) return;
-  const r = await api.get('/encarregados/por-telefone', { telefone: ficha.encarregado.telefone }).catch(() => null);
+  const r = await recursoEncarregados.porTelefone({ telefone: ficha.encarregado.telefone }).catch(() => null);
   conhecido.value = r?.encarregado ?? null;
   if (conhecido.value && !ficha.encarregado.nome) ficha.encarregado.nome = conhecido.value.nome;
 }
@@ -108,7 +109,7 @@ const caixaResultado = ref(null);
 async function importar() {
   const alunos = linhas.value.map(({ linha, erros, ...a }) => a);
   resultado.value = null;
-  const r = await accao.correr(() => api.post('/matriculas/importacao', { turma: turmaImport.value, alunos }));
+  const r = await accao.correr(() => recursoMatriculas.importar({ turma: turmaImport.value, alunos }));
   if (r) {
     resultado.value = r;
     texto.value = '';
@@ -129,7 +130,7 @@ const TODAS = 'todas';
 const filtroTurma = ref('');
 const lista = usePedido(() => {
   if (!filtroTurma.value) return Promise.resolve([]);
-  return api.get('/matriculas', filtroTurma.value === TODAS ? undefined : { turma: filtroTurma.value });
+  return recursoMatriculas.listar(filtroTurma.value === TODAS ? undefined : { turma: filtroTurma.value });
 }, { inicial: [], imediato: false });
 watch(filtroTurma, () => lista.executar());
 const pesquisa = ref('');

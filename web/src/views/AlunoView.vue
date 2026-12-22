@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { alunos as recursoAlunos, encarregados as recursoEncarregados, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -20,7 +21,7 @@ const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
 const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
 const podeDarAcesso = computed(() => auth.temPerfil('secretaria', 'director', 'subdirector_administrativo'));
-const { dados: aluno, carregando, erro, executar } = usePedido(() => api.get(`/alunos/${props.id}`));
+const { dados: aluno, carregando, erro, executar } = usePedido(() => recursoAlunos.obter(props.id));
 // A pesquisa rápida pode abrir outro aluno sem sair desta página
 watch(() => props.id, () => { edicao.value = null; novoEE.value = false; cartaoAluno.value = null; cartao.value = null; dividas.value = null; executar(); });
 
@@ -72,7 +73,7 @@ const NOVA_PALAVRA_PASSE = (nome) => `${nome} já tem conta no portal. Gerar uma
 async function codigoAluno() {
   const a = aluno.value;
   if (a.acessoPortal && !confirm(NOVA_PALAVRA_PASSE(a.nome))) return;
-  const r = await accao.correr(() => api.post(`/alunos/${a.id}/codigo-acesso`));
+  const r = await accao.correr(() => recursoAlunos.darAcessoPortal(a.id));
   if (r) { cartaoAluno.value = r; executar(); }
 }
 const accao = useAccao();
@@ -81,13 +82,13 @@ const accao = useAccao();
 const cartao = ref(null);
 async function codigoAcesso(e) {
   if (e.acessoPortal && !confirm(NOVA_PALAVRA_PASSE(e.nome))) return;
-  const r = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`));
+  const r = await accao.correr(() => recursoEncarregados.codigoAcesso(e.id));
   if (r) { cartao.value = r; executar(); }
 }
 // Sem telemóvel: o sistema gera o utilizador (n.º de processo deste aluno + dois algarismos) e a palavra-passe
 async function utilizadorPortal(e) {
   if (e.acessoPortal && !confirm(`Gerar outra palavra-passe para ${e.nome}? A actual deixa de servir.`)) return;
-  const r = await accao.correr(() => api.post(`/encarregados/${e.id}/utilizador-portal`, { aluno: props.id }));
+  const r = await accao.correr(() => recursoEncarregados.criarUtilizadorPortal(e.id, { aluno: props.id }));
   if (r) { cartao.value = r; executar(); }
 }
 
@@ -106,7 +107,7 @@ async function gravar() {
   const { documentoTipo, documentoNumero, ...resto } = edicao.value;
   const corpo = Object.fromEntries(Object.entries(resto).filter(([, v]) => v !== ''));
   if (documentoNumero) corpo.documento = { tipo: documentoTipo, numero: documentoNumero };
-  const r = await accao.correr(() => api.patch(`/alunos/${props.id}`, corpo), 'Dados gravados.');
+  const r = await accao.correr(() => recursoAlunos.actualizar(props.id, corpo), 'Dados gravados.');
   if (r) { aluno.value = r; edicao.value = null; }
 }
 
@@ -118,17 +119,17 @@ const conhecido = ref(null);
 async function procurarTelefone() {
   conhecido.value = null;
   if (ee.telefone.replace(/\D/g, '').length < 9) return;
-  const r = await api.get('/encarregados/por-telefone', { telefone: ee.telefone }).catch(() => null);
+  const r = await recursoEncarregados.porTelefone({ telefone: ee.telefone }).catch(() => null);
   conhecido.value = r?.encarregado ?? null;
   if (conhecido.value && !ee.nome) ee.nome = conhecido.value.nome;
 }
 async function acrescentarEncarregado() {
   const r = await accao.correr(async () => {
-    const novo = await api.post('/encarregados', { nome: ee.nome, ...(ee.telefone.trim() ? { telefone: ee.telefone } : {}) });
+    const novo = await recursoEncarregados.criar({ nome: ee.nome, ...(ee.telefone.trim() ? { telefone: ee.telefone } : {}) });
     const lista = aluno.value.encarregados.map((x) => ({ encarregado: x.encarregado.id, parentesco: x.parentesco, principal: x.principal }));
     if (lista.some((x) => x.encarregado === novo.id)) return aluno.value; // já é encarregado deste aluno
     lista.push({ encarregado: novo.id, parentesco: ee.parentesco, principal: lista.length === 0 });
-    return api.put(`/alunos/${props.id}/encarregados`, lista);
+    return recursoAlunos.gravarEncarregados(props.id, lista);
   }, 'Encarregado acrescentado.');
   if (r) { aluno.value = r; novoEE.value = false; conhecido.value = null; Object.assign(ee, { nome: '', telefone: '', parentesco: 'Mãe' }); }
 }
@@ -144,7 +145,7 @@ async function escolherAno() {
   turmasAno.value = anoNovo.value ? await recursoTurmas.listar({ anoLectivo: anoNovo.value }) : [];
 }
 async function confirmar() {
-  await accao.correr(() => api.post('/matriculas/confirmacoes', { matriculaAnterior: ultima.value.id, turma: turmaNova.value }),
+  await accao.correr(() => recursoMatriculas.confirmar({ matriculaAnterior: ultima.value.id, turma: turmaNova.value }),
     'Matrícula confirmada.');
   if (!accao.erro.value) { anoNovo.value = ''; turmasAno.value = []; executar(); }
 }
