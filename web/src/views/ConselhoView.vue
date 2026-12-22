@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { api, descarregar } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -66,7 +67,7 @@ async function gravarVoto(valores) {
 }
 
 // ---------------------------------------------------------------- Mini-pautas
-const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
+const atribuicoes = usePedido(() => recursoTurmas.atribuicoes(props.id), { inicial: [] });
 /** O DT e a direcção vêem todas as disciplinas; os outros professores só as suas. */
 const disciplinasVisiveis = computed(() => {
   const todas = c.value?.disciplinas ?? [];
@@ -76,7 +77,7 @@ const disciplinasVisiveis = computed(() => {
 });
 const disciplina = ref(null);
 watch(disciplinasVisiveis, (ds) => { if (!disciplina.value && ds.length) disciplina.value = ds[0].id; }, { immediate: true });
-const resultados = usePedido(() => api.get(`/turmas/${props.id}/disciplinas/${disciplina.value}/resultados`), { imediato: false });
+const resultados = usePedido(() => recursoTurmas.resultados(props.id, disciplina.value), { imediato: false });
 watch([disciplina, separador], () => { if (separador.value === 'mini' && disciplina.value) resultados.executar(); });
 const r = computed(() => resultados.dados.value);
 const siglaDe = (id) => c.value?.disciplinas.find((d) => d.id === id)?.sigla ?? 'disciplina';

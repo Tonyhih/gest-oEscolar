@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData } from '@/util/formatar.js';
@@ -20,7 +21,7 @@ const activo = ref(separadores.value[0].id);
 const accao = useAccao();
 
 // Turmas do ano lectivo activo, com as vagas
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 const vagas = (t) => t.capacidade - t.totalAlunos;
 const rotuloTurma = (t) => `${t.designacao} · ${vagas(t) > 0 ? `${vagas(t)} ${vagas(t) === 1 ? 'vaga' : 'vagas'}` : 'cheia'}`;
 

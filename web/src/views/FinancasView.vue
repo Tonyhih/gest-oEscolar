@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { api, descarregar } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
@@ -55,7 +56,7 @@ function escolher(a) {
 }
 
 // ---------------------------------------------------------------- Dívidas
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 const turmaDividas = ref('');
 const dividas = usePedido(() => api.get('/financas/dividas', { turma: turmaDividas.value || undefined }), { inicial: [] });
 const totalDividas = computed(() => dividas.dados.value.reduce((s, d) => s + d.total, 0));
