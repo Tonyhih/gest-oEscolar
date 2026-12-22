@@ -1,7 +1,7 @@
 // Casos de uso do director de turma (Fase 3): raiz de composição do módulo. Cada pedido monta os seus sobre a
 // ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioDireccaoTurma, ConsultasDireccaoTurma } from '../../repositorios/RepositorioDireccaoTurma.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { contexto } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
 import { obterTurmaAcessivel } from '../turmas/acessoTurma.js';
@@ -15,11 +15,10 @@ export { motivosDeRisco } from '../../dominio/direccaoTurma/index.js';
 /** As dependências dos casos de uso do director de turma, sobre a ligação do pedido. */
 export function dependenciasDireccaoTurma(ligacao) {
   return {
-    repositorio: new RepositorioDireccaoTurma(ligacao, ligacao.contexto),
+    repositorio: new RepositorioDireccaoTurma(ligacao, ligacao.contexto, { publicador }),
     turmas: { obterTurmaAcessivel: (u, turmaId) => obterTurmaAcessivel(ligacao, u, turmaId) },
     camel,
     ligacao,
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     cabecalho: { contexto },
     pdf: { listaReuniaoPais: geradorPdf(ligacao).listaReuniaoPais },
   };
