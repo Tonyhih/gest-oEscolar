@@ -37,4 +37,8 @@ export class EstruturaController {
   listarPlanos = this.#acao((c, u, d) => c.listarPlanos.executar(u, d.query));
   criarPlano = this.#acao((c, u, d) => c.criarPlano.executar(u, d.body), 201);
   substituirPlano = this.#acao((c, u, d) => c.substituirPlano.executar(u, d.params.id, d.body));
+  cursosDoCatalogo = this.#acao((c, u) => c.cursosDoCatalogo.executar(u));
+  disciplinasDoCatalogo = this.#acao((c, u) => c.disciplinasDoCatalogo.executar(u));
+  grelhaDoCatalogo = this.#acao((c, u, d) => c.grelhaDoCatalogo.executar(u, d.params));
+  gravarPlanoDoCatalogo = this.#acao((c, u, d) => c.gravarPlanoDoCatalogo.executar(u, d.body));
 }

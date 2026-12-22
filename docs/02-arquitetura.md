@@ -228,6 +228,10 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/planos-curriculares?classe=&curso=` | todos | RF13 | 200 |
 | PUT | `/planos-curriculares/:id` | DE, CO | RF13 | 200, 404, 422 |
 | POST | `/planos-curriculares` | DE, CO | RF13 | 201, 409 |
+| GET | `/catalogo/cursos` | todos | RF13 | 200 |
+| GET | `/catalogo/disciplinas` | todos | RF13 | 200 |
+| GET | `/catalogo/cursos/:codigo/classes/:classe` | todos | RF13 | 200, 404 |
+| POST | `/planos-curriculares/do-catalogo` | DE, CO | RF13 | 200, 404, 422 |
 
 ### Pessoas
 | Método | Caminho | Perfis | RF | Respostas |
