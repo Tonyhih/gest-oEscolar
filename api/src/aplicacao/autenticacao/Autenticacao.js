@@ -69,11 +69,16 @@ export class Entrar extends CasoDeUsoAutenticacao {
     const contas = await this.#contas(identificador);
     // A palavra-passe provisória do aluno e do encarregado (o código da escola) aceita minúsculas e falta do hífen
     const provisoria = this.credenciais.codigoProvisorio(palavraPasse);
+    // A gerada pelo sistema aceita minúsculas e espaços (copiada do papel ou do WhatsApp): só nessas contas,
+    // para não afrouxar as palavras-passe escolhidas pelas pessoas
+    const gerada = provisoria ? null : this.credenciais.senhaGerada(palavraPasse);
     let u = null;
     for (const c of contas) {
       if (await this.credenciais.comparar(palavraPasse, c.palavra_passe_hash)
         || (provisoria && provisoria !== palavraPasse && c.trocar_palavra_passe
-          && await this.credenciais.comparar(provisoria, c.palavra_passe_hash))) {
+          && await this.credenciais.comparar(provisoria, c.palavra_passe_hash))
+        || (gerada && (c.senha_gerida || c.trocar_palavra_passe)
+          && await this.credenciais.comparar(gerada, c.palavra_passe_hash))) {
         u = c; break;
       }
     }
@@ -107,7 +112,11 @@ export class AlterarPalavraPasse extends CasoDeUsoAutenticacao {
   async executar(u, { actual, nova }) {
     // A palavra-passe gerada pelo sistema é fixa: só o director a repõe (lista em PDF do director)
     if (u.senhaGerida) throw regra('A sua palavra-passe é gerida pelo director da escola. Para a mudar, peça-lhe que a reponha.');
-    if (!(await this.credenciais.comparar(actual, await this.consultas.hashDaPalavraPasse(u.id)))) {
+    const hashActual = await this.consultas.hashDaPalavraPasse(u.id);
+    // A provisória (código ou palavra-passe gerada) aceita-se como foi copiada, tal como na entrada
+    const copiada = u.trocarPalavraPasse ? (this.credenciais.codigoProvisorio(actual) ?? this.credenciais.senhaGerada(actual)) : null;
+    if (!(await this.credenciais.comparar(actual, hashActual))
+      && !(copiada && copiada !== actual && await this.credenciais.comparar(copiada, hashActual))) {
       throw regra('A palavra-passe actual está incorrecta.');
     }
     if (actual === nova) throw regra('A nova palavra-passe tem de ser diferente da actual.');

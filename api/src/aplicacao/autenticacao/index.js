@@ -4,7 +4,7 @@
 import { RepositorioAutenticacao, ConsultasAutenticacao } from '../../repositorios/RepositorioAutenticacao.js';
 import { publicador } from '../observadores/index.js';
 import { chaveEntrada, comBloqueio } from '../tentativas/index.js';
-import { comparar, gerarHash, gastarTempo, codigoProvisorio } from '../../infra/seguranca/credenciais.js';
+import { comparar, gerarHash, gastarTempo, codigoProvisorio, senhaGerada } from '../../infra/seguranca/credenciais.js';
 import { EmissorDeTokens } from '../../infra/seguranca/tokens.js';
 import { normalizarTelefone, telefoneValido } from '../../util/telefone.js';
 import { Sessoes } from './Sessoes.js';
@@ -26,7 +26,7 @@ export function dependenciasAutenticacao(ligacao, config) {
   return {
     repositorio: new RepositorioAutenticacao(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    credenciais: { comparar, gerarHash, gastarTempo, codigoProvisorio },
+    credenciais: { comparar, gerarHash, gastarTempo, codigoProvisorio, senhaGerada },
     sessoes: sessoesDe(config),
     tentativas: { chaveEntrada, comBloqueio },
     telefone: { normalizar: normalizarTelefone, valido: telefoneValido },
