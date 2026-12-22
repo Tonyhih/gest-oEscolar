@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { utilizadores as recursoUtilizadores } from '@/api/recursos/escola.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -21,13 +21,13 @@ const telemovel = (t) => telefoneLegivel(t).replace(/^\+244 /, '');
 const auth = useAutenticacao();
 const filtro = ref('');
 const { dados, carregando, erro, executar } = usePedido(
-  () => api.get('/utilizadores', { perfil: filtro.value || undefined, limite: 100 }), { inicial: { dados: [] } });
+  () => recursoUtilizadores.listar({ perfil: filtro.value || undefined, limite: 100 }), { inicial: { dados: [] } });
 const accao = useAccao();
 const credenciais = ref(null);
 
 const novo = reactive({ nome: '', telefone: '', email: '', perfil: 'professor' });
 async function criar() {
-  const r = await accao.correr(() => api.post('/utilizadores', {
+  const r = await accao.correr(() => recursoUtilizadores.criar({
     ...novo, telefone: novo.telefone.trim() || undefined, email: novo.email.trim() || undefined,
   }));
   if (r) {
@@ -39,7 +39,7 @@ async function criar() {
 
 async function repor(u) {
   if (!confirm(`Gerar uma palavra-passe nova para ${u.nome}? A actual deixa de funcionar e as sessões abertas terminam.`)) return;
-  const r = await accao.correr(() => api.post(`/utilizadores/${u.id}/repor-palavra-passe`));
+  const r = await accao.correr(() => recursoUtilizadores.reporPalavraPasse(u.id));
   if (r) {
     credenciais.value = { nome: u.nome, utilizador: r.nomeUtilizador, telefone: telemovel(u.telefone), palavraPasse: r.palavraPasse };
     executar();
@@ -50,24 +50,24 @@ async function repor(u) {
 async function mudarTelefone(u) {
   const escrito = prompt(`Telemóvel de ${u.nome}, sem o +244 (para entrar no PJschool). Deixe em branco para o tirar.`, telemovel(u.telefone));
   if (escrito === null) return;
-  await accao.correr(() => api.patch(`/utilizadores/${u.id}`, { telefone: escrito.trim() }),
+  await accao.correr(() => recursoUtilizadores.actualizar(u.id, { telefone: escrito.trim() }),
     escrito.trim() ? `${u.nome} já pode entrar com o telemóvel.` : `Telemóvel de ${u.nome} retirado.`);
   executar();
 }
 
 async function alternar(u) {
   const estado = u.estado === 'activo' ? 'inactivo' : 'activo';
-  await accao.correr(() => api.patch(`/utilizadores/${u.id}`, { estado }), `${u.nome}: conta ${estado === 'activo' ? 'activada' : 'desactivada'}.`);
+  await accao.correr(() => recursoUtilizadores.actualizar(u.id, { estado }), `${u.nome}: conta ${estado === 'activo' ? 'activada' : 'desactivada'}.`);
   executar();
 }
 
 // Apagar só contas que ainda não fizeram nada no sistema (criadas por engano); as outras desactivam-se
 async function apagar(u) {
-  await accao.correr(() => api.delete(`/utilizadores/${u.id}`), `Conta de ${u.nome} apagada.`);
+  await accao.correr(() => recursoUtilizadores.apagar(u.id), `Conta de ${u.nome} apagada.`);
   executar();
 }
 
-const listaPdf = () => accao.correr(() => descarregar('/utilizadores/credenciais/pdf', 'lista-de-acessos.pdf'));
+const listaPdf = () => accao.correr(() => recursoUtilizadores.credenciaisPdf('lista-de-acessos.pdf'));
 
 const folha = ref(null);
 const extraFolha = () => ({ escola: auth.utilizador.escola?.nome ?? '', endereco: `${location.origin}${location.pathname}` });
@@ -105,7 +105,7 @@ async function escolherLista(ev) {
 }
 async function gerarAcessos() {
   const enviadas = lista.value.linhas;
-  const r = await accao.correr(() => api.post('/utilizadores/importar', {
+  const r = await accao.correr(() => recursoUtilizadores.importar({
     linhas: enviadas.map(({ nome, numeroAgente, telefone, email, perfil }) => ({ nome, numeroAgente, telefone, email, perfil })),
   }));
   if (!r) return;

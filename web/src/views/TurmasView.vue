@@ -3,6 +3,8 @@ import { classeComCurso } from '@/util/cursos.js';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
+import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -21,7 +23,7 @@ const turmas = usePedido(() => (anoId.value ? recursoTurmas.listar({ anoLectivo:
 watch(anoId, () => turmas.executar());
 
 // Os subdirectores criam turmas só se o director os autorizar (ligado por omissão); o director muda em Configuração > Permissões
-const escola = usePedido(() => (gere.value ? api.get('/escola') : Promise.resolve(null)), { inicial: null });
+const escola = usePedido(() => (gere.value ? recursoEscola.obter() : Promise.resolve(null)), { inicial: null });
 const COLUNA_AUTORIZACAO = { subdirector_pedagogico: 'subpedagogicoCriaTurmas', subdirector_administrativo: 'subadministrativoCriaTurmas' };
 const podeCriar = computed(() => gere.value && (!COLUNA_AUTORIZACAO[auth.perfil] || escola.dados.value?.[COLUNA_AUTORIZACAO[auth.perfil]] !== false));
 const semAutorizacao = computed(() => gere.value && !podeCriar.value);
@@ -29,7 +31,7 @@ const semAutorizacao = computed(() => gere.value && !podeCriar.value);
 // Criação de turmas (direcção e secretaria)
 const classes = usePedido(() => (gere.value ? api.get('/classes') : Promise.resolve([])), { inicial: [] });
 const cursos = usePedido(() => (gere.value ? api.get('/cursos') : Promise.resolve([])), { inicial: [] });
-const professores = usePedido(() => (gere.value ? api.get('/professores') : Promise.resolve([])), { inicial: [] });
+const professores = usePedido(() => (gere.value ? recursoProfessores.listar() : Promise.resolve([])), { inicial: [] });
 const mostrarForm = ref(false);
 const nova = reactive({ classe: '', curso: '', nome: 'A', turno: 'manha', sala: '', capacidade: 40, directorTurma: '' });
 const classeNova = computed(() => classes.dados.value.find((c) => c.id === nova.classe));

@@ -1,6 +1,6 @@
 <script setup>
 import { reactive } from 'vue';
-import { api } from '@/api/cliente.js';
+import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -11,7 +11,7 @@ import { ACCOES, ENTIDADES_PLATAFORMA, nomeEntidade, resumir } from '@/util/audi
 const props = defineProps({ escolas: { type: Array, default: () => [] } });
 const filtro = reactive({ escola: '', entidade: '', de: '', ate: '', pagina: 1 });
 const { dados, carregando, erro, executar } = usePedido(
-  () => api.get('/plataforma/auditoria', { escola: filtro.escola || undefined, entidade: filtro.entidade || undefined,
+  () => recursoPlataforma.auditoria({ escola: filtro.escola || undefined, entidade: filtro.entidade || undefined,
     de: filtro.de || undefined, ate: filtro.ate || undefined, pagina: filtro.pagina, limite: 25 }),
   { inicial: { dados: [], total: 0, limite: 25, pagina: 1 } });
 function filtrar() { filtro.pagina = 1; executar(); }
