@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { pedidosAcesso } from '@/api/recursos/acessos.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { data as fData } from '@/util/formatar.js';
 import { telefoneLegivel } from '@/util/acessoPortal.js';
@@ -10,13 +10,13 @@ import CartaoAcesso from '@/components/CartaoAcesso.vue';
 
 // Pedidos de acesso feitos pelos encarregados na página «Pedir acesso».
 // Aprovar só é possível quando o número do pedido está na ficha do aluno: a conta desse encarregado fica activa.
-const pedidos = usePedido(() => api.get('/pedidos-acesso'), { inicial: [] });
+const pedidos = usePedido(() => pedidosAcesso.listar(), { inicial: [] });
 const accao = useAccao();
 const cartao = ref(null);
 
 async function resolver(p, aprovar) {
   if (!aprovar && !confirm(`Recusar o pedido de ${p.nome}?`)) return;
-  const r = await accao.correr(() => api.post(`/pedidos-acesso/${p.id}`, { aprovar }), aprovar ? '' : 'Pedido recusado.');
+  const r = await accao.correr(() => pedidosAcesso.responder(p.id, { aprovar }), aprovar ? '' : 'Pedido recusado.');
   if (!r) return;
   cartao.value = r.acesso;
   pedidos.executar();

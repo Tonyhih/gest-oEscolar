@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, watch } from 'vue';
-import { api } from '@/api/cliente.js';
+import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -10,7 +10,7 @@ import { useLogotipo } from '@/composables/useLogotipo.js';
 // Dados da escola: o decreto de criação e o que os certificados levam (visto, fórmula do técnico médio, data de
 // nascimento), o aviso de faltas e os contactos
 // que os encarregados vêem no portal (com as instruções de pagamento) e se o aluno vê as propinas.
-const { dados, carregando, erro, executar } = usePedido(() => api.get('/escola'));
+const { dados, carregando, erro, executar } = usePedido(() => recursoEscola.obter());
 const accao = useAccao();
 const f = reactive({ decreto: '', limite: 3, telefone: '', emailContacto: '', morada: '', horarioAtendimento: '', instrucoesPagamento: '', propinasAluno: true,
   visto: '', formula: '2pc_pap', nascimento: false });
@@ -25,7 +25,7 @@ const { definir: definirLogotipo } = useLogotipo();
 const NATUREZA = { publica: 'Pública', privada: 'Privada', comparticipada: 'Comparticipada' };
 
 async function gravar() {
-  const r = await accao.correr(() => api.patch('/escola', {
+  const r = await accao.correr(() => recursoEscola.actualizar({
     decretoCriacao: f.decreto || undefined, limiteAvisoFaltas: Number(f.limite),
     telefone: f.telefone.trim(), emailContacto: f.emailContacto.trim(), morada: f.morada.trim(),
     horarioAtendimento: f.horarioAtendimento.trim(), instrucoesPagamento: f.instrucoesPagamento.trim(),

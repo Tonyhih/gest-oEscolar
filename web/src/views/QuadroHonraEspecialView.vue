@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
+import { quadroHonraEspecial } from '@/api/recursos/academico.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { dataHora, nota1 } from '@/util/formatar.js';
 import { PERIODOS_QUADRO, reduzirFotografia, textoPeriodo } from '@/util/quadroHonra.js';
@@ -11,7 +11,7 @@ import FotoAluno from '@/components/FotoAluno.vue';
 // Quadro de honra especial: o director, o subdirector pedagógico ou a secretaria escolhem o período e o título,
 // juntam as fotografias dos alunos do quadro (só desses) e publicam no portal dos encarregados e dos alunos.
 // Os painéis da app continuam com o quadro de honra sem fotografias.
-const estado = usePedido(() => api.get('/quadro-honra/especial'));
+const estado = usePedido(() => quadroHonraEspecial.obter());
 const e = computed(() => estado.dados.value);
 const accao = useAccao();
 const form = ref({ periodo: '1', titulo: '' });
@@ -25,7 +25,7 @@ const versoes = ref({});
 const mudouConfig = computed(() => !e.value?.quadro || String(e.value.quadro.periodo) !== form.value.periodo || e.value.quadro.titulo !== form.value.titulo.trim());
 
 async function guardar() {
-  const r = await accao.correr(() => api.put('/quadro-honra/especial', { periodo: form.value.periodo, titulo: form.value.titulo }, undefined, { fila: false }),
+  const r = await accao.correr(() => quadroHonraEspecial.gravar({ periodo: form.value.periodo, titulo: form.value.titulo }, undefined, { fila: false }),
     'Período e título guardados.');
   if (r) await estado.executar();
 }
@@ -36,7 +36,7 @@ async function escolherFoto(aluno, evento) {
   if (!ficheiro) return;
   const r = await accao.correr(async () => {
     const imagem = await reduzirFotografia(ficheiro);
-    return api.put(`/quadro-honra/especial/fotografias/${aluno.id}`, { imagem }, undefined, { fila: false });
+    return quadroHonraEspecial.gravarFotografia(aluno.id, { imagem }, undefined, { fila: false });
   }, `Fotografia de ${aluno.nome} guardada.`);
   if (r) {
     versoes.value = { ...versoes.value, [aluno.id]: (versoes.value[aluno.id] ?? 0) + 1 };
@@ -45,17 +45,17 @@ async function escolherFoto(aluno, evento) {
 }
 
 async function tirarFoto(aluno) {
-  const r = await accao.correr(() => api.delete(`/quadro-honra/especial/fotografias/${aluno.id}`), `Fotografia de ${aluno.nome} retirada.`);
+  const r = await accao.correr(() => quadroHonraEspecial.apagarFotografia(aluno.id), `Fotografia de ${aluno.nome} retirada.`);
   if (r) await estado.executar();
 }
 
 async function publicar() {
-  const r = await accao.correr(() => api.post('/quadro-honra/especial/publicar', {}, undefined, { fila: false }), 'Quadro de honra publicado no portal.');
+  const r = await accao.correr(() => quadroHonraEspecial.publicar({}, undefined, { fila: false }), 'Quadro de honra publicado no portal.');
   if (r) await estado.executar();
 }
 
 async function retirar() {
-  const r = await accao.correr(() => api.post('/quadro-honra/especial/retirar', {}, undefined, { fila: false }), 'Quadro de honra retirado do portal.');
+  const r = await accao.correr(() => quadroHonraEspecial.retirar({}, undefined, { fila: false }), 'Quadro de honra retirado do portal.');
   if (r) await estado.executar();
 }
 
