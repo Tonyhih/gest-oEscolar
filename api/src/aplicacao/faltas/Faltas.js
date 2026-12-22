@@ -6,7 +6,8 @@ import { DadosAlterados, FaltasMarcadas, FaltaDisciplinarMarcada } from '../../d
 
 /**
  * RF35: regista as faltas de uma aula. `matriculas` são os alunos que faltaram; as faltas injustificadas de
- * outros alunos nessa aula passam a «anulada» (nunca se apagam). Avisa os encarregados quando passam do limite.
+ * outros alunos nessa aula passam a «anulada» (nunca se apagam). Os encarregados de quem passa do limite são avisados
+ * pelo observador dos avisos (F4.3), que reage ao FaltasMarcadas na mesma transacção.
  */
 export class MarcarFaltas extends CasoDeUsoFaltas {
   async executar(u, turmaId, disciplinaId, data, matriculas) {
@@ -21,7 +22,6 @@ export class MarcarFaltas extends CasoDeUsoFaltas {
         await uow.gravarFaltaPresenca({ escolaId: u.escolaId, matriculaId: m, disciplinaId, data, trimestre, registadaPor: u.id });
       }
       eventos.registar(new FaltasMarcadas(u, { turmaId, disciplinaId, data, trimestre, matriculas: unicas }));
-      await this.avisos.verificarFaltas(uow.cliente, u.escolaId, disciplinaId, trimestre, unicas);
     });
     return camel(await this.consultas.faltasDaAula(turmaId, disciplinaId, data));
   }
@@ -61,7 +61,8 @@ export class ResumoFaltas extends CasoDeUsoFaltas {
 
 /**
  * Falta vermelha (disciplinar): o professor da disciplina marca-a por indisciplina na aula, com a ocorrência.
- * Se o aluno já tinha falta de presença nessa aula, passa a disciplinar. O encarregado é avisado no portal.
+ * Se o aluno já tinha falta de presença nessa aula, passa a disciplinar. O encarregado é avisado no portal pelo
+ * observador dos avisos (F4.3), que reage ao FaltaDisciplinarMarcada.
  */
 export class MarcarFaltaDisciplinar extends CasoDeUsoFaltas {
   async executar(u, turmaId, disciplinaId, { matricula, data, ocorrencia }) {
@@ -78,8 +79,6 @@ export class MarcarFaltaDisciplinar extends CasoDeUsoFaltas {
       eventos.registar(new FaltaDisciplinarMarcada(u, {
         faltaId, matriculaId: matricula, alunoId: m.aluno_id, aluno: m.nome, disciplinaId, disciplina, data, trimestre, ocorrencia,
       }));
-      await this.avisos.faltaDisciplinar(uow.cliente, u.escolaId, { id: faltaId, alunoId: m.aluno_id, aluno: m.nome, disciplina, data, ocorrencia });
-      await this.avisos.verificarFaltas(uow.cliente, u.escolaId, disciplinaId, trimestre, [matricula]);
       return faltaId;
     });
     return camel(await this.consultas.faltaFormatada(id));
