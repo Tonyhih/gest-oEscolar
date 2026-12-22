@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import PaginaPublica from '@/components/PaginaPublica.vue';
 
@@ -16,7 +16,7 @@ const mensagem = ref('');
 onMounted(async () => {
   if (!codigo.value) { estado.value = 'erro'; mensagem.value = 'A ligação não está completa.'; return; }
   try {
-    await api.post('/auth/email/confirmar', { codigo: codigo.value });
+    await contas.confirmarEmail({ codigo: codigo.value });
     estado.value = 'confirmado';
     if (auth.autenticado) auth.actualizar().catch(() => {});
   } catch (e) {

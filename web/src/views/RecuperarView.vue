@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { problemaPalavraPasse } from '@/util/palavraPasse.js';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao } from '@/composables/usePedido.js';
 import { lembrarPerfil } from '@/util/perfisEntrada.js';
@@ -39,8 +39,8 @@ const pronto = computed(() => telefone.value && codigo.value && palavraPasse.val
 
 async function recuperar() {
   const r = await correr(() => (aluno.value
-    ? api.post('/auth/recuperar-aluno', { numeroProcesso: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value })
-    : api.post('/auth/recuperar', { telefone: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value })));
+    ? contas.recuperarAluno({ numeroProcesso: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value })
+    : contas.recuperar({ telefone: telefone.value, codigo: codigo.value, palavraPasse: palavraPasse.value })));
   if (r) resultado.value = r;
 }
 

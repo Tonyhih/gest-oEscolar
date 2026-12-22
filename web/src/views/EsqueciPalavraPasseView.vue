@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
 import { useAccao } from '@/composables/usePedido.js';
 import PaginaPublica from '@/components/PaginaPublica.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -13,11 +13,11 @@ const disponivel = ref(true);
 const { ocupado, erro, correr } = useAccao();
 
 onMounted(async () => {
-  try { disponivel.value = (await api.get('/auth/email/estado')).disponivel !== false; } catch { /* mostra o formulário */ }
+  try { disponivel.value = (await contas.estadoEmail()).disponivel !== false; } catch { /* mostra o formulário */ }
 });
 
 async function pedir() {
-  const r = await correr(() => api.post('/auth/email/esqueci', { email: email.value }));
+  const r = await correr(() => contas.esqueciPalavraPasse({ email: email.value }));
   if (r) enviado.value = true;
 }
 </script>

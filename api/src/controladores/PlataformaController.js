@@ -22,6 +22,7 @@ export class PlataformaController {
   listar = this.#acao((c, u, d) => c.listar.executar(d.query));
   criar = this.#acao((c, u, d) => c.criar.executar(u, d.body), 201);
   actualizar = this.#acao((c, u, d) => c.actualizar.executar(u, d.params.id, d.body));
+  actualizarNome = this.#acao((c, u, d) => c.actualizarNome.executar(u, d.params.id, d.body));
   actualizarLocal = this.#acao((c, u, d) => c.actualizarLocal.executar(u, d.params.id, d.body));
   // O director recebe a ligação para confirmar o email (uma falha no envio não desfaz a conta)
   criarDirector = async (req, res) => {

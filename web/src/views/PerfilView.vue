@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
@@ -13,14 +14,14 @@ import BloqueioAparelho from '@/components/BloqueioAparelho.vue';
 const auth = useAutenticacao();
 const u = computed(() => auth.utilizador);
 const ehProfessor = auth.perfil === 'professor';
-const area = usePedido(() => (ehProfessor ? api.get('/professores/eu') : Promise.resolve(null)));
+const area = usePedido(() => (ehProfessor ? recursoProfessores.eu() : Promise.resolve(null)));
 const a = computed(() => area.dados.value);
 
 // Confirmação do email: só um email confirmado serve para recuperar a palavra-passe («Esqueci a palavra-passe»)
 const envio = useAccao();
 const ligacaoEnviada = ref(false);
 async function enviarConfirmacao() {
-  const r = await envio.correr(() => api.post('/auth/email/enviar-confirmacao'));
+  const r = await envio.correr(() => contas.enviarConfirmacaoEmail());
   if (!r) return;
   if (r.estado === 'confirmado') { auth.actualizar().catch(() => {}); return; }
   ligacaoEnviada.value = true;

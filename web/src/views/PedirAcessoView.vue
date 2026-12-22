@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
 import { useAccao } from '@/composables/usePedido.js';
 import PaginaPublica from '@/components/PaginaPublica.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -14,7 +14,7 @@ const resposta = ref('');
 const { ocupado, erro, correr } = useAccao();
 
 async function pedir() {
-  const r = await correr(() => api.post('/auth/pedido-acesso', {
+  const r = await correr(() => contas.pedirAcesso({
     nome: nome.value, numeroProcesso: numeroProcesso.value, telefone: telefone.value,
   }));
   if (r) resposta.value = r.mensagem;
