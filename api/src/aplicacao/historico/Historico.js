@@ -1,17 +1,20 @@
 import { HistoricoEscolar } from '../../dominio/historico/index.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso do histórico escolar (Fase 3, RF49). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioHistorico da ligação do pedido (consultas e emTransaccao)
  *   pessoas      { obterAluno(u, alunoId) }  o aluno, se o utilizador o pode ver
- *   auditoria    { registar(executor, u, registo) }
  *   camel        converte as linhas para camelCase
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoHistorico {
-  constructor({ repositorio, pessoas, auditoria, camel }) {
-    Object.assign(this, { repositorio, pessoas, auditoria, camel });
+  constructor({ repositorio, pessoas, camel }) {
+    Object.assign(this, { repositorio, pessoas, camel });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -34,11 +37,11 @@ export class DefinirClasseHistorico extends CasoDeUsoHistorico {
     await this.pessoas.obterAluno(u, alunoId);
     HistoricoEscolar.exigirForaDoSistema(classe, await this.consultas.classeNoSistema(alunoId, classe));
     HistoricoEscolar.validarNotas(classe, notas);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const antes = await uow.notasGravadas(alunoId, classe);
       await uow.substituirClasse({ escolaId: u.escolaId, alunoId, classe, anoLectivo, escolaOrigem, notas, lancadoPor: u.id });
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'aluno', entidadeId: alunoId, accao: 'historico_escolar',
-        antes: { classe, notas: this.camel(antes) }, depois: { classe, anoLectivo, escolaOrigem, notas } });
+      eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'historico_escolar',
+        antes: { classe, notas: this.camel(antes) }, depois: { classe, anoLectivo, escolaOrigem, notas } }));
     });
     return new ListarHistorico(this).executar(u, alunoId);
   }
