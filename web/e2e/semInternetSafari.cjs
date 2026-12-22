@@ -95,8 +95,10 @@ async function abrirSemRede(ctx, caminho, esperar) {
     await p.goto(`${URL}#/`);
     await p.reload();
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
-    await p.goto(`${URL}#/turmas`);
-    await p.waitForTimeout(2000);
+    await p.waitForFunction(async () => {
+      const nomes = await caches.keys();
+      return nomes.length > 0 && (await (await caches.open(nomes[0])).keys()).length >= 160;
+    }, null, { timeout: 30000, polling: 500 });
     ok(`cache apagada e aplicação usada com rede; cache ${JSON.stringify(await p.evaluate(async () => {
       const nomes = await caches.keys();
       return Promise.all(nomes.map(async (n) => [n, (await (await caches.open(n)).keys()).length]));

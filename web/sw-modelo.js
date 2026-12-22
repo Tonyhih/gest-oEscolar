@@ -7,7 +7,8 @@
  * Sem internet, a aplicação tem de abrir mesmo que o telemóvel tenha perdido parte do que estava guardado (o iPhone
  * pode apagar a cache de uma aplicação do ecrã principal, ou cortar a instalação a meio). Por isso:
  *  - a instalação guarda os ficheiros um a um e só falha se faltar a própria página da aplicação;
- *  - cada ficheiro da aplicação que vem da rede fica também guardado (a cache volta a encher-se com o uso);
+ *  - cada ficheiro da aplicação que vem da rede fica também guardado, e a cada abertura com rede guardam-se os
+ *    ficheiros desta versão que faltem (a cache volta a encher-se sozinha);
  *  - sem um ficheiro na cache desta versão, serve o de uma versão anterior que ainda lá esteja;
  *  - as versões antigas só se apagam quando a nova tem a página guardada. */
 const VERSAO = '__VERSAO__';
@@ -50,15 +51,32 @@ async function daRede(pedido, chave = pedido) {
   return r;
 }
 
+/** Guarda um ficheiro desta versão (pedido à rede sem passar pela cache HTTP). */
+async function guardar(c, f) {
+  const endereco = new URL(f, BASE).href;
+  const r = await fetch(new Request(endereco, { cache: 'reload' }));
+  if (!r.ok || r.redirected) throw new Error(`${f}: ${r.status}`);
+  await c.put(endereco, r);
+}
+
+/** Guarda os ficheiros desta versão que faltam na cache (sem rede, falha em silêncio e tenta na próxima abertura). */
+let aCompletar = null;
+function completarCache() {
+  if (!aCompletar) {
+    aCompletar = (async () => {
+      const c = await caches.open(CACHE);
+      const faltam = [];
+      for (const f of FICHEIROS) if (!(await c.match(new URL(f, BASE).href, { ignoreVary: true }))) faltam.push(f);
+      await Promise.allSettled(faltam.map((f) => guardar(c, f)));
+    })().finally(() => { aCompletar = null; });
+  }
+  return aCompletar;
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    const resultados = await Promise.allSettled(FICHEIROS.map(async (f) => {
-      const endereco = new URL(f, BASE).href;
-      const r = await fetch(new Request(endereco, { cache: 'reload' }));
-      if (!r.ok || r.redirected) throw new Error(`${f}: ${r.status}`);
-      await c.put(endereco, r);
-    }));
+    const resultados = await Promise.allSettled(FICHEIROS.map((f) => guardar(c, f)));
     // Sem a página da aplicação não há nada para abrir: esta versão não se instala (fica a anterior)
     if (resultados[FICHEIROS.indexOf('./')]?.status !== 'fulfilled') throw new Error('sw: a página da aplicação não ficou guardada');
   })());
@@ -91,6 +109,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => (await daCache(pagina))
       ?? (pagina === PAGINA ? undefined : await daCache(PAGINA))
       ?? daRede(pedido, pagina))());
+    e.waitUntil(completarCache().catch(() => {}));
     return;
   }
   e.respondWith((async () => (await daCache(pedido))
