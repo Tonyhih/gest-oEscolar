@@ -4,6 +4,7 @@ import { exigirLeituraDisciplina } from '../../dominio/avaliacao/AcessoNotas.js'
 import { ehTecnico, nomeMedia, nomesProvas, soMac } from '../../util/regimes.js';
 import { linhaPerfil as perfilLinha } from '../../util/perfilAproveitamento.js';
 import { CasoDeUsoConselho } from './CasoDeUsoConselho.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 const percentagem = (parte, todo) => (todo ? Math.round((parte / todo) * 1000) / 10 : null);
 
@@ -151,7 +152,7 @@ export class VisaoUnicaPdf extends VisaoUnica {
   async executar(u, turmaId) {
     const v = await super.executar(u, turmaId); // verifica o acesso
     const turma = await this.turmaAcessivel(u, turmaId);
-    await this.auditoria.registar(null, u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_mapa_geral' });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_mapa_geral' }));
     // O contexto vem depois: a turma do PDF é a designação, não o objecto da visão única
     return this.documentos.mapaGeralUnico({ ...v, ...(await this.documentos.contexto(this.ligacao, u, turma)), escala: turma.escala_maxima,
       professor: u.perfil === 'professor' ? u.nome : null });
@@ -236,7 +237,7 @@ export class RelatorioConselhoPdf extends RelatorioConselho {
   async executar(u, turmaId) {
     const r = await super.executar(u, turmaId);
     const turma = await this.turmaAcessivel(u, turmaId);
-    await this.auditoria.registar(null, u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_relatorio_conselho' });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_relatorio_conselho' }));
     // O contexto (cabeçalho) vem depois: a turma do PDF é a designação, não o objecto do relatório
     return this.documentos.relatorioConselho({ ...r, ...(await this.documentos.contexto(this.ligacao, u, turma)) });
   }

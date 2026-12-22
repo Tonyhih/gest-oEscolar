@@ -20,18 +20,20 @@ const formatarConselho = (cn) => (cn ? camel({
  * Base dos casos de uso do conselho de notas (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioConselho da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido, para os serviços que ainda a pedem (turmas, cabeçalho dos documentos)
- *   auditoria    { registar(executor, u, registo) }
  *   turmas       { obterTurmaAcessivel(bd, u, id), disciplinasDaTurma(bd, turma) }
  *   transicao    { decidirTransicao(regras, notas) }
  *   documentos   { contexto(bd, u, turma), miniPautaModelo(d), mapaGeralUnico(d), relatorioConselho(d) }
  *   perfis       { ehPedagogica(u) }
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, nas exportações) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação; esta base junta as leituras que várias usam.
  * Inversão de dependências: sem SQL, sem Express; tudo chega pelo construtor.
  */
 export class CasoDeUsoConselho {
-  constructor({ repositorio, ligacao, auditoria, turmas, transicao, documentos, perfis }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, turmas, transicao, documentos, perfis });
+  constructor({ repositorio, ligacao, turmas, transicao, documentos, perfis }) {
+    Object.assign(this, { repositorio, ligacao, turmas, transicao, documentos, perfis });
   }
 
   get consultas() { return this.repositorio.consultas; }
