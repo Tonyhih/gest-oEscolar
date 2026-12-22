@@ -1,13 +1,15 @@
-// Certificados dos quatro ciclos (modelos do MED): textos e escolhas do ecrã «Documentos» da ficha do aluno.
+// Certificados dos ciclos (modelos do MED): textos e escolhas do ecrã «Documentos» da ficha do aluno.
 
 export const CICLOS = {
   primario: 'Ensino Primário (2.ª, 4.ª e 6.ª classes)',
   i_ciclo: 'I Ciclo do Ensino Secundário (7.ª, 8.ª e 9.ª classes)',
   ii_ciclo_geral: 'II Ciclo do Ensino Secundário Geral (10.ª, 11.ª e 12.ª classes)',
   ii_ciclo_tecnico: 'II Ciclo Técnico-Profissional (10.ª a 13.ª classes)',
+  i_ciclo_tecnico: 'Formação Profissional Básica (7.ª, 8.ª e 9.ª classes, curso técnico)',
 };
 export const CICLOS_CURTOS = {
   primario: 'Ensino Primário', i_ciclo: 'I Ciclo', ii_ciclo_geral: 'II Ciclo geral', ii_ciclo_tecnico: 'II Ciclo técnico-profissional',
+  i_ciclo_tecnico: 'Formação Profissional Básica',
 };
 export const COMPONENTES = {
   geral: 'Formação Geral', especifica: 'Formação Específica', opcao: 'Opção',
@@ -26,7 +28,7 @@ export function cicloSugerido(matriculas = []) {
   const n = Number(m.classe);
   if (Number.isNaN(n)) return 'primario'; // Iniciação
   if (n <= 6) return 'primario';
-  if (n <= 9) return 'i_ciclo';
+  if (n <= 9) return m.ramo === 'tecnico_profissional' ? 'i_ciclo_tecnico' : 'i_ciclo';
   return m.ramo === 'tecnico_profissional' ? 'ii_ciclo_tecnico' : 'ii_ciclo_geral';
 }
 

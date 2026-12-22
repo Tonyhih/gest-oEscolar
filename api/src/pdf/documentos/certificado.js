@@ -36,6 +36,12 @@ const MODELOS = {
     prefixoCiclo: 'Curso do ', alinea: 'f)', datasPorExtenso: true, area: 'na especialidade de', tipoEscola: 'do Instituto',
     classificacoes: 'por disciplinas', livro: 'livro de termos',
   },
+  // Formação Profissional Básica (DE 479/18, pág. 5037): I Ciclo técnico, 7.ª a 9.ª
+  i_ciclo_tecnico: {
+    titulo: ['FORMAÇÃO PROFISSIONAL BÁSICA'], nomeEscolaNoTitulo: true, nomeCiclo: 'FORMAÇÃO PROFISSIONAL BÁSICA',
+    prefixoCiclo: 'Curso de ', alinea: 'd)', datasPorExtenso: true, area: 'na especialidade de', tipoEscola: 'do Instituto',
+    classificacoes: 'por disciplinas',
+  },
 };
 
 /** Texto corrido com partes a negrito: [[texto, negrito?], …] */
@@ -90,34 +96,40 @@ const TABELAS = {
   ii_ciclo_geral: (d, larg) => tabelaPorClasses(d, larg),
   // Componentes de formação | Média final | Média por extenso, e no fim a Classificação Final do Curso pela fórmula
   // da escola: PC, PAP e (2 × PC + PAP) / 3 (modelo oficial) ou MA, PAP, NEC e (4 × MA + PAP + NEC) / 6
-  ii_ciclo_tecnico(d, larg) {
-    const nome = Math.round(larg * 0.56);
-    const mediaCol = 82;
-    const extenso = (v) => (v === null || v === undefined ? '' : `(${maiuscula(porExtenso(v))}) valores`);
-    const t = d.tecnico ?? {};
-    const linhas = linhasPorComponente(d, (s) => [s.nome, mediaOuTraco(s, ''), s.naoFrequentada ? TRACO : extenso(s.media)]);
-    const finais = t.formula === '2pc_pap'
-      ? [
-        ['Média por Plano Curricular (PC)', ou(t.ma, ''), extenso(t.ma)],
-        ['Prova de Aptidão Profissional (PAP)', ou(t.pap, ''), extenso(t.pap)],
-        ['Classificação Final por Curso = (2 × PC + PAP) / 3', ou(t.cfc, ''), extenso(t.cfc)],
-      ]
-      : [
-        ['Média Anual (MA)', ou(t.ma, ''), extenso(t.ma)],
-        ['Prova de Aptidão Profissional (PAP)', ou(t.pap, ''), extenso(t.pap)],
-        ['Nota do Estágio Curricular (NEC)', ou(t.nec, ''), extenso(t.nec)],
-        ['Classificação Final do Curso = (4×MA + PAP + NEC) / 6', ou(t.cfc, ''), extenso(t.cfc)],
-      ];
-    linhas.push(...finais);
-    const ultima = linhas.length - 1;
-    return {
-      colunas: [{ titulo: 'COMPONENTES DE FORMAÇÃO', largura: nome, alinhar: 'left' }, { titulo: 'MÉDIA FINAL', largura: mediaCol },
-        { titulo: 'MÉDIA POR EXTENSO', largura: larg - nome - mediaCol, alinhar: 'left' }],
-      linhas,
-      destacar: (li) => li === ultima,
-    };
+  ii_ciclo_tecnico(d, larg) { return tabelaTecnica(d, larg); },
+  // Disciplina | Média Final | Média por Extenso, e no fim PC, PAT e (2 × PC + PAP) / 3, como no Diário da República
+  i_ciclo_tecnico(d, larg) {
+    return tabelaTecnica(d, larg, { coluna: 'DISCIPLINA', prova: 'Prova de Aptidão Profissional (PAT)' });
   },
 };
+
+function tabelaTecnica(d, larg, { coluna = 'COMPONENTES DE FORMAÇÃO', prova = 'Prova de Aptidão Profissional (PAP)' } = {}) {
+  const nome = Math.round(larg * 0.56);
+  const mediaCol = 82;
+  const extenso = (v) => (v === null || v === undefined ? '' : `(${maiuscula(porExtenso(v))}) valores`);
+  const t = d.tecnico ?? {};
+  const linhas = linhasPorComponente(d, (s) => [s.nome, mediaOuTraco(s, ''), s.naoFrequentada ? TRACO : extenso(s.media)]);
+  const finais = t.formula === '2pc_pap'
+    ? [
+      ['Média por Plano Curricular (PC)', ou(t.ma, ''), extenso(t.ma)],
+      [prova, ou(t.pap, ''), extenso(t.pap)],
+      ['Classificação Final por Curso = (2 × PC + PAP) / 3', ou(t.cfc, ''), extenso(t.cfc)],
+    ]
+    : [
+      ['Média Anual (MA)', ou(t.ma, ''), extenso(t.ma)],
+      ['Prova de Aptidão Profissional (PAP)', ou(t.pap, ''), extenso(t.pap)],
+      ['Nota do Estágio Curricular (NEC)', ou(t.nec, ''), extenso(t.nec)],
+      ['Classificação Final do Curso = (4×MA + PAP + NEC) / 6', ou(t.cfc, ''), extenso(t.cfc)],
+    ];
+  linhas.push(...finais);
+  const ultima = linhas.length - 1;
+  return {
+    colunas: [{ titulo: coluna, largura: nome, alinhar: 'left' }, { titulo: 'MÉDIA FINAL', largura: mediaCol },
+      { titulo: 'MÉDIA POR EXTENSO', largura: larg - nome - mediaCol, alinhar: 'left' }],
+    linhas,
+    destacar: (li) => li === ultima,
+  };
+}
 
 function tabelaPorClasses(d, larg) {
   // «7.ª classe» cabe na coluna; no II Ciclo basta «10.ª» (como no modelo)

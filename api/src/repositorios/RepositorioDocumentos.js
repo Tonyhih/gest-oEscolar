@@ -88,14 +88,17 @@ export class ConsultasDocumentos {
     return this.#um('SELECT classe_id, curso_id FROM turmas WHERE id = $1', [turmaId]);
   }
 
-  /** Curso do aluno no II Ciclo: o da matrícula mais recente da 10.ª à 13.ª classe. */
-  cursoDoAluno(alunoId) {
+  /**
+   * Curso do aluno: o da matrícula mais recente nas classes dadas (por omissão o II Ciclo, da 10.ª à 13.ª; na
+   * Formação Profissional Básica, da 7.ª à 9.ª).
+   */
+  cursoDoAluno(alunoId, codigos = ['10', '11', '12', '13']) {
     return this.#um(`
       SELECT cu.id, cu.nome, cu.ramo FROM matriculas m
       JOIN turmas t ON t.id = m.turma_id JOIN classes c ON c.id = t.classe_id JOIN cursos cu ON cu.id = t.curso_id
       JOIN anos_lectivos al ON al.id = m.ano_lectivo_id
-      WHERE m.aluno_id = $1 AND m.estado <> 'anulada' AND c.codigo IN ('10', '11', '12', '13')
-      ORDER BY al.designacao DESC, c.codigo DESC LIMIT 1`, [alunoId]);
+      WHERE m.aluno_id = $1 AND m.estado <> 'anulada' AND c.codigo = ANY($2::text[])
+      ORDER BY al.designacao DESC, c.codigo::int DESC LIMIT 1`, [alunoId, codigos]);
   }
 
   /** Componente de formação de cada disciplina, pelos planos curriculares das classes do ciclo (a classe mais alta primeiro). */
@@ -109,12 +112,17 @@ export class ConsultasDocumentos {
     return new Map(rows.map((r) => [r.disciplina_id, r.componente]));
   }
 
-  /** Estágio curricular e prova de aptidão profissional (no sistema, a nota do TFC) da matrícula mais recente com estágio. */
-  estagioDoAluno(alunoId) {
+  /**
+   * Estágio curricular e prova de aptidão (no sistema, a nota do TFC) da matrícula mais recente com estágio. Com
+   * classes, só as matrículas nessas classes (a Formação Profissional Básica não usa o estágio do técnico médio).
+   */
+  estagioDoAluno(alunoId, codigos = null) {
     return this.#um(`
       SELECT e.nota, e.tfc_nota, al.designacao AS ano FROM estagios e
       JOIN matriculas m ON m.id = e.matricula_id JOIN anos_lectivos al ON al.id = m.ano_lectivo_id
-      WHERE m.aluno_id = $1 AND m.estado <> 'anulada' ORDER BY al.designacao DESC LIMIT 1`, [alunoId]);
+      JOIN turmas t ON t.id = m.turma_id JOIN classes c ON c.id = t.classe_id
+      WHERE m.aluno_id = $1 AND m.estado <> 'anulada' AND ($2::text[] IS NULL OR c.codigo = ANY($2::text[]))
+      ORDER BY al.designacao DESC LIMIT 1`, [alunoId, codigos]);
   }
 
   // ---------------------------------------------------------------------- Declarações

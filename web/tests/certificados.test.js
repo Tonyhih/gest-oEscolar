@@ -7,6 +7,7 @@ describe('Certificados: ciclo sugerido', () => {
     expect(cicloSugerido([{ classe: '9', estado: 'activa' }, { classe: '8', estado: 'concluida' }])).toBe('i_ciclo');
     expect(cicloSugerido([{ classe: '12', ramo: 'geral', estado: 'activa' }])).toBe('ii_ciclo_geral');
     expect(cicloSugerido([{ classe: '13', ramo: 'tecnico_profissional', estado: 'activa' }])).toBe('ii_ciclo_tecnico');
+    expect(cicloSugerido([{ classe: '9', ramo: 'tecnico_profissional', estado: 'activa' }])).toBe('i_ciclo_tecnico');
     expect(cicloSugerido([{ classe: '10', estado: 'anulada', ramo: 'geral' }, { classe: '7', estado: 'concluida' }])).toBe('i_ciclo');
     expect(cicloSugerido([])).toBe('i_ciclo');
   });
