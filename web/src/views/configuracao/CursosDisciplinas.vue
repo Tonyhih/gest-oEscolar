@@ -37,7 +37,7 @@ async function apagarDisciplina(d) {
     <section class="col-lg-6" aria-labelledby="t-cursos">
       <h2 id="t-cursos" class="h6">Cursos e áreas do II Ciclo</h2>
       <EstadoPedido :carregando="cursos.carregando.value" :erro="cursos.erro.value" :vazio="cursos.dados.value.length === 0"
-                    texto-vazio="Sem cursos. O Primário e o I Ciclo não precisam de cursos." @repetir="cursos.executar()">
+                    texto-vazio="Sem cursos. O Primário e o I Ciclo geral não precisam de cursos." @repetir="cursos.executar()">
         <ul class="list-group shadow-sm mb-2">
           <li v-for="c in cursos.dados.value" :key="c.id" class="list-group-item d-flex justify-content-between align-items-center gap-2">
             <span>{{ c.nome }} <span class="text-body-secondary">({{ c.sigla }})</span></span>
