@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migração 041)
+// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -18,7 +18,7 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
   it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
     expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 47 });
     expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 166 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 254 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 255 });
     expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 39 });
   });
 
@@ -47,10 +47,29 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
                      WHERE p.curso = 'c001' AND p.classe_codigo = '10'`)).toEqual({ oficial: false });
     expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
                      WHERE p.curso = 'c032' AND p.classe_codigo = '7'`)).toEqual({ oficial: true });
-    // Saúde: só a componente técnica
+    // Saúde: a componente técnica dos folhetos ainda está por confirmar
     expect(await um(`SELECT bool_or(completo) AS algum FROM catalogo_planos WHERE curso IN ('c044', 'c045', 'c046', 'c047')`)).toEqual({ algum: false });
     expect(await um(`SELECT total_fonte, nota IS NOT NULL AS tem_nota FROM catalogo_planos WHERE curso = 'c010' AND classe_codigo = '12'`))
       .toEqual({ total_fonte: 32, tem_nota: true });
+  });
+
+  it('os cursos de saúde têm as componentes sociocultural e científica, além da técnica', async () => {
+    const nomes = async (curso, classe) => (await todos(`SELECT d.nome FROM catalogo_plano_disciplinas pd
+      JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina WHERE pd.curso = $1 AND pd.classe_codigo = $2 ORDER BY pd.ordem`, [curso, classe]))
+      .map((r) => r.nome);
+    // Fisioterapia, 10.ª classe: as disciplinas que a escola indicou estão todas
+    const fisio10 = await nomes('c047', '10');
+    for (const d of ['Formação de Atitudes Integradoras', 'Física', 'Química', 'Matemática', 'Língua Estrangeira (Inglês ou Francês)',
+      'Informação, Educação e Comunicação', 'Anatomia e Fisiologia Humana', 'Educação Física']) expect(fisio10).toContain(d);
+    expect(fisio10.length).toBe(12);
+    expect(fisio10[0]).toBe('Língua Portuguesa');
+    for (const curso of ['c044', 'c045', 'c046', 'c047']) {
+      const comps = await todos(`SELECT DISTINCT componente FROM catalogo_plano_disciplinas WHERE curso = $1 AND classe_codigo = '10'`, [curso]);
+      expect(comps.map((c) => c.componente).sort()).toEqual(['cientifica', 'sociocultural', 'tecnica']);
+    }
+    expect(await nomes('c047', '11')).toContain('Estudo do Movimento Humano');
+    expect(await um(`SELECT nomes_originais FROM catalogo_disciplinas WHERE codigo = 'd048'`))
+      .toEqual({ nomes_originais: ['Química Geral', 'Química Orgânica'] });
   });
 
   it('o Primário e o I Ciclo geral ficam sem curso; os pós-laborais são cursos à parte', async () => {
