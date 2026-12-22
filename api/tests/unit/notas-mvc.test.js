@@ -14,7 +14,7 @@ const TURMA = {
 
 /** Dependências falsas: os casos de uso testam-se sem base de dados (injecção manual). */
 function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
-  const registo = { gravadas: [], eventos: new EventosDaOperacao(), avisos: [], publicacoes: [] };
+  const registo = { gravadas: [], eventos: new EventosDaOperacao(), publicacoes: [] };
   const uow = {
     cliente: 'cliente-da-transaccao',
     gravarNotas: async (d) => registo.gravadas.push(d),
@@ -29,7 +29,6 @@ function falsas({ estado = { aberto: true }, activas, emFalta = 0 } = {}) {
       emTransaccao: (fn) => fn(uow, registo.eventos),
     },
     turmas: { obterAcessivel: async () => ({ ...TURMA }), disciplinas: async () => [{ id: 'mat', sigla: 'MAT' }] },
-    avisos: { notasPublicadas: async (...a) => registo.avisos.push(a) },
   };
   return { deps, registo };
 }
@@ -69,12 +68,11 @@ describe('Caso de uso LancarNotas', () => {
 
 describe('Caso de uso PublicarTrimestre', () => {
   const director = { id: 'u2', perfil: 'director', escolaId: 'e1' };
-  it('publica, regista o evento e avisa as famílias', async () => {
+  it('publica e regista o evento (os avisos às famílias são do observador)', async () => {
     const { deps, registo } = falsas();
     expect(await new PublicarTrimestre(deps).executar(director, { turmaId: 't1', trimestre: 2 }))
       .toEqual({ turma: 't1', trimestre: 2, publicado: true });
     expect(registo.publicacoes).toEqual([['t1', 2, 'u2']]);
-    expect(registo.avisos).toEqual([['cliente-da-transaccao', 'e1', 't1', 2]]);
     expect(registo.eventos.pendentes.map((e) => e.registoAuditoria()))
       .toEqual([{ entidade: 'nota', entidadeId: 't1', accao: 'publicar', depois: { trimestre: 2 } }]);
   });

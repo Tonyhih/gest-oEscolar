@@ -3,7 +3,6 @@
 import { RepositorioNotas } from '../../repositorios/RepositorioNotas.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { publicador } from '../observadores/index.js';
-import { notasPublicadas } from '../avisos/index.js';
 import { ObterGrelhaNotas } from './ObterGrelhaNotas.js';
 import { LancarNotas } from './LancarNotas.js';
 import { LancarExames } from './LancarExames.js';
@@ -20,13 +19,12 @@ export { ObterGrelhaNotas, LancarNotas, LancarExames, LancarDescritivas, Publica
 /** As dependências dos casos de uso sobre a ligação do pedido (injecção manual). */
 export function dependenciasNotas(ligacao) {
   return {
-    // Os eventos das notas (lançamentos, publicação, correcções) vão para a auditoria pelo observador (F4.2)
+    // Os eventos das notas vão para a auditoria (F4.2) e a publicação avisa as famílias (F4.3), pelos observadores
     repositorio: new RepositorioNotas(ligacao, ligacao.contexto, { publicador }),
     turmas: {
       obterAcessivel: (u, turmaId) => obterTurmaAcessivel(ligacao, u, turmaId),
       disciplinas: (turma) => disciplinasDaTurma(ligacao, turma),
     },
-    avisos: { notasPublicadas },
   };
 }
 

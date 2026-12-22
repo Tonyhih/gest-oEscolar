@@ -8,16 +8,15 @@ import { AcessoNotas, EscalaNotas, RegraTransicao, regimeDaTurma } from '../../d
  * Dependências:
  *   repositorio  RepositorioNotas da ligação do pedido
  *   turmas       { obterAcessivel(u, id), disciplinas(turma) } (módulo de turmas, ainda não migrado)
- *   avisos       { notasPublicadas(executor, escolaId, turmaId, trimestre) }
  *
- * Auditoria (Fase 4, F4.2): os casos de uso não a chamam. Registam o evento do domínio na unidade de trabalho
- * (emTransaccao(async (uow, eventos) => ...)) e o observador da auditoria grava-o na mesma transacção.
+ * Auditoria e avisos (Fase 4, F4.2 e F4.3): os casos de uso não os chamam. Registam o evento do domínio na unidade de
+ * trabalho (emTransaccao(async (uow, eventos) => ...)) e os observadores gravam a auditoria e criam os avisos às
+ * famílias na mesma transacção.
  */
 export class CasoDeUsoNotas {
-  constructor({ repositorio, turmas, avisos }) {
+  constructor({ repositorio, turmas }) {
     this.repositorio = repositorio;
     this.turmas = turmas;
-    this.avisos = avisos;
   }
 
   /** A turma, se o utilizador lhe tem acesso, com as regras da classe já em objectos. */

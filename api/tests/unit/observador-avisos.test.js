@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest';
+import { ObservadorAvisos, criarPublicador } from '../../src/aplicacao/observadores/index.js';
+import { PublicadorEventos, EventosDaOperacao, TrimestrePublicado, DadosAlterados } from '../../src/dominio/partilhado/eventos.js';
+
+const U = { id: 'u1', escolaId: 'e1' };
+
+/** Um notificador falso: regista cada aviso com o cliente onde foi criado. */
+function notificadorFalso() {
+  const avisos = [];
+  const notificador = (cliente) => ({
+    notasPublicadas: async (escolaId, turmaId, trimestre) => avisos.push({ cliente, tipo: 'notas', escolaId, turmaId, trimestre }),
+  });
+  return { avisos, notificador };
+}
+
+describe('ObservadorAvisos (F4.3)', () => {
+  it('trimestre publicado: avisa as famílias da turma com o cliente da transacção', async () => {
+    const { avisos, notificador } = notificadorFalso();
+    const p = new ObservadorAvisos(notificador).subscreverEm(new PublicadorEventos());
+    await p.publicar(new TrimestrePublicado(U, { turmaId: 't1', trimestre: 2 }), { cliente: 'cliente' });
+    expect(avisos).toEqual([{ cliente: 'cliente', tipo: 'notas', escolaId: 'e1', turmaId: 't1', trimestre: 2 }]);
+  });
+
+  it('precisa do notificador', () => {
+    expect(() => new ObservadorAvisos(null)).toThrow(/notificador/);
+  });
+
+  it('o publicador da aplicação: um aviso e uma linha de auditoria por publicação, nem mais nem menos', async () => {
+    const { avisos, notificador } = notificadorFalso();
+    const auditoria = [];
+    const p = criarPublicador({ notificador, registarAuditoria: async (bd, autor, r) => auditoria.push(r.accao) });
+    const eventos = new EventosDaOperacao();
+    eventos.registar(new TrimestrePublicado(U, { turmaId: 't1', trimestre: 1 }));
+    eventos.registar(new DadosAlterados(U, { entidade: 'turma', entidadeId: 't1', accao: 'exportar_pauta' }));
+    await eventos.publicar(p, { cliente: 'c' });
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toEqual({ cliente: 'c', tipo: 'notas', escolaId: 'e1', turmaId: 't1', trimestre: 1 });
+    expect(auditoria).toEqual(['publicar', 'exportar_pauta']);
+  });
+
+  it('se o aviso falhar, a publicação não chega ao fim (a transacção volta atrás)', async () => {
+    const auditoria = [];
+    const p = criarPublicador({
+      notificador: () => ({ notasPublicadas: async () => { throw new Error('sem ligação'); } }),
+      registarAuditoria: async (bd, autor, r) => auditoria.push(r.accao),
+    });
+    const e = await p.publicar(new TrimestrePublicado(U, { turmaId: 't1', trimestre: 1 }), { cliente: 'c' }).catch((x) => x);
+    expect(e.message).toBe('sem ligação');
+    expect(auditoria).toEqual([]);
+  });
+});
