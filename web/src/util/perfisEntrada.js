@@ -28,9 +28,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Avaliação contínua e MAC calculado', 'Faltas por aula', 'Mapa geral e conselho de notas'],
     passos: [
       'A conta é criada pela direcção da escola, que lhe atribui as turmas e as disciplinas.',
-      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
-      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e uma palavra-passe provisória.',
+      'Entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe; no primeiro acesso, escolha uma só sua.',
+      'Esqueceu-se da palavra-passe? Peça ao director uma nova (provisória).',
     ],
   },
   encarregado: {
@@ -62,7 +62,7 @@ export const PERFIS_ENTRADA = {
     passos: [
       'A conta do director é criada pela administração da plataforma.',
       'Recebe o utilizador (4 números) e uma palavra-passe provisória; no primeiro acesso, escolha uma só sua e, em «Utilizadores», junte o seu telemóvel para entrar também com ele.',
-      'O director cria as contas dos subdirectores, da coordenação, da secretaria e dos professores: o sistema gera o utilizador (4 números) e a palavra-passe.',
+      'O director cria as contas dos subdirectores, da coordenação, da secretaria e dos professores: o sistema gera o utilizador (4 números) e uma palavra-passe provisória, que cada pessoa troca no primeiro acesso.',
       'Cada conta criada pelo director tem a sua opção neste ecrã (Subdirector pedagógico, Subdirector administrativo, Coordenador, Professor, Secretária).',
     ],
   },
@@ -77,9 +77,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Lançamento de notas por turma', 'Aproveitamento e alunos em risco', 'Turmas, pautas e plano de estudos'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Escolha a opção «Subdirector pedagógico» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
-      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e uma palavra-passe provisória.',
+      'Escolha a opção «Subdirector pedagógico» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe; no primeiro acesso, escolha uma só sua.',
+      'Esqueceu-se da palavra-passe? Peça ao director uma nova (provisória).',
     ],
   },
   subdirector_administrativo: {
@@ -93,9 +93,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Receita do mês e devedores', 'Matrículas e preçário', 'Relatório mensal em PDF'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Escolha a opção «Subdirector administrativo» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
-      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e uma palavra-passe provisória.',
+      'Escolha a opção «Subdirector administrativo» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe; no primeiro acesso, escolha uma só sua.',
+      'Esqueceu-se da palavra-passe? Peça ao director uma nova (provisória).',
     ],
   },
   coordenador: {
@@ -109,9 +109,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Cursos e disciplinas-chave', 'Professores por turma', 'Estágios e TFC'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Escolha a opção «Coordenador» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
-      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e uma palavra-passe provisória.',
+      'Escolha a opção «Coordenador» e entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe; no primeiro acesso, escolha uma só sua.',
+      'Esqueceu-se da palavra-passe? Peça ao director uma nova (provisória).',
     ],
   },
   secretaria: {
@@ -125,9 +125,9 @@ export const PERFIS_ENTRADA = {
     vantagens: ['Matrículas e importação de listas', 'Propinas e recibos em PDF', 'Declarações e certificados'],
     passos: [
       'A conta é criada pelo director da escola.',
-      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e a palavra-passe.',
-      'Entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe.',
-      'Esqueceu-se da palavra-passe? Peça ao director: ele tem a lista de acessos.',
+      'Recebe do director o seu utilizador (4 números, por exemplo 4827) e uma palavra-passe provisória.',
+      'Entre com o utilizador (4 números) ou com o seu telemóvel, sem o +244, e essa palavra-passe; no primeiro acesso, escolha uma só sua.',
+      'Esqueceu-se da palavra-passe? Peça ao director uma nova (provisória).',
     ],
   },
 };

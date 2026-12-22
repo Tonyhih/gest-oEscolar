@@ -2771,7 +2771,7 @@ components:
             id: { $ref: '#/components/schemas/Uuid' }
             nome: { type: string }
         nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (4 números), equipa da escola' }
-        senhaGerida: { type: boolean, description: Palavra-passe gerada pelo sistema e gerida pelo director (não se troca) }
+        senhaGerida: { type: boolean, description: "Palavra-passe gerada pelo sistema e fixa (contas da equipa criadas antes de a palavra-passe passar a ser provisória; não se troca)" }
         trocarPalavraPasse: { type: boolean, description: Primeiro acesso ou palavra-passe reposta }
         turmasDirigidas: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
     Utilizador:
@@ -2783,6 +2783,7 @@ components:
         telefone: { type: [string, 'null'], example: '244923456789', description: Normalizado; serve para entrar }
         nomeUtilizador: { type: [string, 'null'], example: '4827' }
         senhaGerida: { type: boolean, description: Só na listagem }
+        trocarPalavraPasse: { type: boolean, description: "Só na listagem: palavra-passe provisória, ainda por trocar pela pessoa" }
         perfil: { $ref: '#/components/schemas/Perfil' }
         estado: { $ref: '#/components/schemas/Estado' }
 

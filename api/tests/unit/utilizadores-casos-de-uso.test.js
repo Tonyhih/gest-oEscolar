@@ -24,7 +24,10 @@ function equipaFalsa(consultas = {}) {
     outroDirectorActivo: async () => true,
     actualizarNomeEstado: async (id, e, d) => ({ id, nome: d.nome ?? 'Antigo', perfil: 'director', estado: d.estado ?? 'inactivo', palavra_passe_hash: 'h' }),
     reporPalavraPasse: async (id) => (id === 'zz' ? null : { id, nome_utilizador: 'PJ123456' }),
-    equipaParaAcessos: async () => [{ nome: 'Sec', email: null, perfil: 'secretaria', estado: 'activo', nome_utilizador: 'PJ1', senha_gerida: true }],
+    equipaParaAcessos: async () => [
+      { nome: 'Sec', email: null, perfil: 'secretaria', estado: 'activo', nome_utilizador: 'PJ1', senha_gerida: true, trocar_palavra_passe: false },
+      { nome: 'Prof', email: null, perfil: 'professor', estado: 'activo', nome_utilizador: '4827', senha_gerida: false, trocar_palavra_passe: true },
+    ],
     ...consultas,
   };
   const deps = {
@@ -68,11 +71,11 @@ describe('Equipa (domínio)', () => {
 });
 
 describe('Equipa da escola', () => {
-  it('cria com palavra-passe gerida; o professor recebe a ficha', async () => {
+  it('cria com palavra-passe provisória (troca no 1.º acesso); o professor recebe a ficha', async () => {
     const { deps, registo } = equipaFalsa();
     const r = await new CriarUtilizador(deps).executar(director, { nome: 'Prof', perfil: 'professor' });
     expect(r).toMatchObject({ palavraPasse: 'Senha12345', utilizador: { nome: 'Prof', perfil: 'professor', nomeUtilizador: 'PJ000001' } });
-    expect(registo.utilizadores[0]).toMatchObject({ palavra_passe_hash: 'hash:Senha12345', senha_gerida: true, trocar_palavra_passe: false });
+    expect(registo.utilizadores[0]).toMatchObject({ palavra_passe_hash: 'hash:Senha12345', senha_gerida: false, trocar_palavra_passe: true });
     expect(registo.professores).toEqual([{ escola_id: 'e1', utilizador_id: 'n1' }]);
   });
 
@@ -117,8 +120,11 @@ describe('Equipa da escola', () => {
     const { deps, registo } = equipaFalsa();
     expect((await erro(new ListaDeAcessosPdf(deps).executar({ ...director, perfil: 'secretaria' }))).codigo).toBe('PROIBIDO');
     expect(await new ListaDeAcessosPdf(deps).executar(director)).toBe('PDF');
-    expect(registo.pdfs[0].linhas).toEqual([{ nome: 'Sec', perfil: 'Secretaria', utilizador: 'PJ1', telefone: null, email: null, senha: 'Gerada', gerida: true, activo: true }]);
-    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'exportar_credenciais', depois: { contas: 1 } });
+    expect(registo.pdfs[0].linhas).toEqual([
+      { nome: 'Sec', perfil: 'Secretaria', utilizador: 'PJ1', telefone: null, email: null, senha: 'Gerada', gerida: true, activo: true },
+      { nome: 'Prof', perfil: 'Professor(a)', utilizador: '4827', telefone: null, email: null, senha: 'Provisória', gerida: true, activo: true },
+    ]);
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'exportar_credenciais', depois: { contas: 2 } });
   });
 });
 

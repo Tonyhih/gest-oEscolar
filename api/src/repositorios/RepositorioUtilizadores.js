@@ -32,7 +32,7 @@ export class ConsultasUtilizadores {
     const p = [escolaId];
     let filtro = '';
     if (perfil) { p.push(perfil); filtro = 'AND perfil = $2'; }
-    return paginar(this.#executor, `SELECT id, nome, email, telefone, perfil, estado, nome_utilizador, senha_gerida FROM utilizadores
+    return paginar(this.#executor, `SELECT id, nome, email, telefone, perfil, estado, nome_utilizador, senha_gerida, trocar_palavra_passe FROM utilizadores
                                     WHERE escola_id = $1 ${filtro} ORDER BY nome`, p, { pagina, limite });
   }
 
@@ -83,7 +83,7 @@ export class ConsultasUtilizadores {
   /** A equipa da escola do director (sem ele), pela ordem das funções. */
   equipaParaAcessos(escolaId, directorId) {
     return this.#q(`
-      SELECT nome, email, telefone, perfil, estado, nome_utilizador, senha_gerida FROM utilizadores
+      SELECT nome, email, telefone, perfil, estado, nome_utilizador, senha_gerida, trocar_palavra_passe FROM utilizadores
       WHERE escola_id = $1 AND perfil NOT IN ('aluno', 'encarregado') AND id <> $2
       ORDER BY array_position(ARRAY['subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'secretaria', 'professor'], perfil::text), nome`,
     [escolaId, directorId]);
