@@ -39,7 +39,7 @@ cd api && npm install && npm run dev:memoria     # terminal 1: API com dados fic
 cd web && npm install && npm run dev             # terminal 2: http://localhost:5173
 ```
 
-Entre com o utilizador `1011` (director), `1014` (secretaria), `1016` (Adão, professor; também com o telemóvel `923 100 102`) ou `1015` (Lurdes, professora), com a palavra-passe `Teste#2026`. A equipa da escola entra com o utilizador ou o telemóvel; o email (`director@lda101.test`…) serve só para recuperar a palavra-passe.
+Entre com o utilizador `1011` (director), `1014` (secretaria), `1016` (Adão, professor; também com o telemóvel `923 100 102`) ou `1015` (Lurdes, professora), com a palavra-passe `Teste#2026`. A equipa da escola entra com o utilizador, o telemóvel ou o email (`director@lda101.test`…).
 
 ## Começar (API com PostgreSQL)
 

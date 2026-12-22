@@ -20,7 +20,7 @@ ${paragrafos.map((p) => `<p style="font-size:15px;line-height:1.5;margin:0 0 14p
 
 /** Lembra à equipa com que entra (o email serve para recuperar, não para entrar). */
 const comQueEntra = (utilizador) => (utilizador
-  ? [`Para entrar no PJschool, use o seu utilizador, ${utilizador}, ou o seu telemóvel, e a palavra-passe.`] : []);
+  ? [`Para entrar no PJschool, use o seu utilizador, ${utilizador}, o seu telemóvel ou este email, e a palavra-passe.`] : []);
 
 /** Email com a ligação para confirmar o endereço. */
 

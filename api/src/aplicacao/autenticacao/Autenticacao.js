@@ -32,17 +32,13 @@ export class CasoDeUsoAutenticacao {
  */
 export class Entrar extends CasoDeUsoAutenticacao {
   async executar({ email, palavraPasse, perfil }) {
-    // O campo aceita o nome de utilizador (4 algarismos) ou o telemóvel (equipa), o telemóvel (encarregados), o n.º de
-    // processo (alunos) ou o email (administração da plataforma)
+    // O campo aceita o nome de utilizador (4 algarismos), o telemóvel ou o email (equipa), o telemóvel (encarregados), o
+    // n.º de processo (alunos) ou o email (todas as contas que o tenham, incluindo a administração da plataforma)
     const identificador = email.trim();
     const forma = Entrada.forma(identificador, perfil, this.telefone.valido);
     // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
     const utilizador = await this.tentativas.comBloqueio(this.ligacao, this.tentativas.chaveEntrada(forma, identificador),
       () => this.#verificarCredenciais(identificador, palavraPasse, forma, perfil));
-    // A equipa entra com o utilizador ou o telemóvel; com a palavra-passe certa, a mensagem diz o utilizador
-    if (forma === 'email' && !Entrada.entraComEmail(utilizador.perfil)) {
-      throw new ErroAplicacao(Entrada.mensagemEntrarSemEmail(utilizador.nomeUtilizador), 403, 'ENTRAR_SEM_EMAIL');
-    }
     const perfilErrado = Entrada.perfilErrado(perfil, utilizador.perfil);
     if (perfilErrado) throw new ErroAplicacao(perfilErrado, 403, 'PERFIL_DIFERENTE');
     return this.sessoes.iniciar(utilizador);

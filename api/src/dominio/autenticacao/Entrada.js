@@ -28,7 +28,7 @@ export const ENTRADAS = {
   encarregado: { opcao: 'Encarregado', de: 'de um encarregado de educação', perfis: ['encarregado'] },
 };
 
-/** Contas da equipa da escola: entram com o utilizador (4 algarismos) ou o telemóvel, não com o email. */
+/** Contas da equipa da escola: entram com o utilizador (4 algarismos), o telemóvel ou o email. */
 const EQUIPA_DA_ESCOLA = ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'professor', 'secretaria'];
 
 const MENSAGENS = {
@@ -52,16 +52,8 @@ export const Entrada = {
     return perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
   },
 
-  /**
-   * A conta pode entrar com o email? A equipa da escola não (o email fica só para o confirmar e recuperar a
-   * palavra-passe); a administração da plataforma e os encarregados que o tenham sim.
-   */
-  entraComEmail(perfilDaConta) { return !EQUIPA_DA_ESCOLA.includes(perfilDaConta); },
-
-  /** Para quem da equipa escreveu o email e a palavra-passe certa: diz-lhe com que entrar. */
-  mensagemEntrarSemEmail(nomeUtilizador) {
-    return `A equipa da escola já não entra com o email. Entre com o seu utilizador${nomeUtilizador ? `, ${nomeUtilizador},` : ''} ou com o seu número de telemóvel.`;
-  },
+  /** A conta é da equipa da escola (tem o utilizador de 4 algarismos que os emails e as folhas lembram)? */
+  daEquipa(perfilDaConta) { return EQUIPA_DA_ESCOLA.includes(perfilDaConta); },
 
   /**
    * Ordem de procura quando o identificador serve a várias contas (o telemóvel de um professor que também é

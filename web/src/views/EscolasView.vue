@@ -121,7 +121,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   <div v-if="credenciais" class="alert alert-warning" role="alert">
     <strong>Conta do director pronta: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
     No primeiro acesso, o director escolhe uma palavra-passe só dele.
-    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br /><template v-if="credenciais.telefone">Ou o telemóvel: {{ credenciais.telefone }}<br /></template>Email (para recuperar a palavra-passe): {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
+    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br /><template v-if="credenciais.telefone">Ou o telemóvel: {{ credenciais.telefone }}<br /></template>Ou o email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
     <div v-if="anteriores.length" class="mt-2 small">Director anterior: {{ anteriores.map(textoAnterior).join('; ') }}. As sessões abertas terminaram.</div>
     <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null; anteriores = []">Já anotei</button>
   </div>
@@ -245,7 +245,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
         </div>
         <div class="col-md-4">
           <label class="form-label" for="d-email">Email</label><input id="d-email" v-model="director.email" type="email" class="form-control" required aria-describedby="d-email-ajuda" />
-          <div id="d-email-ajuda" class="form-text">Para confirmar e recuperar a palavra-passe.</div>
+          <div id="d-email-ajuda" class="form-text">Para entrar também com ele, e para confirmar e recuperar a palavra-passe.</div>
         </div>
       </div>
 

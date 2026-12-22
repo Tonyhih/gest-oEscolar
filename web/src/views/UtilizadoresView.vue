@@ -31,7 +31,7 @@ async function criar() {
     ...novo, telefone: novo.telefone.trim() || undefined, email: novo.email.trim() || undefined,
   }));
   if (r) {
-    credenciais.value = { nome: r.utilizador.nome, utilizador: r.utilizador.nomeUtilizador, telefone: telemovel(r.utilizador.telefone), palavraPasse: r.palavraPasse };
+    credenciais.value = { nome: r.utilizador.nome, utilizador: r.utilizador.nomeUtilizador, telefone: telemovel(r.utilizador.telefone), email: r.utilizador.email ?? null, palavraPasse: r.palavraPasse };
     Object.assign(novo, { nome: '', telefone: '', email: '', perfil: 'professor' });
     executar();
   }
@@ -41,7 +41,7 @@ async function repor(u) {
   if (!confirm(`Gerar uma palavra-passe nova para ${u.nome}? A actual deixa de funcionar e as sessões abertas terminam.`)) return;
   const r = await accao.correr(() => recursoUtilizadores.reporPalavraPasse(u.id));
   if (r) {
-    credenciais.value = { nome: u.nome, utilizador: r.nomeUtilizador, telefone: telemovel(u.telefone), palavraPasse: r.palavraPasse };
+    credenciais.value = { nome: u.nome, utilizador: r.nomeUtilizador, telefone: telemovel(u.telefone), email: u.email ?? null, palavraPasse: r.palavraPasse };
     executar();
   }
 }
@@ -119,7 +119,7 @@ async function gerarAcessos() {
   executar();
 }
 const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c) => ({
-  nome: c.utilizador.nome, utilizador: c.utilizador.nomeUtilizador, telefone: telemovel(c.utilizador.telefone), numeroAgente: c.numeroAgente,
+  nome: c.utilizador.nome, utilizador: c.utilizador.nomeUtilizador, telefone: telemovel(c.utilizador.telefone), email: c.utilizador.email ?? null, numeroAgente: c.numeroAgente,
   palavraPasse: c.palavraPasse, ...extraFolha() })));
 </script>
 
@@ -142,6 +142,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
       <dt>Utilizador</dt><dd id="novo-utilizador" class="font-monospace">{{ credenciais.utilizador }}</dd>
       <dt>Palavra-passe</dt><dd id="nova-palavra-passe" class="font-monospace">{{ credenciais.palavraPasse }}</dd>
       <template v-if="credenciais.telefone"><dt>Ou entre com o telemóvel</dt><dd>{{ credenciais.telefone }}</dd></template>
+      <template v-if="credenciais.email"><dt>Ou entre com o email</dt><dd>{{ credenciais.email }}</dd></template>
     </dl>
     <div class="d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-sm btn-outline-dark" @click="imprimirFolha">Imprimir folha de acesso</button>
@@ -162,7 +163,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
       <div class="col-md-2">
         <label class="form-label" for="u-email">Email <span class="text-body-secondary small">(opcional)</span></label>
         <input id="u-email" v-model="novo.email" type="email" class="form-control" aria-describedby="u-email-ajuda" />
-        <div id="u-email-ajuda" class="form-text">Só para recuperar a palavra-passe.</div>
+        <div id="u-email-ajuda" class="form-text">Para entrar também com ele e recuperar a palavra-passe.</div>
       </div>
       <div class="col-md-3">
         <label class="form-label" for="u-perfil">Perfil</label>

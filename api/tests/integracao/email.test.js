@@ -28,8 +28,8 @@ describe('email: confirmação', () => {
     expect(m.assunto).toBe('Confirme o seu email no PJschool');
     expect(m.texto).toContain('http://localhost:5173/#/confirmar-email?codigo=');
     expect(m.html).toContain('Confirmar o email');
-    // A equipa entra com o utilizador ou o telemóvel: o email lembra-lhe o número
-    expect(m.texto).toContain(`use o seu utilizador, ${criar.body.utilizador.nomeUtilizador}, ou o seu telemóvel`);
+    // A equipa entra com o utilizador, o telemóvel ou o email: o email lembra-lhe o número
+    expect(m.texto).toContain(`use o seu utilizador, ${criar.body.utilizador.nomeUtilizador}, o seu telemóvel ou este email`);
 
     const antes = await entrar('rita.confirma@lda101.test', criar.body.palavraPasse);
     expect(antes.body.utilizador.emailConfirmado).toBe(false);
