@@ -1,19 +1,22 @@
 import { LIMIAR, posicaoNaTurma, QuadroHonra } from '../../dominio/quadroHonra/index.js';
 import { naoEncontrado } from '../../dominio/partilhado/erros.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso do quadro de honra (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioQuadroHonra da ligação do pedido (consultas)
  *   turmas       { listar(u) }  as turmas que o utilizador vê no ano lectivo activo
  *   portal       { alunosPermitidos(u) }  os alunos que o encarregado ou o aluno pode ver
- *   auditoria    { registar(executor, u, registo) }
  *   imagem       { lerFotografia(dataUrl) }  valida a fotografia enviada (tipo e tamanho)
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoQuadroHonra {
-  constructor({ repositorio, turmas, portal, auditoria, imagem }) {
-    Object.assign(this, { repositorio, turmas, portal, auditoria, imagem });
+  constructor({ repositorio, turmas, portal, imagem }) {
+    Object.assign(this, { repositorio, turmas, portal, imagem });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -61,8 +64,9 @@ export class CasoDeUsoQuadroHonra {
     return this.consultas.publicadoDaEscola(u.escolaId);
   }
 
+  /** A escrita corre na ligação do pedido; o evento publica-se numa transacção própria e o observador grava-o. */
   registar(u, quadroId, accao, depois) {
-    return this.auditoria.registar(null, u, { entidade: 'quadro_honra', entidadeId: quadroId, accao, ...(depois ? { depois } : {}) });
+    return this.repositorio.publicar(new DadosAlterados(u, { entidade: 'quadro_honra', entidadeId: quadroId, accao, ...(depois ? { depois } : {}) }));
   }
 }
 
