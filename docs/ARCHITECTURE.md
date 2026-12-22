@@ -176,7 +176,7 @@ Cada linha diz o problema do `CURRENT_STATE.md` que o padrão resolve.
 |---|---|---|
 | **Adapter** de pagamentos | Pagamentos | O PJschool não liga a nenhum serviço de pagamento: a secretaria regista pagamentos feitos fora (numerário, transferência, Multicaixa), `dominio/financas/Pagamento.js`. Não há nada para adaptar. Entra no dia em que se escolher um fornecedor (por exemplo um gateway de referências Multicaixa) |
 | **Adapter** de SMS | SMS | Não há envio de SMS no código; as mensagens vão por ligação de WhatsApp aberta no telemóvel (`web/src/util/acessoPortal.js`, `util/direccao.js`). Entra quando houver um fornecedor de SMS |
-| **Strategy** de cálculo de propinas | Propinas e comparticipações | Hoje há uma só regra: valor fixo por mês com multa percentual (`dominio/financas/Cobranca.js`). As comparticipações não têm regra no código (CURRENT_STATE §8). Uma Strategy sem duas regras diferentes seria complexidade sem uso. Entra quando o António definir o que é uma comparticipação (desconto em percentagem? valor fixo? por aluno ou por classe?) |
+| **Strategy** de cálculo de propinas | Propinas e comparticipações | **Decidido: não entra.** Decisão do António (22 dez 2026): a comparticipação é o que os alunos pagam nas escolas públicas e comparticipadas, como a propina nas privadas; o nome no ecrã fica «Propina» em todas; cada escola define o seu valor e a sua multa por atraso. É a regra que o código já tem (rubricas da escola com valor, meses e multa percentual, `dominio/financas/Cobranca.js`), igual para as três naturezas. Sem duas regras diferentes, uma Strategy seria complexidade sem uso; entra se um dia uma natureza tiver regra própria |
 
 ### 5.3 Três decisões que resolvem os problemas mais graves
 
@@ -461,7 +461,7 @@ Nos dois dias antes do lançamento só entram correcções e o ensaio final; o q
 
 ### 12.3 Fica à espera de decisões
 
-- Strategy de propinas, quando as comparticipações estiverem definidas.
+- Strategy de propinas: decidido que não é precisa (uma só regra para todas as escolas, 22 dez 2026).
 - Adapters de pagamentos e SMS, quando houver fornecedor.
 
 ---
@@ -471,7 +471,7 @@ Nos dois dias antes do lançamento só entram correcções e o ensaio final; o q
 1. **Perfis por composição** (`Utilizador` tem um `Perfil`) em vez de subclasses de `Utilizador` (secção 1.3).
 2. **Fórmulas oficiais na base de dados**; o front-end só pré-visualiza, protegido por um teste de paridade (secção 5.3 a).
 3. **Conflitos offline nas notas**: uma grelha baseada numa versão antiga é recusada (409) e o professor escolhe (secção 5.3 b).
-4. **Ficam de fora por agora:** Adapter de pagamentos, Adapter de SMS e Strategy de propinas (secção 5.2). Para a Strategy é preciso saber o que é uma comparticipação.
+4. **Ficam de fora por agora:** Adapter de pagamentos e Adapter de SMS. A Strategy de propinas não é precisa: a comparticipação segue a mesma regra da propina (secção 5.2).
 5. **Sem TypeScript agora**; `checkJs` na Fase 3, antes do lançamento, com `typescript` como dependência de desenvolvimento (secção 10).
 6. **Nomes das pastas em português** (`dominio/`, `aplicacao/`, `repositorios/`, `controladores/`), como no doc 08 (secção 2).
 7. **Todas as fases antes de 15 de Janeiro**, a começar pela lista da Fase 0 (secção 12).
