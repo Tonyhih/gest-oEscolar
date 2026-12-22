@@ -4,6 +4,9 @@ import { ou } from './comum.js';
 
 // ======================================================================
 // Certificados (modelos do MED): Ensino Primário, I Ciclo, II Ciclo geral e II Ciclo técnico-profissional
+// Modelo 2 (d.modelo = 2, DE 479/18 e decisões de 22/12/2026): visto no canto superior esquerdo, data de nascimento
+// e nacionalidade só se a escola as quiser, «por disciplinas» no II Ciclo geral, a fórmula da escola no técnico e a
+// assinatura do Subdirector Pedagógico. Os certificados guardados antes (sem `modelo`) saem como foram emitidos.
 // ======================================================================
 const maiuscula = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
@@ -85,25 +88,33 @@ const TABELAS = {
   i_ciclo: (d, larg) => tabelaPorClasses(d, larg),
   // Disciplina | 10.ª | 11.ª | 12.ª | Média Final | Média por Extenso, agrupadas por Formação Geral / Específica / Opção
   ii_ciclo_geral: (d, larg) => tabelaPorClasses(d, larg),
-  // Componentes de formação | Média final | Média por extenso, e no fim MA, PAP, NEC e a Classificação Final do Curso
+  // Componentes de formação | Média final | Média por extenso, e no fim a Classificação Final do Curso pela fórmula
+  // da escola: PC, PAP e (2 × PC + PAP) / 3 (modelo oficial) ou MA, PAP, NEC e (4 × MA + PAP + NEC) / 6
   ii_ciclo_tecnico(d, larg) {
     const nome = Math.round(larg * 0.56);
     const mediaCol = 82;
     const extenso = (v) => (v === null || v === undefined ? '' : `(${maiuscula(porExtenso(v))}) valores`);
     const t = d.tecnico ?? {};
     const linhas = linhasPorComponente(d, (s) => [s.nome, mediaOuTraco(s, ''), s.naoFrequentada ? TRACO : extenso(s.media)]);
-    const fimDisciplinas = linhas.length;
-    linhas.push(
-      ['Média Anual (MA)', ou(t.ma, ''), extenso(t.ma)],
-      ['Prova de Aptidão Profissional (PAP)', ou(t.pap, ''), extenso(t.pap)],
-      ['Nota do Estágio Curricular (NEC)', ou(t.nec, ''), extenso(t.nec)],
-      ['Classificação Final do Curso = (4×MA + PAP + NEC) / 6', ou(t.cfc, ''), extenso(t.cfc)],
-    );
+    const finais = t.formula === '2pc_pap'
+      ? [
+        ['Média por Plano Curricular (PC)', ou(t.ma, ''), extenso(t.ma)],
+        ['Prova de Aptidão Profissional (PAP)', ou(t.pap, ''), extenso(t.pap)],
+        ['Classificação Final por Curso = (2 × PC + PAP) / 3', ou(t.cfc, ''), extenso(t.cfc)],
+      ]
+      : [
+        ['Média Anual (MA)', ou(t.ma, ''), extenso(t.ma)],
+        ['Prova de Aptidão Profissional (PAP)', ou(t.pap, ''), extenso(t.pap)],
+        ['Nota do Estágio Curricular (NEC)', ou(t.nec, ''), extenso(t.nec)],
+        ['Classificação Final do Curso = (4×MA + PAP + NEC) / 6', ou(t.cfc, ''), extenso(t.cfc)],
+      ];
+    linhas.push(...finais);
+    const ultima = linhas.length - 1;
     return {
       colunas: [{ titulo: 'COMPONENTES DE FORMAÇÃO', largura: nome, alinhar: 'left' }, { titulo: 'MÉDIA FINAL', largura: mediaCol },
         { titulo: 'MÉDIA POR EXTENSO', largura: larg - nome - mediaCol, alinhar: 'left' }],
       linhas,
-      destacar: (li) => li === fimDisciplinas + 3,
+      destacar: (li) => li === ultima,
     };
   },
 };
@@ -122,14 +133,30 @@ function tabelaPorClasses(d, larg) {
   };
 }
 
+/** Canto superior esquerdo (modelo 2): «Visto», o cargo, a linha da assinatura e o nome de quem visa. */
+function visto(doc, { cargo, nome }, margem) {
+  const largura = 150;
+  const y = margem - 18;
+  doc.font('Times-Bold').fontSize(9).text('Visto', margem, y, { width: largura, align: 'center' });
+  doc.font('Times-Roman').fontSize(8).text(`O(A) ${cargo ?? 'Director(a)/Secretário(a) Municipal'}`, margem, doc.y, { width: largura, align: 'center' });
+  const linha = doc.y + 16;
+  doc.moveTo(margem + 8, linha).lineTo(margem + largura - 8, linha).lineWidth(0.6).stroke();
+  if (nome) doc.fontSize(8).text(nome, margem, linha + 3, { width: largura, align: 'center' });
+}
+
 export function certificado(d) {
   const m = MODELOS[d.ciclo] ?? MODELOS.i_ciclo;
+  const modelo2 = (d.modelo ?? 1) >= 2;
   const margem = 48;
   const doc = novoDocumento({ titulo: `Certificado ${d.numeroTexto} ${d.aluno.nome}`, margem });
   if (d.rascunho) marcaDagua(doc, 'RASCUNHO');
   const a = d.aluno;
   const e = d.escola;
   const larg = doc.page.width - 2 * margem;
+  if (modelo2 && d.visto) visto(doc, d.visto, margem);
+  // Os modelos oficiais não têm a data de nascimento nem a nacionalidade (a escola pode pô-las)
+  const comNascimento = !modelo2 || Boolean(d.mostraNascimento);
+  const classificacoes = modelo2 && d.ciclo === 'ii_ciclo_geral' ? 'por disciplinas' : m.classificacoes;
 
   cabecalho(doc, [
     { texto: 'REPÚBLICA DE ANGOLA', negrito: true, tamanho: 13 },
@@ -155,17 +182,18 @@ export function certificado(d) {
     [`${ou(e.director)}, Director(a) ${tipoEscola} ${e.nome}, ${feminino ? 'criada' : 'criado'} sob o Decreto Executivo n.º `
       + `${ou(e.decretoCriacao, '______/______')}, certifica que `],
     [a.nome, true],
-    [`, filho(a) de ${ou(a.nomePai)} e de ${ou(a.nomeMae)}, nascido(a) aos ${data(a.dataNascimento, '____/____/______')}, `
+    [`, filho(a) de ${ou(a.nomePai)} e de ${ou(a.nomeMae)}, `
+      + `${comNascimento ? `nascido(a) aos ${data(a.dataNascimento, '____/____/______')}, ` : ''}`
       + `natural de ${ou(a.naturalidade)}, Município de ${ou(a.municipioNaturalidade)}, Província de ${ou(a.provinciaNaturalidade)}, `
-      + `${m.nacionalidade ? `nacionalidade ${ou(a.nacionalidade, 'Angolana')}, ` : ''}`
-      + `portador(a) do B.I./Passaporte n.º ${ou(a.documentoNumero)}, passado pelo Arquivo de Identificação de `
+      + `${m.nacionalidade && comNascimento ? `nacionalidade ${ou(a.nacionalidade, 'Angolana')}, ` : ''}`
+      + `portador(a) do B.I./Passaporte n.º ${ou(a.documentoNumero)}, passado pelo ${a.documentoEmissaoEntidade || 'Arquivo de Identificação'} de `
       + `${ou(a.documentoEmissaoLocal)} aos ${data(a.documentoEmissaoData, '____/____/______')}, `
       + `concluiu no ano lectivo ${ou(d.anoConclusao, '________')} o ${m.prefixoCiclo ?? ''}`],
     [m.nomeCiclo, true],
     ...(m.area ? [[`, ${m.area} `], [ou(d.curso?.nome), true]] : []),
     [`, conforme o disposto na alínea ${m.alinea} do artigo 109.º da LBSEE n.º 17/16, de 7 de Outubro, com a Média Final de `],
     [`${ou(d.mediaGeral, '___')} (${maiuscula(extensoMedia) || '__________'}) valores`, true],
-    [`, obtida nas seguintes classificações ${m.classificacoes}:`],
+    [`, obtida nas seguintes classificações ${classificacoes}:`],
   ];
   doc.fontSize(11);
   paragrafo(doc, partes, { x: margem, y: doc.y, width: larg, align: 'justify', lineGap: 2 });
@@ -192,8 +220,11 @@ export function certificado(d) {
   const p = partesData(d.dataEmissao);
   doc.text(`${ou(e.municipio, '__________')}, aos ${p.dia} de ${p.mes} de ${p.ano}.`, margem, doc.y,
     { width: larg, align: d.ciclo === 'primario' ? 'left' : 'center' });
-  assinaturas(doc, [{ titulo: 'Conferido por', nome: d.conferidoPor }, { titulo: 'O(A) Director(a)', nome: e.director }],
-    { y: doc.y + 12, larguraLinha: 180 });
+  // No técnico também assina o Subdirector Pedagógico (DP 167/23, art. 54.º)
+  const tresAssinaturas = modelo2 && d.ciclo === 'ii_ciclo_tecnico';
+  assinaturas(doc, [{ titulo: 'Conferido por', nome: d.conferidoPor }, { titulo: 'O(A) Director(a)', nome: e.director },
+    ...(tresAssinaturas ? [{ titulo: 'O(A) Subdirector(a) Pedagógico(a)', nome: e.subdirectorPedagogico }] : [])],
+  { y: doc.y + 12, larguraLinha: tresAssinaturas ? 150 : 180 });
   rodape(doc, `${d.rascunho ? 'RASCUNHO sem valor legal. ' : ''}Documento n.º ${d.numeroTexto} emitido pelo sistema PJschool em ${dataCurta(d.dataEmissao)}. `
     + 'Válido só com a assinatura do(a) Director(a) e o carimbo a óleo/selo branco da escola.');
   return paraBuffer(doc);

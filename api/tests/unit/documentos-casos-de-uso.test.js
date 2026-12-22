@@ -109,9 +109,22 @@ describe('Certificado (domínio)', () => {
       existe: new Set(['d1|10', 'd1|11', 'd1|12']), notas: new Map([['d1|10', 12], ['d1|11', 12], ['d1|12', 12]]),
       curso: { nome: 'Informática', ramo: 'tecnico_profissional' }, estagio: { nota: 18, tfc_nota: 18, ano: '2025' },
     }));
-    expect(p.tecnico).toEqual({ ma: 12, pap: 18, nec: 18, cfc: 14 });
+    expect(p.tecnico).toEqual({ ma: 12, pap: 18, nec: 18, cfc: 14, formula: '4ma_pap_nec' });
     expect(p.mediaGeral).toBe(14);
     expect(p.anoConclusao).toBe('2025');
+  });
+
+  it('técnico-profissional com a fórmula do modelo oficial: CFC = (2 × PC + PAP) / 3, sem pedir a nota do estágio', () => {
+    const p = Certificado.previa(base({
+      ciclo: 'ii_ciclo_tecnico', formula: '2pc_pap',
+      porClasse: new Map([['10', { ano: '2022' }], ['11', { ano: '2023' }], ['12', { ano: '2024' }]]),
+      existe: new Set(['d1|10', 'd1|11', 'd1|12']), notas: new Map([['d1|10', 12], ['d1|11', 12], ['d1|12', 12]]),
+      curso: { nome: 'Informática', ramo: 'tecnico_profissional' }, estagio: { nota: null, tfc_nota: 15, ano: '2025' },
+    }));
+    // (2 × 12 + 15) / 3 = 13
+    expect(p.tecnico).toEqual({ ma: 12, pap: 15, nec: null, cfc: 13, formula: '2pc_pap' });
+    expect(p.mediaGeral).toBe(13);
+    expect(p.emFalta).not.toContain('nota do estágio curricular (NEC)');
   });
 
   it('curso do ensino geral no certificado técnico: pede o certificado certo', () => {

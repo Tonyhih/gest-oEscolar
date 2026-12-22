@@ -70,17 +70,27 @@ describe('II Ciclo técnico-profissional: MA, PAP, NEC e Classificação Final d
     }
   });
 
-  it('agrupa por componente de formação e calcula (4×MA + PAP + NEC) / 6', async () => {
+  // Desde a migração 042 a fórmula é da escola e, por omissão, a do modelo oficial: (2 × PC + PAP) / 3
+  it('agrupa por componente de formação e, por omissão, calcula (2 × PC + PAP) / 3', async () => {
     const r = await ctx.como(B.secretaria).get(`/alunos/${zacarias.id}/certificados/previa?ciclo=ii_ciclo_tecnico`);
     expect(r.status).toBe(200);
     expect(r.body.curso).toEqual({ nome: 'Técnico de Informática', ramo: 'tecnico_profissional' });
     expect(r.body.disciplinas.map((d) => d.componente)).toEqual(['sociocultural', 'sociocultural', 'sociocultural', 'cientifica', 'tecnica', 'tecnica']);
     // Programação (14 + 15 + 16) / 3 = 15; as outras (11 + 12 + 13) / 3 = 12
     expect(porNome(r, 'Técnicas e Linguagens de Programação').media).toBe(15);
-    // MA = (5 × 12 + 15) / 6 = 12,5 → 13; CFC = (4 × 13 + 14 + 15) / 6 = 13,5 → 14
-    expect(r.body.tecnico).toEqual({ ma: 13, pap: 14, nec: 15, cfc: 14 });
-    expect(r.body.mediaGeral).toBe(14);
+    // PC (= MA) = (5 × 12 + 15) / 6 = 12,5 → 13; CFC = (2 × 13 + 14) / 3 = 13,33 → 13
+    expect(r.body.tecnico).toEqual({ ma: 13, pap: 14, nec: 15, cfc: 13, formula: '2pc_pap' });
+    expect(r.body.mediaGeral).toBe(13);
     expect(r.body.emFalta).toEqual([]);
+  });
+
+  it('com a fórmula (4×MA + PAP + NEC) / 6 escolhida pela escola', async () => {
+    expect((await ctx.como(B.director).patch('/escola').send({ formulaCfcTecnico: '4ma_pap_nec' })).status).toBe(200);
+    const r = await ctx.como(B.secretaria).get(`/alunos/${zacarias.id}/certificados/previa?ciclo=ii_ciclo_tecnico`);
+    // CFC = (4 × 13 + 14 + 15) / 6 = 13,5 → 14
+    expect(r.body.tecnico).toEqual({ ma: 13, pap: 14, nec: 15, cfc: 14, formula: '4ma_pap_nec' });
+    expect(r.body.mediaGeral).toBe(14);
+    await ctx.como(B.director).patch('/escola').send({ formulaCfcTecnico: '2pc_pap' });
   });
 
   it('emite e imprime o certificado do técnico-profissional', async () => {
@@ -93,7 +103,13 @@ describe('II Ciclo técnico-profissional: MA, PAP, NEC e Classificação Final d
 
   it('sem as notas do estágio e da PAP, diz o que falta; o certificado do geral não serve a um curso técnico', async () => {
     const albertina = await alunoPorNome(ctx, 'Albertina Sakaita');
-    const r = await ctx.como(B.secretaria).get(`/alunos/${albertina.id}/certificados/previa?ciclo=ii_ciclo_tecnico`);
+    // A fórmula oficial não usa a nota do estágio; a outra pede-a
+    let r = await ctx.como(B.secretaria).get(`/alunos/${albertina.id}/certificados/previa?ciclo=ii_ciclo_tecnico`);
+    expect(r.body.emFalta).toContain('nota da prova de aptidão profissional (PAP: nota do TFC)');
+    expect(r.body.emFalta).not.toContain('nota do estágio curricular (NEC)');
+    await ctx.como(B.director).patch('/escola').send({ formulaCfcTecnico: '4ma_pap_nec' });
+    r = await ctx.como(B.secretaria).get(`/alunos/${albertina.id}/certificados/previa?ciclo=ii_ciclo_tecnico`);
+    await ctx.como(B.director).patch('/escola').send({ formulaCfcTecnico: '2pc_pap' });
     expect(r.body.emFalta).toEqual(expect.arrayContaining([
       'nota do estágio curricular (NEC)', 'nota da prova de aptidão profissional (PAP: nota do TFC)']));
     const geral = await ctx.como(B.secretaria).get(`/alunos/${zacarias.id}/certificados/previa?ciclo=ii_ciclo_geral`);

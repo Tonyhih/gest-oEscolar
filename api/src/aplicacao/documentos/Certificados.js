@@ -54,12 +54,19 @@ export class PreviaCertificado extends CasoDeUsoDocumentos {
     const componentes = Certificado.temComponentes(ciclo)
       ? await c.componentesDisciplinas(u.escolaId, codigos, curso?.id ?? null) : new Map();
     const estagio = ciclo === 'ii_ciclo_tecnico' ? await c.estagioDoAluno(alunoId) : null;
+    // A fórmula da Classificação Final do Curso é da escola (Configuração › Dados da escola)
+    const formula = ciclo === 'ii_ciclo_tecnico' ? (await this.dadosEscola(u)).formulaCfcTecnico ?? undefined : undefined;
 
-    return Certificado.previa({ ciclo, aluno, porClasse, doHistorico, ordem, existe, notas, componentes, curso, estagio });
+    return Certificado.previa({ ciclo, aluno, porClasse, doHistorico, ordem, existe, notas, componentes, curso, estagio, formula });
   }
 }
 
-/** Emite o certificado. Sem rascunho, exige tudo completo e atribui o número seguinte (N.º x/ano). */
+/**
+ * Emite o certificado. Sem rascunho, exige tudo completo e atribui o número seguinte (N.º x/ano).
+ * Modelo 2 (DE 479/18, decisões de 22/12/2026): o visto no canto superior esquerdo, a data de nascimento só se a
+ * escola a quiser e, no técnico, a assinatura do Subdirector Pedagógico. Os certificados guardados antes não têm
+ * `modelo` e reimprimem-se como foram emitidos.
+ */
 export class EmitirCertificado extends CasoDeUsoDocumentos {
   async executar(u, alunoId, { ciclo, livroRegisto, folhaRegisto, conferidoPor, rascunho }) {
     const p = await new PreviaCertificado(this).executar(u, alunoId, ciclo);
@@ -81,6 +88,8 @@ export class EmitirCertificado extends CasoDeUsoDocumentos {
         disciplinas: p.disciplinas, mediaGeral: p.mediaGeral, tecnico: p.tecnico, anoConclusao: p.anoConclusao,
         livroRegisto: livroRegisto ?? null, folhaRegisto: folhaRegisto ?? null, conferidoPor: conferidoPor ?? null,
         dataEmissao, rascunho: Boolean(rascunho), numeroTexto: DocumentoEmitido.numeroTexto(numero, ano),
+        modelo: 2, visto: { cargo: this.catalogo?.vistoDoCiclo(ciclo) ?? null, nome: escola.vistoNome ?? null },
+        mostraNascimento: Boolean(escola.certificadoMostraNascimento),
       };
       const documento = await uow.inserirDocumento({
         escolaId: u.escolaId, tipo: 'certificado', ciclo, numero, ano, alunoId, rascunho: Boolean(rascunho), dados, emitidoPor: u.id,

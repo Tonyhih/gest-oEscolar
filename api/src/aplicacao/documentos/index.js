@@ -18,6 +18,7 @@ import { TermoPdf } from './Termo.js';
 import { PreviaCertificado, EmitirCertificado } from './Certificados.js';
 import { EmitirDeclaracao } from './Declaracoes.js';
 import { ObterDocumento, ListarDocumentos, DocumentoPdf } from './Emitidos.js';
+import { catalogoDocumentos } from './catalogo.js';
 
 export { MiniPautaTrimestre, PautaPdf, TermoPdf, PreviaCertificado, EmitirCertificado, EmitirDeclaracao, ObterDocumento, ListarDocumentos, DocumentoPdf };
 
@@ -46,6 +47,7 @@ export function dependenciasDocumentos(ligacao) {
     transicao: { decidirTransicao },
     cabecalho: { contexto, dadosEscola, hoje },
     pdf: { pauta: pdf.pauta, termo: pdf.termo, certificado: pdf.certificado, declaracao: pdf.declaracao },
+    catalogo: catalogoDocumentos,
   };
 }
 

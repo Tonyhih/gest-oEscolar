@@ -53,6 +53,11 @@ describe('Médias do certificado', () => {
   it('Classificação Final do Curso: (4 × MA + PAP + NEC) / 6, só com as três notas', () => {
     expect(classificacaoFinalCurso({ ma: 14, pap: 15, nec: 16 })).toBe(15);
     expect(classificacaoFinalCurso({ ma: 14, pap: null, nec: 16 })).toBeNull();
+    // Modelo oficial (DE 479/18): (2 × PC + PAP) / 3, sem a nota do estágio
+    expect(classificacaoFinalCurso({ ma: 14, pap: 15, nec: null }, '2pc_pap')).toBe(14);
+    expect(classificacaoFinalCurso({ ma: 13, pap: 15, nec: 20 }, '2pc_pap')).toBe(14);
+    expect(classificacaoFinalCurso({ ma: 14, pap: null, nec: 16 }, '2pc_pap')).toBeNull();
+    expect(() => classificacaoFinalCurso({ ma: 14, pap: 15, nec: 16 }, 'outra')).toThrow(TypeError);
     expect(notaArredondadaOuNula(undefined)).toBeNull();
     expect(notaArredondadaOuNula('13.5')).toBe(14);
   });

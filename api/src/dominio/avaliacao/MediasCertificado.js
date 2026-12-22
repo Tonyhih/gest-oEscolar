@@ -5,8 +5,9 @@
  *
  *   Média de cada disciplina: média das notas finais das classes em que existe, arredondada à unidade.
  *   Média geral: média das médias das disciplinas, arredondada à unidade.
- *   Técnico-profissional: a média geral é a Média Anual (MA); a Classificação Final do Curso é
- *   (4 × MA + PAP + NEC) / 6, arredondada à unidade.
+ *   Técnico-profissional: a média geral é a Média Anual (MA), que o modelo oficial chama Média por Plano
+ *   Curricular (PC); a Classificação Final do Curso é, à escolha da escola (decisão de 22/12/2026), a do modelo
+ *   oficial (DE 479/18), (2 × PC + PAP) / 3, ou (4 × MA + PAP + NEC) / 6, arredondada à unidade.
  *
  * O arredondamento corta primeiro ao cêntimo e depois arredonda à unidade, como sempre se fez nos certificados.
  */
@@ -18,7 +19,15 @@ export const mediaArredondada = (valores) => arredondarNota(valores.reduce((s, v
 /** Nota de estágio ou de PAP arredondada à unidade; em falta fica null. */
 export const notaArredondadaOuNula = (v) => (v === null || v === undefined ? null : arredondarNota(Number(v)));
 
-/** Classificação Final do Curso no técnico-profissional; null se faltar alguma das três notas. */
-export function classificacaoFinalCurso({ ma, pap, nec }) {
+/** As notas que cada fórmula da Classificação Final do Curso usa. */
+export const NOTAS_DA_FORMULA = Object.freeze({ '2pc_pap': Object.freeze(['ma', 'pap']), '4ma_pap_nec': Object.freeze(['ma', 'pap', 'nec']) });
+
+/**
+ * Classificação Final do Curso no técnico-profissional; null se faltar alguma das notas que a fórmula usa.
+ * Sem fórmula, (4 × MA + PAP + NEC) / 6, como sempre se fez no PJschool.
+ */
+export function classificacaoFinalCurso({ ma, pap, nec }, formula = '4ma_pap_nec') {
+  if (!NOTAS_DA_FORMULA[formula]) throw new TypeError(`Fórmula desconhecida: ${formula}`);
+  if (formula === '2pc_pap') return ma !== null && pap !== null ? arredondarNota((2 * ma + pap) / 3) : null;
   return ma !== null && pap !== null && nec !== null ? arredondarNota((4 * ma + pap + nec) / 6) : null;
 }
