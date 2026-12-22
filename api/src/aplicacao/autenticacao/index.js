@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), no contexto de sistema nas entradas públicas e no da escola do utilizador
 // depois. Sem contentor de injecção: as dependências criam-se aqui, à mão.
 import { RepositorioAutenticacao, ConsultasAutenticacao } from '../../repositorios/RepositorioAutenticacao.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { chaveEntrada, comBloqueio } from '../tentativas/index.js';
 import { comparar, gerarHash, gastarTempo, codigoProvisorio } from '../../infra/seguranca/credenciais.js';
 import { EmissorDeTokens } from '../../infra/seguranca/tokens.js';
@@ -24,9 +24,8 @@ export const sessoesDe = (config) => new Sessoes({ tokens: new EmissorDeTokens(c
 /** As dependências dos casos de uso da autenticação, sobre a ligação do pedido. */
 export function dependenciasAutenticacao(ligacao, config) {
   return {
-    repositorio: new RepositorioAutenticacao(ligacao, ligacao.contexto),
+    repositorio: new RepositorioAutenticacao(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
     credenciais: { comparar, gerarHash, gastarTempo, codigoProvisorio },
     sessoes: sessoesDe(config),
     tentativas: { chaveEntrada, comBloqueio },

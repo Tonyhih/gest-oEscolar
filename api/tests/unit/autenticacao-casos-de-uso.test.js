@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   Sessoes, Entrar, AlterarPalavraPasse, TerminarSessao, RenovarSessao,
 } from '../../src/aplicacao/autenticacao/index.js';
@@ -46,9 +47,18 @@ function autenticacaoFalsa(contas = [], extra = {}) {
     ...extra,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     credenciais: {
       comparar: async (t, h) => h === `hash:${t}`,
       gerarHash: async (t) => `hash:${t}`,
@@ -130,7 +140,7 @@ describe('Palavra-passe e sair', () => {
     expect((await erro(new AlterarPalavraPasse(deps).executar(u, { actual: 'certa', nova: 'certa' }))).message).toMatch(/diferente/);
     const r = await new AlterarPalavraPasse(deps).executar(u, { actual: 'certa', nova: 'Nova12345' });
     expect(registo.gravados).toEqual([['u1', 'hash:Nova12345']]);
-    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'utilizador', entidadeId: 'u1', accao: 'alterar_palavra_passe' }]);
+    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'utilizador', entidadeId: 'u1', accao: 'alterar_palavra_passe', antes: null, depois: null, justificacao: null }]);
     expect(r.token).toBeTruthy();
   });
 

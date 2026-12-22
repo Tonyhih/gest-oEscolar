@@ -1,22 +1,25 @@
 import { ErroAplicacao, regra } from '../../middleware/erros.js';
 import { Entrada, NOME_UTILIZADOR } from '../../dominio/autenticacao/index.js';
 import { sessao } from '../../vistas/utilizadores/sessao.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso da autenticação (Fase 3, RF05–RF06). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioAutenticacao da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido (bloqueio por identificador)
- *   auditoria    { registar(executor, u, registo) }
  *   credenciais  { comparar(texto, hash), gerarHash(texto), gastarTempo(texto), codigoProvisorio(texto) }
  *   sessoes      Sessoes (iniciar, verificar)
  *   tentativas   { chaveEntrada(tipo, valor), comBloqueio(bd, chave, fn) }
  *   telefone     { normalizar(texto), valido(texto) }
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL, bcrypt, JWT nem Express.
  */
 export class CasoDeUsoAutenticacao {
-  constructor({ repositorio, ligacao, auditoria, credenciais, sessoes, tentativas, telefone }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, sessoes, tentativas, telefone });
+  constructor({ repositorio, ligacao, credenciais, sessoes, tentativas, telefone }) {
+    Object.assign(this, { repositorio, ligacao, credenciais, sessoes, tentativas, telefone });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -109,9 +112,9 @@ export class AlterarPalavraPasse extends CasoDeUsoAutenticacao {
     }
     if (actual === nova) throw regra('A nova palavra-passe tem de ser diferente da actual.');
     const hash = await this.credenciais.gerarHash(nova);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.gravarPalavraPasse(u.id, hash);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: u.id, accao: 'alterar_palavra_passe' });
+      eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: u.id, accao: 'alterar_palavra_passe' }));
     });
     return this.sessoes.iniciar(await this.consultas.utilizador(u.id));
   }
