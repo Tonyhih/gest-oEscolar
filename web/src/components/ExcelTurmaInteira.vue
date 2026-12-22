@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
+import { notas } from '@/api/recursos/notas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { ErroFicheiro, aplicarMiniPauta, lerFicheiroTurmaInteira, modeloTurmaInteira, nomeModeloTurma } from '@/util/miniPautaExcel.js';
 import { colunasDoTrimestre, corpoGravacao, disciplinaDaFolha, linhasComTexto, notasInvalidas } from '@/util/excelTurma.js';
@@ -26,7 +26,7 @@ watch(trimestre, () => { plano.value = []; ignoradas.value = []; estado.value = 
 const av = computed(() => props.turma.avaliacao ?? {});
 const regras = computed(() => colunasDoTrimestre(av.value, trimestre.value));
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-const grelhaDe = (d) => api.get(`/turmas/${props.turma.id}/disciplinas/${d.id}/notas`, { trimestre: trimestre.value });
+const grelhaDe = (d) => notas.grelha(props.turma.id, d.id, trimestre.value);
 
 async function descarregar() {
   estado.value = { ocupado: true, erro: '', resumo: '' };
@@ -96,7 +96,7 @@ async function gravarTudo() {
   const falharam = [];
   for (const p of plano.value) {
     try {
-      await api.put(`/turmas/${props.turma.id}/disciplinas/${p.disciplina.id}/notas`, p.corpo,
+      await notas.gravarGrelha(props.turma.id, p.disciplina.id, p.corpo,
         { trimestre: trimestre.value, justificacao: p.bloqueado ? justificacao.value.trim() : undefined }, { fila: false });
       gravadas.push(p.disciplina.sigla);
     } catch (e) { falharam.push(`${p.disciplina.sigla} (${e.message})`); }

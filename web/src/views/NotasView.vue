@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, descarregar } from '@/api/cliente.js';
+import { api } from '@/api/cliente.js';
+import { notas, pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { lerNota, nota1 } from '@/util/formatar.js';
@@ -44,7 +45,7 @@ const linhas = ref([]);
 /** A última alteração da grelha que esta página conhece (conflito de versão, F0.10). */
 const versao = ref(null);
 const grelha = usePedido(async () => {
-  const r = await api.get(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, { trimestre: trimestre.value });
+  const r = await notas.grelha(props.id, props.disciplina, trimestre.value);
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
   linhas.value = r.map((l) => ({ ...l, ed: { ac: l.ac.map(txt), npp: txt(l.npp), npt: txt(l.npt), exame: txt(l.exame) } }));
   // A versão que esta grelha conhece: se outra pessoa gravar depois, o servidor recusa e a pessoa escolhe (F0.10)
@@ -118,7 +119,7 @@ async function gravar({ porCima = false } = {}) {
     .map((l) => ({ matricula: l.matricula, ac: l.ed.ac.map(lerNota),
                    npp: semProvas.value ? null : lerNota(l.ed.npp), npt: semProvas.value ? null : lerNota(l.ed.npt) }));
   if (!corpo.length) return;
-  const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/notas`, corpo,
+  const r = await accao.correr(() => notas.gravarGrelha(props.id, props.disciplina, corpo,
     query({ trimestre: trimestre.value, versao: versao.value && porCima !== true ? versao.value : undefined })),
     mestre.value ? 'Notas gravadas pelo acesso mestre e registadas na auditoria.' : 'Notas gravadas.');
   if (r) grelha.executar();
@@ -129,12 +130,12 @@ const podeExame = computed(() => t.value?.avaliacao.classeDeExame && (ehProfesso
 const resultadosExame = ref({});
 async function gravarExames() {
   const corpo = linhas.value.filter((l) => l.ed.exame !== '').map((l) => ({ matricula: l.matricula, exame: lerNota(l.ed.exame) }));
-  const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${props.disciplina}/exame`, corpo, query()), 'Notas de exame gravadas.');
+  const r = await accao.correr(() => notas.gravarExames(props.id, props.disciplina, corpo, query()), 'Notas de exame gravadas.');
   if (r) resultadosExame.value = Object.fromEntries(r.map((x) => [x.matricula, x]));
 }
 
-const miniPauta = () => accao.correr(() => descarregar(`/turmas/${props.id}/disciplinas/${props.disciplina}/mini-pauta`,
-  `mini-pauta-${sigla.value}-${trimestre.value}-trimestre.pdf`, { trimestre: trimestre.value }));
+const miniPauta = () => accao.correr(() => notas.miniPautaPdf(props.id, props.disciplina,
+  `mini-pauta-${sigla.value}-${trimestre.value}-trimestre.pdf`, trimestre.value));
 
 // ---------------------------------------------------------------- Mini-pauta em Excel
 // A mesma de «Lançar notas»: também para o director no acesso mestre. As notas carregadas ficam na grelha por gravar.
@@ -173,7 +174,7 @@ const aSeguirExcel = computed(() => {
 // ---------------------------------------------------------------- Mudar de disciplina e voltar
 // O director vê todas as disciplinas do plano (também as que ainda não têm professor); o professor, as suas
 // (todas, se for o director de turma); os outros perfis, as que têm professor
-const planoDirector = usePedido(() => (mestre.value ? api.get(`/turmas/${props.id}/pautas/trimestres/1`).then((p) => p.disciplinas ?? []) : Promise.resolve([])),
+const planoDirector = usePedido(() => (mestre.value ? pautas.trimestral(props.id, 1).then((p) => p.disciplinas ?? []) : Promise.resolve([])),
   { inicial: [] });
 const disciplinasTurma = computed(() => {
   if (mestre.value && planoDirector.dados.value.length) return planoDirector.dados.value.map((d) => ({ id: d.id, sigla: d.sigla, nome: d.nome }));
@@ -201,7 +202,7 @@ function abrirCorrecao(l) {
 }
 async function corrigir() {
   const c = correcao.value;
-  const r = await accao.correr(() => api.post(`/notas/${c.linha.id}/correccoes`,
+  const r = await accao.correr(() => notas.corrigir(c.linha.id,
     { campo: c.campo, valor: lerNota(c.valor), justificacao: c.justificacao }), 'Nota corrigida e registada na auditoria.');
   if (r) { correcao.value = null; grelha.executar(); }
 }
