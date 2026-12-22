@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
 import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { alunos as recursoAlunos, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';

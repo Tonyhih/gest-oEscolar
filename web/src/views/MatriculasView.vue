@@ -1,6 +1,5 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
 import { encarregados as recursoEncarregados, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';

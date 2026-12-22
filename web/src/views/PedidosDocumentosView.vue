@@ -1,7 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
 import { pedidosDocumentos } from '@/api/recursos/academico.js';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';

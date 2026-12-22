@@ -1,6 +1,5 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
 import { estagios as recursoEstagios, professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';

@@ -1,6 +1,5 @@
 <script setup>
 import { reactive } from 'vue';
-import { api } from '@/api/cliente.js';
 import { escola, utilizadores as recursoUtilizadores } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';

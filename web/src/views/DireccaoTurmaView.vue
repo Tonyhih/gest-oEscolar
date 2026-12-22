@@ -1,7 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
 import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { encarregados as recursoEncarregados } from '@/api/recursos/alunos.js';
 import { faltas as recursoFaltas } from '@/api/recursos/faltas.js';
