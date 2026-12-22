@@ -1,4 +1,4 @@
-import { classificacaoFinalCurso, mediaArredondada, notaArredondadaOuNula } from '../avaliacao/MediasCertificado.js';
+import { NOTAS_DA_FORMULA, classificacaoFinalCurso, mediaArredondada, notaArredondadaOuNula } from '../avaliacao/MediasCertificado.js';
 
 // Certificados (modelos do MED): Ensino Primário (2.ª, 4.ª e 6.ª), I Ciclo (7.ª, 8.ª e 9.ª), II Ciclo geral
 // (10.ª, 11.ª e 12.ª) e II Ciclo técnico-profissional (10.ª a 13.ª: as notas das disciplinas são da 10.ª à 12.ª;
@@ -38,7 +38,8 @@ export class Certificado {
    * A média de cada disciplina é a média das notas finais das classes em que a disciplina existe (no plano
    * curricular ou no histórico), arredondada à unidade; nas outras classes o certificado mostra «—».
    * A média geral é a média das médias das disciplinas, também arredondada à unidade.
-   * No técnico-profissional, essa é a Média Anual (MA) e a Classificação Final do Curso é (4×MA + PAP + NEC) / 6.
+   * No técnico-profissional, essa é a Média Anual (MA, no modelo oficial PC) e a Classificação Final do Curso é a da
+   * fórmula da escola: (2 × PC + PAP) / 3 ou (4 × MA + PAP + NEC) / 6. Sem fórmula, a segunda, como até agora.
    *
    * @param {object} p
    * @param {string} p.ciclo
@@ -51,8 +52,9 @@ export class Certificado {
    * @param {Map<string, string>} p.componentes          disciplina → componente de formação
    * @param {{nome: string, ramo: string}|null} p.curso
    * @param {{nota: any, tfc_nota: any, ano: string}|null} [p.estagio]
+   * @param {'2pc_pap'|'4ma_pap_nec'} [p.formula]  fórmula da Classificação Final do Curso (técnico-profissional)
    */
-  static previa({ ciclo, aluno, porClasse, doHistorico, ordem, existe, notas, componentes, curso, estagio = null }) {
+  static previa({ ciclo, aluno, porClasse, doHistorico, ordem, existe, notas, componentes, curso, estagio = null, formula = '4ma_pap_nec' }) {
     const codigos = CLASSES_CICLO[ciclo];
     let disciplinas = [...ordem].map(([id, nome]) => {
       const valores = codigos.map((c) => (existe.has(`${id}|${c}`) ? notas.get(`${id}|${c}`) ?? null : null));
@@ -101,11 +103,12 @@ export class Certificado {
     if (ciclo === 'ii_ciclo_tecnico') {
       const nec = notaArredondadaOuNula(estagio?.nota);
       const pap = notaArredondadaOuNula(estagio?.tfc_nota);
-      if (nec === null) emFalta.push('nota do estágio curricular (NEC)');
+      const usa = NOTAS_DA_FORMULA[formula] ?? NOTAS_DA_FORMULA['4ma_pap_nec'];
+      if (nec === null && usa.includes('nec')) emFalta.push('nota do estágio curricular (NEC)');
       if (pap === null) emFalta.push('nota da prova de aptidão profissional (PAP: nota do TFC)');
       const ma = mediaGeral;
-      const cfc = classificacaoFinalCurso({ ma, pap, nec });
-      tecnico = { ma, pap, nec, cfc };
+      const cfc = classificacaoFinalCurso({ ma, pap, nec }, formula);
+      tecnico = { ma, pap, nec, cfc, formula };
       mediaGeral = cfc;
       anoEstagio = estagio?.ano ?? null;
     }

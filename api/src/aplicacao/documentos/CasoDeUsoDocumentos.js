@@ -14,6 +14,7 @@ import { naoEncontrado } from '../../middleware/erros.js';
  *   transicao    { decidirTransicao(regras, notas) }
  *   cabecalho    { contexto(bd, u, turma), dadosEscola(bd, escolaId), hoje() }
  *   pdf          { pauta(d), termo(d), certificado(d), declaracao(d) }
+ *   catalogo     CatalogoDocumentos (modelos do DE 479/18: visto de cada ciclo, cursos)
  *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
  * repositorio.publicar, no termo) e o observador grava-o.
@@ -22,8 +23,8 @@ import { naoEncontrado } from '../../middleware/erros.js';
  * Inversão de dependências: sem SQL nem Express; tudo chega pelo construtor.
  */
 export class CasoDeUsoDocumentos {
-  constructor({ repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf }) {
-    Object.assign(this, { repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf });
+  constructor({ repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf, catalogo }) {
+    Object.assign(this, { repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf, catalogo });
   }
 
   get consultas() { return this.repositorio.consultas; }

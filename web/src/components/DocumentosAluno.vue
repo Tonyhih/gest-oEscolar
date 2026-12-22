@@ -138,10 +138,17 @@ const reimprimir = (d) => accao.correr(() => documentosAluno.documentoPdf(d.id,
               </template>
             </tbody>
             <tfoot v-if="previa.tecnico" class="fw-semibold">
-              <tr><td class="text-start" :colspan="previa.classes.length + 1">Média Anual (MA)</td><td>{{ previa.tecnico.ma ?? '…' }}</td></tr>
-              <tr><td class="text-start" :colspan="previa.classes.length + 1">Prova de Aptidão Profissional (PAP: nota do TFC)</td><td>{{ previa.tecnico.pap ?? '…' }}</td></tr>
-              <tr><td class="text-start" :colspan="previa.classes.length + 1">Nota do Estágio Curricular (NEC)</td><td>{{ previa.tecnico.nec ?? '…' }}</td></tr>
-              <tr><td class="text-start" :colspan="previa.classes.length + 1">Classificação Final do Curso = (4×MA + PAP + NEC) / 6</td><td>{{ previa.tecnico.cfc ?? '…' }}</td></tr>
+              <template v-if="previa.tecnico.formula === '2pc_pap'">
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Média por Plano Curricular (PC)</td><td>{{ previa.tecnico.ma ?? '…' }}</td></tr>
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Prova de Aptidão Profissional (PAP: nota do TFC)</td><td>{{ previa.tecnico.pap ?? '…' }}</td></tr>
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Classificação Final por Curso = (2 × PC + PAP) / 3</td><td>{{ previa.tecnico.cfc ?? '…' }}</td></tr>
+              </template>
+              <template v-else>
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Média Anual (MA)</td><td>{{ previa.tecnico.ma ?? '…' }}</td></tr>
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Prova de Aptidão Profissional (PAP: nota do TFC)</td><td>{{ previa.tecnico.pap ?? '…' }}</td></tr>
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Nota do Estágio Curricular (NEC)</td><td>{{ previa.tecnico.nec ?? '…' }}</td></tr>
+                <tr><td class="text-start" :colspan="previa.classes.length + 1">Classificação Final do Curso = (4×MA + PAP + NEC) / 6</td><td>{{ previa.tecnico.cfc ?? '…' }}</td></tr>
+              </template>
             </tfoot>
           </table>
         </div>
