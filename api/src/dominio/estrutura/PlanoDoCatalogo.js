@@ -50,7 +50,7 @@ export class PlanoDoCatalogo {
    * @param {object[]} p.linhas              as linhas pedidas: { catalogo } ou { disciplina }, com carga, chave e componente
    * @returns {{ curso: null | { id: string, ligar: string | null } | { novo: object },
    *             disciplinasNovas: object[], disciplinasALigar: object[], linhas: object[] }}
-   *   cada linha tem `disciplina` (id da escola) ou `nova` (índice em disciplinasNovas)
+   *   cada linha tem `disciplina` (id da escola) ou `nova` (índice em disciplinasNovas); o outro fica null
    */
   static preparar({ curso, catalogo, cursosEscola, disciplinasEscola, linhas }) {
     let cursoDaEscola = null;
@@ -70,7 +70,7 @@ export class PlanoDoCatalogo {
       const resto = { cargaHorariaSemanal: l.cargaHorariaSemanal, chave: l.chave ?? false, componente: l.componente ?? null };
       if (l.disciplina) {
         if (!idsEscola.has(l.disciplina)) throw regra('Uma das disciplinas indicadas não é desta escola.');
-        return { disciplina: l.disciplina, ...resto };
+        return { disciplina: l.disciplina, nova: null, ...resto };
       }
       const doCatalogo = catalogo.get(l.catalogo);
       if (!doCatalogo) throw regra('Uma das disciplinas indicadas não está no catálogo.');
@@ -79,14 +79,14 @@ export class PlanoDoCatalogo {
         if (!existente.catalogo_disciplina && !disciplinasALigar.some((d) => d.id === existente.id)) {
           disciplinasALigar.push({ id: existente.id, catalogoDisciplina: doCatalogo.codigo });
         }
-        return { disciplina: existente.id, ...resto };
+        return { disciplina: existente.id, nova: null, ...resto };
       }
       const ja = disciplinasNovas.findIndex((d) => d.catalogoDisciplina === doCatalogo.codigo);
-      if (ja >= 0) return { nova: ja, ...resto };
+      if (ja >= 0) return { disciplina: null, nova: ja, ...resto };
       const sigla = PlanoDoCatalogo.siglaLivre(doCatalogo.sigla, siglas);
       siglas.add(sigla);
       disciplinasNovas.push({ nome: doCatalogo.nome, sigla, catalogoDisciplina: doCatalogo.codigo });
-      return { nova: disciplinasNovas.length - 1, ...resto };
+      return { disciplina: null, nova: disciplinasNovas.length - 1, ...resto };
     });
     const chaves = resultado.map((l) => (l.disciplina ? `e:${l.disciplina}` : `n:${l.nova}`));
     if (new Set(chaves).size !== chaves.length) throw regra('Uma disciplina não se pode repetir no mesmo plano.');

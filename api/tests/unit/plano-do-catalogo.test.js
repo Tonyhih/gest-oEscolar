@@ -44,9 +44,9 @@ describe('Plano a partir do catálogo', () => {
     expect(p.disciplinasALigar).toEqual([{ id: 'lp', catalogoDisciplina: 'd001' }]);
     expect(p.disciplinasNovas).toEqual([{ nome: 'Projecto Tecnológico', sigla: 'PT2', catalogoDisciplina: 'd090' }]);
     expect(p.linhas).toEqual([
-      { disciplina: 'lp', cargaHorariaSemanal: 3, chave: false, componente: null },
-      { nova: 0, cargaHorariaSemanal: 8, chave: true, componente: null },
-      { disciplina: 'pt', cargaHorariaSemanal: undefined, chave: false, componente: null },
+      { disciplina: 'lp', nova: null, cargaHorariaSemanal: 3, chave: false, componente: null },
+      { disciplina: null, nova: 0, cargaHorariaSemanal: 8, chave: true, componente: null },
+      { disciplina: 'pt', nova: null, cargaHorariaSemanal: undefined, chave: false, componente: null },
     ]);
   });
 
