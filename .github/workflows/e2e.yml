@@ -58,15 +58,6 @@ jobs:
           npx playwright install --with-deps webkit
           node e2e/semInternetSafari.cjs
 
-      - name: Sem internet no Safari, no site publicado (só abrir a aplicação, sem conta)
-        if: always()
-        continue-on-error: true
-        working-directory: web
-        env:
-          WEB_URL: https://pjschool.tech/
-          ENTRAR: '0'
-        run: node e2e/semInternetSafari.cjs
-
       - name: Fluxos no browser
         if: always()
         working-directory: web

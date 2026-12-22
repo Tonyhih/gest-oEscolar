@@ -1,6 +1,6 @@
 // Sem internet no motor do Safari (WebKit, o mesmo do iPhone): a aplicação já aberta uma vez com internet tem de
-// voltar a abrir sem rede, em qualquer ecrã. Também se corre contra o site publicado (WEB_URL=https://pjschool.tech/
-// ENTRAR=0), só para a abertura da aplicação, sem entrar numa conta.
+// voltar a abrir sem rede, em qualquer ecrã, também depois de o telemóvel apagar a cache. Pode correr-se contra o site
+// publicado (WEB_URL=https://pjschool.tech/ ENTRAR=0), só para a abertura da aplicação, sem entrar numa conta.
 // Uso: npm run build && npm run preview, a API em memória, e node e2e/semInternetSafari.cjs
 const { webkit } = require('playwright');
 const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
@@ -16,7 +16,6 @@ async function abrirSemRede(ctx, caminho, esperar) {
   p.on('console', (m) => registo.push(`[${m.type()}] ${m.text()}`));
   p.on('pageerror', (e) => registo.push(`[página] ${e.message}`));
   p.on('requestfailed', (r) => registo.push(`[pedido falhou] ${r.method()} ${r.url()} ${r.failure()?.errorText ?? ''}`));
-  p.on('requestfinished', (r) => registo.push(`[pedido] ${r.method()} ${r.url()}`));
   try {
     await p.goto(`${URL}${caminho}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
     await esperar(p);
@@ -61,15 +60,6 @@ async function abrirSemRede(ctx, caminho, esperar) {
   });
   ok(`service worker a controlar a página; cache ${JSON.stringify(estado)}`);
   await ctx.setOffline(true);
-  // Diagnóstico: o que a cache e o service worker respondem para a raiz, já sem rede
-  console.log('diagnóstico', JSON.stringify(await p.evaluate(async () => {
-    const r = {};
-    const m = await caches.match(new URL('./', location.href).href, { ignoreVary: true });
-    r.cache = m ? { status: m.status, redirected: m.redirected, type: m.type, url: m.url, tamanho: (await m.clone().text()).length } : null;
-    try { const f = await fetch('./'); r.fetch = { status: f.status, redirected: f.redirected, url: f.url }; } catch (e) { r.fetch = String(e); }
-    r.cabecalhos = m ? [...m.headers].map(([k, v]) => `${k}: ${v}`) : [];
-    return r;
-  })));
 
   // Como no ecrã principal do iPhone: a app abre no endereço de início (./), e também directamente numa página
   // A página tem duas partes: a página pública (escondida com sessão) e a aplicação (#app), que é a que conta
