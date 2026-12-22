@@ -32,11 +32,11 @@ function direccaoFalsa() {
     contactos: async () => [{ id: 'a1', nome: 'Ana', encarregados: [{ nome: 'Carla', parentesco: 'Mãe', telefone: '923' }] }, { id: 'a2', nome: 'Bia', encarregados: [] }],
   };
   const deps = {
-    repositorio: { consultas },
+    // publicar guarda o que o observador da auditoria gravaria
+    repositorio: { consultas, publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))) },
     turmas: { obterTurmaAcessivel: async (u) => turma(u) },
     camel: (x) => x,
     ligacao: 'ligacao',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     cabecalho: { contexto: async () => ({ escola: { nome: 'Escola' }, turma: '10.ª A' }) },
     pdf: { listaReuniaoPais: async (d) => { registo.pdf.push(d); return 'PDF'; } },
   };
@@ -79,6 +79,6 @@ describe('Contactos e lista para a reunião', () => {
     const { deps, registo } = direccaoFalsa();
     expect(await new ListaReuniaoPdf(deps).executar(dt, 't1')).toBe('PDF');
     expect(registo.pdf[0].linhas).toEqual([{ aluno: 'Ana', encarregado: 'Carla (Mãe)', telefone: '923' }, { aluno: 'Bia', encarregado: '', telefone: '' }]);
-    expect(registo.auditoria[0]).toMatchObject({ executor: null, accao: 'exportar_lista_encarregados', entidadeId: 't1' });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'exportar_lista_encarregados', entidadeId: 't1' });
   });
 });

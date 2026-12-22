@@ -1,18 +1,22 @@
 import { DireccaoTurma } from '../../dominio/direccaoTurma/index.js';
 import { ehPedagogica } from '../../dominio/partilhado/perfis.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso do director de turma (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioDireccaoTurma da ligação do pedido (consultas)
  *   turmas       { obterTurmaAcessivel(u, turmaId) }  a turma, se o utilizador a pode ver
  *   camel        converte as linhas para camelCase
- *   ligacao, auditoria { registar }, cabecalho { contexto(bd, u, turma) }, pdf { listaReuniaoPais }  (a lista em PDF)
+ *   ligacao, cabecalho { contexto(bd, u, turma) }, pdf { listaReuniaoPais }  (a lista em PDF)
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoDireccaoTurma {
-  constructor({ repositorio, turmas, camel, ligacao, auditoria, cabecalho, pdf }) {
-    Object.assign(this, { repositorio, turmas, camel, ligacao, auditoria, cabecalho, pdf });
+  constructor({ repositorio, turmas, camel, ligacao, cabecalho, pdf }) {
+    Object.assign(this, { repositorio, turmas, camel, ligacao, cabecalho, pdf });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -81,7 +85,7 @@ export class ListaReuniaoPdf extends CasoDeUsoDireccaoTurma {
     const t = await this.turmas.obterTurmaAcessivel(u, turmaId);
     DireccaoTurma.exigirContactos(u, t);
     const { alunos } = await new ContactosTurma(this).executar(u, turmaId, t);
-    await this.auditoria.registar(null, u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_lista_encarregados' });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'turma', entidadeId: turmaId, accao: 'exportar_lista_encarregados' }));
     return this.pdf.listaReuniaoPais({ ...(await this.cabecalho.contexto(this.ligacao, u, t)), linhas: DireccaoTurma.linhasReuniao(alunos) });
   }
 }
