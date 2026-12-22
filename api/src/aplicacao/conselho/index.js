@@ -1,7 +1,7 @@
 // Casos de uso do conselho de notas e das vistas anuais (Fase 3): raiz de composição do módulo. Cada pedido
 // monta os seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioConselho } from '../../repositorios/RepositorioConselho.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { decidirTransicao } from '../../dominio/avaliacao/RegraTransicao.js';
 import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.js';
 import { contexto } from '../cabecalho/index.js';
@@ -21,9 +21,9 @@ export {
 export function dependenciasConselho(ligacao) {
   const pdf = geradorPdf(ligacao);
   return {
-    repositorio: new RepositorioConselho(ligacao, ligacao.contexto),
+    // Os eventos do conselho (acta, votos, exportações) vão para a auditoria pelo observador (F4.2)
+    repositorio: new RepositorioConselho(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     turmas: { obterTurmaAcessivel, disciplinasDaTurma },
     transicao: { decidirTransicao },
     documentos: { contexto, miniPautaModelo: pdf.miniPautaModelo, mapaGeralUnico: pdf.mapaGeralUnico, relatorioConselho: pdf.relatorioConselho },

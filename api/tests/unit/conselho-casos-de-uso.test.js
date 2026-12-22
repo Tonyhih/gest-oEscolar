@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   AbrirConselho, FecharConselho, ReabrirConselho, VotarConselho, ObterConselho, VisaoUnica,
 } from '../../src/aplicacao/conselho/index.js';
@@ -43,9 +44,18 @@ function conselhoFalso({ conselho = null, publicado = true, turma = {}, ...consu
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     turmas: { obterTurmaAcessivel: async () => ({ ...TURMA, ...turma }), disciplinasDaTurma: async () => DISCIPLINAS },
     transicao: { decidirTransicao: (_regras, notas) => ({
       negativas: notas.filter((n) => n.notaFinal !== null && n.notaFinal < 10).length,

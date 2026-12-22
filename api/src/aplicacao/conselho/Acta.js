@@ -1,6 +1,7 @@
 import { naoEncontrado, regra } from '../../middleware/erros.js';
 import { ConselhoNotas } from '../../dominio/conselho/index.js';
 import { CasoDeUsoConselho } from './CasoDeUsoConselho.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Painel do conselho de notas de uma turma. */
 export class ObterConselho extends CasoDeUsoConselho {
@@ -13,10 +14,10 @@ export class AbrirConselho extends CasoDeUsoConselho {
     const turma = await this.turmaParaGerir(u, turmaId);
     ConselhoNotas.exigirAbertura({ terceiroTrimestrePublicado: await this.consultas.terceiroTrimestrePublicado(turmaId) });
     await this.validarPresentes(turma, presentes);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       ConselhoNotas.exigirAbertura({ terceiroTrimestrePublicado: true, jaExiste: Boolean(await uow.conselhoDaTurma(turmaId, { bloquear: true })) });
       const cn = await uow.inserirConselho({ escolaId: u.escolaId, turmaId, data, presentes, abertoPor: u.id });
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'abrir', depois: { turma: turmaId, data, presentes } });
+      eventos.registar(new DadosAlterados(u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'abrir', depois: { turma: turmaId, data, presentes } }));
     });
     return this.painel(u, turmaId);
   }
@@ -27,11 +28,11 @@ export class ActualizarConselho extends CasoDeUsoConselho {
   async executar(u, turmaId, dados) {
     const turma = await this.turmaParaGerir(u, turmaId);
     await this.validarPresentes(turma, dados.presentes);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const cn = await this.exigirAberto(uow, turmaId);
       await uow.actualizarConselho(cn.id, dados);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'actualizar',
-        antes: { data: cn.data, presentes: cn.presentes, observacoes: cn.observacoes }, depois: dados });
+      eventos.registar(new DadosAlterados(u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'actualizar',
+        antes: { data: cn.data, presentes: cn.presentes, observacoes: cn.observacoes }, depois: dados }));
     });
     return this.painel(u, turmaId);
   }
@@ -41,13 +42,13 @@ export class ActualizarConselho extends CasoDeUsoConselho {
 export class FecharConselho extends CasoDeUsoConselho {
   async executar(u, turmaId) {
     await this.turmaParaGerir(u, turmaId);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const cn = await this.exigirAberto(uow, turmaId);
       const totais = await uow.totaisVotos(cn.id);
       const { estado } = ConselhoNotas.daLinha(cn).fechar();
       await uow.fecharConselho(cn.id, u.id, estado);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'fechar',
-        depois: { votos: totais.n, valores: totais.valores } });
+      eventos.registar(new DadosAlterados(u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'fechar',
+        depois: { votos: totais.n, valores: totais.valores } }));
     });
     return this.painel(u, turmaId);
   }
@@ -58,13 +59,13 @@ export class ReabrirConselho extends CasoDeUsoConselho {
   async executar(u, turmaId, { motivo }) {
     ConselhoNotas.exigirReabertura(u);
     await this.turmaDoConselho(u, turmaId);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const cn = await uow.conselhoDaTurma(turmaId, { bloquear: true });
       if (!cn) throw naoEncontrado('Conselho de notas');
       const { estado } = ConselhoNotas.daLinha(cn).reabrir();
       await uow.reabrirConselho(cn.id, estado);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'reabrir',
-        antes: { fechadoEm: cn.fechado_em }, justificacao: motivo });
+      eventos.registar(new DadosAlterados(u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'reabrir',
+        antes: { fechadoEm: cn.fechado_em }, justificacao: motivo }));
     });
     return this.painel(u, turmaId);
   }
@@ -78,7 +79,7 @@ export class VotarConselho extends CasoDeUsoConselho {
   async executar(u, turmaId, itens) {
     const turma = await this.turmaParaGerir(u, turmaId);
     const disciplinas = new Map((await this.disciplinasDe(turma)).map((d) => [d.id, d]));
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const cn = await this.exigirAberto(uow, turmaId);
       const alteracoes = [];
       for (const [i, it] of itens.entries()) {
@@ -101,7 +102,7 @@ export class VotarConselho extends CasoDeUsoConselho {
                           antes: antes?.valores ?? 0, depois: it.valores });
       }
       if (alteracoes.length) {
-        await this.auditoria.registar(uow.cliente, u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'votar', depois: { votos: alteracoes } });
+        eventos.registar(new DadosAlterados(u, { entidade: 'conselho_notas', entidadeId: cn.id, accao: 'votar', depois: { votos: alteracoes } }));
       }
     });
     return this.painel(u, turmaId);
