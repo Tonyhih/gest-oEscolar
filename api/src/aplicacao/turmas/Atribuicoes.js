@@ -2,6 +2,7 @@ import { camel } from '../../util/sql.js';
 import { proibido } from '../../middleware/erros.js';
 import { RegrasTurma } from '../../dominio/turmas/index.js';
 import { CasoDeUsoTurmas } from './CasoDeUsoTurmas.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Os professores atribuídos a cada disciplina da turma (RF20). */
 export class ListarAtribuicoes extends CasoDeUsoTurmas {
@@ -22,13 +23,13 @@ export class DefinirAtribuicoes extends CasoDeUsoTurmas {
       throw proibido('Só pode atribuir professores nas turmas dos cursos que coordena.');
     }
     RegrasTurma.exigirAtribuicoesValidas(lista, new Set((await this.disciplinasDe(turma)).map((d) => d.id)));
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const antes = await uow.atribuicoesSimples(turmaId);
       await uow.substituirAtribuicoes(u.escolaId, turmaId, lista);
       await uow.sincronizarAulas(turmaId);
-      await this.auditoria.registar(uow.cliente, u, {
+      eventos.registar(new DadosAlterados(u, {
         entidade: 'turma', entidadeId: turmaId, accao: 'definir_atribuicoes', antes: { antes }, depois: { lista },
-      });
+      }));
     });
     return new ListarAtribuicoes(this).executar(u, turmaId);
   }
