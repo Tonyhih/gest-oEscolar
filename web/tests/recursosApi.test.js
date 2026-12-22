@@ -11,7 +11,11 @@ vi.mock('@/api/cliente.js', () => ({
 }));
 const { api, descarregar } = await import('@/api/cliente.js');
 
-const MODULOS = { turmas: await import('@/api/recursos/turmas.js') };
+const MODULOS = {
+  turmas: await import('@/api/recursos/turmas.js'),
+  conselho: await import('@/api/recursos/conselho.js'),
+  faltas: await import('@/api/recursos/faltas.js'),
+};
 
 describe('Módulos de recursos da API (F5.4)', () => {
   beforeEach(() => vi.clearAllMocks());
