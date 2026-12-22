@@ -44,6 +44,9 @@ export class ConsultasPlataforma {
   inserirEscola(dados) { return inserir(this.#executor, 'escolas', colunas(dados)); }
   escola(id, { bloquear = false } = {}) { return this.#um(`SELECT id, nome FROM escolas WHERE id = $1${bloquear ? ' FOR UPDATE' : ''}`, [id]); }
   mudarEstadoEscola(id, estado) { return this.#um('UPDATE escolas SET estado = $2 WHERE id = $1 RETURNING *', [id, estado]); }
+  nomeDaEscola(id) { return this.#um('SELECT nome FROM escolas WHERE id = $1', [id]); }
+  mudarNome(id, nome) { return this.#um('UPDATE escolas SET nome = $2 WHERE id = $1 RETURNING *', [id, nome]); }
+
   localDaEscola(id) { return this.#um('SELECT provincia, municipio FROM escolas WHERE id = $1', [id]); }
   mudarLocal(id, { provincia, municipio }) {
     return this.#um('UPDATE escolas SET provincia = $2, municipio = $3 WHERE id = $1 RETURNING *', [id, provincia, municipio]);

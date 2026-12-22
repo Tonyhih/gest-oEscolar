@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { anosLectivos } from '@/api/recursos/estrutura.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas, pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -21,7 +21,7 @@ const accao = useAccao();
 
 const turma = usePedido(() => recursoTurmas.obter(props.id));
 const atribuicoes = usePedido(() => recursoTurmas.atribuicoes(props.id), { inicial: [] });
-const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
+const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
 const t = computed(() => turma.dados.value);
 const atribuicao = computed(() => atribuicoes.dados.value.find((a) => a.disciplina === props.disciplina));
 // Disciplina ainda sem professor: a sigla vem da ligação (acesso mestre ou a lista de disciplinas)

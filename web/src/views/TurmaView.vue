@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { alunos as recursoAlunos, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -46,7 +46,7 @@ const podeAtribuir = computed(() => (auth.pedagogica || auth.perfil === 'coorden
 const podeMudarDT = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
 const editarDT = ref(false);
 const novoDT = ref('');
-const professoresDT = usePedido(() => api.get('/professores'), { inicial: [], imediato: false });
+const professoresDT = usePedido(() => recursoProfessores.listar(), { inicial: [], imediato: false });
 const activos = computed(() => professoresDT.dados.value.filter((p) => p.estado === 'activo'));
 function abrirDT() {
   novoDT.value = t.value.directorTurmaId ?? '';

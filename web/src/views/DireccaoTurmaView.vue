@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { encarregados as recursoEncarregados } from '@/api/recursos/alunos.js';
 import { faltas as recursoFaltas } from '@/api/recursos/faltas.js';
 import { conselho as recursoConselho } from '@/api/recursos/conselho.js';
@@ -25,7 +25,7 @@ const route = useRoute();
 const router = useRouter();
 const accao = useAccao();
 
-const area = usePedido(() => api.get('/professores/eu'));
+const area = usePedido(() => recursoProfessores.eu());
 const turmas = computed(() => (area.dados.value?.turmas ?? []).filter((t) => t.ehDirectorTurma));
 const q = computed(() => route.query);
 const turma = computed(() => turmas.value.find((t) => t.id === q.value.turma));

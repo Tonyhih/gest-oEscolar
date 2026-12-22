@@ -54,6 +54,8 @@ export const escola = comLocalOficial(z.object({
   provincia: texto(2, 60), municipio: texto(2, 60), natureza: z.enum(['publica', 'privada', 'comparticipada']),
   ciclos: z.array(z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico'])).min(1),
 }));
+// Nome da escola registada (corrigir ou actualizar, administração da plataforma)
+export const nomeEscola = z.object({ nome: texto(3) }).strict();
 export const localEscola = comLocalOficial(z.object({ provincia: texto(2, 60), municipio: texto(2, 60) }).strict());
 // Logótipo já reduzido no navegador, como «data:image/png;base64,...» (o serviço confirma o tipo e o tamanho)
 export const logotipo = z.object({ imagem: z.string().max(100000, 'O logótipo é grande demais.') }).strict();

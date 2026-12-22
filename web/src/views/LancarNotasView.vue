@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { anosLectivos } from '@/api/recursos/estrutura.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -34,8 +35,8 @@ const accao = useAccao();
 const telemovel = useTelemovel();
 
 // ---------------------------------------------------------------- Filtro
-const area = usePedido(() => api.get('/professores/eu'));
-const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
+const area = usePedido(() => recursoProfessores.eu());
+const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
 /** Turmas com grelha de notas onde o professor lecciona. */
 const turmas = computed(() => (area.dados.value?.turmas ?? []).filter((t) => t.avaliacao === 'numerica' && t.disciplinas.length));
 const classes = computed(() => {

@@ -1,6 +1,6 @@
 <script setup>
 import { reactive } from 'vue';
-import { api } from '@/api/cliente.js';
+import { escola, utilizadores as recursoUtilizadores } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
@@ -10,10 +10,10 @@ import { ACCOES, ENTIDADES, nomeEntidade, resumir } from '@/util/auditoria.js';
 // Filtros: tipo, pessoa, turma e datas (para ver, por exemplo, tudo o que um professor alterou numa turma)
 const filtro = reactive({ entidade: '', utilizador: '', turma: '', de: '', ate: '', pagina: 1 });
 const { dados, carregando, erro, executar } = usePedido(
-  () => api.get('/auditoria', { ...filtro, entidade: filtro.entidade || undefined, utilizador: filtro.utilizador || undefined,
+  () => escola.auditoria({ ...filtro, entidade: filtro.entidade || undefined, utilizador: filtro.utilizador || undefined,
     turma: filtro.turma || undefined, de: filtro.de || undefined, ate: filtro.ate || undefined, limite: 25 }),
   { inicial: { dados: [], total: 0, limite: 25, pagina: 1 } });
-const pessoas = usePedido(() => api.get('/utilizadores', { limite: 100 }).then((r) => [...(r.dados ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))),
+const pessoas = usePedido(() => recursoUtilizadores.listar({ limite: 100 }).then((r) => [...(r.dados ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))),
   { inicial: [] });
 const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 function filtrar() { filtro.pagina = 1; executar(); }
