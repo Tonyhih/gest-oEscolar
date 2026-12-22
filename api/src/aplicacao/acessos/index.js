@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), que já está no ContextoEscola certo (o da escola do utilizador, ou o
 // de sistema nas entradas públicas). Sem contentor de injecção: as dependências criam-se aqui, à mão.
 import { RepositorioAcessos } from '../../repositorios/RepositorioAcessos.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { encarregadoPorTelefone } from '../pessoas/partilhado.js';
 import { exigirEncarregadoDaTurmaDirigida } from '../direccaoTurma/index.js';
 import { codigoProvisorio, gastarTempo, gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
@@ -33,9 +33,9 @@ export {
  */
 export function dependenciasAcessos(ligacao, { chave, config } = {}) {
   return {
-    repositorio: new RepositorioAcessos(ligacao, ligacao.contexto),
+    // Os eventos dos acessos vão para a auditoria pelo observador, na mesma transacção (F4.2)
+    repositorio: new RepositorioAcessos(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     credenciais: { gerarHash, gerarSenha, codigoProvisorio, gastarTempo },
     sessoes: { carregarUtilizador, iniciarSessao },
     tentativas: { comBloqueio, chaveEntrada },

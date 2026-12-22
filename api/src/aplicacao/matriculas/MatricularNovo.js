@@ -10,7 +10,7 @@ export class MatricularNovo extends CasoDeUsoMatriculas {
     const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const t = (await uow.turma(turma)).reservar();
       const r = await this.criarAlunoEMatricular(uow, eventos, u, t, { aluno, encarregado });
-      if (acessoPortal && r.encarregadoId) acesso = await this.acessos.codigoNaMatricula(uow.cliente, u, chave, r.encarregadoId);
+      if (acessoPortal && r.encarregadoId) acesso = await this.acessos.codigoNaMatricula(uow.cliente, u, chave, r.encarregadoId, eventos);
       return r.id;
     });
     return { matricula: await this.repositorio.obter(id), acesso };

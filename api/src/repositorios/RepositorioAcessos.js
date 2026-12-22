@@ -25,21 +25,34 @@ const SQL_PEDIDOS = `
 export class ConsultasAcessos {
   #q;
   #cliente;
+  #eventos;
 
   /**
    * @param {(sql: string, parametros?: any[]) => Promise<any[]>} q  corre o SQL e devolve as linhas
-   * @param {any} [cliente]  o cliente da transacção (para a auditoria e para os serviços que ainda o pedem)
+   * @param {any} [cliente]  o cliente da transacção (para os serviços que ainda o pedem)
+   * @param {import('../dominio/partilhado/eventos.js').EventosDaOperacao | null} [eventos]  os eventos da unidade de
+   *   trabalho (Fase 4): as operações dos acessos registam aqui o que vai para a auditoria
    */
-  constructor(q, cliente = null) {
+  constructor(q, cliente = null, eventos = null) {
     this.#q = q;
     this.#cliente = cliente;
+    this.#eventos = eventos;
   }
 
   get cliente() { return this.#cliente; }
 
-  /** As consultas sobre o cliente de uma transacção que já está aberta (por exemplo, a da matrícula). */
-  static doCliente(cliente) {
-    return new ConsultasAcessos(async (sql, p) => (await cliente.query(sql, p)).rows, cliente);
+  /** Os eventos da unidade de trabalho (só dentro de uma transacção). */
+  get eventos() {
+    if (!this.#eventos) throw new TypeError('Os eventos só existem dentro de uma unidade de trabalho (emTransaccao).');
+    return this.#eventos;
+  }
+
+  /**
+   * As consultas sobre o cliente de uma transacção que já está aberta (por exemplo, a da matrícula), com os eventos
+   * dessa transacção.
+   */
+  static doCliente(cliente, eventos = null) {
+    return new ConsultasAcessos(async (sql, p) => (await cliente.query(sql, p)).rows, cliente, eventos);
   }
 
   async #um(sql, p) { return (await this.#q(sql, p))[0] ?? null; }
@@ -320,6 +333,6 @@ export class RepositorioAcessos extends RepositorioBase {
 
   /** @param {(uow: ConsultasAcessos) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente, eventos) => fn(ConsultasAcessos.doCliente(cliente), eventos));
+    return this.transaccao((cliente, eventos) => fn(ConsultasAcessos.doCliente(cliente, eventos), eventos));
   }
 }

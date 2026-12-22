@@ -1,6 +1,7 @@
 import { camel } from '../../util/sql.js';
 import { naoEncontrado, regra } from '../../middleware/erros.js';
 import { CasoDeUsoAcessos } from './CasoDeUsoAcessos.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Ideia 8: o encarregado pede o acesso com o n.º de processo do educando e o telemóvel.
@@ -44,7 +45,7 @@ export class ResolverPedidoAcesso extends CasoDeUsoAcessos {
         resultado = await this.folhaNova(uow, u, await uow.encarregado(p.encarregado.id));
       }
       await uow.resolverPedido(id, aprovar ? 'aprovado' : 'recusado', u.id);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'pedido_acesso', entidadeId: id, accao: aprovar ? 'aprovar' : 'recusar' });
+      uow.eventos.registar(new DadosAlterados(u, { entidade: 'pedido_acesso', entidadeId: id, accao: aprovar ? 'aprovar' : 'recusar' }));
       return { estado: aprovar ? 'aprovado' : 'recusado', acesso: resultado };
     });
   }

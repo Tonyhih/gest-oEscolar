@@ -5,7 +5,7 @@ import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
  * Base dos casos de uso das matrículas (fase 4). Dependências (injecção manual):
  *   repositorio  RepositorioMatriculas da ligação do pedido
  *   pessoas      { inserirAluno(c, u, dados, { eventos }), inserirEncarregadoPrincipal(c, u, alunoId, dados) }
- *   acessos      { codigoNaMatricula(c, u, chave, encarregadoId) }
+ *   acessos      { codigoNaMatricula(c, u, chave, encarregadoId, eventos) }
  *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (emTransaccao(async (uow,
  * eventos) => ...)) e o observador grava-o na mesma transacção.
