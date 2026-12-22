@@ -52,7 +52,23 @@ jobs:
           npm install --no-save "playwright@${PLAYWRIGHT_VERSAO}"
           npx playwright install --with-deps chromium
 
+      - name: Sem internet no motor do Safari (WebKit, o do iPhone)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps webkit
+          node e2e/semInternetSafari.cjs
+
+      - name: Sem internet no Safari, no site publicado (só abrir a aplicação, sem conta)
+        if: always()
+        continue-on-error: true
+        working-directory: web
+        env:
+          WEB_URL: https://pjschool.tech/
+          ENTRAR: '0'
+        run: node e2e/semInternetSafari.cjs
+
       - name: Fluxos no browser
+        if: always()
         working-directory: web
         run: npm run e2e
 
