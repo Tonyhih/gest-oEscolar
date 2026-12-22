@@ -1,6 +1,7 @@
 <script setup>
 import { reactive } from 'vue';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -14,7 +15,7 @@ const { dados, carregando, erro, executar } = usePedido(
   { inicial: { dados: [], total: 0, limite: 25, pagina: 1 } });
 const pessoas = usePedido(() => api.get('/utilizadores', { limite: 100 }).then((r) => [...(r.dados ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))),
   { inicial: [] });
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 function filtrar() { filtro.pagina = 1; executar(); }
 function irPara(p) { filtro.pagina = p; executar(); }
 </script>

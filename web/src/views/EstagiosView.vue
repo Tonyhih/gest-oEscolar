@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, lerNota } from '@/util/formatar.js';
@@ -14,13 +15,13 @@ const accao = useAccao();
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/estagios'), { inicial: [] });
 
 // Turmas da 13.ª e alunos ainda sem estágio
-const turmas13 = usePedido(async () => (await api.get('/turmas')).filter((t) => t.avaliacao.apenasEstagio), { inicial: [] });
+const turmas13 = usePedido(async () => (await recursoTurmas.listar()).filter((t) => t.avaliacao.apenasEstagio), { inicial: [] });
 const professores = usePedido(() => api.get('/professores').catch(() => []), { inicial: [] });
 const semEstagio = ref([]);
 const turmaEscolhida = ref('');
 async function escolherTurma() {
   if (!turmaEscolhida.value) { semEstagio.value = []; return; }
-  const t = await api.get(`/turmas/${turmaEscolhida.value}`);
+  const t = await recursoTurmas.obter(turmaEscolhida.value);
   const com = new Set(dados.value.map((e) => e.matricula));
   semEstagio.value = t.alunos.filter((a) => !com.has(a.matricula));
 }

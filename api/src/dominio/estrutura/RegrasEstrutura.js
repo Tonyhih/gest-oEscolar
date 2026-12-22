@@ -22,10 +22,13 @@ export class RegrasEstrutura {
     return Boolean(nova) && nova.slice(0, 4) !== designacaoActual.slice(0, 4);
   }
 
-  /** A classe existe no catálogo e o ramo serve para ela. */
+  /**
+   * A classe existe no catálogo e o ramo serve para ela. O I Ciclo também tem o técnico-profissional (cursos
+   * técnicos básicos da 7.ª à 9.ª, com plano curricular por curso); o Primário é só do ensino geral.
+   */
   static exigirRamoDaClasse(codigo, ciclo, ramo) {
     if (codigo === '13' && ramo !== 'tecnico_profissional') throw regra('A 13.ª classe só existe no ensino técnico-profissional.');
-    if (ciclo !== 'ii_ciclo' && ramo !== 'geral') throw regra('O Primário e o I Ciclo só têm o ramo geral.');
+    if (ciclo === 'primario' && ramo !== 'geral') throw regra('O Primário só tem o ramo geral.');
   }
 
   /** Configuração de avaliação por omissão segundo as regras confirmadas (00-enquadramento.md). */
