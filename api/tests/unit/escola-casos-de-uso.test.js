@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   ObterDadosEscola, ActualizarDadosEscola, AutorizarTurmas, ObterLogotipo, GuardarLogotipo, ApagarLogotipo,
 } from '../../src/aplicacao/escola/index.js';
@@ -30,8 +31,17 @@ function escolaFalsa({ logotipo = null, existe = true, havia = true } = {}) {
     apagarLogotipo: async (id) => { registo.apagados.push(id); return havia; },
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
   };
   return { deps, registo };
 }
@@ -49,7 +59,7 @@ describe('Ficha da escola', () => {
     const r = await new ActualizarDadosEscola(deps).executar(director, dados);
     expect(registo.dados).toEqual([{ id: 'e1', ...dados }]);
     expect(registo.contactos).toEqual([['telefone', '923000000'], ['morada', null]]);
-    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'escola', entidadeId: 'e1', accao: 'actualizar_dados', depois: dados }]);
+    expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'escola', entidadeId: 'e1', accao: 'actualizar_dados', antes: null, depois: dados, justificacao: null }]);
     expect(r.nome).toBe('Escola do Bairro');
   });
 
