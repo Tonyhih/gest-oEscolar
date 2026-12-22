@@ -1,15 +1,15 @@
 <script setup>
-import { api } from '@/api/cliente.js';
+import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Permissões (só o director): os subdirectores criam turmas só se o director os autorizar (ligado por omissão).
 // Antes ficava no topo da página Turmas; é uma escolha feita uma vez, por isso está aqui.
-const escola = usePedido(() => api.get('/escola'), { inicial: null });
+const escola = usePedido(() => recursoEscola.obter(), { inicial: null });
 const autorizacao = useAccao();
 async function autorizar(chave, valor) {
-  const r = await autorizacao.correr(() => api.put('/escola/autorizacao-turmas', { [chave]: valor }),
+  const r = await autorizacao.correr(() => recursoEscola.gravarAutorizacaoTurmas({ [chave]: valor }),
     `${chave === 'pedagogico' ? 'Subdirector pedagógico' : 'Subdirector administrativo'}: ${valor ? 'pode' : 'já não pode'} criar turmas.`);
   if (r) escola.dados.value = { ...escola.dados.value, subpedagogicoCriaTurmas: r.pedagogico, subadministrativoCriaTurmas: r.administrativo };
   else escola.executar();

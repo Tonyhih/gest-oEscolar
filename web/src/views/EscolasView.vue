@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -11,7 +11,7 @@ import { localNaLista } from '@/util/angola.js';
 import { telefoneLegivel } from '@/util/acessoPortal.js';
 import { FORMATOS_LOGOTIPO, reduzirLogotipo } from '@/util/logotipo.js';
 
-const { dados, carregando, erro, executar } = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] } });
+const { dados, carregando, erro, executar } = usePedido(() => recursoPlataforma.escolas({ limite: 100 }), { inicial: { dados: [] } });
 const accao = useAccao();
 const CICLOS = { primario: 'Primário', i_ciclo: 'I Ciclo', ii_ciclo_geral: 'II Ciclo – Geral', ii_ciclo_tecnico: 'II Ciclo – Técnico-Profissional' };
 
@@ -29,8 +29,8 @@ async function escolherLogotipo(evento) {
 async function criar() {
   let criada = null;
   await accao.correr(async () => {
-    criada = await api.post('/plataforma/escolas', nova);
-    if (logotipoNovo.value) await api.put(`/plataforma/escolas/${criada.id}/logotipo`, { imagem: logotipoNovo.value }, undefined, { fila: false });
+    criada = await recursoPlataforma.criarEscola(nova);
+    if (logotipoNovo.value) await recursoPlataforma.gravarLogotipo(criada.id, { imagem: logotipoNovo.value }, undefined, { fila: false });
   }, logotipoNovo.value ? 'Escola registada, com o logótipo.' : 'Escola registada.');
   // Se só o logótipo falhar, a escola já ficou registada: junta-se depois em «Local e logótipo»
   if (criada?.id) {
@@ -48,7 +48,7 @@ function abrirEdicao(escola) {
   Object.assign(edicao, { escolaId: escola.id, nome: escola.nome, provincia: escola.provincia, municipio: escola.municipio });
 }
 async function gravarLocal() {
-  const r = await accao.correr(() => api.patch(`/plataforma/escolas/${edicao.escolaId}/local`,
+  const r = await accao.correr(() => recursoPlataforma.mudarLocal(edicao.escolaId,
     { provincia: edicao.provincia, municipio: edicao.municipio }), 'Local da escola gravado.');
   if (r) executar();
 }
@@ -56,7 +56,7 @@ async function gravarLocal() {
 async function alternar(escola) {
   const estado = escola.estado === 'activo' ? 'inactivo' : 'activo';
   if (estado === 'inactivo' && !confirm(`Desactivar "${escola.nome}"? Nenhum utilizador da escola conseguirá entrar.`)) return;
-  await accao.correr(() => api.patch(`/plataforma/escolas/${escola.id}`, { estado }), `Escola ${estado === 'activo' ? 'activada' : 'desactivada'}.`);
+  await accao.correr(() => recursoPlataforma.actualizarEscola(escola.id, { estado }), `Escola ${estado === 'activo' ? 'activada' : 'desactivada'}.`);
   executar();
 }
 
@@ -73,7 +73,7 @@ async function abrirDirector(escola) {
   equipa.value = null;
   erroEquipa.value = null;
   try {
-    equipa.value = await api.get(`/plataforma/escolas/${escola.id}/equipa`);
+    equipa.value = await recursoPlataforma.equipa(escola.id);
     director.modo = equipa.value.equipa.length ? 'equipa' : 'nova';
   } catch (e) {
     erroEquipa.value = e.message ?? 'Não foi possível carregar a equipa da escola.';
@@ -88,7 +88,7 @@ async function mudarDirector() {
     : director.nome.trim();
   const texto = textoConfirmacao({ escola: equipa.value.escola.nome, actuais: equipa.value.directores, novoNome, anterior: director.anterior });
   if (!confirm(texto)) return;
-  const r = await accao.correr(() => api.post(`/plataforma/escolas/${director.escolaId}/director/mudar`, corpoMudanca(director)),
+  const r = await accao.correr(() => recursoPlataforma.mudarDirector(director.escolaId, corpoMudanca(director)),
     equipa.value.directores.length ? 'Director mudado.' : 'Director criado.');
   if (r) {
     credenciais.value = {

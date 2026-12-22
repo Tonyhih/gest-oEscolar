@@ -1,13 +1,13 @@
 <script setup>
 import { computed } from 'vue';
-import { api } from '@/api/cliente.js';
+import { acompanhamento as recursoAcompanhamento } from '@/api/recursos/academico.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { atrasosPorProfessor, ligacaoWhatsApp, mensagemProfessor, nivelPercentagem, textoPrazo } from '@/util/direccao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 
 // Início da direcção pedagógica (subdirector pedagógico e director): o lançamento do trimestre em curso,
 // o aproveitamento por classe e os alunos em risco, com ligações para o acompanhamento.
-const pedido = usePedido(() => api.get('/acompanhamento'));
+const pedido = usePedido(() => recursoAcompanhamento.obter());
 const a = computed(() => pedido.dados.value);
 const prazo = computed(() => textoPrazo(a.value?.lancamento?.prazo, a.value?.lancamento?.diasParaFechar));
 const professores = computed(() => atrasosPorProfessor(a.value?.lancamento?.linhas).slice(0, 4));
