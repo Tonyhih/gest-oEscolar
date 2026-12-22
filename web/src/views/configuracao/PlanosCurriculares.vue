@@ -6,6 +6,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 import { COMPONENTES, COMPONENTES_RAMO } from '@/util/certificados.js';
+import { classeComCurso } from '@/util/cursos.js';
 
 const classes = usePedido(() => api.get('/classes'), { inicial: [] });
 const cursos = usePedido(() => api.get('/cursos'), { inicial: [] });
@@ -15,9 +16,9 @@ const accao = useAccao();
 const classeId = ref('');
 const cursoId = ref('');
 const classe = computed(() => classes.dados.value.find((c) => c.id === classeId.value));
-const precisaCurso = computed(() => classe.value?.ciclo === 'ii_ciclo');
+const precisaCurso = computed(() => classeComCurso(classe.value));
 const cursosDoRamo = computed(() => cursos.dados.value.filter((c) => c.ramo === classe.value?.ramo));
-// II Ciclo: componente de formação de cada disciplina (agrupa as disciplinas no certificado)
+// II Ciclo e técnico-profissional: componente de formação de cada disciplina (agrupa as disciplinas no certificado)
 const componentes = computed(() => (precisaCurso.value ? COMPONENTES_RAMO[classe.value?.ramo] ?? [] : []));
 
 // Linhas editáveis: uma por disciplina da escola

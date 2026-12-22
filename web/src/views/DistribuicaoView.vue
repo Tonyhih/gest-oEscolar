@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -87,7 +88,7 @@ function aceitar(t, r) {
 }
 async function gravar(t) {
   aGravar.value = t.id;
-  const r = await accao.correr(() => api.put(`/turmas/${t.id}/atribuicoes`, listaDe(t)), `${t.designacao}: distribuição gravada.`);
+  const r = await accao.correr(() => recursoTurmas.gravarAtribuicoes(t.id, listaDe(t)), `${t.designacao}: distribuição gravada.`);
   aGravar.value = '';
   if (r) aceitar(t, r);
 }
@@ -99,7 +100,7 @@ async function gravarTodas() {
   const falharam = [];
   await accao.correr(async () => {
     for (const t of alteradas) {
-      try { aceitar(t, await api.put(`/turmas/${t.id}/atribuicoes`, listaDe(t), undefined, { fila: false })); }
+      try { aceitar(t, await recursoTurmas.gravarAtribuicoes(t.id, listaDe(t), undefined, { fila: false })); }
       catch (e) { falharam.push(`${t.designacao} (${e.message})`); }
     }
     if (falharam.length) throw new Error(`Não foi possível gravar: ${falharam.join('; ')}.`);

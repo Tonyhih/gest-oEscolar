@@ -1,4 +1,5 @@
 <script setup>
+import { classeComCurso } from '@/util/cursos.js';
 import { computed, ref, watch } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -14,7 +15,7 @@ const accao = useAccao();
 const classeId = ref('');
 const cursoId = ref('');
 const classe = computed(() => classes.dados.value.find((c) => c.id === classeId.value));
-const precisaCurso = computed(() => classe.value?.ciclo === 'ii_ciclo');
+const precisaCurso = computed(() => classeComCurso(classe.value));
 const cursosDoRamo = computed(() => cursos.dados.value.filter((c) => c.ramo === classe.value?.ramo));
 
 const plano = ref(null);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ConselhoNotas } from '../../src/dominio/conselho/index.js';
+import { readFileSync } from 'node:fs';
+import { ConselhoNotas, EstadoConselho } from '../../src/dominio/conselho/index.js';
 import { Conflito, RegraViolada, SemPermissao } from '../../src/dominio/partilhado/erros.js';
 
 // F1.3: o conselho de notas da turma no domínio.
@@ -63,5 +64,29 @@ describe('ConselhoNotas', () => {
 
   it('recusa estados desconhecidos', () => {
     expect(() => ConselhoNotas.daLinha({ id: 'c1', estado: 'arquivado' })).toThrow(TypeError);
+  });
+});
+
+describe('EstadoConselho (State, F4.6)', () => {
+  it('aberta: recebe alterações e fecha; fechada: recusa alterações e reabre', () => {
+    const aberto = EstadoConselho.de('aberto');
+    const fechado = EstadoConselho.de('fechado');
+    expect(aberto.aberto).toBe(true);
+    expect(aberto.fechar()).toBe(fechado);
+    expect(erro(() => aberto.reabrir()).message).toBe('A acta do conselho de notas já está aberta.');
+    expect(fechado.aberto).toBe(false);
+    expect(fechado.reabrir()).toBe(aberto);
+    expect(erro(() => fechado.fechar()).message).toBe('A acta do conselho de notas está fechada. Só o director a pode reabrir.');
+    expect(erro(() => fechado.exigirAberto())).toBeInstanceOf(RegraViolada);
+  });
+
+  it('diz o mesmo que a base de dados: os mesmos estados, e só a acta aberta aceita votos (migração 011)', () => {
+    const sql = readFileSync(new URL('../../migrations/011_conselho_notas.sql', import.meta.url), 'utf8');
+    expect(sql).toMatch(/estado\s+text NOT NULL DEFAULT 'aberto' CHECK \(estado IN \('aberto', 'fechado'\)\)/);
+    expect(EstadoConselho.valores).toEqual(['aberto', 'fechado']);
+    expect(ConselhoNotas.ESTADOS).toEqual(['aberto', 'fechado']);
+    // O gatilho votos_so_com_conselho_aberto só deixa mudar votos com o estado 'aberto'
+    expect(sql).toMatch(/WHERE id = cid\) <> 'aberto' THEN/);
+    expect(EstadoConselho.valores.filter((v) => EstadoConselho.de(v).aberto)).toEqual(['aberto']);
   });
 });

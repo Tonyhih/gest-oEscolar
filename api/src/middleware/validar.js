@@ -1,11 +1,12 @@
 import { ErroAplicacao } from './erros.js';
+import { ETAPAS, naEtapa } from './cadeia.js';
 
 /**
  * Valida body, query e params com esquemas Zod. Os campos que não estão no esquema são descartados
  * (protecção contra atribuição em massa). O resultado fica em req.dados.{body,query,params},
  * porque no Express 5 req.query só tem getter e não pode ser substituído.
  */
-export const validar = (esquemas) => (req, res, next) => {
+export const validar = (esquemas) => naEtapa(ETAPAS.VALIDACAO, (req, res, next) => {
   req.dados = { body: req.body, query: req.query, params: req.params };
   const detalhes = [];
   for (const parte of ['params', 'query', 'body']) {
@@ -16,4 +17,4 @@ export const validar = (esquemas) => (req, res, next) => {
   }
   if (detalhes.length) return next(new ErroAplicacao('Dados inválidos.', 400, 'VALIDACAO', detalhes));
   next();
-};
+});

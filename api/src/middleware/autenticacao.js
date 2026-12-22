@@ -2,12 +2,13 @@ import { ErroAplicacao } from './erros.js';
 import { verificarToken, carregarUtilizador, sessaoTerminada } from '../aplicacao/autenticacao/index.js';
 import { idempotencia } from './idempotencia.js';
 import { ContextoEscola } from '../infra/contexto-escola.js';
+import { ETAPAS, naEtapa } from './cadeia.js';
 
 /**
  * Exige um token válido e carrega req.utilizador da base de dados.
  * Com trocarPalavraPasse pendente, só as rotas marcadas com permitirTrocaPendente funcionam.
  */
-export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {}) => async (req, res, next) => {
+export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {}) => naEtapa(ETAPAS.AUTENTICACAO, async (req, res, next) => {
   const [tipo, token] = (req.get('authorization') ?? '').split(' ');
   if (tipo !== 'Bearer' || !token) throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
 
@@ -29,13 +30,14 @@ export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {
   req.sessao = sessao;
   req.contexto = ContextoEscola.doUtilizador(u);
   req.bd.usar(req.contexto);
-  // Registo repetido vindo do modo sem internet: responde com a resposta já guardada
+  // Registo repetido vindo do modo sem internet: responde com a resposta já guardada (a idempotência é o fim
+  // deste elo da cadeia, middleware/cadeia.js)
   if (await idempotencia(req, res)) return;
   next();
-};
+});
 
 /** Entradas públicas (login, activar, recuperar): procuram a conta em todas as escolas. */
-export const contextoSistema = (req, res, next) => {
+export const contextoSistema = naEtapa(ETAPAS.ENTRADA_PUBLICA, (req, res, next) => {
   req.bd.usar(ContextoEscola.sistema());
   next();
-};
+});
