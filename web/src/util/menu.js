@@ -57,12 +57,12 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
         ...item('estagios', 'Estágios'),
       ],
     },
+    // O Perfil (dados da conta, email e palavra-passe) vem antes da Escola; também abre pelo nome no fundo do menu
+    { titulo: 'Conta', itens: item('perfil', 'Perfil') },
     {
       titulo: 'Escola',
       itens: [...item('configuracao', 'Configuração'), ...item('utilizadores', 'Utilizadores'), ...item('auditoria', 'Auditoria')],
     },
-    // O Perfil (dados da conta, email e palavra-passe) também abre pelo nome no fundo do menu
-    { titulo: 'Conta', itens: item('perfil', 'Perfil') },
   ];
   return grupos.filter((g) => g.itens.length);
 }

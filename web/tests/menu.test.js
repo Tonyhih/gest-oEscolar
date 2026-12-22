@@ -14,15 +14,15 @@ describe('menu lateral', () => {
     expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'Direcção de turma', 'Lançar notas', 'Mapa geral', 'Perfil']);
   });
 
-  it('director: o Início no topo, contas e auditoria em «Escola», e o Perfil em «Conta»', () => {
+  it('director: o Início no topo, o Perfil em «Conta» e, por baixo, «Escola» com contas e auditoria', () => {
     const grupos = gruposMenu('director');
-    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Escola', 'Conta']);
+    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Conta', 'Escola']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
     // As turmas do director estão em Configuração › Turmas
     expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Distribuição', 'Acesso mestre']);
     expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Matrículas', 'Pagamentos', 'Documentos', 'Estágios']);
-    expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
-    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Perfil']);
+    expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Perfil']);
+    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
     expect(nomes('director')).not.toContain('Painel');
   });
 
@@ -35,9 +35,9 @@ describe('menu lateral', () => {
     expect(sa).toEqual(expect.arrayContaining(['Matrículas', 'Pagamentos', 'Documentos', 'Alunos']));
     for (const item of ['Painel', 'Utilizadores', 'Auditoria', 'Acesso mestre']) expect(sa).not.toContain(item);
     expect(sa).toContain('Pedidos de acesso');
-    // O Perfil (email e palavra-passe) à vista no menu dos dois subdirectores
-    expect(sp.at(-1)).toBe('Perfil');
-    expect(sa.at(-1)).toBe('Perfil');
+    // O Perfil (email e palavra-passe) à vista no menu dos dois subdirectores, logo antes de «Escola»
+    expect(sp.indexOf('Perfil')).toBe(sp.indexOf('Configuração') - 1);
+    expect(sa).toContain('Perfil');
   });
 
   it('família: o Início (dashboard) e uma página para cada parte da informação do aluno', () => {
@@ -77,3 +77,15 @@ describe('Turmas do director na Configuração', () => {
     expect(nomes('professor')).toContain('As minhas turmas');
   });
 });
+
+describe('«Conta» antes de «Escola»', () => {
+  it('em todos os painéis da escola, o Perfil vem antes de Configuração, Utilizadores e Auditoria', () => {
+    for (const perfil of ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']) {
+      const titulos = gruposMenu(perfil).map((g) => g.titulo);
+      const conta = titulos.indexOf('Conta'), escola = titulos.indexOf('Escola');
+      expect(conta, perfil).toBeGreaterThan(-1);
+      if (escola > -1) expect(escola, perfil).toBe(conta + 1);
+    }
+  });
+});
+
