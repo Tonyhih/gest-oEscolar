@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { anosLectivos } from '@/api/recursos/estrutura.js';
 import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -13,7 +13,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 // (carga horária do plano curricular) das disciplinas que lhe ficam atribuídas.
 const route = useRoute();
 const router = useRouter();
-const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
+const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
 const anoId = ref('');
 watch(() => anos.dados.value, (lista) => { if (!anoId.value) anoId.value = lista.find((a) => a.activo)?.id ?? lista[0]?.id ?? ''; });
 

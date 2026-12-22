@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { anosLectivos } from '@/api/recursos/estrutura.js';
 import { alunos as recursoAlunos, encarregados as recursoEncarregados, matriculas as recursoMatriculas } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -137,7 +137,7 @@ async function acrescentarEncarregado() {
 
 // Confirmação de matrícula noutro ano lectivo (RF22)
 const ultima = computed(() => aluno.value?.matriculas?.find((m) => ['activa', 'concluida'].includes(m.estado)));
-const anos = usePedido(() => (ehSecretaria.value ? api.get('/anos-lectivos') : Promise.resolve([])), { inicial: [] });
+const anos = usePedido(() => (ehSecretaria.value ? anosLectivos.listar() : Promise.resolve([])), { inicial: [] });
 const anoNovo = ref('');
 const turmasAno = ref([]);
 const turmaNova = ref('');
