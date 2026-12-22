@@ -26,9 +26,12 @@ export class EstadoConselho {
   /** Recebe alterações (dados, votos, fecho)? */
   get aberto() { return false; }
 
-  exigirAberto() { throw regra('A acta do conselho de notas está fechada. Só o director a pode reabrir.'); }
+  /** @returns {never} */
+  static #fechada() { throw regra('A acta do conselho de notas está fechada. Só o director a pode reabrir.'); }
+  /** @returns {void} */
+  exigirAberto() { EstadoConselho.#fechada(); }
   /** @returns {EstadoConselho} */
-  fechar() { return this.exigirAberto(); }
+  fechar() { return EstadoConselho.#fechada(); }
   /** @returns {EstadoConselho} */
   reabrir() { throw regra('A acta do conselho de notas já está aberta.'); }
   toString() { return this.valor; }
