@@ -18,6 +18,7 @@ export function rotasDocumentos(r, { auth, escola, caro, controller: D }) {
   r.get('/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', ...escola, v({ params: td }), caro, D.miniPautaFinal);
   r.get('/alunos/:id/termo', ...EMITE, v({ params: paramsId, query: E.queryAnoLectivo }), caro, D.termo);
   r.get('/alunos/:id/termo-exame', ...EMITE, v({ params: paramsId, query: E.queryTermoExame }), caro, D.termoExame);
+  r.get('/turmas/:id/finalistas', ...EMITE, v({ params: paramsId, query: E.formatoRelatorio }), caro, D.finalistas);
   r.get('/alunos/:id/certificados/previa', ...EMITE, v({ params: paramsId, query: E.queryCiclo }), D.previa);
   r.post('/alunos/:id/certificados', ...EMITE, v({ params: paramsId, body: E.certificado }), caro, D.emitir);
   r.post('/alunos/:id/declaracoes', ...EMITE, v({ params: paramsId, body: E.declaracao }), caro, D.declaracao);

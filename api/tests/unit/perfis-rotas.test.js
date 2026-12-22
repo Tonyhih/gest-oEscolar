@@ -159,6 +159,7 @@ const TABELA = [
   ['GET', '/turmas/:id/disciplinas/:disciplinaId/mini-pauta-final', 'escola.consultar', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['GET', '/alunos/:id/termo', 'documentos.emitir', ['director', 'secretaria', 'subdirector_administrativo']],
   ['GET', '/alunos/:id/termo-exame', 'documentos.emitir', ['director', 'secretaria', 'subdirector_administrativo']],
+  ['GET', '/turmas/:id/finalistas', 'documentos.emitir', ['director', 'secretaria', 'subdirector_administrativo']],
   ['GET', '/alunos/:id/certificados/previa', 'documentos.emitir', ['director', 'secretaria', 'subdirector_administrativo']],
   ['POST', '/alunos/:id/certificados', 'documentos.emitir', ['director', 'secretaria', 'subdirector_administrativo']],
   ['POST', '/alunos/:id/declaracoes', 'documentos.emitir', ['director', 'secretaria', 'subdirector_administrativo']],

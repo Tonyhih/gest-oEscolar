@@ -48,6 +48,13 @@ export class DocumentosController {
     enviarPdf(res, 'termo-exame.pdf', await this.#casos(req.bd).termoExame.executar(req.utilizador, req.dados.params.id, req.dados.query));
   };
 
+  /** Lista dos finalistas para o pedido dos diplomas (JSON ou PDF). */
+  finalistas = async (req, res) => {
+    const r = await this.#casos(req.bd).finalistas.executar(req.utilizador, req.dados.params.id, req.dados.query);
+    if (r instanceof Uint8Array) enviarPdf(res, 'finalistas-diplomas.pdf', r);
+    else res.json(r);
+  };
+
   previa = async (req, res) => {
     res.json(await this.#casos(req.bd).previaCertificado.executar(req.utilizador, req.dados.params.id, req.dados.query.ciclo));
   };
