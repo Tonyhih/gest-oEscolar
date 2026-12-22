@@ -1,5 +1,6 @@
 import { naoEncontrado } from '../../middleware/erros.js';
 import { lerAnexoDataUrl } from '../../util/anexo.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Tamanho máximo do pedido assinado (PDF ou fotografia, já reduzida no navegador). */
 export const MAX_PEDIDO = 800000;
@@ -17,18 +18,20 @@ export function lerPedidoAssinado(ficheiro) {
  * Base dos casos de uso do administrador da plataforma (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioPlataforma da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido (cabeçalho dos documentos)
- *   auditoria    { registar(executor, u, registo) }
  *   credenciais  { gerarHash(texto), gerarPalavraPasseProvisoria() }
  *   tentativas   { chaveEntrada(tipo, valor), limparFalhas(c, chaves) }
  *   cabecalho    { dadosEscola(bd, escolaId) }
  *   pdf          { pedidoPalavraPasseDirector(d) }
  *   relogio      { hoje() }
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoPlataforma {
-  constructor({ repositorio, ligacao, auditoria, credenciais, tentativas, cabecalho, pdf, relogio }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, tentativas, cabecalho, pdf, relogio });
+  constructor({ repositorio, ligacao, credenciais, tentativas, cabecalho, pdf, relogio }) {
+    Object.assign(this, { repositorio, ligacao, credenciais, tentativas, cabecalho, pdf, relogio });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -45,8 +48,11 @@ export class CasoDeUsoPlataforma {
     return { palavraPasseProvisoria, hash: await this.credenciais.gerarHash(palavraPasseProvisoria) };
   }
 
-  /** Regista na auditoria da escola (não na da plataforma), para a direcção da escola ver o que mudou. */
-  registarNaEscola(uow, u, escolaId, registo) {
-    return this.auditoria.registar(uow.cliente, { id: u.id, escolaId }, registo);
+  /**
+   * Regista o evento na unidade de trabalho com a escola como autor (não a plataforma): o observador grava-o na
+   * auditoria da escola, para a direcção da escola ver o que mudou.
+   */
+  registarNaEscola(eventos, u, escolaId, registo) {
+    return eventos.registar(new DadosAlterados({ id: u.id, escolaId }, registo));
   }
 }

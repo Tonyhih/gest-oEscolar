@@ -1,7 +1,7 @@
 // Casos de uso do administrador da plataforma (Fase 3): escolas, director e equipa, palavra-passe do director.
 // Raiz de composição do módulo; corre no contexto da plataforma (todas as escolas).
 import { RepositorioPlataforma } from '../../repositorios/RepositorioPlataforma.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { chaveEntrada, limparFalhas } from '../tentativas/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
@@ -20,9 +20,8 @@ export { MAX_PEDIDO, lerPedidoAssinado } from './CasoDeUsoPlataforma.js';
 /** As dependências dos casos de uso da plataforma, sobre a ligação do pedido. */
 export function dependenciasPlataforma(ligacao) {
   return {
-    repositorio: new RepositorioPlataforma(ligacao, ligacao.contexto),
+    repositorio: new RepositorioPlataforma(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     credenciais: { gerarHash, gerarPalavraPasseProvisoria },
     tentativas: { chaveEntrada, limparFalhas },
     cabecalho: { dadosEscola },

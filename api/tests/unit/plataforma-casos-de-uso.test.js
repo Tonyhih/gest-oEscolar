@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import {
   CriarEscola, MudarEstadoEscola, CriarDirector, EquipaDaEscola, MudarDirector, RedefinirPalavraPasseDirector, NotaPedidoPalavraPasse,
   ObterPedidoAssinado,
@@ -36,9 +37,18 @@ function plataformaFalsa(consultas = {}, extra = {}) {
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', u: e.autor, ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', u: e.autor, ...e.registoAuditoria() }))),
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, u, r) => registo.auditoria.push({ executor, u, ...r }) },
     credenciais: { gerarHash: async (t) => `hash:${t}`, gerarPalavraPasseProvisoria: () => 'Prov123' },
     tentativas: { chaveEntrada: (t, v) => `${t}:${v}`, limparFalhas: async (c, ch) => registo.limpas.push(ch) },
     cabecalho: { dadosEscola: async () => ({ nome: 'Escola' }) },
