@@ -42,10 +42,11 @@ import { MatriculasController } from '../controladores/MatriculasController.js';
 import { FinancasController } from '../controladores/FinancasController.js';
 
 /**
- * Todas as rotas da API (montadas em /api/v1). A ordem dos middlewares é sempre:
- * autenticação → permissão → validação → controlador. Cada rota pede uma acção (`pode('notas.lancar')`) e o
- * perfil do utilizador diz se a tem (dominio/utilizadores/perfis.js); o teste tests/unit/perfis-rotas.test.js
- * confirma que cada rota aceita os mesmos perfis que antes da Fase 2. As verificações por recurso
+ * Todas as rotas da API (montadas em /api/v1). A ordem dos middlewares (cadeia de responsabilidade, F5.2) está em
+ * middleware/cadeia.js e o teste tests/unit/cadeia-middlewares.test.js confirma-a em todas as rotas: limite geral →
+ * entrada pública ou autenticação (com a idempotência no fim) → permissão → validação → controlador.
+ * Cada rota pede uma acção (`pode('notas.lancar')`) e o perfil do utilizador diz se a tem
+ * (dominio/utilizadores/perfis.js); o teste tests/unit/perfis-rotas.test.js confirma que cada rota aceita os mesmos perfis que antes da Fase 2. As verificações por recurso
  * (professor da turma, director de turma, mesma escola) estão nos serviços e no domínio.
  */
 export function criarRotas(config) {

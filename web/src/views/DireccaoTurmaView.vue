@@ -1,7 +1,11 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, descarregar } from '@/api/cliente.js';
+import { api } from '@/api/cliente.js';
+import { faltas as recursoFaltas } from '@/api/recursos/faltas.js';
+import { conselho as recursoConselho } from '@/api/recursos/conselho.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
+import { pautas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { data as fData, nota1 } from '@/util/formatar.js';
 import { corDisciplina } from '@/util/disciplinas.js';
@@ -47,7 +51,7 @@ function teclaSeparador(e) {
 }
 
 // ------------------------------------------------------------------ Painel (resumo, notas, risco)
-const painel = usePedido(() => api.get(`/turmas/${turma.value.id}/direccao`, trimestrePedido.value ? { trimestre: trimestrePedido.value } : undefined),
+const painel = usePedido(() => recursoTurmas.direccao(turma.value.id, trimestrePedido.value ? { trimestre: trimestrePedido.value } : undefined),
   { imediato: false });
 watch(() => [turma.value?.id, trimestrePedido.value], ([id]) => { if (id) painel.executar(); }, { immediate: true });
 /** Só os dados da turma aberta (ao mudar de turma, os da anterior não aparecem). */
@@ -59,13 +63,13 @@ const minima = computed(() => p.value?.turma.notaMinimaAprovacao ?? 10);
 
 async function publicar() {
   if (!confirm(`Publicar as notas do ${n.value}.º trimestre? Depois disso, os professores já não as podem alterar e os encarregados passam a vê-las no portal.`)) return;
-  const r = await accao.correr(() => api.post(`/turmas/${turma.value.id}/trimestres/${n.value}/publicar`),
+  const r = await accao.correr(() => pautas.publicarTrimestre(turma.value.id, n.value),
     `${n.value}.º trimestre publicado. Os encarregados já podem ver as notas.`);
   if (r) painel.executar();
 }
 
 // ------------------------------------------------------------------ Faltas (carregam ao abrir o separador)
-const faltas = usePedido(() => api.get(`/turmas/${turma.value.id}/faltas`, { trimestre: n.value }), { inicial: [], imediato: false });
+const faltas = usePedido(() => recursoFaltas.daTurma(turma.value.id, { trimestre: n.value }), { inicial: [], imediato: false });
 const porJustificar = computed(() => faltas.dados.value.filter((f) => f.estado === 'injustificada' && f.tipo !== 'disciplinar'));
 const vermelhas = computed(() => faltas.dados.value.filter((f) => f.tipo === 'disciplinar'));
 const justificadas = computed(() => faltas.dados.value.filter((f) => f.estado === 'justificada'));
@@ -79,7 +83,7 @@ async function abrirJustificar(f) {
 }
 async function justificar(f) {
   if (motivo.value.trim().length < 3) return;
-  const r = await accao.correr(() => api.post(`/faltas/${f.id}/justificar`, { motivo: motivo.value.trim() }),
+  const r = await accao.correr(() => recursoFaltas.justificar(f.id, { motivo: motivo.value.trim() }),
     `Falta de ${f.aluno.nome} a ${f.sigla} justificada.`);
   if (!r) return;
   aJustificar.value = null;
@@ -88,7 +92,7 @@ async function justificar(f) {
 }
 
 // ------------------------------------------------------------------ Alunos e encarregados
-const contactos = usePedido(() => api.get(`/turmas/${turma.value.id}/encarregados`), { imediato: false });
+const contactos = usePedido(() => recursoTurmas.encarregados(turma.value.id), { imediato: false });
 const codigos = ref({});
 async function gerarCodigo(e) {
   const f = await accao.correr(() => api.post(`/encarregados/${e.id}/codigo-acesso`), `Conta activa para ${e.nome}.`);
@@ -103,11 +107,11 @@ async function criarUtilizador(e, alunoId) {
   codigos.value = { ...codigos.value, [e.id]: f };
   contactos.executar();
 }
-const listaPdf = () => accao.correr(() => descarregar(`/turmas/${turma.value.id}/encarregados/pdf`,
+const listaPdf = () => accao.correr(() => recursoTurmas.encarregadosPdf(turma.value.id,
   `reuniao-encarregados-${turma.value.designacao.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`));
 
 // ------------------------------------------------------------------ Conselho de notas
-const conselho = usePedido(() => api.get(`/turmas/${turma.value.id}/conselho`), { imediato: false });
+const conselho = usePedido(() => recursoConselho.obter(turma.value.id), { imediato: false });
 const ESTADOS_CONSELHO = {
   por_abrir: { texto: 'Por realizar', classe: 'text-bg-secondary' },
   aberto: { texto: 'Acta aberta', classe: 'text-bg-warning' },

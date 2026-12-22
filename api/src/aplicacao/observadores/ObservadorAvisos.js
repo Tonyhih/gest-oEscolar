@@ -1,10 +1,12 @@
-import { TrimestrePublicado, FaltasMarcadas, FaltaDisciplinarMarcada } from '../../dominio/partilhado/eventos.js';
+import {
+  TrimestrePublicado, FaltasMarcadas, FaltaDisciplinarMarcada, PagamentoRegistado, PagamentoAnulado,
+} from '../../dominio/partilhado/eventos.js';
 
 /**
  * Observador dos avisos às famílias (Fase 4, F4.3). Reage aos eventos do domínio que geram um aviso no portal e cria-o
  * dentro da transacção da operação, com o mesmo cliente: se a operação voltar atrás, o aviso também volta.
  *
- * Os casos de uso já não conhecem os avisos: dizem o que aconteceu (o trimestre foi publicado, faltas marcadas) e este observador
+ * Os casos de uso já não conhecem os avisos: dizem o que aconteceu (o trimestre foi publicado, faltas marcadas, um pagamento) e este observador
  * decide que aviso sai. Quem escolhe a quem avisar e com que texto continua a ser o NotificadorDeAvisos, que se
  * cria sobre o cliente da transacção (`notificador(cliente)`, injectado).
  */
@@ -22,7 +24,9 @@ export class ObservadorAvisos {
     return publicador
       .subscrever(TrimestrePublicado, (evento, contexto) => this.notasPublicadas(evento, contexto))
       .subscrever(FaltasMarcadas, (evento, contexto) => this.faltasMarcadas(evento, contexto))
-      .subscrever(FaltaDisciplinarMarcada, (evento, contexto) => this.faltaDisciplinar(evento, contexto));
+      .subscrever(FaltaDisciplinarMarcada, (evento, contexto) => this.faltaDisciplinar(evento, contexto))
+      .subscrever(PagamentoRegistado, (evento, contexto) => this.reciboEmitido(evento, contexto))
+      .subscrever(PagamentoAnulado, (evento, contexto) => this.reciboAnulado(evento, contexto));
   }
 
   /** O trimestre foi publicado: um aviso para cada aluno activo da turma. */
@@ -43,5 +47,17 @@ export class ObservadorAvisos {
     const notificador = this.#notificador(cliente);
     await notificador.faltaDisciplinar(evento.escolaId, { id: faltaId, alunoId, aluno, disciplina, data, ocorrencia });
     await notificador.verificarFaltas(evento.escolaId, disciplinaId, trimestre, [matriculaId]);
+  }
+
+  /** Pagamento registado: o encarregado recebe o aviso do recibo. */
+  reciboEmitido(evento, { cliente }) {
+    const { alunoId, pagamentoId, numeroTexto, total } = evento.dados;
+    return this.#notificador(cliente).recibo(evento.escolaId, { alunoId, pagamentoId, numeroTexto, total });
+  }
+
+  /** Pagamento anulado: o encarregado é avisado de que o recibo ficou anulado, com o motivo. */
+  reciboAnulado(evento, { cliente }) {
+    const { alunoId, pagamentoId, numeroTexto, motivo } = evento.dados;
+    return this.#notificador(cliente).recibo(evento.escolaId, { alunoId, pagamentoId, numeroTexto, anulado: true, motivo });
   }
 }

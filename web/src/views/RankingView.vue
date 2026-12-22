@@ -1,6 +1,6 @@
 <script setup>
 import { useRoute } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import RankingTurma from '@/components/RankingTurma.vue';
 
@@ -8,7 +8,7 @@ import RankingTurma from '@/components/RankingTurma.vue';
 const props = defineProps({ id: { type: String, required: true } });
 const route = useRoute();
 const inicial = [1, 2, 3].includes(Number(route.query.trimestre)) ? Number(route.query.trimestre) : null;
-const turma = usePedido(() => api.get(`/turmas/${props.id}`));
+const turma = usePedido(() => recursoTurmas.obter(props.id));
 </script>
 
 <template>

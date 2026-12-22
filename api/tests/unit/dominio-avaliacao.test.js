@@ -31,17 +31,40 @@ describe('Regimes de avaliação (Strategy)', () => {
     expect(regimeDaTurma(turma({ ramo: 'tecnico_profissional' })).nomeMedia).toBe('MF');
     expect(regimeDaTurma(turma({ classe_de_exame: true })).nomeMedia).toBe('CAP');
   });
-  it('RN12 e RN16: Iniciação e 13.ª não têm notas numéricas', () => {
-    expect(erro(() => regimeDaTurma(turma({ avaliacao_qualitativa: true })).exigirNotasNumericas()).message).toMatch(/Iniciação/);
-    expect(erro(() => regimeDaTurma(turma({ apenas_estagio: true })).exigirNotasNumericas()).message).toMatch(/13\.ª/);
-    expect(() => regimeDaTurma(turma()).exigirNotasNumericas()).not.toThrow();
+  it('RN12 e RN16: Iniciação e 13.ª não têm notas numéricas, e cada uma diz porquê', () => {
+    const iniciacao = regimeDaTurma(turma({ avaliacao_qualitativa: true }));
+    const estagio = regimeDaTurma(turma({ apenas_estagio: true }));
+    expect(iniciacao.permiteNotasNumericas).toBe(false);
+    expect(iniciacao.motivoDaRecusa('notasNumericas')).toMatch(/Iniciação/);
+    expect(estagio.permiteNotasNumericas).toBe(false);
+    expect(estagio.motivoDaRecusa('notasNumericas')).toMatch(/13\.ª/);
+    expect(regimeDaTurma(turma()).permiteNotasNumericas).toBe(true);
+    expect(regimeDaTurma(turma()).motivoDaRecusa('notasNumericas')).toBe(null);
   });
   it('descritiva só na Iniciação; exame só nas classes de exame; 13.ª sem publicação', () => {
-    expect(() => regimeDaTurma(turma({ avaliacao_qualitativa: true })).exigirDescritiva()).not.toThrow();
-    expect(erro(() => regimeDaTurma(turma()).exigirDescritiva()).codigo).toBe('REGRA');
-    expect(erro(() => regimeDaTurma(turma()).exigirExame()).message).toMatch(/não é classe de exame/);
-    expect(() => regimeDaTurma(turma({ classe_de_exame: true })).exigirExame()).not.toThrow();
-    expect(erro(() => regimeDaTurma(turma({ apenas_estagio: true })).exigirNotasTrimestrais()).message).toMatch(/13\.ª/);
+    expect(regimeDaTurma(turma({ avaliacao_qualitativa: true })).permiteAvaliacaoDescritiva).toBe(true);
+    expect(regimeDaTurma(turma()).permite('avaliacaoDescritiva')).toBe(false);
+    expect(regimeDaTurma(turma()).motivoDaRecusa('avaliacaoDescritiva')).toMatch(/só existe na Iniciação/);
+    expect(regimeDaTurma(turma()).motivoDaRecusa('exame')).toMatch(/não é classe de exame/);
+    expect(regimeDaTurma(turma({ classe_de_exame: true })).permiteExame).toBe(true);
+    expect(regimeDaTurma(turma({ classe_de_exame: true })).motivoDaRecusa('exame')).toBe(null);
+    expect(regimeDaTurma(turma({ apenas_estagio: true })).temNotasTrimestrais).toBe(false);
+    expect(regimeDaTurma(turma({ apenas_estagio: true })).motivoDaRecusa('notasTrimestrais')).toMatch(/13\.ª/);
+  });
+  it('Liskov: qualquer regime responde a todas as perguntas sem lançar erros, e só explica o que recusa', () => {
+    const regimes = [turma(), turma({ classe_de_exame: true }), turma({ ramo: 'tecnico_profissional' }),
+      turma({ avaliacao_qualitativa: true }), turma({ apenas_estagio: true })].map(regimeDaTurma);
+    for (const r of regimes) {
+      for (const operacao of ['notasNumericas', 'avaliacaoDescritiva', 'exame', 'notasTrimestrais']) {
+        const permite = r.permite(operacao);
+        expect(typeof permite).toBe('boolean');
+        const motivo = r.motivoDaRecusa(operacao);
+        expect(permite ? motivo === null : typeof motivo === 'string' && motivo.length > 0).toBe(true);
+      }
+      for (const t of [1, 2, 3]) expect(r.grelhaDoTrimestre(t).colunas.length > 0).toBe(true);
+      expect(typeof r.nomeMedia).toBe('string');
+    }
+    expect(erro(() => regimes[0].permite('outra')).name).toBe('TypeError');
   });
 });
 

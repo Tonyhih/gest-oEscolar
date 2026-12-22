@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, kz } from '@/util/formatar.js';
@@ -140,7 +141,7 @@ const turmasAno = ref([]);
 const turmaNova = ref('');
 async function escolherAno() {
   turmaNova.value = '';
-  turmasAno.value = anoNovo.value ? await api.get('/turmas', { anoLectivo: anoNovo.value }) : [];
+  turmasAno.value = anoNovo.value ? await recursoTurmas.listar({ anoLectivo: anoNovo.value }) : [];
 }
 async function confirmar() {
   await accao.correr(() => api.post('/matriculas/confirmacoes', { matriculaAnterior: ultima.value.id, turma: turmaNova.value }),

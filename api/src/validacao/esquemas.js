@@ -65,7 +65,12 @@ export const codigoEmail = z.object({ codigo: codigoLigacao }).strict();
 export const esqueciPalavraPasse = z.object({ email: z.string().trim().toLowerCase().email('Indique um email válido.').max(200) }).strict();
 export const reporPorEmail = z.object({ codigo: codigoLigacao, palavraPasse: novaPalavraPasse }).strict();
 export const estadoEscola = z.object({ estado });
-export const pessoaConta = z.object({ nome: texto(3), email });
+// Telemóvel da equipa (para entrar): sem o +244, com ou sem espaços; gravado normalizado (244923456789)
+const telefoneNormalizado = z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().trim().max(25)
+  .refine((t) => /^\d{9,15}$/.test(normalizar(t)), 'Número de telemóvel inválido.').transform(normalizar));
+const telefoneEquipa = z.preprocess((v) => (v === '' || v === null ? undefined : v), telefoneNormalizado.optional());
+// Conta nova do director (criada pela plataforma): nome, email e o telemóvel com que também entra (opcional)
+export const pessoaConta = z.object({ nome: texto(3), email, telefone: telefoneEquipa });
 // Mudar de director: uma pessoa da equipa (utilizadorId) ou uma conta nova (nome e email);
 // «anterior» diz o que acontece ao director actual: desactivar a conta ou ficar com outra função
 export const mudarDirector = z.object({
@@ -115,10 +120,6 @@ export const filtroAuditoriaPlataforma = z.object({
 });
 
 // ---------------------------------------------------------------- Utilizadores
-// Telemóvel da equipa (para entrar): sem o +244, com ou sem espaços; gravado normalizado (244923456789)
-const telefoneNormalizado = z.preprocess((v) => (typeof v === 'number' ? String(v) : v), z.string().trim().max(25)
-  .refine((t) => /^\d{9,15}$/.test(normalizar(t)), 'Número de telemóvel inválido.').transform(normalizar));
-const telefoneEquipa = z.preprocess((v) => (v === '' || v === null ? undefined : v), telefoneNormalizado.optional());
 // O sistema gera o nome de utilizador (4 números) e a palavra-passe: o email é opcional
 export const novoUtilizador = z.object({
   nome: texto(3), email: z.preprocess((v) => (v === '' || v === null ? undefined : v), email.optional()), telefone: telefoneEquipa,
@@ -184,6 +185,18 @@ const disciplinasPlano = z.array(z.object({
 export const plano = z.object({ classe: uuid, curso: uuid.optional(), disciplinas: disciplinasPlano });
 export const substituirPlano = z.object({ disciplinas: disciplinasPlano });
 export const filtroPlanos = z.object({ classe: uuid, curso: uuid.optional() });
+
+// Catálogo nacional dos planos curriculares (códigos de texto, como c001 e d001)
+const codigoCatalogo = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'Código do catálogo inválido.');
+const codigoClasse = z.enum(['INI', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+export const paramsGrelhaCatalogo = z.object({ codigo: codigoCatalogo, classe: codigoClasse });
+// Cada linha é uma disciplina do catálogo (catalogo) ou uma que a escola já tem (disciplina), nunca as duas
+const linhaDoCatalogo = z.object({
+  catalogo: codigoCatalogo.optional(), disciplina: uuid.optional(),
+  cargaHorariaSemanal: z.number().int().min(1).max(20).optional(), chave: z.boolean().default(false),
+  componente: z.enum(['geral', 'especifica', 'opcao', 'sociocultural', 'cientifica', 'tecnica']).nullable().optional(),
+}).refine((l) => Boolean(l.catalogo) !== Boolean(l.disciplina), { message: 'Indique a disciplina do catálogo ou a da escola.' });
+export const planoDoCatalogo = z.object({ classe: uuid, catalogoCurso: codigoCatalogo, disciplinas: z.array(linhaDoCatalogo).min(1).max(40) });
 
 // ---------------------------------------------------------------- Pessoas
 export const aluno = z.object({

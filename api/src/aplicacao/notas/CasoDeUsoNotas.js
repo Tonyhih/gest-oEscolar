@@ -19,6 +19,15 @@ export class CasoDeUsoNotas {
     this.turmas = turmas;
   }
 
+  /**
+   * Liskov (F4.5): o regime só responde se permite a operação e porquê; quem recusa é o caso de uso (422).
+   * @param {import('../../dominio/avaliacao/regimes.js').RegimeAvaliacao} regime
+   * @param {'notasNumericas'|'avaliacaoDescritiva'|'exame'|'notasTrimestrais'} operacao
+   */
+  exigirDoRegime(regime, operacao) {
+    if (!regime.permite(operacao)) throw regra(regime.motivoDaRecusa(operacao));
+  }
+
   /** A turma, se o utilizador lhe tem acesso, com as regras da classe já em objectos. */
   async turma(u, turmaId) {
     const turma = await this.turmas.obterAcessivel(u, turmaId);

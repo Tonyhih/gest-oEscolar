@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ListarPedidosDocumentos, CriarPedidoDocumento, MudarEstadoPedidoDocumento } from '../../src/aplicacao/pedidosDocumentos/index.js';
-import { PedidoDocumento } from '../../src/dominio/pedidosDocumentos/index.js';
+import { PedidoDocumento, EstadoPedidoDocumento, ESTADOS } from '../../src/dominio/pedidosDocumentos/index.js';
 import { apresentarPedido } from '../../src/vistas/pedidosDocumentos/apresentador.js';
 
 // Fase 3: os pedidos de documentos à secretaria com um repositório falso (sem base de dados).
@@ -28,6 +28,30 @@ function pedidosFalsos({ estado = 'pendente', aluno = { id: 'a1' } } = {}) {
     registo,
   };
 }
+
+describe('EstadoPedidoDocumento (State, F4.6)', () => {
+  it('só estas quatro mudanças são permitidas; entregue e cancelado são finais', () => {
+    const permitidas = [];
+    for (const de of ESTADOS) {
+      for (const para of ESTADOS) {
+        let resultado;
+        try { resultado = EstadoPedidoDocumento.de(de).passarA(para); } catch (e) {
+          expect(e.message).toBe(`Um pedido ${de} não pode passar a ${para}.`);
+          continue;
+        }
+        expect(resultado.valor).toBe(para);
+        permitidas.push(`${de}>${para}`);
+      }
+    }
+    expect(permitidas).toEqual(['pendente>pronto', 'pendente>cancelado', 'pronto>pendente', 'pronto>entregue']);
+  });
+  it('a fila: pendente e pronto estão abertos; um estado desconhecido é erro de programação', () => {
+    expect(ESTADOS.filter((e) => EstadoPedidoDocumento.de(e).aberto)).toEqual(['pendente', 'pronto']);
+    expect(ESTADOS).toEqual(['pendente', 'pronto', 'entregue', 'cancelado']);
+    expect(() => EstadoPedidoDocumento.de('perdido')).toThrow(/desconhecido/);
+    expect(() => EstadoPedidoDocumento.de('pendente').passarA('perdido')).toThrow('Um pedido pendente não pode passar a perdido.');
+  });
+});
 
 describe('PedidoDocumento (domínio)', () => {
   it('transições, filtro por omissão e contagem com zeros', () => {

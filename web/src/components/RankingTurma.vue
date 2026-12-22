@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { nota1 } from '@/util/formatar.js';
 import { iniciais } from '@/util/disciplinas.js';
@@ -16,7 +16,7 @@ const props = defineProps({
 });
 
 const trimestre = ref(props.trimestreInicial);
-const ranking = usePedido(() => api.get(`/turmas/${props.turma}/ranking`, trimestre.value ? { trimestre: trimestre.value } : {}));
+const ranking = usePedido(() => recursoTurmas.ranking(props.turma, trimestre.value ? { trimestre: trimestre.value } : {}));
 const r = computed(() => ranking.dados.value);
 watch(r, (v) => { if (v && trimestre.value === null) trimestre.value = v.trimestre; });
 // Mudar o trimestre volta a pedir o ranking (a primeira escolha vem da resposta e não repete o pedido)
