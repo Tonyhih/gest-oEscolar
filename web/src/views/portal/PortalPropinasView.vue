@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { descarregar } from '@/api/cliente.js';
+import { portal as recursoPortal } from '@/api/recursos/acessos.js';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import { data as fData, kz } from '@/util/formatar.js';
 import { dividirPropinas } from '@/util/portal.js';
@@ -10,7 +10,7 @@ import { dividirPropinas } from '@/util/portal.js';
 const { r, ehAluno } = useDadosPortal();
 const propinas = computed(() => dividirPropinas(r.value?.financas?.pendentes ?? []));
 const verFuturas = ref(false);
-const recibo = (p) => descarregar(`/portal/pagamentos/${p.id}/recibo`, `recibo-${p.numeroTexto.replace('/', '-')}.pdf`);
+const recibo = (p) => recursoPortal.reciboPdf(p.id, `recibo-${p.numeroTexto.replace('/', '-')}.pdf`);
 </script>
 
 <template>
