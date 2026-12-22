@@ -20,6 +20,7 @@ const MODULOS = {
   plataforma: await import('@/api/recursos/plataforma.js'),
   escola: await import('@/api/recursos/escola.js'),
   academico: await import('@/api/recursos/academico.js'),
+  estrutura: await import('@/api/recursos/estrutura.js'),
   acessos: await import('@/api/recursos/acessos.js'),
 };
 

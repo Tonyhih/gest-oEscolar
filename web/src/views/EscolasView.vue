@@ -51,7 +51,7 @@ async function gravarNome() {
   const nome = edicao.novoNome.trim().replace(/\s+/g, ' ');
   if (nome === edicao.nome) return;
   if (!confirm(`Mudar o nome de "${edicao.nome}" para "${nome}"? O nome novo aparece nos documentos emitidos a partir de agora.`)) return;
-  const r = await accao.correr(() => api.patch(`/plataforma/escolas/${edicao.escolaId}/nome`, { nome }), 'Nome da escola gravado.');
+  const r = await accao.correr(() => recursoPlataforma.mudarNome(edicao.escolaId, { nome }), 'Nome da escola gravado.');
   if (r) { edicao.nome = r.nome; edicao.novoNome = r.nome; executar(); }
 }
 async function gravarLocal() {

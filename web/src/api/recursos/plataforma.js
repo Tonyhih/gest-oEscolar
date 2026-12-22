@@ -11,6 +11,8 @@ export const plataforma = {
   criarEscola: (...resto) => api.post('/plataforma/escolas', ...resto),
   /** Muda os dados de uma escola. */
   actualizarEscola: (escolaId, ...resto) => api.patch(`/plataforma/escolas/${escolaId}`, ...resto),
+  /** Muda o nome da escola. */
+  mudarNome: (escolaId, ...resto) => api.patch(`/plataforma/escolas/${escolaId}/nome`, ...resto),
   /** Muda a província e o município da escola. */
   mudarLocal: (escolaId, ...resto) => api.patch(`/plataforma/escolas/${escolaId}/local`, ...resto),
   /** Grava o logótipo da escola. */
@@ -59,6 +61,7 @@ export const plataforma = {
 export const CAMINHOS = Object.freeze([["get", "/plataforma/escolas"],
   ["post", "/plataforma/escolas"],
   ["patch", "/plataforma/escolas/:"],
+  ["patch", "/plataforma/escolas/:/nome"],
   ["patch", "/plataforma/escolas/:/local"],
   ["put", "/plataforma/escolas/:/logotipo"],
   ["get", "/plataforma/escolas/:/equipa"],
