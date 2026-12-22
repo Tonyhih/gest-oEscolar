@@ -2,6 +2,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { faltas as recursoFaltas } from '@/api/recursos/faltas.js';
+import { conselho as recursoConselho } from '@/api/recursos/conselho.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { pautas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
@@ -67,7 +69,7 @@ async function publicar() {
 }
 
 // ------------------------------------------------------------------ Faltas (carregam ao abrir o separador)
-const faltas = usePedido(() => api.get(`/turmas/${turma.value.id}/faltas`, { trimestre: n.value }), { inicial: [], imediato: false });
+const faltas = usePedido(() => recursoFaltas.daTurma(turma.value.id, { trimestre: n.value }), { inicial: [], imediato: false });
 const porJustificar = computed(() => faltas.dados.value.filter((f) => f.estado === 'injustificada' && f.tipo !== 'disciplinar'));
 const vermelhas = computed(() => faltas.dados.value.filter((f) => f.tipo === 'disciplinar'));
 const justificadas = computed(() => faltas.dados.value.filter((f) => f.estado === 'justificada'));
@@ -81,7 +83,7 @@ async function abrirJustificar(f) {
 }
 async function justificar(f) {
   if (motivo.value.trim().length < 3) return;
-  const r = await accao.correr(() => api.post(`/faltas/${f.id}/justificar`, { motivo: motivo.value.trim() }),
+  const r = await accao.correr(() => recursoFaltas.justificar(f.id, { motivo: motivo.value.trim() }),
     `Falta de ${f.aluno.nome} a ${f.sigla} justificada.`);
   if (!r) return;
   aJustificar.value = null;
@@ -109,7 +111,7 @@ const listaPdf = () => accao.correr(() => recursoTurmas.encarregadosPdf(turma.va
   `reuniao-encarregados-${turma.value.designacao.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`));
 
 // ------------------------------------------------------------------ Conselho de notas
-const conselho = usePedido(() => api.get(`/turmas/${turma.value.id}/conselho`), { imediato: false });
+const conselho = usePedido(() => recursoConselho.obter(turma.value.id), { imediato: false });
 const ESTADOS_CONSELHO = {
   por_abrir: { texto: 'Por realizar', classe: 'text-bg-secondary' },
   aberto: { texto: 'Acta aberta', classe: 'text-bg-warning' },
