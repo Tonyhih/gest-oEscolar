@@ -32,7 +32,7 @@ async function criar() {
     criada = await recursoPlataforma.criarEscola(nova);
     if (logotipoNovo.value) await recursoPlataforma.gravarLogotipo(criada.id, { imagem: logotipoNovo.value }, undefined, { fila: false });
   }, logotipoNovo.value ? 'Escola registada, com o logótipo.' : 'Escola registada.');
-  // Se só o logótipo falhar, a escola já ficou registada: junta-se depois em «Local e logótipo»
+  // Se só o logótipo falhar, a escola já ficou registada: junta-se depois em «Editar»
   if (criada?.id) {
     Object.assign(nova, { nome: '', codigo: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
     logotipoNovo.value = null;
@@ -41,11 +41,18 @@ async function criar() {
   }
 }
 
-// Corrigir o local e o logótipo de uma escola já registada
-const edicao = reactive({ escolaId: null, nome: '', provincia: '', municipio: '' });
+// Corrigir o nome, o local e o logótipo de uma escola já registada
+const edicao = reactive({ escolaId: null, nome: '', novoNome: '', provincia: '', municipio: '' });
 function abrirEdicao(escola) {
   fecharDirector();
-  Object.assign(edicao, { escolaId: escola.id, nome: escola.nome, provincia: escola.provincia, municipio: escola.municipio });
+  Object.assign(edicao, { escolaId: escola.id, nome: escola.nome, novoNome: escola.nome, provincia: escola.provincia, municipio: escola.municipio });
+}
+async function gravarNome() {
+  const nome = edicao.novoNome.trim().replace(/\s+/g, ' ');
+  if (nome === edicao.nome) return;
+  if (!confirm(`Mudar o nome de "${edicao.nome}" para "${nome}"? O nome novo aparece nos documentos emitidos a partir de agora.`)) return;
+  const r = await accao.correr(() => api.patch(`/plataforma/escolas/${edicao.escolaId}/nome`, { nome }), 'Nome da escola gravado.');
+  if (r) { edicao.nome = r.nome; edicao.novoNome = r.nome; executar(); }
 }
 async function gravarLocal() {
   const r = await accao.correr(() => recursoPlataforma.mudarLocal(edicao.escolaId,
@@ -144,7 +151,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
           <input id="e-logotipo" type="file" class="form-control" :accept="FORMATOS_LOGOTIPO" aria-describedby="e-logotipo-ajuda" @change="escolherLogotipo" />
         </div>
         <div v-if="erroLogotipo" class="text-danger small mt-1">{{ erroLogotipo }}</div>
-        <div id="e-logotipo-ajuda" class="form-text">PNG, JPEG ou WebP; é reduzido antes de enviar. Também se pode juntar ou trocar depois, em «Local e logótipo».</div>
+        <div id="e-logotipo-ajuda" class="form-text">PNG, JPEG ou WebP; é reduzido antes de enviar. Também se pode juntar ou trocar depois, em «Editar».</div>
       </div>
     </div>
     <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !nova.ciclos.length">Gravar</button></div>
@@ -167,7 +174,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
             <td class="text-end">{{ e.totalTurmas }}</td>
             <td><span class="badge" :class="e.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ e.estado }}</span></td>
             <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirEdicao(e)">Local e logótipo</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirEdicao(e)">Editar</button>
               <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="abrirDirector(e)">{{ e.directorNome ? 'Mudar director' : 'Director' }}</button>
               <button type="button" class="btn btn-sm" :class="e.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                       @click="alternar(e)">{{ e.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>
@@ -179,7 +186,16 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   </EstadoPedido>
 
   <section v-if="edicao.escolaId" class="card card-body shadow-sm mt-3" aria-labelledby="edicao-titulo">
-    <h2 id="edicao-titulo" class="h6">Local e logótipo: {{ edicao.nome }}</h2>
+    <h2 id="edicao-titulo" class="h6">Editar a escola: {{ edicao.nome }}</h2>
+    <form class="mb-3" @submit.prevent="gravarNome">
+      <label class="form-label" for="ed-nome">Nome da escola</label>
+      <div class="row g-2">
+        <div class="col-md-8"><input id="ed-nome" v-model="edicao.novoNome" class="form-control" required minlength="3" maxlength="200" /></div>
+        <div class="col-md-auto d-flex align-items-center"><button type="submit" class="btn btn-primary btn-sm"
+          :disabled="accao.ocupado.value || edicao.novoNome.trim().length < 3 || edicao.novoNome.trim().replace(/\s+/g, ' ') === edicao.nome">Gravar nome</button></div>
+      </div>
+      <div class="form-text">O código ({{ dados.dados.find((e) => e.id === edicao.escolaId)?.codigo }}) e os n.º de processo dos alunos não mudam.</div>
+    </form>
     <form class="mb-3" @submit.prevent="gravarLocal">
       <div class="row g-2">
         <EscolherLocal id="ed-local" v-model:provincia="edicao.provincia" v-model:municipio="edicao.municipio" obrigatorio coluna="col-md-6" />
