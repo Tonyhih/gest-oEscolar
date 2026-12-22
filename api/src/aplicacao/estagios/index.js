@@ -1,7 +1,7 @@
 // Casos de uso dos estágios e do TFC (Fase 3, RF40–RF43): raiz de composição do módulo. Cada pedido monta os
 // seus sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador.
 import { RepositorioEstagios } from '../../repositorios/RepositorioEstagios.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { camel } from '../../util/sql.js';
 import { ListarEstagios, CriarEstagio, ActualizarEstagio, DefinirTfc } from './Estagios.js';
 
@@ -10,8 +10,7 @@ export { ListarEstagios, CriarEstagio, ActualizarEstagio, DefinirTfc };
 /** As dependências dos casos de uso dos estágios, sobre a ligação do pedido. */
 export function dependenciasEstagios(ligacao) {
   return {
-    repositorio: new RepositorioEstagios(ligacao, ligacao.contexto),
-    auditoria: { registar: (executor, u, r) => registar(executor ?? ligacao, u, r) },
+    repositorio: new RepositorioEstagios(ligacao, ligacao.contexto, { publicador }),
     camel,
   };
 }

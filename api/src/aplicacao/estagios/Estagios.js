@@ -1,16 +1,19 @@
 import { Estagio } from '../../dominio/estagios/index.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso dos estágios e do TFC (Fase 3, RF40–RF43). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioEstagios da ligação do pedido (consultas e emTransaccao)
- *   auditoria    { registar(executor, u, registo) }
  *   camel        converte as linhas para camelCase
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoEstagios {
-  constructor({ repositorio, auditoria, camel }) {
-    Object.assign(this, { repositorio, auditoria, camel });
+  constructor({ repositorio, camel }) {
+    Object.assign(this, { repositorio, camel });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -45,9 +48,9 @@ export class CriarEstagio extends CasoDeUsoEstagios {
     Estagio.exigirMatriculaComEstagio(m);
     await this.exigirCoordenacao(u, m.turma_id);
     Estagio.exigirDatas(d.inicio, d.fim);
-    const id = await this.repositorio.emTransaccao(async (uow) => {
+    const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const novo = await uow.inserir(u.escolaId, d);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'estagio', entidadeId: novo, accao: 'criar', depois: d });
+      eventos.registar(new DadosAlterados(u, { entidade: 'estagio', entidadeId: novo, accao: 'criar', depois: d }));
       return novo;
     });
     return this.estagio(id);
@@ -61,10 +64,10 @@ export class ActualizarEstagio extends CasoDeUsoEstagios {
     Estagio.exigirPodeLancarNota(u.perfil, d);
     const datas = Estagio.datasDepois(e, d);
     Estagio.exigirDatas(datas.inicio, datas.fim);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.actualizar(id, d, datas);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'estagio', entidadeId: id, accao: d.nota !== undefined ? 'lancar_nota_estagio' : 'actualizar',
-        antes: { nota: e.nota, estado: e.estado }, depois: d });
+      eventos.registar(new DadosAlterados(u, { entidade: 'estagio', entidadeId: id, accao: d.nota !== undefined ? 'lancar_nota_estagio' : 'actualizar',
+        antes: { nota: e.nota, estado: e.estado }, depois: d }));
     });
     return this.estagio(id);
   }
@@ -76,9 +79,9 @@ export class DefinirTfc extends CasoDeUsoEstagios {
     Estagio.exigirPodeGerirTfc(u.perfil);
     const e = await this.carregar(u, id);
     const dataDefesa = Estagio.dataDaDefesa(e, d);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.definirTfc(id, d, dataDefesa);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'estagio', entidadeId: id, accao: 'tfc', antes: { nota: e.tfc_nota }, depois: d });
+      eventos.registar(new DadosAlterados(u, { entidade: 'estagio', entidadeId: id, accao: 'tfc', antes: { nota: e.tfc_nota }, depois: d }));
     });
     return this.estagio(id);
   }
