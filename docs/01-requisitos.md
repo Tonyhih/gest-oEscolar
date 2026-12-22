@@ -32,7 +32,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | ID | Requisito | Ator | Prior. | Critérios de aceitação |
 |---|---|---|---|---|
 | RF01 | Registar uma escola | AP | M | Código único na plataforma; província e município obrigatórios; níveis oferecidos escolhidos do catálogo |
-| RF02 | Criar a conta do director de uma escola | AP | M | O director fica ligado a uma só escola; recebe uma palavra-passe provisória que tem de alterar no primeiro acesso |
+| RF02 | Criar a conta do director de uma escola | AP | M | O director fica ligado a uma só escola; recebe o utilizador (4 números) e uma palavra-passe provisória que tem de alterar no primeiro acesso; o telemóvel é opcional (entra também com ele) e o email serve para confirmar e recuperar a palavra-passe |
 | RF03 | Activar ou desactivar uma escola | AP | M | Com a escola inactiva, nenhum utilizador dela consegue entrar; os dados não são apagados |
 | RF04 | Listar escolas com totais (alunos, turmas) | AP | D | Só números agregados, sem dados pessoais |
 

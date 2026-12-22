@@ -859,7 +859,8 @@ paths:
               required: [nome, email]
               properties:
                 nome: { type: string }
-                email: { type: string, format: email }
+                email: { type: string, format: email, description: Para confirmar e recuperar a palavra-passe (o director não entra com ele) }
+                telefone: { type: string, example: '923 456 789', description: 'Opcional; o director entra com ele ou com o utilizador. 409 se já estiver noutra conta da equipa. Também em novo.telefone de /director/mudar' }
       responses:
         '201':
           description: Director criado; a palavra-passe provisória é devolvida uma única vez
