@@ -804,6 +804,25 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Escola' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /plataforma/escolas/{id}/nome:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Plataforma]
+      summary: 'Mudar o nome da escola (o código não muda); fica na auditoria com o nome antigo («actualizar_nome») – só AP'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome]
+              additionalProperties: false
+              properties:
+                nome: { type: string, minLength: 3, maxLength: 200 }
+      responses:
+        '200': { description: Escola actualizada }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /plataforma/escolas/{id}/local:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     patch:

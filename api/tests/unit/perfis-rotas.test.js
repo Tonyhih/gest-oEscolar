@@ -16,6 +16,7 @@ const TABELA = [
   ['GET', '/plataforma/escolas', 'plataforma.gerir', ['admin_plataforma']],
   ['POST', '/plataforma/escolas', 'plataforma.gerir', ['admin_plataforma']],
   ['PATCH', '/plataforma/escolas/:id', 'plataforma.gerir', ['admin_plataforma']],
+  ['PATCH', '/plataforma/escolas/:id/nome', 'plataforma.gerir', ['admin_plataforma']],
   ['PATCH', '/plataforma/escolas/:id/local', 'plataforma.gerir', ['admin_plataforma']],
   ['GET', '/plataforma/escolas/:id/logotipo', 'plataforma.gerir', ['admin_plataforma']],
   ['PUT', '/plataforma/escolas/:id/logotipo', 'plataforma.gerir', ['admin_plataforma']],
