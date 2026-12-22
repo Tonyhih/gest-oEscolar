@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { inicio as recursoInicio } from '@/api/recursos/academico.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
 import { iniciais, primeiroNome } from '@/util/disciplinas.js';
@@ -23,7 +23,7 @@ import { useLogotipo } from '@/composables/useLogotipo.js';
 const auth = useAutenticacao();
 const { imagem: logotipo } = useLogotipo();
 const perfil = auth.perfil;
-const inicio = usePedido(() => api.get('/inicio/escola'));
+const inicio = usePedido(() => recursoInicio.escola());
 const e = computed(() => inicio.dados.value);
 
 const ATALHOS = {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { inicio, professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { corDisciplina, iniciais, primeiroNome } from '@/util/disciplinas.js';
 import { rascunhosDe } from '@/util/rascunhoNotas.js';
@@ -13,16 +13,16 @@ import { vOnda } from '@/directivas/onda.js';
 import { useLogotipo } from '@/composables/useLogotipo.js';
 
 // Início do professor: quem é, os números do ano, atalhos e as disciplinas que lecciona.
-const area = usePedido(() => api.get('/professores/eu'));
+const area = usePedido(() => recursoProfessores.eu());
 const a = computed(() => area.dados.value);
 
 // Lembretes da direcção (notas em falta): ficam no topo até o professor os marcar como lidos
-const avisosEquipa = usePedido(() => api.get('/avisos-equipa'), { inicial: { naoLidos: 0, avisos: [] } });
+const avisosEquipa = usePedido(() => inicio.avisosEquipa(), { inicial: { naoLidos: 0, avisos: [] } });
 const lembretes = computed(() => (avisosEquipa.dados.value?.avisos ?? []).filter((x) => !x.lido));
 const quando = (iso) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' });
 async function marcarLido(aviso) {
   try {
-    avisosEquipa.dados.value = await api.post('/avisos-equipa/lidos', { avisos: [aviso.id] }, undefined, { fila: false });
+    avisosEquipa.dados.value = await inicio.marcarAvisosLidos({ avisos: [aviso.id] }, undefined, { fila: false });
   } catch { /* sem rede: o lembrete continua visível e pode marcar-se depois */ }
 }
 

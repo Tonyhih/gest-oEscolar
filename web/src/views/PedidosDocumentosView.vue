@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { pedidosDocumentos } from '@/api/recursos/academico.js';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -23,7 +24,7 @@ const FILTROS = [
   { id: 'entregue', texto: 'Entregues' }, { id: 'todos', texto: 'Todos' },
 ];
 const filtro = computed(() => (FILTROS.some((f) => f.id === route.query.estado) ? route.query.estado : 'abertos'));
-const lista = usePedido(() => api.get('/pedidos-documentos', { estado: filtro.value }));
+const lista = usePedido(() => pedidosDocumentos.listar({ estado: filtro.value }));
 watch(filtro, () => lista.executar());
 const contagem = computed(() => lista.dados.value?.contagem ?? {});
 const numero = (f) => ({ abertos: (contagem.value.pendente ?? 0) + (contagem.value.pronto ?? 0), pendente: contagem.value.pendente, pronto: contagem.value.pronto })[f];
@@ -50,7 +51,7 @@ async function registar() {
     ...(novo.telefone.trim() ? { telefone: novo.telefone.trim() } : {}),
     ...(novo.prazo ? { prazo: novo.prazo } : {}),
   };
-  if (await accao.correr(() => api.post('/pedidos-documentos', corpo), 'Pedido registado.')) {
+  if (await accao.correr(() => pedidosDocumentos.criar(corpo), 'Pedido registado.')) {
     Object.assign(novo, vazio());
     aberto.value = false;
     if (filtro.value !== 'abertos' && filtro.value !== 'pendente') router.replace({ query: { estado: 'abertos' } });
@@ -62,7 +63,7 @@ async function registar() {
 async function mudar(p, estado) {
   if (estado === 'cancelado' && !confirm(`Cancelar o pedido de «${p.tipoNome}» de ${p.aluno.nome}?`)) return;
   const textos = { pronto: 'Marcado como pronto.', entregue: 'Marcado como entregue.', pendente: 'Voltou a pendente.', cancelado: 'Pedido cancelado.' };
-  if (await accao.correr(() => api.patch(`/pedidos-documentos/${p.id}`, { estado }), textos[estado])) lista.executar();
+  if (await accao.correr(() => pedidosDocumentos.mudarEstado(p.id, { estado }), textos[estado])) lista.executar();
 }
 const avisoPronto = (p) => ligacaoWhatsApp(normalizarTelefone(p.telefone), mensagemPronto(p, escola.value));
 </script>

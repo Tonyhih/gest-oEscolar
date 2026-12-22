@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -20,7 +21,7 @@ const escolha = ref({}); // { turmaId: { disciplinaId: professorId | '' } }
 const gravado = ref({}); // o que está na base de dados, para saber o que mudou
 const dados = usePedido(async () => {
   if (!anoId.value) return { turmas: [], professores: [] };
-  const r = await api.get('/distribuicao', { anoLectivo: anoId.value });
+  const r = await recursoProfessores.distribuicao({ anoLectivo: anoId.value });
   const mapa = Object.fromEntries(r.turmas.map((t) => [t.id, Object.fromEntries(t.disciplinas.map((d) => [d.id, d.professor ?? '']))]));
   gravado.value = mapa;
   escolha.value = structuredClone(mapa);

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
+import { estagios as recursoEstagios, professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -12,11 +13,11 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 const auth = useAutenticacao();
 const avalia = computed(() => auth.pedagogica || auth.perfil === 'coordenador'); // notas e TFC
 const accao = useAccao();
-const { dados, carregando, erro, executar } = usePedido(() => api.get('/estagios'), { inicial: [] });
+const { dados, carregando, erro, executar } = usePedido(() => recursoEstagios.listar(), { inicial: [] });
 
 // Turmas da 13.ª e alunos ainda sem estágio
 const turmas13 = usePedido(async () => (await recursoTurmas.listar()).filter((t) => t.avaliacao.apenasEstagio), { inicial: [] });
-const professores = usePedido(() => api.get('/professores').catch(() => []), { inicial: [] });
+const professores = usePedido(() => recursoProfessores.listar().catch(() => []), { inicial: [] });
 const semEstagio = ref([]);
 const turmaEscolhida = ref('');
 async function escolherTurma() {
@@ -28,7 +29,7 @@ async function escolherTurma() {
 const novo = reactive({ matricula: '', entidade: '', orientadorEntidade: '', inicio: '', fim: '' });
 async function registar() {
   const corpo = Object.fromEntries(Object.entries(novo).filter(([, v]) => v !== ''));
-  await accao.correr(() => api.post('/estagios', corpo), 'Estágio registado.');
+  await accao.correr(() => recursoEstagios.criar(corpo), 'Estágio registado.');
   if (!accao.erro.value) {
     Object.assign(novo, { matricula: '', entidade: '', orientadorEntidade: '', inicio: '', fim: '' });
     await executar();
@@ -49,7 +50,7 @@ const notaInvalida = (v) => { const n = lerNota(v); return n !== null && (Number
 async function gravar() {
   const ed = edicao.value;
   await accao.correr(async () => {
-    await api.patch(`/estagios/${ed.id}`, {
+    await recursoEstagios.actualizar(ed.id, {
       estado: ed.estado, ...(ed.fim ? { fim: ed.fim } : {}), ...(avalia.value ? { nota: lerNota(ed.nota) } : {}),
     });
     if (avalia.value) {
@@ -58,7 +59,7 @@ async function gravar() {
       if (ed.orientador) tfc.orientador = ed.orientador;
       if (ed.dataDefesa) tfc.dataDefesa = ed.dataDefesa;
       if (ed.juri.trim()) tfc.juri = ed.juri.split(',').map((x) => x.trim()).filter(Boolean);
-      await api.patch(`/estagios/${ed.id}/tfc`, tfc);
+      await recursoEstagios.gravarTfc(ed.id, tfc);
     }
   }, `Estágio de ${ed.nome} gravado.`);
   if (!accao.erro.value) { edicao.value = null; executar(); }

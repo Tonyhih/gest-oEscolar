@@ -1,13 +1,13 @@
 <script setup>
 import { computed } from 'vue';
-import { api } from '@/api/cliente.js';
+import { inicio } from '@/api/recursos/academico.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { TURNOS } from '@/util/formatar.js';
 
 // Transição por classe (antes na página «Painel», agora no Início da direcção pedagógica): só aparece
 // quando já há alunos com a situação decidida (as mesmas regras da pauta final). Os alunos por classe e
 // turno ficam por baixo, recolhidos.
-const { dados } = usePedido(() => api.get('/painel'));
+const { dados } = usePedido(() => inicio.painel());
 const pct = new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 1 });
 const classes = computed(() => dados.value?.aprovacaoPorClasse ?? []);
 const decididos = computed(() => classes.value.reduce((s, c) => s + c.total - c.pendentes, 0));
