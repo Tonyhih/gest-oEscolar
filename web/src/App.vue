@@ -10,10 +10,12 @@ import PesquisaRapida from '@/components/PesquisaRapida.vue';
 import EstadoLigacao from '@/components/EstadoLigacao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
+import MenuLateral from '@/components/MenuLateral.vue';
+import CartaoUtilizador from '@/components/CartaoUtilizador.vue';
 import { contarFila } from '@/offline/fila.js';
 import { gruposMenu } from '@/util/menu.js';
 import { usePortal } from '@/stores/portal.js';
-import { api } from '@/api/cliente.js';
+import { pedidosAcesso as recursoPedidosAcesso } from '@/api/recursos/acessos.js';
 import { chaveEcra } from '@/util/ecra.js';
 
 const auth = useAutenticacao();
@@ -36,7 +38,7 @@ const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente && aut
 const pedidosAcesso = ref(0);
 async function contarPedidosAcesso() {
   if (!verPedidos.value) { pedidosAcesso.value = 0; return; }
-  try { pedidosAcesso.value = (await api.get('/pedidos-acesso')).length; } catch { /* sem rede: fica o número anterior */ }
+  try { pedidosAcesso.value = (await recursoPedidosAcesso.listar()).length; } catch { /* sem rede: fica o número anterior */ }
 }
 watch(verPedidos, contarPedidosAcesso, { immediate: true });
 watch(() => route.name, (novo, antigo) => { if (antigo === 'acessos-portal' || novo === 'inicio') contarPedidosAcesso(); });
@@ -51,9 +53,6 @@ async function abrirPesquisa() {
   await nextTick();
   pesquisa.value?.focar();
 }
-
-const iniciais = computed(() => (auth.utilizador?.nome ?? '')
-  .split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase());
 
 // Telemóvel e tablet: o menu abre em ecrã inteiro (nada fica visível por baixo).
 // Fecha-se ao mudar de página, com Esc ou no botão; a página por baixo não desliza.
@@ -105,41 +104,9 @@ async function sair() {
 
       <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
         <PesquisaRapida v-if="pesquisaAlunos" ref="pesquisa" />
-        <nav aria-label="Menu principal">
-          <div v-for="g in grupos" :key="g.titulo ?? 'menu'" class="menu-grupo">
-            <p v-if="g.titulo" :id="`grupo-${g.itens[0].nome}`" class="menu-grupo-titulo">{{ g.titulo }}</p>
-            <ul class="menu-lateral" :aria-labelledby="g.titulo ? `grupo-${g.itens[0].nome}` : undefined">
-              <li v-for="item in g.itens" :key="item.nome">
-                <!-- O Início do portal é a página-mãe das outras: fica activo só nele -->
-                <RouterLink v-onda class="menu-ligacao" :active-class="item.nome === 'portal' ? '' : 'activa'" exact-active-class="activa"
-                            :to="{ name: item.nome }">
-                  <IconeMenu :nome="item.nome" />{{ item.texto }}
-                  <span v-if="item.nome === 'mestre' && auth.mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
-                  <span v-if="item.nome === 'acessos-portal' && pedidosAcesso" class="badge rounded-pill text-bg-warning ms-auto"
-                        :aria-label="`${pedidosAcesso} por tratar`">{{ pedidosAcesso }}</span>
-                  <span v-if="item.nome === 'portal-avisos' && portal.naoLidos" class="badge rounded-pill text-bg-danger ms-auto"
-                        :aria-label="`${portal.naoLidos} por ler`">{{ portal.naoLidos }}</span>
-                </RouterLink>
-              </li>
-            </ul>
-          </div>
-        </nav>
+        <MenuLateral :grupos="grupos" :mestre="auth.mestre" :pedidos-acesso="pedidosAcesso" :avisos-por-ler="portal.naoLidos" />
 
-        <div class="utilizador">
-          <RouterLink :to="{ name: 'perfil' }" class="utilizador-perfil d-flex align-items-center gap-2 mb-2" title="O meu perfil">
-            <span class="avatar" aria-hidden="true">{{ iniciais }}</span>
-            <span class="utilizador-texto">
-              <strong>{{ auth.utilizador.nome }}</strong>
-              <span>{{ NOMES_PERFIL[auth.perfil] }}</span>
-            </span>
-          </RouterLink>
-          <div class="d-flex gap-2">
-            <RouterLink v-if="!auth.senhaGerida" v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
-                        :to="{ name: 'trocar-palavra-passe' }"><IconeMenu nome="chave" :tamanho="15" />Palavra-passe</RouterLink>
-            <button v-onda type="button" class="btn btn-sm btn-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
-                    @click="sair"><IconeMenu nome="sair" :tamanho="15" />Sair</button>
-          </div>
-        </div>
+        <CartaoUtilizador :nome="auth.utilizador.nome" :perfil="NOMES_PERFIL[auth.perfil]" :senha-gerida="auth.senhaGerida" @sair="sair" />
       </div>
     </aside>
 
@@ -228,37 +195,8 @@ async function sair() {
   background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center;
 }
 
-.menu-grupo + .menu-grupo { margin-top: 1rem; }
-.menu-grupo-titulo {
-  margin: 0 0 0.25rem; padding: 0 0.75rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--ge-lateral-texto);
-}
-.menu-lateral { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.menu-ligacao {
-  position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem;
-  border-radius: 8px; color: #fff; text-decoration: none; font-size: 1rem; font-weight: 500;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
-}
-.menu-ligacao svg { flex: none; transition: transform 0.2s ease; }
-.menu-ligacao:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
-.menu-ligacao:hover svg { transform: translateX(2px); }
-/* Ao carregar: o botão afunda ligeiramente */
-.menu-ligacao:active { transform: scale(0.97); }
-/* Item activo (2.ª cor do menu): azul muito claro, com o texto azul-escuro e o ícone no azul principal.
-   A barra amarela (3.ª cor) cresce a partir do centro e o ícone dá um pequeno salto. */
-.menu-ligacao.activa { color: var(--ge-menu-activo-texto); font-weight: 600; background: var(--ge-menu-activo); }
-.menu-ligacao.activa svg { color: var(--ge-azul-marca); }
-.menu-ligacao.activa::before {
-  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
-  background: var(--ge-amarelo); animation: barra-entra 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.menu-ligacao.activa svg { animation: icone-salta 0.4s ease; }
-@keyframes barra-entra { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes icone-salta { 0% { transform: scale(1); } 40% { transform: scale(1.2) rotate(-6deg); } 100% { transform: scale(1); } }
-
-/* Botões do utilizador e do menu também afundam ao carregar */
-.utilizador .btn { transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease; }
-.utilizador .btn:active, .botao-menu:active { transform: scale(0.95); }
+/* Os botões do menu também afundam ao carregar (os do utilizador estão em CartaoUtilizador.vue) */
+.botao-menu:active { transform: scale(0.95); }
 .botao-menu { transition: transform 0.12s ease, background-color 0.2s ease; }
 .botao-menu:hover { background: rgba(255, 255, 255, 0.08); }
 /* Ícone do menu (telemóvel): as três linhas viram um X quando o menu abre */
@@ -271,16 +209,6 @@ async function sair() {
    carregar numa ligação de uma página que já está a desaparecer. */
 .pagina-enter-active { transition: opacity 0.2s ease, transform 0.2s ease; }
 .pagina-enter-from { opacity: 0; transform: translateY(6px); }
-
-.utilizador { margin-top: auto; padding: 0.875rem; border-radius: 12px; background: rgba(0, 0, 0, 0.14); }
-.avatar {
-  width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--ge-menu-activo); color: var(--ge-azul-profundo);
-  font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
-}
-.utilizador-perfil { color: inherit; text-decoration: none; border-radius: 10px; margin: -0.25rem; padding: 0.25rem; transition: background-color 0.2s ease; }
-.utilizador-perfil:hover, .utilizador-perfil.router-link-active { background: rgba(255, 255, 255, 0.08); }
-.utilizador-texto { display: flex; flex-direction: column; min-width: 0; font-size: 0.8rem; line-height: 1.3; }
-.utilizador-texto strong { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Telemóvel e tablet: barra no topo com o botão do menu à esquerda.
    Aberto, o menu ocupa o ecrã todo: não fica nada por baixo. */
@@ -306,7 +234,7 @@ async function sair() {
     animation: menu-entra 0.22s ease;
   }
   .lateral.aberta .lateral-corpo { display: flex; }
-  .lateral.aberta .menu-ligacao { min-height: 52px; font-size: 1rem; }
+  .lateral.aberta :deep(.menu-ligacao) { min-height: 52px; font-size: 1rem; }
   /* Na barra do telemóvel, os logótipos ficam grandes sem empurrar os botões */
   .marca { gap: 0.35rem; }
   /* Até 67 px e 31 px; em ecrãs estreitos encolhem um pouco para os botões do menu e da pesquisa caberem */

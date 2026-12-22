@@ -1,32 +1,32 @@
 <script setup>
 import { reactive } from 'vue';
-import { api } from '@/api/cliente.js';
+import { cursos as recursoCursos, disciplinas as recursoDisciplinas } from '@/api/recursos/estrutura.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 
-const cursos = usePedido(() => api.get('/cursos'), { inicial: [] });
-const disciplinas = usePedido(() => api.get('/disciplinas'), { inicial: [] });
+const cursos = usePedido(() => recursoCursos.listar(), { inicial: [] });
+const disciplinas = usePedido(() => recursoDisciplinas.listar(), { inicial: [] });
 const accao = useAccao();
 
 const curso = reactive({ nome: '', sigla: '', ramo: 'tecnico_profissional' });
 const disciplina = reactive({ nome: '', sigla: '' });
 
 async function criarCurso() {
-  await accao.correr(() => api.post('/cursos', curso), 'Curso criado.');
+  await accao.correr(() => recursoCursos.criar(curso), 'Curso criado.');
   if (!accao.erro.value) { Object.assign(curso, { nome: '', sigla: '' }); cursos.executar(); }
 }
 async function criarDisciplina() {
-  await accao.correr(() => api.post('/disciplinas', disciplina), 'Disciplina criada.');
+  await accao.correr(() => recursoDisciplinas.criar(disciplina), 'Disciplina criada.');
   if (!accao.erro.value) { Object.assign(disciplina, { nome: '', sigla: '' }); disciplinas.executar(); }
 }
 async function apagarCurso(c) {
-  await accao.correr(() => api.delete(`/cursos/${c.id}`), `Curso «${c.nome}» apagado.`);
+  await accao.correr(() => recursoCursos.apagar(c.id), `Curso «${c.nome}» apagado.`);
   cursos.executar();
 }
 async function apagarDisciplina(d) {
-  await accao.correr(() => api.delete(`/disciplinas/${d.id}`), `Disciplina «${d.nome}» apagada.`);
+  await accao.correr(() => recursoDisciplinas.apagar(d.id), `Disciplina «${d.nome}» apagada.`);
   disciplinas.executar();
 }
 </script>

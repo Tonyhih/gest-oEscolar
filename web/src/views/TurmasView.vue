@@ -2,7 +2,9 @@
 import { classeComCurso } from '@/util/cursos.js';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { anosLectivos, classes as recursoClasses, cursos as recursoCursos } from '@/api/recursos/estrutura.js';
+import { professores as recursoProfessores } from '@/api/recursos/academico.js';
+import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -14,22 +16,22 @@ import { FILTROS_TURMAS, filtrarTurmas } from '@/util/filtroTurmas.js';
 const auth = useAutenticacao();
 const gere = computed(() => auth.temPerfil('director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria'));
 
-const anos = usePedido(() => api.get('/anos-lectivos'), { inicial: [] });
+const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
 const anoId = ref('');
 watch(() => anos.dados.value, (lista) => { if (!anoId.value) anoId.value = lista.find((a) => a.activo)?.id ?? lista[0]?.id ?? ''; });
 const turmas = usePedido(() => (anoId.value ? recursoTurmas.listar({ anoLectivo: anoId.value }) : Promise.resolve([])), { inicial: [], imediato: false });
 watch(anoId, () => turmas.executar());
 
 // Os subdirectores criam turmas só se o director os autorizar (ligado por omissão); o director muda em Configuração > Permissões
-const escola = usePedido(() => (gere.value ? api.get('/escola') : Promise.resolve(null)), { inicial: null });
+const escola = usePedido(() => (gere.value ? recursoEscola.obter() : Promise.resolve(null)), { inicial: null });
 const COLUNA_AUTORIZACAO = { subdirector_pedagogico: 'subpedagogicoCriaTurmas', subdirector_administrativo: 'subadministrativoCriaTurmas' };
 const podeCriar = computed(() => gere.value && (!COLUNA_AUTORIZACAO[auth.perfil] || escola.dados.value?.[COLUNA_AUTORIZACAO[auth.perfil]] !== false));
 const semAutorizacao = computed(() => gere.value && !podeCriar.value);
 
 // Criação de turmas (direcção e secretaria)
-const classes = usePedido(() => (gere.value ? api.get('/classes') : Promise.resolve([])), { inicial: [] });
-const cursos = usePedido(() => (gere.value ? api.get('/cursos') : Promise.resolve([])), { inicial: [] });
-const professores = usePedido(() => (gere.value ? api.get('/professores') : Promise.resolve([])), { inicial: [] });
+const classes = usePedido(() => (gere.value ? recursoClasses.listar() : Promise.resolve([])), { inicial: [] });
+const cursos = usePedido(() => (gere.value ? recursoCursos.listar() : Promise.resolve([])), { inicial: [] });
+const professores = usePedido(() => (gere.value ? recursoProfessores.listar() : Promise.resolve([])), { inicial: [] });
 const mostrarForm = ref(false);
 const nova = reactive({ classe: '', curso: '', nome: 'A', turno: 'manha', sala: '', capacidade: 40, directorTurma: '' });
 const classeNova = computed(() => classes.dados.value.find((c) => c.id === nova.classe));

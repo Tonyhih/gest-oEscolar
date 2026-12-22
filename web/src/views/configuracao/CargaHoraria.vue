@@ -1,15 +1,15 @@
 <script setup>
 import { classeComCurso } from '@/util/cursos.js';
 import { computed, ref, watch } from 'vue';
-import { api } from '@/api/cliente.js';
+import { classes as recursoClasses, cursos as recursoCursos, planosCurriculares } from '@/api/recursos/estrutura.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 
 // Carga horária de cada disciplina (horas por semana), por classe e curso.
 // Fica no plano curricular: aqui só se mudam as horas, o resto do plano mantém-se.
-const classes = usePedido(() => api.get('/classes'), { inicial: [] });
-const cursos = usePedido(() => api.get('/cursos'), { inicial: [] });
+const classes = usePedido(() => recursoClasses.listar(), { inicial: [] });
+const cursos = usePedido(() => recursoCursos.listar(), { inicial: [] });
 const accao = useAccao();
 
 const classeId = ref('');
@@ -31,7 +31,7 @@ async function carregar() {
   carregando.value = true;
   erro.value = null;
   try {
-    const lista = await api.get('/planos-curriculares', { classe: classeId.value, curso: cursoId.value || undefined });
+    const lista = await planosCurriculares.listar({ classe: classeId.value, curso: cursoId.value || undefined });
     plano.value = lista.find((p) => (p.curso ?? '') === cursoId.value) ?? null;
     linhas.value = (plano.value?.disciplinas ?? []).map((d) => ({ ...d, carga: d.cargaHorariaSemanal ?? 4 }));
   } catch (e) {
@@ -48,7 +48,7 @@ async function gravar() {
   const lista = linhas.value.map((l) => ({
     disciplina: l.disciplina, chave: !!l.chave, cargaHorariaSemanal: Number(l.carga), componente: l.componente ?? null,
   }));
-  const r = await accao.correr(() => api.put(`/planos-curriculares/${plano.value.id}`, { disciplinas: lista }),
+  const r = await accao.correr(() => planosCurriculares.gravar(plano.value.id, { disciplinas: lista }),
     'Carga horária gravada.');
   if (r) carregar();
 }

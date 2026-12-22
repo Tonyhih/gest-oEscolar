@@ -1,21 +1,21 @@
 <script setup>
 import { ramoEscolhivel } from '@/util/cursos.js';
 import { computed, reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { classes as recursoClasses } from '@/api/recursos/estrutura.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 
-const classes = usePedido(() => api.get('/classes'), { inicial: [] });
-const catalogo = usePedido(() => api.get('/catalogo/classes'), { inicial: [] });
+const classes = usePedido(() => recursoClasses.listar(), { inicial: [] });
+const catalogo = usePedido(() => recursoClasses.doCatalogo(), { inicial: [] });
 const accao = useAccao();
 
 const nova = reactive({ codigo: '7', ramo: 'geral' });
 const doCatalogo = computed(() => catalogo.dados.value.find((c) => c.codigo === nova.codigo));
 async function oferecer() {
   const ramo = nova.codigo === '13' ? 'tecnico_profissional' : ramoEscolhivel(nova.codigo, doCatalogo.value?.ciclo) ? nova.ramo : 'geral';
-  await accao.correr(() => api.post('/classes', { codigo: nova.codigo, ramo }), 'Classe adicionada com as regras de avaliação por omissão.');
+  await accao.correr(() => recursoClasses.criar({ codigo: nova.codigo, ramo }), 'Classe adicionada com as regras de avaliação por omissão.');
   classes.executar();
 }
 
@@ -31,12 +31,12 @@ const somaPesos = computed(() => (emEdicao.value?.pesosAc ?? []).reduce((a, p) =
 const pesosValidos = computed(() => somaPesos.value === 100 && emEdicao.value.pesosAc.every((p) => Number.isInteger(p) && p >= 0));
 async function gravar() {
   const { id, designacao, numerica, ...cfg } = emEdicao.value;
-  await accao.correr(() => api.patch(`/classes/${id}`, cfg), `Regras de ${designacao} actualizadas.`);
+  await accao.correr(() => recursoClasses.actualizar(id, cfg), `Regras de ${designacao} actualizadas.`);
   if (!accao.erro.value) { emEdicao.value = null; classes.executar(); }
 }
 
 async function apagar(c) {
-  await accao.correr(() => api.delete(`/classes/${c.id}`), `${c.designacao} deixou de ser oferecida.`);
+  await accao.correr(() => recursoClasses.apagar(c.id), `${c.designacao} deixou de ser oferecida.`);
   if (emEdicao.value?.id === c.id) emEdicao.value = null;
   classes.executar();
 }
