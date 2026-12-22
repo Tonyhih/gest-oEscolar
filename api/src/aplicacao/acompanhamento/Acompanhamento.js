@@ -1,4 +1,5 @@
 import { Acompanhamento, trimestreCorrente } from '../../dominio/acompanhamento/index.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso do acompanhamento pedagógico (Fase 3). Dependências (injecção manual pelo construtor):
@@ -6,13 +7,16 @@ import { Acompanhamento, trimestreCorrente } from '../../dominio/acompanhamento/
  *   risco        { motivosDeRisco(regras, mts, faltas, limite) }  as regras do director de turma
  *   relogio      { hoje() }  (AAAA-MM-DD)
  *   camel        converte as linhas para camelCase
- *   ligacao, auditoria { registar }, cabecalho { dadosEscola }, pdf { aproveitamentoEscola }  (o relatório em PDF)
+ *   ligacao, cabecalho { dadosEscola }, pdf { aproveitamentoEscola }  (o relatório em PDF)
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso publicam o evento com repositorio.publicar (sem transacção) e o
+ * observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoAcompanhamento {
-  constructor({ repositorio, risco, relogio, camel, ligacao, auditoria, cabecalho, pdf }) {
-    Object.assign(this, { repositorio, risco, relogio, camel, ligacao, auditoria, cabecalho, pdf });
+  constructor({ repositorio, risco, relogio, camel, ligacao, cabecalho, pdf }) {
+    Object.assign(this, { repositorio, risco, relogio, camel, ligacao, cabecalho, pdf });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -53,7 +57,7 @@ export class ObterAcompanhamento extends CasoDeUsoAcompanhamento {
 export class AproveitamentoPdf extends CasoDeUsoAcompanhamento {
   async executar(u, { trimestre } = {}) {
     const a = await new ObterAcompanhamento(this).executar(u, { trimestre });
-    await this.auditoria.registar(null, u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'exportar_aproveitamento' });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'exportar_aproveitamento' }));
     return this.pdf.aproveitamentoEscola({
       escola: await this.cabecalho.dadosEscola(this.ligacao, u.escolaId), hoje: this.relogio.hoje(), anoLectivo: a.anoLectivo?.designacao,
       trimestre: a.trimestre, aproveitamento: a.aproveitamento, emRisco: a.emRisco.length, lancamento: a.lancamento,
