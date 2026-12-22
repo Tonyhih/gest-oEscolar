@@ -25,6 +25,7 @@ export const DOCUMENTOS = Object.freeze([
   'relatorioFinanceiro',
   'boletim',
   'termoExame',
+  'finalistasDiploma',
 ]);
 
 /**

@@ -164,6 +164,23 @@ export class ConsultasDocumentos {
       FROM turmas t JOIN classes c ON c.id = t.classe_id LEFT JOIN cursos cu ON cu.id = t.curso_id WHERE t.id = $1`, [turmaId]);
   }
 
+  // ---------------------------------------------------------------------- Diplomas (lista de finalistas)
+
+  /** Os alunos de uma turma (sem as matrículas anuladas), por ordem alfabética. */
+  alunosDaTurma(turmaId) {
+    return this.#q(`
+      SELECT a.id, a.nome FROM matriculas m JOIN alunos a ON a.id = m.aluno_id
+      WHERE m.turma_id = $1 AND m.estado <> 'anulada' ORDER BY a.nome`, [turmaId]);
+  }
+
+  /** O último certificado emitido (não rascunho) do aluno nesse ciclo: número, livro e folha. */
+  certificadoEmitido(alunoId, ciclo) {
+    return this.#um(`
+      SELECT dados->>'numeroTexto' AS numero_texto, dados->>'livroRegisto' AS livro_registo, dados->>'folhaRegisto' AS folha_registo
+      FROM documentos WHERE aluno_id = $1 AND tipo = 'certificado' AND ciclo = $2 AND NOT rascunho
+      ORDER BY emitido_em DESC LIMIT 1`, [alunoId, ciclo]);
+  }
+
   // ---------------------------------------------------------------------- Tabela documentos
 
   /** Bloqueia a escola para que dois pedidos em simultâneo não recebam o mesmo número (só numa transacção). */

@@ -14,7 +14,7 @@ import { CodigoVerificacao } from '../../dominio/documentos/index.js';
  *   portal       { resumoMatricula(bd, u, aluno, m) }
  *   transicao    { decidirTransicao(regras, notas) }
  *   cabecalho    { contexto(bd, u, turma), dadosEscola(bd, escolaId), hoje() }
- *   pdf          { pauta(d), termo(d), termoExame(d), certificado(d), declaracao(d) }
+ *   pdf          { pauta(d), termo(d), termoExame(d), certificado(d), declaracao(d), finalistasDiploma(d) }
  *   catalogo     CatalogoDocumentos (modelos do DE 479/18: visto de cada ciclo, cursos)
  *   verificacao  { aleatorio(n) (bytes), endereco(codigo) } para o código de verificação e o QR (decisão 7)
  *

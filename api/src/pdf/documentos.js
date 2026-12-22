@@ -18,4 +18,5 @@ export {
   relatorioFinanceiro,
   boletim,
   termoExame,
+  finalistasDiploma,
 } from './documentos/catalogo.js';
