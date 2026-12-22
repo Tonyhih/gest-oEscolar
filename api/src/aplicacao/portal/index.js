@@ -2,7 +2,7 @@
 // Só se mostra o que a escola já publicou. O que outros módulos usam (alunos da conta, propinas visíveis,
 // resumo de uma matrícula) está em partilhado.js.
 import { RepositorioPortal } from '../../repositorios/RepositorioPortal.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { notaNecessaria } from '../../dominio/avaliacao/NotaNecessaria.js';
 import { proximas } from '../provas/index.js';
@@ -18,9 +18,8 @@ export { alunosPermitidos, exigirPropinasVisiveis, resumoMatricula } from './par
 /** As dependências dos casos de uso do portal, sobre a ligação do pedido. */
 export function dependenciasPortal(ligacao) {
   return {
-    repositorio: new RepositorioPortal(ligacao, ligacao.contexto),
+    repositorio: new RepositorioPortal(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     credenciais: { gerarHash, gerarPalavraPasseProvisoria },
     avaliacao: { notaNecessaria },
     provas: { proximas },
