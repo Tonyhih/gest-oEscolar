@@ -51,7 +51,7 @@ Prioridades: **M** = obrigatório no MVP, **D** = desejável (entra se houver te
 | RF10 | Criar um ano lectivo com as datas dos 3 trimestres | DE | M | Trimestres sem sobreposição; só um ano lectivo activo por escola |
 | RF11 | Escolher as classes que a escola oferece | DE | M | A partir do catálogo nacional (Iniciação a 13.ª); a 13.ª só no ramo técnico-profissional |
 | RF12 | Gerir cursos e áreas do II Ciclo | DE, CO | M | Cada curso pertence a um ramo (geral ou técnico-profissional) |
-| RF13 | Gerir disciplinas e o plano curricular por classe e curso | DE, CO | M | Uma disciplina não se repete na mesma classe e curso; cada disciplina pode ser marcada como **disciplina-chave** (nuclear) |
+| RF13 | Gerir disciplinas e o plano curricular por classe e curso | DE, CO | M | Uma disciplina não se repete na mesma classe e curso; cada disciplina pode ser marcada como **disciplina-chave** (nuclear); na página, cada disciplina tem «Retirar» e «Juntar disciplina» junta uma retirada, outra da escola, uma do catálogo nacional ou uma nova (criada ali); antes de gravar, o sistema pede confirmação para as disciplinas que saem do plano gravado |
 | RF14 | Configurar a avaliação de cada classe | DE | M | Escala (0–10 ou 0–20), nota mínima de aprovação, se é classe de exame, se a avaliação é qualitativa (Iniciação), se é só de estágio (13.ª), número máximo de negativas, nota mínima das negativas e pesos das 5 avaliações contínuas (somam 100%) |
 
 ### M4. Alunos, encarregados e professores

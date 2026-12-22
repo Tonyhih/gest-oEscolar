@@ -68,6 +68,22 @@ export function juntarDisciplina(linhas, { disciplina = null, catalogo = null, n
                        componente: '', chaveDisciplina: false, doCatalogo: false, foraDaGrelha: true }];
 }
 
+/** Volta a pôr no plano uma linha retirada (da grelha ou da escola), pela sua chave. */
+export const reporLinha = (linhas, chave) => linhas.map((l) => (l.chave === chave ? { ...l, incluida: true } : l));
+
+/** Tira uma linha do plano: fica na lista (desmarcada) para se poder juntar de novo antes de gravar. */
+export const retirarLinha = (linhas, chave) => linhas.map((l) => (l.chave === chave ? { ...l, incluida: false } : l));
+
+/** Os nomes das disciplinas que estavam no plano gravado e saem com esta gravação (para confirmar antes). */
+export function retiradasDoPlano(plano, linhas) {
+  const ficam = new Set(linhas.filter((l) => l.incluida && l.disciplina).map((l) => l.disciplina));
+  return (plano?.disciplinas ?? []).filter((d) => !ficam.has(d.disciplina)).map((d) => d.nome);
+}
+
+/** O que a página compara para saber se há alterações por gravar. */
+export const estadoDasLinhas = (linhas) => JSON.stringify(linhas.filter((l) => l.incluida)
+  .map((l) => [l.chave, Number(l.carga) || null, l.componente || '', Boolean(l.chaveDisciplina)]).sort());
+
 /** As linhas marcadas, agrupadas por componente (só os grupos com linhas). */
 export function gruposPorComponente(linhas) {
   const grupos = new Map(ORDEM_COMPONENTES.map((c) => [c, []]));

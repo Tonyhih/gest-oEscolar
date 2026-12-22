@@ -9,8 +9,8 @@ import BotaoApagar from '@/components/BotaoApagar.vue';
 import { COMPONENTES, COMPONENTES_RAMO } from '@/util/certificados.js';
 import { classeComCurso } from '@/util/cursos.js';
 import {
-  avisosDoPlano, corpoDaEscola, corpoDoCatalogo, cursosDoCatalogoParaClasse, diferenteDoCatalogo, gruposPorComponente,
-  juntarDisciplina, linhasDoPlano, totalSemanal,
+  avisosDoPlano, corpoDaEscola, corpoDoCatalogo, cursosDoCatalogoParaClasse, diferenteDoCatalogo, estadoDasLinhas, gruposPorComponente,
+  juntarDisciplina, linhasDoPlano, reporLinha, retiradasDoPlano, retirarLinha, totalSemanal,
 } from '@/util/planoCurricular.js';
 
 const classes = usePedido(() => recursoClasses.listar(), { inicial: [] });
@@ -45,6 +45,8 @@ const grelha = ref(null);
 const plano = ref(null);
 const cursoDaEscola = ref(null);
 const linhas = ref([]);
+// O estado gravado, para avisar quando há alterações por gravar
+const inicial = ref('');
 const carregando = ref(false);
 const erro = ref(null);
 const pronto = computed(() => Boolean(classeId.value && escolha.value));
@@ -68,6 +70,7 @@ async function carregar() {
     // Sem curso, a API devolve todos os planos da classe; escolhemos o que não tem curso
     plano.value = lista.find((p) => (p.curso ?? null) === (cursoDaEscola.value ?? null)) ?? null;
     linhas.value = linhasDoPlano({ grelha: grelha.value, plano: plano.value, disciplinasEscola: disciplinas.dados.value });
+    inicial.value = estadoDasLinhas(linhas.value);
   } catch (e) {
     erro.value = e;
   } finally {
@@ -78,15 +81,19 @@ async function carregar() {
 watch(classeId, () => { escolha.value = !precisaCurso.value && !gruposCatalogo.value.length ? 'escola' : ''; carregar(); });
 watch(escolha, carregar);
 
-const grupos = computed(() => gruposPorComponente(linhas.value));
+// Na tabela só ficam as disciplinas do plano; as retiradas voltam pela lista «Juntar disciplina»
+const noPlano = computed(() => linhas.value.filter((l) => l.incluida));
+const grupos = computed(() => gruposPorComponente(noPlano.value));
+const porGravar = computed(() => pronto.value && !carregando.value && estadoDasLinhas(linhas.value) !== inicial.value);
 const total = computed(() => totalSemanal(linhas.value));
 const avisos = computed(() => avisosDoPlano({ linhas: linhas.value, classe: classe.value, grelha: grelha.value }));
 const nomeDoGrupo = (c) => (c === 'sem' ? (componentes.value.length ? 'Sem componente' : 'Disciplinas') : `Componente ${COMPONENTES[c]}`);
 
-// Juntar uma disciplina que não está na grelha: da escola ou do catálogo, escolhida numa lista
-const mostrarOutras = ref(false);
+// Juntar uma disciplina: uma que se retirou, outra da escola, uma do catálogo nacional ou uma nova
 const outraEscolhida = ref('');
-watch(mostrarOutras, (v) => { if (v && !catalogoDisciplinas.dados.value.length) catalogoDisciplinas.executar(); });
+const nova = ref({ nome: '', sigla: '' });
+watch(grelha, (g) => { if (g && !catalogoDisciplinas.dados.value.length) catalogoDisciplinas.executar(); });
+const retiradas = computed(() => linhas.value.filter((l) => !l.incluida));
 const outrasDaEscola = computed(() => disciplinas.dados.value.filter((d) => !linhas.value.some((l) => l.disciplina === d.id)));
 const outrasDoCatalogo = computed(() => {
   if (!grelha.value) return [];
@@ -95,8 +102,11 @@ const outrasDoCatalogo = computed(() => {
     && !disciplinas.dados.value.some((e) => e.catalogoDisciplina === d.codigo) && !nomesEscola.has(normalizar(d.nome)));
 });
 function juntar() {
-  const [tipo, valor] = outraEscolhida.value.split(':');
-  if (tipo === 'e') {
+  const [tipo, ...resto] = outraEscolhida.value.split(':');
+  const valor = resto.join(':');
+  if (tipo === 'l') {
+    linhas.value = reporLinha(linhas.value, valor);
+  } else if (tipo === 'e') {
     const d = disciplinas.dados.value.find((x) => x.id === valor);
     if (d) linhas.value = juntarDisciplina(linhas.value, { disciplina: d.id, nome: d.nome, sigla: d.sigla });
   } else if (tipo === 'c') {
@@ -105,8 +115,22 @@ function juntar() {
   }
   outraEscolhida.value = '';
 }
+function retirar(l) { linhas.value = retirarLinha(linhas.value, l.chave); }
+// Uma disciplina que a escola ainda não tem: criada já (fica em «Cursos e disciplinas») e junta ao plano
+async function criarEJuntar() {
+  const d = await accao.correr(() => recursoDisciplinas.criar({ nome: nova.value.nome.trim(), sigla: nova.value.sigla.trim() }),
+    'Disciplina criada e junta ao plano. Grave o plano para a guardar nele.');
+  if (!d) return;
+  await disciplinas.executar();
+  linhas.value = juntarDisciplina(linhas.value, { disciplina: d.id, nome: d.nome, sigla: d.sigla });
+  nova.value = { nome: '', sigla: '' };
+  outraEscolhida.value = '';
+}
 
 async function gravar() {
+  const saem = retiradasDoPlano(plano.value, linhas.value);
+  if (saem.length && !confirm(`Retirar do plano: ${saem.join(', ')}.\n\nNas turmas desta classe, estas disciplinas deixam de aparecer `
+    + 'nas pautas e no lançamento de notas. As notas já lançadas não se apagam e voltam se juntar a disciplina de novo.')) return;
   const comComponente = componentes.value.length > 0;
   let r;
   if (cursoDoCatalogo.value) {
@@ -169,9 +193,10 @@ async function apagar() {
           <a :href="grelha.fonte.url" target="_blank" rel="noopener noreferrer">{{ grelha.fonte.titulo }}</a>
           <span v-if="grelha.fonte.nota" class="text-body-secondary"> · {{ grelha.fonte.nota }}</span>
         </div>
-        {{ plano ? 'Plano gravado: as disciplinas marcadas são as do plano da escola.' : grelha
-          ? 'Ainda não há plano: as disciplinas da grelha vêm marcadas. Tire ou junte as que precisar e grave.'
-          : 'Ainda não há plano: escolha as disciplinas e grave.' }}
+        {{ plano ? 'Plano gravado.' : grelha ? 'Ainda não há plano: as disciplinas da grelha já estão na lista.'
+          : 'Ainda não há plano.' }}
+        Retire uma disciplina com <strong>Retirar</strong>; junte outra em <strong>Juntar disciplina</strong>, por baixo da lista. As
+        mudanças só ficam depois de <strong>Gravar plano</strong>.
         As <strong>disciplinas-chave</strong> impedem a transição se tiverem negativa.
         <template v-if="componentes.length"> O <strong>componente de formação</strong> agrupa as disciplinas no certificado.</template>
       </div>
@@ -180,53 +205,71 @@ async function apagar() {
       </div>
       <div class="table-responsive">
         <table class="table table-sm mb-0 align-middle">
-          <thead><tr><th>Incluir</th><th>Disciplina</th><th v-if="componentes.length">Componente de formação</th>
-            <th title="Tempos lectivos por semana">Tempos</th><th>Chave</th></tr></thead>
+          <thead><tr><th>Disciplina ({{ noPlano.length }})</th><th v-if="componentes.length">Componente de formação</th>
+            <th title="Tempos lectivos por semana">Tempos</th><th>Chave</th><th><span class="visually-hidden">Retirar</span></th></tr></thead>
+          <tbody v-if="!noPlano.length">
+            <tr><td :colspan="componentes.length ? 5 : 4" class="text-body-secondary small py-3">Ainda não há disciplinas no plano. Junte-as abaixo.</td></tr>
+          </tbody>
           <tbody v-for="g in grupos" :key="g.componente">
             <tr class="table-light"><th :colspan="componentes.length ? 5 : 4" class="small text-body-secondary">{{ nomeDoGrupo(g.componente) }}</th></tr>
             <tr v-for="l in g.linhas" :key="l.chave">
-              <td><input :id="`inc-${l.chave}`" v-model="l.incluida" class="form-check-input" type="checkbox" :aria-label="`Incluir ${l.nome}`" /></td>
               <td>
-                <label :for="`inc-${l.chave}`">{{ l.nome }}</label> <span class="text-body-secondary small">({{ l.sigla }})</span>
+                {{ l.nome }} <span class="text-body-secondary small">({{ l.sigla }})</span>
                 <span v-if="grelha && l.foraDaGrelha" class="badge text-bg-light border ms-1">Fora da grelha</span>
                 <span v-else-if="grelha && diferenteDoCatalogo(l)" class="badge text-bg-light border ms-1"
                       :title="l.cargaCatalogo ? `Na grelha: ${l.cargaCatalogo} tempos` : 'Na grelha'">Diferente da grelha</span>
                 <span v-if="grelha && l.incluida && !l.disciplina" class="badge text-bg-info ms-1" title="A disciplina é criada na escola ao gravar">Nova</span>
               </td>
               <td v-if="componentes.length">
-                <select v-model="l.componente" class="form-select form-select-sm" :disabled="!l.incluida" :aria-label="`Componente de formação de ${l.nome}`">
+                <select v-model="l.componente" class="form-select form-select-sm" :aria-label="`Componente de formação de ${l.nome}`">
                   <option value="">—</option>
                   <option v-for="c in componentes" :key="c" :value="c">{{ COMPONENTES[c] }}</option>
                 </select>
               </td>
               <td style="max-width: 6rem">
-                <input v-model.number="l.carga" class="form-control form-control-sm" type="number" min="1" max="20" :disabled="!l.incluida"
+                <input v-model.number="l.carga" class="form-control form-control-sm" type="number" min="1" max="20"
                        :aria-label="`Tempos semanais de ${l.nome}`" />
               </td>
-              <td><input v-model="l.chaveDisciplina" class="form-check-input" type="checkbox" :disabled="!l.incluida" :aria-label="`${l.nome} é disciplina-chave`" /></td>
+              <td><input v-model="l.chaveDisciplina" class="form-check-input" type="checkbox" :aria-label="`${l.nome} é disciplina-chave`" /></td>
+              <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm" :aria-label="`Retirar ${l.nome} do plano`"
+                                           @click="retirar(l)">Retirar</button></td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="card-body border-top py-2 small">
         <strong>Total: {{ total }} tempos por semana</strong>
-        <button v-if="grelha || outrasDaEscola.length" type="button" class="btn btn-link btn-sm" @click="mostrarOutras = !mostrarOutras">
-          {{ mostrarOutras ? 'Esconder outras disciplinas' : 'Mostrar outras disciplinas' }}</button>
-        <div v-if="mostrarOutras" class="d-flex gap-2 mt-2">
-          <select v-model="outraEscolhida" class="form-select form-select-sm" aria-label="Disciplina a juntar ao plano">
-            <option value="" disabled>Escolha a disciplina a juntar</option>
-            <optgroup v-if="outrasDaEscola.length" label="Disciplinas da escola">
+        <label class="form-label d-block fw-semibold mt-3 mb-1" for="p-juntar">Juntar disciplina</label>
+        <div class="d-flex gap-2">
+          <select id="p-juntar" v-model="outraEscolhida" class="form-select form-select-sm">
+            <option value="" disabled>Escolha a disciplina a juntar ao plano</option>
+            <optgroup v-if="retiradas.length" :label="grelha ? 'Da grelha, fora do plano' : 'Disciplinas da escola'">
+              <option v-for="l in retiradas" :key="l.chave" :value="`l:${l.chave}`">{{ l.nome }} ({{ l.sigla }})</option>
+            </optgroup>
+            <optgroup v-if="outrasDaEscola.length" label="Outras disciplinas da escola">
               <option v-for="d in outrasDaEscola" :key="d.id" :value="`e:${d.id}`">{{ d.nome }} ({{ d.sigla }})</option>
             </optgroup>
             <optgroup v-if="outrasDoCatalogo.length" label="Outras do catálogo nacional">
               <option v-for="d in outrasDoCatalogo" :key="d.codigo" :value="`c:${d.codigo}`">{{ d.nome }}</option>
             </optgroup>
+            <option value="nova">Nova disciplina…</option>
           </select>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!outraEscolhida" @click="juntar">Juntar</button>
+          <button v-if="outraEscolhida !== 'nova'" type="button" class="btn btn-outline-primary btn-sm" :disabled="!outraEscolhida" @click="juntar">Juntar</button>
+        </div>
+        <div v-if="outraEscolhida === 'nova'" class="row g-2 mt-1 align-items-end">
+          <div class="col-sm-6"><label class="form-label mb-0" for="p-nova-nome">Nome da disciplina</label>
+            <input id="p-nova-nome" v-model="nova.nome" class="form-control form-control-sm" maxlength="200" /></div>
+          <div class="col-sm-3"><label class="form-label mb-0" for="p-nova-sigla">Sigla</label>
+            <input id="p-nova-sigla" v-model="nova.sigla" class="form-control form-control-sm" maxlength="10" /></div>
+          <div class="col-sm-3"><button type="button" class="btn btn-outline-primary btn-sm w-100"
+            :disabled="accao.ocupado.value || nova.nome.trim().length < 2 || !nova.sigla.trim()" @click="criarEJuntar">Criar e juntar</button></div>
         </div>
       </div>
       <div class="card-footer d-flex justify-content-between gap-2">
-        <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !linhas.some((l) => l.incluida)">Gravar plano</button>
+        <div class="d-flex align-items-center gap-2">
+          <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !noPlano.length">Gravar plano</button>
+          <span v-if="porGravar" class="badge text-bg-warning">Há alterações por gravar</span>
+        </div>
         <BotaoApagar v-if="plano" texto :nome="`o plano curricular de ${classe?.designacao ?? 'esta classe'}`"
                      aviso="Só é possível se ainda não houver turmas desta classe (e curso)." :desactivado="accao.ocupado.value" @apagar="apagar" />
       </div>
