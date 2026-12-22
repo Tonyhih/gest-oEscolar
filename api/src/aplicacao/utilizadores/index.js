@@ -2,7 +2,7 @@
 // seus sobre a ligação do pedido (req.bd), já no ContextoEscola do director.
 import { RepositorioUtilizadores, ConsultasUtilizadores } from '../../repositorios/RepositorioUtilizadores.js';
 import { Equipa } from '../../dominio/equipa/index.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { gerarHash, gerarSenha } from '../../infra/seguranca/credenciais.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
@@ -13,9 +13,8 @@ export { ListarEquipa, CriarUtilizador, ImportarEquipa, ActualizarUtilizador, Re
 /** As dependências dos casos de uso da equipa, sobre a ligação do pedido. */
 export function dependenciasUtilizadores(ligacao) {
   return {
-    repositorio: new RepositorioUtilizadores(ligacao, ligacao.contexto),
+    repositorio: new RepositorioUtilizadores(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     credenciais: { gerarHash, gerarSenha },
     cabecalho: { dadosEscola },
     pdf: { listaCredenciais: geradorPdf(ligacao).listaCredenciais },

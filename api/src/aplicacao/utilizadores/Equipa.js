@@ -1,22 +1,25 @@
 import { naoEncontrado } from '../../middleware/erros.js';
 import { Equipa } from '../../dominio/equipa/index.js';
 import { publico } from '../../vistas/utilizadores/publico.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso da equipa (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioUtilizadores da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido (cabeçalho dos documentos)
- *   auditoria    { registar(executor, u, registo) }
  *   credenciais  { gerarHash(texto), gerarSenha() }
  *   cabecalho    { dadosEscola(bd, escolaId) }
  *   pdf          { listaCredenciais(d) }
  *   relogio      { hoje() }
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoEquipa {
-  constructor({ repositorio, ligacao, auditoria, credenciais, cabecalho, pdf, relogio }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, credenciais, cabecalho, pdf, relogio });
+  constructor({ repositorio, ligacao, credenciais, cabecalho, pdf, relogio }) {
+    Object.assign(this, { repositorio, ligacao, credenciais, cabecalho, pdf, relogio });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -47,10 +50,10 @@ export class CriarUtilizador extends CasoDeUsoEquipa {
   async executar(u, { nome, email, telefone, perfil }) {
     if (telefone) Equipa.exigirTelefoneLivre(telefone, await this.consultas.telefonesOcupados([telefone]));
     const { palavraPasse, campos } = await this.senhaGerida();
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome, email: email ?? null, telefone: telefone ?? null, perfil, ...campos });
       if (perfil === 'professor') await uow.inserirProfessor({ escola_id: u.escolaId, utilizador_id: novo.id });
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: novo.id, accao: 'criar', depois: publico(novo) });
+      eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: novo.id, accao: 'criar', depois: publico(novo) }));
       return { utilizador: publico(novo), palavraPasse };
     });
   }
@@ -69,7 +72,7 @@ export class ImportarEquipa extends CasoDeUsoEquipa {
     });
     // Os hashes calculam-se antes (em paralelo), para a transacção ser curta
     const senhas = await Promise.all(aCriar.map(() => this.senhaGerida()));
-    const criados = await this.repositorio.emTransaccao(async (uow) => {
+    const criados = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const res = [];
       for (const [i, l] of aCriar.entries()) {
         const { palavraPasse, campos } = senhas[i];
@@ -80,7 +83,7 @@ export class ImportarEquipa extends CasoDeUsoEquipa {
         res.push({ linha: l.linha, utilizador: publico(novo), numeroAgente: l.numeroAgente ?? null, palavraPasse });
       }
       if (res.length) {
-        await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', accao: 'importar', depois: { contas: res.length, recusadas: recusadas.length } });
+        eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', accao: 'importar', depois: { contas: res.length, recusadas: recusadas.length } }));
       }
       return res;
     });
@@ -93,7 +96,7 @@ export class ActualizarUtilizador extends CasoDeUsoEquipa {
   async executar(u, id, { nome, estado, telefone }) {
     Equipa.exigirNaoSeDesactivar(u, id, estado);
     if (telefone) Equipa.exigirTelefoneLivre(telefone, await this.consultas.telefonesOcupados([telefone], id));
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const antes = await uow.utilizador(id, u.escolaId);
       if (!antes) throw naoEncontrado('Utilizador');
       if (telefone !== undefined) Equipa.exigirContaDaEquipa(antes);
@@ -102,7 +105,7 @@ export class ActualizarUtilizador extends CasoDeUsoEquipa {
       }
       let depois = await uow.actualizarNomeEstado(id, u.escolaId, { nome, estado });
       if (telefone !== undefined) depois = await uow.actualizarTelefone(id, u.escolaId, telefone);
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: id, accao: 'actualizar', antes: publico(antes), depois: publico(depois) });
+      eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: id, accao: 'actualizar', antes: publico(antes), depois: publico(depois) }));
       return publico(depois);
     });
   }
@@ -113,10 +116,10 @@ export class ReporPalavraPasse extends CasoDeUsoEquipa {
   async executar(u, id) {
     Equipa.exigirOutraConta(u, id);
     const { palavraPasse, campos } = await this.senhaGerida();
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const r = await uow.reporPalavraPasse(id, u.escolaId, campos);
       if (!r) throw naoEncontrado('Utilizador');
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: id, accao: 'repor_palavra_passe' });
+      eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: id, accao: 'repor_palavra_passe' }));
       return { nomeUtilizador: r.nome_utilizador, palavraPasse };
     });
   }
@@ -127,7 +130,7 @@ export class ListaDeAcessosPdf extends CasoDeUsoEquipa {
   async executar(u) {
     Equipa.exigirDirector(u);
     const linhas = (await this.consultas.equipaParaAcessos(u.escolaId, u.id)).map(Equipa.linhaDeAcesso);
-    await this.auditoria.registar(null, u, { entidade: 'utilizador', accao: 'exportar_credenciais', depois: { contas: linhas.length } });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'utilizador', accao: 'exportar_credenciais', depois: { contas: linhas.length } }));
     return this.pdf.listaCredenciais({ escola: await this.cabecalho.dadosEscola(this.ligacao, u.escolaId), hoje: this.relogio.hoje(), director: u.nome, linhas });
   }
 }
