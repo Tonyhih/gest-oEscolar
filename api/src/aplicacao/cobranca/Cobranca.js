@@ -1,4 +1,5 @@
 import { naoEncontrado } from '../../middleware/erros.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 import { Dinheiro } from '../../dominio/partilhado/Dinheiro.js';
 import { NotaCobrancaEscola } from '../../dominio/financas/NotaCobrancaEscola.js';
 import { ACCAO_COPIA_PRECO } from '../../repositorios/RepositorioCobranca.js';
@@ -8,16 +9,18 @@ import { ApresentadorCobranca, kz } from '../../vistas/cobranca/ApresentadorCobr
  * Base dos casos de uso da cobrança da plataforma (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioCobranca da ligação do pedido (consultas e emTransaccao)
  *   ligacao      a ligação do pedido (cabeçalho dos documentos)
- *   auditoria    { registar(executor, u, registo) }
  *   cabecalho    { dadosEscola(bd, escolaId) }
  *   pdf          { notaCobranca(d) }
  *   relogio      { hoje(), amanha() } datas aaaa-mm-dd
  *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
+ *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoCobranca {
-  constructor({ repositorio, ligacao, auditoria, cabecalho, pdf, relogio }) {
-    Object.assign(this, { repositorio, ligacao, auditoria, cabecalho, pdf, relogio });
+  constructor({ repositorio, ligacao, cabecalho, pdf, relogio }) {
+    Object.assign(this, { repositorio, ligacao, cabecalho, pdf, relogio });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -42,21 +45,21 @@ export class ObterDefinicoes extends CasoDeUsoCobranca {
  */
 export class ActualizarDefinicoes extends CasoDeUsoCobranca {
   async executar(u, { precoAluno, pedidoAssinadoObrigatorio }) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const antes = await this.definicoes(uow);
       await uow.actualizarDefinicoes({ precoAluno, pedidoAssinadoObrigatorio }, u.id);
       const depois = await this.definicoes(uow);
-      await this.auditoria.registar(uow.cliente, u, {
+      eventos.registar(new DadosAlterados(u, {
         entidade: 'plataforma', accao: 'actualizar_definicoes',
         antes: { precoAluno: antes.precoAluno, pedidoAssinadoObrigatorio: antes.pedidoAssinadoObrigatorio },
         depois: { precoAluno: depois.precoAluno, pedidoAssinadoObrigatorio: depois.pedidoAssinadoObrigatorio },
-      });
+      }));
       if (antes.precoAluno !== depois.precoAluno) {
         for (const escolaId of await uow.escolasComPrecoDaPlataforma()) {
-          await this.auditoria.registar(uow.cliente, { id: u.id, escolaId }, {
+          eventos.registar(new DadosAlterados({ id: u.id, escolaId }, {
             entidade: 'escola', entidadeId: escolaId, accao: ACCAO_COPIA_PRECO,
             antes: { precoAluno: antes.precoAluno }, depois: { precoAluno: depois.precoAluno },
-          });
+          }));
         }
       }
       return depois;
@@ -81,15 +84,15 @@ export class ResumoCobranca extends CasoDeUsoCobranca {
 /** Preço por aluno próprio da escola; null volta a usar o preço da plataforma. Fica na auditoria da escola. */
 export class DefinirPrecoEscola extends CasoDeUsoCobranca {
   async executar(u, escolaId, { precoAluno }) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       if (!(await uow.existeEscola(escolaId))) throw naoEncontrado('Escola');
       const antes = await uow.precoProprio(escolaId);
       if (precoAluno === null) await uow.apagarPrecoProprio(escolaId);
       else await uow.gravarPrecoProprio(escolaId, precoAluno, u.id);
-      await this.auditoria.registar(uow.cliente, { id: u.id, escolaId }, {
+      eventos.registar(new DadosAlterados({ id: u.id, escolaId }, {
         entidade: 'escola', entidadeId: escolaId, accao: 'definir_preco_aluno',
         antes: { precoAluno: kz(antes?.preco_aluno ?? null) }, depois: { precoAluno },
-      });
+      }));
       return { escolaId, precoProprio: precoAluno };
     });
   }
@@ -101,7 +104,7 @@ export class DefinirPrecoEscola extends CasoDeUsoCobranca {
  */
 export class EmitirNotaCobranca extends CasoDeUsoCobranca {
   async executar(u, escolaId, { referencia, observacao }) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const geral = await uow.precoDaPlataformaBloqueado();
       const e = await uow.escolaParaNota(escolaId);
       if (!e) throw naoEncontrado('Escola');
@@ -112,10 +115,10 @@ export class EmitirNotaCobranca extends CasoDeUsoCobranca {
         alunos: valores.alunos, precoAluno: valores.precoAluno, total: valores.total, observacao: observacao || null, emitidaPor: u.id,
       });
       const r = await this.nota(uow, id);
-      await this.auditoria.registar(uow.cliente, { id: u.id, escolaId }, {
+      eventos.registar(new DadosAlterados({ id: u.id, escolaId }, {
         entidade: 'nota_cobranca', entidadeId: r.id, accao: 'emitir_nota_cobranca',
         depois: { escola: e.nome, numero: r.numeroTexto, referencia: r.referencia, anoLectivo: r.anoLectivo, alunos: r.alunos, precoAluno: r.precoAluno, total: r.total },
-      });
+      }));
       return r;
     });
   }
@@ -133,18 +136,18 @@ export class ListarNotasCobranca extends CasoDeUsoCobranca {
 /** Regista a nota como paga (com a data, hoje por omissão) ou volta a pô-la por pagar. Fica na auditoria. */
 export class RegistarPagamentoNota extends CasoDeUsoCobranca {
   async executar(u, id, { paga, data }) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const antes = await uow.notaParaAlterar(id);
       if (!antes) throw naoEncontrado('Nota de cobrança');
       // Um dia de folga: o navegador (em Angola, UTC+1) já pode estar no dia seguinte ao do servidor (UTC)
       const mudanca = NotaCobrancaEscola.daLinha(antes).registarPagamento({ paga, data, hoje: this.relogio.hoje(), limite: this.relogio.amanha() });
       await uow.registarPagamento(id, mudanca, u.id);
       const r = await this.nota(uow, id);
-      await this.auditoria.registar(uow.cliente, { id: u.id, escolaId: antes.escola_id }, {
+      eventos.registar(new DadosAlterados({ id: u.id, escolaId: antes.escola_id }, {
         entidade: 'nota_cobranca', entidadeId: id, accao: paga ? 'nota_cobranca_paga' : 'nota_cobranca_por_pagar',
         antes: { estado: antes.estado, pagoEm: antes.pago_em ? String(antes.pago_em).slice(0, 10) : null },
         depois: { estado: r.estado, pagoEm: r.pagoEm, numero: r.numeroTexto, total: r.total },
-      });
+      }));
       return r;
     });
   }
