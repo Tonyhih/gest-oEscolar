@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas, pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -17,7 +18,7 @@ const publicada = computed(() => Boolean(pauta.dados.value?.publicada));
 const soLeitura = computed(() => publicada.value && !auth.mestre);
 const trimestre = ref(1);
 const textos = ref({});
-const turma = usePedido(() => api.get(`/turmas/${props.id}`));
+const turma = usePedido(() => recursoTurmas.obter(props.id));
 const pauta = usePedido(async () => {
   const p = await pautas.trimestral(props.id, trimestre.value);
   textos.value = Object.fromEntries(p.linhas.map((l) => [l.aluno.id, l.descritiva ?? '']));

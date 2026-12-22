@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { pautas } from '@/api/recursos/notas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -12,7 +13,7 @@ import ExcelTurmaInteira from '@/components/ExcelTurmaInteira.vue';
 // as pautas e o mapa geral são calculados a partir dessas notas. Nos trimestres fechados ou já publicados,
 // cada alteração pede uma justificação, que fica na auditoria.
 const auth = useAutenticacao();
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 const pesquisa = ref('');
 const lista = computed(() => {
   const q = pesquisa.value.trim().toLowerCase();

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -50,7 +51,7 @@ const disciplina = computed(() => turma.value?.disciplinas.find((d) => d.id === 
 const resumoFiltro = computed(() => [turma.value?.designacao, disciplina.value?.nome, sel.value.trimestre ? `${sel.value.trimestre}.º trimestre` : '']
   .filter(Boolean).join(' · '));
 
-const detalhe = usePedido(() => (sel.value.turma ? api.get(`/turmas/${sel.value.turma}`) : null), { imediato: false });
+const detalhe = usePedido(() => (sel.value.turma ? recursoTurmas.obter(sel.value.turma) : null), { imediato: false });
 const av = computed(() => detalhe.dados.value?.avaliacao);
 const escala = computed(() => av.value?.escalaMaxima ?? 20);
 const minima = computed(() => av.value?.notaMinimaAprovacao ?? 10);

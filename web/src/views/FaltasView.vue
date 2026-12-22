@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje } from '@/util/formatar.js';
@@ -15,8 +16,8 @@ const route = useRoute();
 const router = useRouter();
 const accao = useAccao();
 
-const turma = usePedido(() => api.get(`/turmas/${props.id}`));
-const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
+const turma = usePedido(() => recursoTurmas.obter(props.id));
+const atribuicoes = usePedido(() => recursoTurmas.atribuicoes(props.id), { inicial: [] });
 const minhas = computed(() => atribuicoes.dados.value.filter((a) => a.professor === auth.utilizador.professorId));
 const ehDT = computed(() => auth.dirige(props.id));
 

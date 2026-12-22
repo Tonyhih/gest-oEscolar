@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1, notaInteira } from '@/util/formatar.js';
@@ -68,7 +69,7 @@ const mapa = usePedido(async () => {
   const k = chave.value;
   const [t, d] = [turma.value, disciplina.value];
   if (vista.value === 'final') {
-    const r = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/resultados`);
+    const r = await recursoTurmas.resultados(t.id, d.id);
     return { chave: k, final: true, classeDeExame: r.classeDeExame, tecnico: r.tecnico, nomeMedia: nomeClassificacao(r.nomeMedia), linhas: r.linhas };
   }
   const linhas = await notas.grelha(t.id, d.id, trimestre.value);
