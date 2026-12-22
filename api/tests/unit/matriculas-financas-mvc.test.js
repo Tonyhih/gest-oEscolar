@@ -24,8 +24,16 @@ function matriculasFalsas({ turma = {}, matricula = {}, aluno = 'activo' } = {})
     historico: async (id, accao, _u, extra) => registo.historico.push({ id, accao, ...extra }),
   };
   const deps = {
-    repositorio: { emTransaccao: (fn) => fn(uow), obter: async (id) => ({ id, estado: 'x' }) },
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      obter: async (id) => ({ id, estado: 'x' }),
+    },
   };
   return { deps, registo };
 }

@@ -7,9 +7,9 @@ import { CasoDeUsoMatriculas } from './CasoDeUsoMatriculas.js';
 export class MatricularNovo extends CasoDeUsoMatriculas {
   async executar(u, { chave, aluno, encarregado, turma, acessoPortal }) {
     let acesso = null;
-    const id = await this.repositorio.emTransaccao(async (uow) => {
+    const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const t = (await uow.turma(turma)).reservar();
-      const r = await this.criarAlunoEMatricular(uow, u, t, { aluno, encarregado });
+      const r = await this.criarAlunoEMatricular(uow, eventos, u, t, { aluno, encarregado });
       if (acessoPortal && r.encarregadoId) acesso = await this.acessos.codigoNaMatricula(uow.cliente, u, chave, r.encarregadoId);
       return r.id;
     });

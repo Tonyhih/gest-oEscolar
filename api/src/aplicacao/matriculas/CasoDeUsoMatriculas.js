@@ -1,16 +1,18 @@
 import { conflito, regra } from '../../middleware/erros.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso das matrículas (fase 4). Dependências (injecção manual):
  *   repositorio  RepositorioMatriculas da ligação do pedido
- *   auditoria    { registar(executor, u, registo) }
  *   pessoas      { inserirAluno(c, u, dados), inserirEncarregadoPrincipal(c, u, alunoId, dados) }
  *   acessos      { codigoNaMatricula(c, u, chave, encarregadoId) }
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (emTransaccao(async (uow,
+ * eventos) => ...)) e o observador grava-o na mesma transacção.
  */
 export class CasoDeUsoMatriculas {
-  constructor({ repositorio, auditoria, pessoas, acessos }) {
+  constructor({ repositorio, pessoas, acessos }) {
     this.repositorio = repositorio;
-    this.auditoria = auditoria;
     this.pessoas = pessoas;
     this.acessos = acessos;
   }
@@ -27,19 +29,19 @@ export class CasoDeUsoMatriculas {
     }
   }
 
-  /** Cria a matrícula na turma já reservada, com o histórico e a auditoria. */
-  async criarMatricula(uow, u, { alunoId, turma, tipo = 'matricula', anteriorId, accao = 'criar' }) {
+  /** Cria a matrícula na turma já reservada, com o histórico e o evento para a auditoria. */
+  async criarMatricula(uow, eventos, u, { alunoId, turma, tipo = 'matricula', anteriorId, accao = 'criar' }) {
     const m = await uow.criar({ alunoId, turma, tipo, anteriorId });
     await uow.historico(m.id, accao, u.id);
-    await this.auditoria.registar(uow.cliente, u, { entidade: 'matricula', entidadeId: m.id, accao, depois: m });
+    eventos.registar(new DadosAlterados(u, { entidade: 'matricula', entidadeId: m.id, accao, depois: m }));
     return m;
   }
 
   /** Cria o aluno (e o encarregado, se indicado) e matricula-o. */
-  async criarAlunoEMatricular(uow, u, turma, { aluno, encarregado }) {
+  async criarAlunoEMatricular(uow, eventos, u, turma, { aluno, encarregado }) {
     const a = await this.pessoas.inserirAluno(uow.cliente, u, aluno);
     const ee = encarregado ? await this.pessoas.inserirEncarregadoPrincipal(uow.cliente, u, a.id, encarregado) : null;
-    const m = await this.criarMatricula(uow, u, { alunoId: a.id, turma });
+    const m = await this.criarMatricula(uow, eventos, u, { alunoId: a.id, turma });
     return { id: m.id, encarregadoId: ee?.id ?? null };
   }
 

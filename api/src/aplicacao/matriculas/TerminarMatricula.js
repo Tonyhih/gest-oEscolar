@@ -1,4 +1,5 @@
 import { CasoDeUsoMatriculas } from './CasoDeUsoMatriculas.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Anular (RF23) ou registar a desistência de uma matrícula activa. O registo não se apaga: muda o estado.
@@ -9,12 +10,12 @@ class TerminarMatricula extends CasoDeUsoMatriculas {
   get accao() { throw new TypeError('Subclasse sem acção.'); }
 
   async executar(u, { id, motivo }) {
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       const m = await uow.matricula(id);
       const { estado, accao } = m[this.accao]();
       await uow.gravarEstado(id, estado);
       await uow.historico(id, accao, u.id, { motivo });
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'matricula', entidadeId: id, accao, justificacao: motivo });
+      eventos.registar(new DadosAlterados(u, { entidade: 'matricula', entidadeId: id, accao, justificacao: motivo }));
     });
     return this.repositorio.obter(id);
   }
