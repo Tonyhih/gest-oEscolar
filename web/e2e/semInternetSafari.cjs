@@ -72,7 +72,10 @@ async function abrirSemRede(ctx, caminho, esperar) {
   })));
 
   // Como no ecrã principal do iPhone: a app abre no endereço de início (./), e também directamente numa página
-  const raiz = await abrirSemRede(ctx, '', (q) => q.locator('#app, main').first().waitFor({ timeout: 15000 }));
+  // A página tem duas partes: a página pública (escondida com sessão) e a aplicação (#app), que é a que conta
+  const ABRIU = ENTRAR ? (q) => q.getByRole('heading', { name: /Olá/ }).waitFor({ timeout: 15000 })
+    : (q) => q.locator('main:visible').first().waitFor({ timeout: 15000 });
+  const raiz = await abrirSemRede(ctx, '', ABRIU);
   ok('sem internet, o endereço de início abre');
   await raiz.close();
   if (ENTRAR) {
@@ -83,6 +86,25 @@ async function abrirSemRede(ctx, caminho, esperar) {
     const entrar = await abrirSemRede(ctx, '#/entrar', (q) => q.getByRole('heading', { name: 'Entrar' }).first().waitFor({ timeout: 15000 }));
     ok('sem internet, o ecrã de entrada abre');
     await entrar.close();
+  }
+  if (ENTRAR) {
+    // O iPhone pode apagar a cache de uma aplicação do ecrã principal (ou cortar a instalação a meio). Com rede, ao
+    // usar a aplicação, a cache tem de voltar a encher-se, para ela abrir de novo sem internet
+    await ctx.setOffline(false);
+    await p.evaluate(async () => { for (const n of await caches.keys()) await caches.delete(n); });
+    await p.goto(`${URL}#/`);
+    await p.reload();
+    await p.getByRole('heading', { name: /Olá/ }).waitFor();
+    await p.goto(`${URL}#/turmas`);
+    await p.waitForTimeout(2000);
+    ok(`cache apagada e aplicação usada com rede; cache ${JSON.stringify(await p.evaluate(async () => {
+      const nomes = await caches.keys();
+      return Promise.all(nomes.map(async (n) => [n, (await (await caches.open(n)).keys()).length]));
+    }))}`);
+    await ctx.setOffline(true);
+    const depois = await abrirSemRede(ctx, '', ABRIU);
+    ok('sem internet, depois de o telemóvel perder a cache, a aplicação volta a abrir');
+    await depois.close();
   }
   await browser.close();
   console.log(`\n${passos.length} passos sem falhas (WebKit, ${URL})`);
