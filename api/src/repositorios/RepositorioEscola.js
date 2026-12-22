@@ -4,6 +4,8 @@ import { RepositorioBase } from './RepositorioBase.js';
 export const CONTACTOS = {
   telefone: 'telefone', emailContacto: 'email_contacto', morada: 'morada',
   horarioAtendimento: 'horario_atendimento', instrucoesPagamento: 'instrucoes_pagamento',
+  // Não é um contacto, mas grava-se da mesma forma ('' apaga): quem dá o visto nos certificados
+  vistoNome: 'visto_nome',
 };
 
 /**
@@ -36,15 +38,18 @@ export class ConsultasEscola {
     return this.#um(`
       SELECT id, nome, codigo, provincia, municipio, natureza, ciclos, decreto_criacao, limite_aviso_faltas,
              propinas_no_portal_aluno, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento,
-             subpedagogico_cria_turmas, subadministrativo_cria_turmas
+             subpedagogico_cria_turmas, subadministrativo_cria_turmas, visto_nome, formula_cfc_tecnico, certificado_mostra_nascimento
       FROM escolas WHERE id = $1`, [escolaId]);
   }
 
   /** Só muda o que vem (null deixa como estava). */
-  actualizarDados(escolaId, { decretoCriacao, limiteAvisoFaltas, propinasNoPortalAluno }) {
+  actualizarDados(escolaId, { decretoCriacao, limiteAvisoFaltas, propinasNoPortalAluno, formulaCfcTecnico, certificadoMostraNascimento }) {
     return this.#q(`UPDATE escolas SET decreto_criacao = coalesce($2, decreto_criacao), limite_aviso_faltas = coalesce($3, limite_aviso_faltas),
-                    propinas_no_portal_aluno = coalesce($4, propinas_no_portal_aluno) WHERE id = $1`,
-    [escolaId, decretoCriacao ?? null, limiteAvisoFaltas ?? null, propinasNoPortalAluno ?? null]);
+                    propinas_no_portal_aluno = coalesce($4, propinas_no_portal_aluno),
+                    formula_cfc_tecnico = coalesce($5, formula_cfc_tecnico),
+                    certificado_mostra_nascimento = coalesce($6, certificado_mostra_nascimento) WHERE id = $1`,
+    [escolaId, decretoCriacao ?? null, limiteAvisoFaltas ?? null, propinasNoPortalAluno ?? null, formulaCfcTecnico ?? null,
+      certificadoMostraNascimento ?? null]);
   }
 
   /** Um contacto (campo de CONTACTOS); null apaga. */
