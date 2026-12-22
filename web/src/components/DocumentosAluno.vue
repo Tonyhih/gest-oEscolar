@@ -23,7 +23,7 @@ const termo = () => accao.correr(() => documentosAluno.termoPdf(props.aluno.id,
 const tipoExame = ref('nacional');
 const chamadaExame = ref(1);
 const dataExame = ref('');
-const termoExame = () => accao.correr(() => descarregar(`/alunos/${props.aluno.id}/termo-exame`,
+const termoExame = () => accao.correr(() => documentosAluno.termoExamePdf(props.aluno.id,
   `termo-exame-${props.aluno.numeroProcesso}.pdf`,
   { anoLectivo: anoTermo.value || undefined, tipo: tipoExame.value, chamada: chamadaExame.value, data: dataExame.value || undefined }));
 

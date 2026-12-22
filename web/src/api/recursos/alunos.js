@@ -64,6 +64,8 @@ export const documentosAluno = {
   emitirDeclaracao: (alunoId, ...resto) => api.post(`/alunos/${alunoId}/declaracoes`, ...resto),
   /** O termo de frequência em PDF (nome do ficheiro, query). */
   termoPdf: (alunoId, ...resto) => descarregar(`/alunos/${alunoId}/termo`, ...resto),
+  /** O termo de exame em PDF (nome do ficheiro, query: anoLectivo, tipo, chamada, data). */
+  termoExamePdf: (alunoId, ...resto) => descarregar(`/alunos/${alunoId}/termo-exame`, ...resto),
   /** A reimpressão de um documento emitido (nome do ficheiro). */
   documentoPdf: (documentoId, ...resto) => descarregar(`/documentos/${documentoId}/pdf`, ...resto),
 };
@@ -94,4 +96,5 @@ export const CAMINHOS = Object.freeze([["get", "/alunos"],
   ["post", "/alunos/:/certificados"],
   ["post", "/alunos/:/declaracoes"],
   ["ficheiro", "/alunos/:/termo"],
+  ["ficheiro", "/alunos/:/termo-exame"],
   ["ficheiro", "/documentos/:/pdf"]]);
