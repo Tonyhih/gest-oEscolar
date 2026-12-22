@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import { CriarUtilizador, ImportarEquipa, ActualizarUtilizador, ReporPalavraPasse, ListaDeAcessosPdf } from '../../src/aplicacao/utilizadores/index.js';
 import { Equipa } from '../../src/dominio/equipa/index.js';
 import { UtilizadoresController } from '../../src/controladores/UtilizadoresController.js';
@@ -27,9 +28,18 @@ function equipaFalsa(consultas = {}) {
     ...consultas,
   };
   const deps = {
-    repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
+    // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
     ligacao: 'ligacao-do-pedido',
-    auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
     credenciais: { gerarSenha: () => 'Senha12345', gerarHash: async (t) => `hash:${t}` },
     cabecalho: { dadosEscola: async () => ({ nome: 'Escola' }) },
     pdf: { listaCredenciais: async (d) => { registo.pdfs.push(d); return 'PDF'; } },
@@ -108,7 +118,7 @@ describe('Equipa da escola', () => {
     expect((await erro(new ListaDeAcessosPdf(deps).executar({ ...director, perfil: 'secretaria' }))).codigo).toBe('PROIBIDO');
     expect(await new ListaDeAcessosPdf(deps).executar(director)).toBe('PDF');
     expect(registo.pdfs[0].linhas).toEqual([{ nome: 'Sec', perfil: 'Secretaria', utilizador: 'PJ1', telefone: null, email: null, senha: 'Gerada', gerida: true, activo: true }]);
-    expect(registo.auditoria[0]).toMatchObject({ executor: null, accao: 'exportar_credenciais', depois: { contas: 1 } });
+    expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'exportar_credenciais', depois: { contas: 1 } });
   });
 });
 
