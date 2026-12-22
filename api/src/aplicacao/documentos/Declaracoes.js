@@ -1,6 +1,7 @@
 import { regra } from '../../middleware/erros.js';
 import { DocumentoEmitido, TIPOS_DECLARACAO } from '../../dominio/documentos/index.js';
 import { CasoDeUsoDocumentos } from './CasoDeUsoDocumentos.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Declarações numeradas (RF55, RF56): de frequência (no ano lectivo activo) e com as notas publicadas. */
 export class EmitirDeclaracao extends CasoDeUsoDocumentos {
@@ -23,7 +24,7 @@ export class EmitirDeclaracao extends CasoDeUsoDocumentos {
     const dataEmissao = this.cabecalho.hoje();
     const ano = DocumentoEmitido.anoDe(dataEmissao);
     const tipoDocumento = TIPOS_DECLARACAO[tipo];
-    const id = await this.repositorio.emTransaccao(async (uow) => {
+    const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.bloquearNumeracao(u.escolaId); // numeração sem repetições
       const numero = await uow.proximoNumero(u.escolaId, tipoDocumento, ano);
       const dados = {
@@ -35,10 +36,10 @@ export class EmitirDeclaracao extends CasoDeUsoDocumentos {
       const documento = await uow.inserirDocumento({
         escolaId: u.escolaId, tipo: tipoDocumento, numero, ano, alunoId, rascunho: false, dados, emitidoPor: u.id,
       });
-      await this.auditoria.registar(uow.cliente, u, {
+      eventos.registar(new DadosAlterados(u, {
         entidade: 'aluno', entidadeId: alunoId, accao: `emitir_${tipoDocumento}`,
         depois: { documento, numero: dados.numeroTexto, finalidade: dados.finalidade },
-      });
+      }));
       return documento;
     });
     return this.documento(u, id);

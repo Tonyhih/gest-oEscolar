@@ -1,5 +1,6 @@
 import { naoEncontrado, regra } from '../../middleware/erros.js';
 import { CasoDeUsoDocumentos } from './CasoDeUsoDocumentos.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Termo de frequência e aproveitamento: o ano escolhido à esquerda e o anterior à direita (como no livro de termos). */
 export class TermoPdf extends CasoDeUsoDocumentos {
@@ -11,7 +12,7 @@ export class TermoPdf extends CasoDeUsoDocumentos {
     if (i < 0) throw naoEncontrado('Matrícula nesse ano lectivo');
     const anos = [await this.bloco(matriculas[i]), matriculas[i + 1] ? await this.bloco(matriculas[i + 1]) : null];
     const encarregado = aluno.encarregados.find((e) => e.principal)?.encarregado ?? aluno.encarregados[0]?.encarregado;
-    await this.auditoria.registar(null, u, { entidade: 'aluno', entidadeId: alunoId, accao: 'emitir_termo' });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'emitir_termo' }));
     return this.pdf.termo({
       escola: await this.dadosEscola(u), aluno, encarregado, anos, hoje: this.cabecalho.hoje(),
       disciplinasVazias: anos[0].disciplinas.map((d) => ({ ...d, ct: [null, null, null], f: [0, 0, 0], cap: null, cpe: null, cf: null, obs: '' })),
