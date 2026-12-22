@@ -1,5 +1,6 @@
 import { camel } from '../../util/sql.js';
 import { naoEncontrado } from '../../middleware/erros.js';
+import { CodigoVerificacao } from '../../dominio/documentos/index.js';
 
 /**
  * Base dos casos de uso dos documentos oficiais (Fase 3). Dependências (injecção manual pelo construtor):
@@ -15,6 +16,7 @@ import { naoEncontrado } from '../../middleware/erros.js';
  *   cabecalho    { contexto(bd, u, turma), dadosEscola(bd, escolaId), hoje() }
  *   pdf          { pauta(d), termo(d), termoExame(d), certificado(d), declaracao(d) }
  *   catalogo     CatalogoDocumentos (modelos do DE 479/18: visto de cada ciclo, cursos)
+ *   verificacao  { aleatorio(n) (bytes), endereco(codigo) } para o código de verificação e o QR (decisão 7)
  *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
  * repositorio.publicar, no termo) e o observador grava-o.
@@ -23,8 +25,18 @@ import { naoEncontrado } from '../../middleware/erros.js';
  * Inversão de dependências: sem SQL nem Express; tudo chega pelo construtor.
  */
 export class CasoDeUsoDocumentos {
-  constructor({ repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf, catalogo }) {
-    Object.assign(this, { repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf, catalogo });
+  constructor({ repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf, catalogo, verificacao }) {
+    Object.assign(this, { repositorio, ligacao, alunos, turmas, notas, conselho, historico, portal, transicao, cabecalho, pdf, catalogo, verificacao });
+  }
+
+  /**
+   * O código de verificação e o endereço da página de verificação de um documento numerado (os rascunhos não
+   * têm). Sem a dependência (testes antigos), o documento sai sem código.
+   */
+  verificacaoNova() {
+    if (!this.verificacao) return { codigoVerificacao: null, enderecoVerificacao: null };
+    const codigo = CodigoVerificacao.gerar(this.verificacao.aleatorio);
+    return { codigoVerificacao: codigo, enderecoVerificacao: this.verificacao.endereco(codigo) };
   }
 
   get consultas() { return this.repositorio.consultas; }

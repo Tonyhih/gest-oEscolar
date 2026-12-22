@@ -24,6 +24,14 @@ export function rotasDocumentos(r, { auth, escola, caro, controller: D }) {
   r.get('/alunos/:id/documentos', ...EMITE, v({ params: paramsId }), D.listar);
 }
 
+/**
+ * Verificação pública de um documento pelo código impresso (decisão 7): sem sessão, com limite de tentativas
+ * falhadas por IP (como a entrada), para não se adivinharem códigos.
+ */
+export function rotaVerificacao(r, { limite, controller: D }) {
+  r.get('/verificar/:codigo', limite, v({ params: E.paramsCodigoVerificacao }), D.verificar);
+}
+
 /** Reimpressão de um documento emitido, exactamente como foi emitido. */
 export function rotaReimpressao(r, { auth, caro, controller: D }) {
   r.get('/documentos/:id/pdf', auth, pode('documentos.emitir'), v({ params: paramsId }), caro, D.pdf);

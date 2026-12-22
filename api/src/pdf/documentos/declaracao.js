@@ -1,6 +1,6 @@
 import { assinaturas, novoDocumento, paraBuffer, rodape, tabela } from '../base.js';
 import { dataCurta, nota, partesData, porExtenso } from '../../util/extenso.js';
-import { cabecalhoEscola, ou } from './comum.js';
+import { cabecalhoEscola, ou, blocoVerificacao } from './comum.js';
 import { textoClasse, textoCurso } from '../../dominio/documentos/index.js';
 
 // ======================================================================
@@ -117,6 +117,7 @@ export function declaracao(d) {
   const p = partesData(d.dataEmissao);
   doc.text(`${d.escola.municipio ?? '__________'}, aos ${p.dia} de ${p.mes} de ${p.ano}.`, 55, doc.y, { width: larg });
   assinaturas(doc, [{ titulo: 'O(A) Director(a)', nome: d.escola.director }], { y: doc.y + 28, larguraLinha: 200 });
+  blocoVerificacao(doc, d);
   rodape(doc, `Declaração n.º ${d.numeroTexto} emitida pelo sistema PJschool em ${dataCurta(d.dataEmissao)}. `
     + 'Válida só com a assinatura do(a) Director(a) e o carimbo da escola.');
   return paraBuffer(doc);

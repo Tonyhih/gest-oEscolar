@@ -1,6 +1,6 @@
 import { assinaturas, cabecalho, marcaDagua, novoDocumento, paraBuffer, rodape, tabela } from '../base.js';
 import { dataCurta, nota, partesData, porExtenso } from '../../util/extenso.js';
-import { ou } from './comum.js';
+import { ou, blocoVerificacao } from './comum.js';
 import { certificadoFormacaoContinua } from './certificadoFormacaoContinua.js';
 
 // ======================================================================
@@ -240,6 +240,7 @@ export function certificado(d) {
   assinaturas(doc, [{ titulo: 'Conferido por', nome: d.conferidoPor }, { titulo: 'O(A) Director(a)', nome: e.director },
     ...(tresAssinaturas ? [{ titulo: 'O(A) Subdirector(a) Pedagógico(a)', nome: e.subdirectorPedagogico }] : [])],
   { y: doc.y + 12, larguraLinha: tresAssinaturas ? 150 : 180 });
+  blocoVerificacao(doc, d);
   rodape(doc, `${d.rascunho ? 'RASCUNHO sem valor legal. ' : ''}Documento n.º ${d.numeroTexto} emitido pelo sistema PJschool em ${dataCurta(d.dataEmissao)}. `
     + 'Válido só com a assinatura do(a) Director(a) e o carimbo a óleo/selo branco da escola.');
   return paraBuffer(doc);

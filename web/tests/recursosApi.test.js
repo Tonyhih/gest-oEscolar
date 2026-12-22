@@ -17,6 +17,7 @@ const MODULOS = {
   faltas: await import('@/api/recursos/faltas.js'),
   alunos: await import('@/api/recursos/alunos.js'),
   financas: await import('@/api/recursos/financas.js'),
+  verificacao: await import('@/api/recursos/verificacao.js'),
 };
 
 describe('Módulos de recursos da API (F5.4)', () => {

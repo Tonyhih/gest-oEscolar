@@ -36,6 +36,7 @@ export class EmitirDeclaracao extends CasoDeUsoDocumentos {
     const dataEmissao = this.cabecalho.hoje();
     const ano = DocumentoEmitido.anoDe(dataEmissao);
     const tipoDocumento = TIPOS_DECLARACAO[tipo];
+    const verificacao = this.verificacaoNova();
     const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.bloquearNumeracao(u.escolaId); // numeração sem repetições
       const numero = await uow.proximoNumero(u.escolaId, tipoDocumento, ano);
@@ -45,12 +46,13 @@ export class EmitirDeclaracao extends CasoDeUsoDocumentos {
           ...academico.matricula, classe: turma?.classe ?? null,
           curso: turma?.curso_nome ? { nome: turma.curso_nome, ramo: turma.curso_ramo } : null,
         },
-        modelo: 2, conclusao, transferencia,
+        modelo: 2, conclusao, transferencia, ...verificacao,
         trimestresPublicados: academico.trimestresPublicados ?? [],
         disciplinas: academico.disciplinas ?? [], situacao: academico.situacao ?? null, classeDeExame: academico.classeDeExame ?? false,
       };
       const documento = await uow.inserirDocumento({
         escolaId: u.escolaId, tipo: tipoDocumento, numero, ano, alunoId, rascunho: false, dados, emitidoPor: u.id,
+        codigoVerificacao: verificacao.codigoVerificacao,
       });
       eventos.registar(new DadosAlterados(u, {
         entidade: 'aluno', entidadeId: alunoId, accao: `emitir_${tipoDocumento}`,
