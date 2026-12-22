@@ -126,10 +126,16 @@ describe('Anos lectivos', () => {
 });
 
 describe('Classes', () => {
-  it('a 13.ª só no técnico-profissional e o I Ciclo só no ramo geral', async () => {
+  it('a 13.ª só no técnico-profissional e o Primário só no ramo geral', async () => {
     const { deps } = estruturaFalsa();
     expect((await erro(new CriarClasse(deps).executar(director, { codigo: '13' }))).message).toMatch(/13\.ª classe/);
-    expect((await erro(new CriarClasse(deps).executar(director, { codigo: '7', ramo: 'tecnico_profissional' }))).message).toMatch(/só têm o ramo geral/);
+    expect((await erro(new CriarClasse(deps).executar(director, { codigo: '2', ramo: 'tecnico_profissional' }))).message).toMatch(/Primário só tem o ramo geral/);
+  });
+
+  it('o I Ciclo também pode ser do técnico-profissional (cursos técnicos básicos)', async () => {
+    const { deps, registo } = estruturaFalsa();
+    await new CriarClasse(deps).executar(director, { codigo: '7', ramo: 'tecnico_profissional' });
+    expect(registo.classes[0]).toMatchObject({ codigo: '7', ramo: 'tecnico_profissional', escala_maxima: 20 });
   });
 
   it('cria com a configuração por omissão, que o pedido pode mudar', async () => {

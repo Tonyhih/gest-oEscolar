@@ -1,4 +1,5 @@
 <script setup>
+import { classeComCurso } from '@/util/cursos.js';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
@@ -35,7 +36,7 @@ const accao = useAccao();
 async function criar() {
   const corpo = { ...nova, anoLectivo: anoId.value };
   for (const k of ['curso', 'sala', 'directorTurma']) if (!corpo[k]) delete corpo[k];
-  if (classeNova.value?.ciclo !== 'ii_ciclo') delete corpo.curso;
+  if (!classeComCurso(classeNova.value)) delete corpo.curso;
   await accao.correr(() => api.post('/turmas', corpo), 'Turma criada.');
   if (!accao.erro.value) { mostrarForm.value = false; turmas.executar(); }
 }
@@ -109,7 +110,7 @@ const grupos = computed(() => {
           <option value="" disabled>—</option>
           <option v-for="c in classes.dados.value" :key="c.id" :value="c.id">{{ c.designacao }}</option>
         </select></div>
-      <div v-if="classeNova?.ciclo === 'ii_ciclo'" class="col-md-3"><label class="form-label" for="t-curso">Curso</label>
+      <div v-if="classeComCurso(classeNova)" class="col-md-3"><label class="form-label" for="t-curso">Curso</label>
         <select id="t-curso" v-model="nova.curso" class="form-select" :required="classeNova?.ramo === 'tecnico_profissional'">
           <option value="">—</option>
           <option v-for="c in cursos.dados.value.filter((x) => x.ramo === classeNova.ramo)" :key="c.id" :value="c.id">{{ c.nome }}</option>
