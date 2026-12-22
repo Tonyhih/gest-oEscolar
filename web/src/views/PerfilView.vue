@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
 import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -21,7 +21,7 @@ const a = computed(() => area.dados.value);
 const envio = useAccao();
 const ligacaoEnviada = ref(false);
 async function enviarConfirmacao() {
-  const r = await envio.correr(() => api.post('/auth/email/enviar-confirmacao'));
+  const r = await envio.correr(() => contas.enviarConfirmacaoEmail());
   if (!r) return;
   if (r.estado === 'confirmado') { auth.actualizar().catch(() => {}); return; }
   ligacaoEnviada.value = true;

@@ -20,6 +20,7 @@ const MODULOS = {
   plataforma: await import('@/api/recursos/plataforma.js'),
   escola: await import('@/api/recursos/escola.js'),
   academico: await import('@/api/recursos/academico.js'),
+  acessos: await import('@/api/recursos/acessos.js'),
 };
 
 describe('Módulos de recursos da API (F5.4)', () => {
