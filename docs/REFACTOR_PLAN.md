@@ -15,7 +15,7 @@ Este plano não tem código. Cada tarefa tem um identificador (`F0.3`), é peque
 | "TypeScript gradual se aprovado" na Fase 0 | **Sai da Fase 0.** A verificação de tipos com `checkJs` entra na Fase 3 (F3.4) | ARCHITECTURE §10 aprovou "sem TypeScript" e `checkJs` só depois do lançamento; como todas as fases passaram para antes do lançamento, §10 foi actualizado (secção 9) |
 | Lint na Fase 0 | **Não entra.** No lugar dele, um teste que garante que o domínio não importa nada de fora (F0.2) | ESLint não está em ARCHITECTURE.md e o plano não pode trazer tecnologias novas. Fica como decisão para aprovar (secção 9) |
 | Fase 2: hierarquia de perfis | **`Utilizador` tem um `Perfil`** (composição) e `Perfil.de(utilizador)` é a Factory | ARCHITECTURE §1.3 e AGENTS.md §3 |
-| Fase 4: Strategy de cálculo de propinas | **Fica condicionada** à definição de "comparticipação". Na Fase 4 entra a Strategy que já existe (`RegimeAvaliacao`) com a correcção de Liskov | ARCHITECTURE §5.2 |
+| Fase 4: Strategy de cálculo de propinas | **Não entra** (22 dez 2026): a comparticipação segue a mesma regra da propina, por isso não há duas regras para escolher. Na Fase 4 entra a Strategy que já existe (`RegimeAvaliacao`) com a correcção de Liskov | ARCHITECTURE §5.2 |
 | Fase 5: Adapter de pagamentos e SMS | **Não entra** enquanto não houver fornecedor. O Adapter que conta é o `LigacaoBase` (já existe) | ARCHITECTURE §5.2 |
 | "Nenhuma fase começa sem a anterior concluída" e "o que tem de estar pronto antes de 15 jan" | **Os 7 trabalhos aprovados para antes do lançamento (ARCHITECTURE §12.1) entram todos na Fase 0**, junto com a rede de segurança. As Fases 1 a 5 seguem-se logo a seguir, também antes do lançamento, cada uma só depois da anterior concluída | Esses 7 trabalhos tocam em fases diferentes (erros, dinheiro, conflitos offline). Pô-los na Fase 0 cumpre as duas regras: a ordem das fases e a lista aprovada |
 
@@ -196,7 +196,7 @@ Tarefas transversais da fase:
 | F4.4 | Comandos da fila completos (`ComandoGravarGrelha`, `ComandoRegistarPagamento`…), cada um sabe descrever-se e reagir a um 409 | `web/src/offline/comandos.js` | F1.6 | Sincronização |
 | F4.5 | Liskov nos regimes: `permiteNotasNumericas`, `permiteExame`… e o caso de uso recusa | `dominio/avaliacao/regimes.js`, `aplicacao/notas/` | Fase 3 | Académico |
 | F4.6 | State nos módulos migrados que tenham estados (conselho aberto/fechado, pedidos de documentos), com o mesmo teste de F0.4 se houver gatilho | `dominio/conselho/`, `dominio/documentos/` | Fase 3 | Académico |
-| F4.7 | Strategy de propinas e comparticipações **só depois de o responsável definir a regra** | `dominio/financas/` | Definição | Financeiro |
+| F4.7 | Strategy de propinas e comparticipações. **Fechada sem Strategy (22 dez 2026):** a regra é a mesma para todas as naturezas (cada escola define valor e multa; o nome fica «Propina»); teste `propinas-regra-unica.test.js` | `dominio/financas/` | Definição | Financeiro |
 
 - **Testes:** F0.3 continua verde depois de cada módulo passar para o observador; unitários dos observadores e dos comandos; e2e do modo offline.
 - **Conclusão:** nenhum caso de uso chama `registar()` nem os avisos directamente; a fila só tem comandos.
@@ -227,7 +227,7 @@ Tarefas transversais da fase:
 
 ## 8. O que se faz antes de 15 de Janeiro de 2027
 
-**Todas as fases, de 0 a 5**, feitas já e em sequência: cada fase só começa quando a anterior cumpre os seus critérios de conclusão. Cada tarefa é um PR aprovado pelo António. Ficam fora só as duas tarefas que dependem de decisões ainda por tomar: F4.7 (Strategy de propinas, à espera da definição de comparticipação) e F5.7 (Adapters de pagamentos ou SMS, à espera de fornecedor).
+**Todas as fases, de 0 a 5**, feitas já e em sequência: cada fase só começa quando a anterior cumpre os seus critérios de conclusão. Cada tarefa é um PR aprovado pelo António. Fica fora só a tarefa que depende de uma decisão ainda por tomar: F5.7 (Adapters de pagamentos ou SMS, à espera de fornecedor). A F4.7 fechou a 22 dez 2026 sem Strategy, porque a regra é a mesma para todas as escolas.
 
 No fim da Fase 5 repete-se o ensaio completo da Fase 0 (e2e, PWA e APK num Android, modo offline).
 
