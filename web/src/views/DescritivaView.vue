@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { api } from '@/api/cliente.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas, pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';

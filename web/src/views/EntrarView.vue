@@ -4,14 +4,16 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao } from '@/composables/usePedido.js';
-import { PERFIS_ENTRADA, ORDEM_PERFIS, ORDEM_ENTRADA, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
+import { PERFIS_ENTRADA, ORDEM_ENTRADA, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MarcaPJ from '@/components/MarcaPJ.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
-import JanelaModal from '@/components/JanelaModal.vue';
 import CarrosselPerfis from '@/components/entrada/CarrosselPerfis.vue';
 import FaixaMovel from '@/components/entrada/FaixaMovel.vue';
+import SeccoesApresentacao from '@/components/entrada/SeccoesApresentacao.vue';
+import EscolherPerfil from '@/components/entrada/EscolherPerfil.vue';
+import AjudaAcesso from '@/components/entrada/AjudaAcesso.vue';
 import { vOnda } from '@/directivas/onda.js';
 
 // Página de entrada do PJschool: landing page (carrossel dos perfis, faixas em movimento, funcionalidades,
@@ -125,27 +127,6 @@ const FAIXA_1 = ['Avaliação contínua AV1–AV5', 'MAC calculado', 'Prova do p
   'Conselho de notas', 'Ranking da turma', 'Mapa geral'];
 const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas vermelhas', 'Carga horária',
   'Declarações e certificados', 'Portal do encarregado', 'Auditoria'];
-const FUNCIONALIDADES = [
-  { icone: 'notas', titulo: 'Avaliação contínua', texto: 'Cinco AV por trimestre, MAC ponderado, provas e MT calculadas pelo sistema.' },
-  { icone: 'mapa-geral', titulo: 'Pautas e mapa geral', texto: 'Mini-pautas, pautas trimestrais e finais em PDF, prontas a afixar.' },
-  { icone: 'conselho', titulo: 'Conselho de notas', texto: 'Votos, acta e relatório do fim do ano, conduzidos pelo director de turma.' },
-  { icone: 'presencas', titulo: 'Faltas e avisos', texto: 'Faltas por aula e faltas vermelhas, com aviso ao encarregado no portal.' },
-  { icone: 'matriculas', titulo: 'Matrículas', texto: 'Ficha do aluno novo, confirmação no ano seguinte e importação de listas.' },
-  { icone: 'pagamentos', titulo: 'Propinas e recibos', texto: 'Preçário, mensalidades, dívidas por turma e recibos com número.' },
-  { icone: 'carga-horaria', titulo: 'Carga horária', texto: 'Horas por semana de cada disciplina, por classe e curso, e a distribuição dos professores.' },
-  { icone: 'portal', titulo: 'Portal da família', texto: 'Notas publicadas, faltas, provas e propinas para alunos e encarregados.' },
-];
-const PASSOS = [
-  { titulo: 'A direcção prepara o ano', texto: 'Ano lectivo, trimestres, classes, turmas e professores de cada disciplina.' },
-  { titulo: 'Os professores lançam', texto: 'Avaliações contínuas, provas e faltas, na grelha da turma, no computador ou no telemóvel.' },
-  { titulo: 'A família acompanha', texto: 'Depois de publicadas, as notas aparecem no portal do aluno e do encarregado.' },
-];
-const FACTOS = [
-  { valor: 'Iniciação à 13.ª', texto: 'classes do ensino geral e técnico-profissional' },
-  { valor: '0–10 e 0–20', texto: 'escalas de avaliação por classe' },
-  { valor: '5 perfis', texto: 'cada pessoa vê só o que lhe diz respeito' },
-  { valor: 'PDF', texto: 'pautas, recibos, declarações e certificados' },
-];
 </script>
 
 <template>
@@ -201,59 +182,8 @@ const FACTOS = [
         <FaixaMovel :itens="FAIXA_2" sentido="direita" :duracao="50" />
       </section>
 
-      <section id="perfis" class="seccao">
-        <div class="cabeca-seccao revelar">
-          <p class="sobretitulo-escuro">Um sistema, cinco perfis</p>
-          <h2>Escolha o seu perfil</h2>
-          <p>Cada pessoa entra com o seu utilizador e vê apenas o que lhe diz respeito.</p>
-        </div>
-        <div class="grelha-perfis">
-          <article v-for="(chave, i) in ORDEM_PERFIS" :key="chave" class="cartao-perfil revelar" :style="{ transitionDelay: `${i * 70}ms` }">
-            <span class="cartao-icone"><IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="24" /></span>
-            <h3>{{ PERFIS_ENTRADA[chave].nome }}</h3>
-            <p>{{ PERFIS_ENTRADA[chave].texto }}</p>
-            <div class="cartao-accoes">
-              <button type="button" class="btn btn-primary btn-sm" @click="entrarComo(chave)">Entrar como {{ PERFIS_ENTRADA[chave].nome.toLowerCase() }}</button>
-              <button type="button" class="btn btn-link btn-sm" :aria-label="`Como aceder: ${PERFIS_ENTRADA[chave].nome}`" @click="abrirAjuda(chave)">Como aceder</button>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section id="funcionalidades" class="seccao seccao-clara">
-        <div class="cabeca-seccao revelar">
-          <p class="sobretitulo-escuro">Funcionalidades</p>
-          <h2>Tudo o que a escola precisa, num só lugar</h2>
-          <p>Feito para o sistema de ensino angolano: da matrícula à pauta final.</p>
-        </div>
-        <div class="grelha-funcionalidades">
-          <article v-for="(f, i) in FUNCIONALIDADES" :key="f.titulo" class="funcionalidade revelar" :style="{ transitionDelay: `${(i % 4) * 70}ms` }">
-            <span class="func-icone"><IconeMenu :nome="f.icone" :tamanho="22" /></span>
-            <h3>{{ f.titulo }}</h3>
-            <p>{{ f.texto }}</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="factos" aria-label="Em resumo">
-        <div v-for="f in FACTOS" :key="f.valor" class="facto revelar">
-          <strong>{{ f.valor }}</strong><span>{{ f.texto }}</span>
-        </div>
-      </section>
-
-      <section id="como-funciona" class="seccao">
-        <div class="cabeca-seccao revelar">
-          <p class="sobretitulo-escuro">Como funciona</p>
-          <h2>Três passos, do início ao fim do ano</h2>
-        </div>
-        <ol class="passos-landing">
-          <li v-for="(s, i) in PASSOS" :key="s.titulo" class="revelar" :style="{ transitionDelay: `${i * 90}ms` }">
-            <span class="passo-numero">{{ i + 1 }}</span>
-            <h3>{{ s.titulo }}</h3>
-            <p>{{ s.texto }}</p>
-          </li>
-        </ol>
-      </section>
+      <!-- Perfis, funcionalidades, factos e como funciona -->
+      <SeccoesApresentacao @entrar="entrarComo" @ajuda="abrirAjuda" />
 
       <section class="cta-final revelar">
         <h2>Pronto para entrar?</h2>
@@ -346,41 +276,10 @@ const FACTOS = [
     </section>
 
     <!-- Escolha do perfil -->
-    <JanelaModal :aberta="escolher" titulo="Aceder à sua conta como:" @fechar="escolher = false">
-      <div class="opcoes">
-        <button v-for="chave in ORDEM_ENTRADA" :key="chave" type="button" class="opcao" :class="{ escolhida: perfil === chave }"
-                :aria-pressed="perfil === chave" @click="entrarComo(chave)">
-          <span class="opcao-icone"><IconeMenu :nome="PERFIS_ENTRADA[chave].icone" :tamanho="22" /></span>
-          <span class="opcao-nome">{{ PERFIS_ENTRADA[chave].nome }}</span>
-          <span class="opcao-resumo">{{ PERFIS_ENTRADA[chave].resumo }}</span>
-        </button>
-      </div>
-    </JanelaModal>
+    <EscolherPerfil :aberta="escolher" :perfil="perfil" @escolher="entrarComo" @fechar="escolher = false" />
 
     <!-- Como aceder -->
-    <JanelaModal :aberta="!!ajuda" :titulo="`Como aceder · ${PERFIS_ENTRADA[ajuda]?.nome ?? ''}`" @fechar="ajuda = null">
-      <template v-if="ajuda">
-        <ol class="passos">
-          <li v-for="(t, i) in PERFIS_ENTRADA[ajuda].passos" :key="t"><span class="numero">{{ i + 1 }}</span><span>{{ t }}</span></li>
-        </ol>
-        <p v-if="ajuda === 'aluno'" class="small">
-          <RouterLink :to="{ name: 'recuperar', query: { quem: 'aluno' } }">Recuperar a palavra-passe</RouterLink>
-        </p>
-        <p v-else-if="ajuda === 'encarregado'" class="small">
-          <RouterLink :to="{ name: 'pedir-acesso' }">Pedir acesso</RouterLink> ·
-          <RouterLink :to="{ name: 'recuperar' }">Recuperar a palavra-passe</RouterLink> ·
-          <RouterLink :to="{ name: 'esqueci-palavra-passe' }">Recuperar pelo email</RouterLink>
-        </p>
-        <template v-else>
-          <p class="small text-body-secondary">O endereço de entrada é o mesmo para todos: o sistema reconhece o seu perfil pelo utilizador.</p>
-          <p class="small">
-            Esqueceu-se da palavra-passe? <RouterLink :to="{ name: 'esqueci-palavra-passe' }">Recupere-a pelo email</RouterLink>
-            (tem de estar confirmado) ou peça uma nova à direcção da escola.
-          </p>
-        </template>
-        <button type="button" class="btn btn-primary w-100" data-foco @click="entrarComo(ajuda)">Entrar na minha conta</button>
-      </template>
-    </JanelaModal>
+    <AjudaAcesso :perfil="ajuda" @entrar="entrarComo" @fechar="ajuda = null" />
   </div>
 </template>
 
@@ -463,58 +362,7 @@ const FACTOS = [
 
 .faixas { display: grid; gap: 0.75rem; padding: 1.5rem 0; }
 
-/* Secções */
-.seccao { padding: 4rem 1.25rem; max-width: 76rem; margin: 0 auto; }
-.seccao-clara { max-width: none; background: var(--ge-painel); border-block: 1px solid var(--ge-painel-borda); }
-.seccao-clara > * { max-width: 76rem; margin-inline: auto; }
-.cabeca-seccao { text-align: center; max-width: 40rem; margin: 0 auto 2.5rem; }
-.cabeca-seccao h2 { font-family: var(--bs-body-font-family); font-weight: 800; font-size: clamp(1.7rem, 4vw, 2.4rem); color: var(--bs-primary); }
-:root[data-bs-theme='dark'] .cabeca-seccao h2 { color: #fff; }
-.cabeca-seccao p { color: var(--bs-secondary-color); font-size: 1.05rem; margin: 0; }
-.sobretitulo-escuro { font-size: 0.8125rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a5a00 !important; margin-bottom: 0.5rem !important; }
-
-.grelha-perfis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-.cartao-perfil {
-  display: flex; flex-direction: column; padding: 1.4rem; border-radius: 1.1rem; background: var(--bs-body-bg);
-  border: 1px solid var(--ge-borda); transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.5s ease;
-}
-.cartao-perfil:hover { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(16, 35, 58, 0.1); }
-.cartao-icone {
-  display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 0.9rem;
-  background: var(--ge-azul); color: #fff; margin-bottom: 1rem; transition: background-color 0.2s ease, color 0.2s ease;
-}
-.cartao-perfil:hover .cartao-icone { background: var(--ge-amarelo); color: #0d2a52; }
-.cartao-perfil h3 { font-size: 1.2rem; font-weight: 700; }
-.cartao-perfil p { font-size: 0.9rem; color: var(--bs-secondary-color); flex: 1; }
-.cartao-accoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-
-.grelha-funcionalidades { display: grid; gap: 1rem; grid-template-columns: 1fr; }
-@media (min-width: 576px) { .grelha-funcionalidades { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 992px) { .grelha-funcionalidades { grid-template-columns: repeat(4, 1fr); } }
-.funcionalidade { padding: 1.4rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
-.func-icone {
-  display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 0.8rem;
-  background: #fdf0d5; color: #8a5a00; margin-bottom: 0.9rem;
-}
-.funcionalidade h3 { font-size: 1.05rem; font-weight: 700; }
-.funcionalidade p { font-size: 0.9rem; color: var(--bs-secondary-color); margin: 0; }
-
-.factos {
-  display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: var(--margem); border-radius: 18px; overflow: hidden;
-  background: rgba(255, 255, 255, 0.1);
-}
-.facto { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.75rem 1.5rem; background: var(--ge-azul-fundo); color: #e3f2fd; }
-.facto strong { font-family: var(--bs-body-font-family); font-weight: 800; font-size: 1.6rem; color: var(--ge-amarelo-texto); }
-
-.passos-landing { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.passos-landing li { position: relative; padding: 1.5rem; border-radius: 1.1rem; background: var(--bs-body-bg); border: 1px solid var(--ge-borda); }
-.passo-numero {
-  display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
-  background: var(--ge-amarelo); color: #0d2a52; font-weight: 800; margin-bottom: 0.9rem;
-}
-.passos-landing h3 { font-size: 1.1rem; font-weight: 700; }
-.passos-landing p { color: var(--bs-secondary-color); margin: 0; font-size: 0.95rem; }
-
+/* As secções do meio (perfis, funcionalidades, factos, como funciona) estão em entrada/SeccoesApresentacao.vue. Chamada final: */
 .cta-final {
   margin: 0 var(--margem); padding: 3.5rem 1.25rem; border-radius: 18px; text-align: center; color: #fff;
   background: linear-gradient(135deg, var(--ge-azul) 0%, #0d47a1 100%);
@@ -546,41 +394,7 @@ const FACTOS = [
 .rodape-formulario { color: #e3f2fd; font-size: 0.8125rem; }
 .aviso-entrada { font-size: 0.875rem; padding: 0.6rem 0.85rem; border-radius: 0.75rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); }
 
-/* Janelas */
-.opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.opcao {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 1rem; text-align: left;
-  border-radius: 1rem; border: 2px solid var(--ge-borda); background: var(--bs-body-bg); color: var(--bs-body-color);
-  transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
-}
-.opcao:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.opcao:hover { border-color: var(--bs-primary-border-subtle); transform: translateY(-2px); }
-.opcao.escolhida { border-color: var(--ge-azul); background: var(--bs-primary-bg-subtle); }
-.opcao-icone {
-  display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; margin-bottom: 0.5rem;
-  border-radius: 0.75rem; background: var(--ge-azul); color: #fff;
-}
-.opcao.escolhida .opcao-icone { background: var(--ge-amarelo); color: #0d2a52; }
-.opcao-nome { font-weight: 700; font-size: 1.05rem; }
-.opcao-resumo { font-size: 0.8125rem; color: var(--bs-secondary-color); line-height: 1.3; }
-/* Telemóvel: uma linha por perfil, compacta, para as 8 opções caberem no ecrã */
-@media (max-width: 575.98px) {
-  .opcoes { grid-template-columns: 1fr; gap: 0.5rem; }
-  .opcao {
-    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 0.85rem; row-gap: 0;
-    align-items: center; padding: 0.45rem 0.8rem; min-height: 3.25rem; border-radius: 0.85rem;
-  }
-  .opcao-icone { grid-row: 1 / 3; width: 2.2rem; height: 2.2rem; margin: 0; border-radius: 0.65rem; }
-  .opcao-nome { align-self: end; font-size: 0.975rem; }
-  .opcao-resumo { font-size: 0.78rem; }
-  .opcao-resumo { align-self: start; }
-}
-.passos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.75rem; }
-.passos li { display: flex; gap: 0.75rem; align-items: flex-start; }
-.numero {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%;
-  background: var(--ge-azul); color: #fff; font-weight: 700; font-size: 0.85rem;
-}
+/* As janelas «Aceder como» e «Como aceder» estão em entrada/EscolherPerfil.vue e entrada/AjudaAcesso.vue */
 
 @media (max-width: 575.98px) {
   /* Telemóvel: logótipo até 116 px (só encolhe abaixo de 415 px de largura), a palavra PJschool volta ao lado dele
@@ -592,11 +406,10 @@ const FACTOS = [
   .menu-topo { --logo: 96px; }
   /* No cartão, o ícone fica a cerca de 100 px; se o botão «Mudar» não couber, passa para a linha de baixo */
   .icone-perfil { width: clamp(5.1rem, 28vw, 8.7rem); height: clamp(5.1rem, 28vw, 8.7rem); border-radius: 1.6rem; }
-  .seccao { padding: 3rem 1rem; }
   .cartao-entrar { padding: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .revelar { opacity: 1; transform: none; transition: none; }
-  .cartao-perfil, .menu-enter-active, .menu-leave-active { transition: none; }
+  .menu-enter-active, .menu-leave-active { transition: none; }
 }
 </style>

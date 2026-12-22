@@ -1,6 +1,5 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { pautas } from '@/api/recursos/notas.js';
 import { usePedido } from '@/composables/usePedido.js';

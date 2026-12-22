@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { contas } from '@/api/recursos/acessos.js';
 import { useAccao } from '@/composables/usePedido.js';
 import { problemaPalavraPasse } from '@/util/palavraPasse.js';
 import PaginaPublica from '@/components/PaginaPublica.vue';
@@ -25,7 +25,7 @@ const problema = computed(() => {
 const pronto = computed(() => palavraPasse.value && palavraPasse.value === confirmar.value && !problema.value);
 
 async function gravar() {
-  const r = await correr(() => api.post('/auth/email/repor', { codigo: codigo.value, palavraPasse: palavraPasse.value }));
+  const r = await correr(() => contas.reporPalavraPasse({ codigo: codigo.value, palavraPasse: palavraPasse.value }));
   if (r) feito.value = true;
 }
 </script>

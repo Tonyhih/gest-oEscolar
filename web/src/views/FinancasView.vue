@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { classes as recursoClasses } from '@/api/recursos/estrutura.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
@@ -76,7 +76,7 @@ const percentagemDe = (v, total) => (total ? Math.round((100 * v) / total) : 0);
 
 // ---------------------------------------------------------------- Preçário
 const rubricas = usePedido(() => recursoFinancas.rubricas(), { inicial: [] });
-const classes = usePedido(() => (ehDirector.value ? api.get('/classes') : Promise.resolve([])), { inicial: [] });
+const classes = usePedido(() => (ehDirector.value ? recursoClasses.listar() : Promise.resolve([])), { inicial: [] });
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const ORDEM_MESES = [9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8];
 const TIPOS = { propina: 'Propina mensal', emolumento: 'Emolumento', outro: 'Outro' };

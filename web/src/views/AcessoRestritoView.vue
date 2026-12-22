@@ -1,6 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
-import { api } from '@/api/cliente.js';
+import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -10,19 +10,19 @@ import { dataHora } from '@/util/formatar.js';
 // «Acesso restrito»: a redefinição da palavra-passe dos directores só abre depois de o administrador confirmar
 // outra vez a sua palavra-passe (a mesma com que entra na app); aberto, fica assim uns minutos nesta sessão.
 const accao = useAccao();
-const estado = usePedido(() => api.get('/plataforma/acesso-restrito'), { inicial: null, imediato: false });
+const estado = usePedido(() => recursoPlataforma.acessoRestrito(), { inicial: null, imediato: false });
 
 // ---------------------------------------------------------------- Entrar
 const entrada = reactive({ palavraPasse: '' });
 async function entrar() {
-  const r = await accao.correr(() => api.post('/plataforma/acesso-restrito/entrar', { palavraPasse: entrada.palavraPasse }, undefined, { fila: false }),
+  const r = await accao.correr(() => recursoPlataforma.entrarAcessoRestrito({ palavraPasse: entrada.palavraPasse }, undefined, { fila: false }),
     'Acesso restrito aberto.');
   entrada.palavraPasse = '';
   if (r) { estado.dados.value = r; carregarEscolas(); }
 }
 
 async function sair() {
-  await accao.correr(() => api.post('/plataforma/acesso-restrito/sair', {}, undefined, { fila: false }), 'Acesso restrito fechado.');
+  await accao.correr(() => recursoPlataforma.sairAcessoRestrito({}, undefined, { fila: false }), 'Acesso restrito fechado.');
   fechar();
 }
 function fechar() {
@@ -31,8 +31,8 @@ function fechar() {
 }
 
 // ---------------------------------------------------------------- Palavra-passe dos directores
-const escolas = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] }, imediato: false });
-const definicoes = usePedido(() => api.get('/plataforma/definicoes'), { inicial: { pedidoAssinadoObrigatorio: false }, imediato: false });
+const escolas = usePedido(() => recursoPlataforma.escolas({ limite: 100 }), { inicial: { dados: [] }, imediato: false });
+const definicoes = usePedido(() => recursoPlataforma.definicoes(), { inicial: { pedidoAssinadoObrigatorio: false }, imediato: false });
 const carregarEscolas = () => { escolas.executar(); definicoes.executar(); };
 estado.executar().then((e) => { if (e?.aberto) carregarEscolas(); });
 const escolaSenha = ref(null);
@@ -40,7 +40,7 @@ const credenciais = ref(null);
 
 async function mudarObrigatorio(evento) {
   const valor = evento.target.checked;
-  const r = await accao.correr(() => api.patch('/plataforma/acesso-restrito/pedido-obrigatorio', { pedidoAssinadoObrigatorio: valor }, { fila: false }),
+  const r = await accao.correr(() => recursoPlataforma.pedidoObrigatorio({ pedidoAssinadoObrigatorio: valor }, { fila: false }),
     valor ? 'O pedido assinado passou a ser obrigatório.' : 'O pedido assinado passou a ser opcional.');
   if (r) definicoes.dados.value = { ...definicoes.dados.value, ...r };
   else {
