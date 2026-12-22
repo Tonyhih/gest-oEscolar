@@ -16,10 +16,10 @@ beforeAll(async () => {
 
 describe('Catálogo dos planos curriculares, com os dados', () => {
   it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 37 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 124 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 209 });
-    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 29 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 47 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 166 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 254 });
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 39 });
   });
 
   it('o técnico médio segue os tempos do DP 167/23 (32, 32, 32 e 28)', async () => {
@@ -37,7 +37,7 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
                                     WHERE c.ramo = 'tecnico_profissional' AND pd.componente IS NULL`);
     expect(semComponente).toEqual({ n: 0 });
     const contabilidade = await todos(`SELECT DISTINCT disciplina FROM catalogo_plano_disciplinas WHERE curso = 'c001'`);
-    const enfermagem = await todos(`SELECT DISTINCT disciplina FROM catalogo_plano_disciplinas WHERE curso = 'c037'`);
+    const enfermagem = await todos(`SELECT DISTINCT disciplina FROM catalogo_plano_disciplinas WHERE curso = 'c045'`);
     expect(contabilidade.length).toBeGreaterThan(10);
     expect(enfermagem.map((x) => x.disciplina)).not.toEqual(contabilidade.map((x) => x.disciplina));
   });
@@ -46,16 +46,16 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
     expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
                      WHERE p.curso = 'c001' AND p.classe_codigo = '10'`)).toEqual({ oficial: false });
     expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
-                     WHERE p.curso = 'c020' AND p.classe_codigo = '7'`)).toEqual({ oficial: true });
+                     WHERE p.curso = 'c032' AND p.classe_codigo = '7'`)).toEqual({ oficial: true });
     // Saúde: só a componente técnica
-    expect(await um(`SELECT bool_or(completo) AS algum FROM catalogo_planos WHERE curso IN ('c036', 'c037', 'c038', 'c039')`)).toEqual({ algum: false });
+    expect(await um(`SELECT bool_or(completo) AS algum FROM catalogo_planos WHERE curso IN ('c044', 'c045', 'c046', 'c047')`)).toEqual({ algum: false });
     expect(await um(`SELECT total_fonte, nota IS NOT NULL AS tem_nota FROM catalogo_planos WHERE curso = 'c010' AND classe_codigo = '12'`))
       .toEqual({ total_fonte: 32, tem_nota: true });
   });
 
   it('o Primário e o I Ciclo geral ficam sem curso; os pós-laborais são cursos à parte', async () => {
     expect((await todos('SELECT codigo FROM catalogo_cursos WHERE NOT com_curso ORDER BY 1')).map((r) => r.codigo))
-      .toEqual(['c028', 'c033', 'c034', 'c035']);
+      .toEqual(['c040', 'c041', 'c042', 'c043']);
     expect((await todos('SELECT codigo FROM catalogo_cursos WHERE pos_laboral ORDER BY 1')).map((r) => r.codigo))
       .toEqual(['c002', 'c004', 'c006']);
   });

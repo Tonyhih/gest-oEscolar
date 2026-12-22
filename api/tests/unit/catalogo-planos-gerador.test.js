@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { lerCsv } from '../../scripts/catalogo/csv.js';
-import { gerarSql } from '../../scripts/catalogo/gerar-migracao.js';
+import { gerarSql, lerDados, lerCatalogo, siglaDoCurso } from '../../scripts/catalogo/gerar-migracao.js';
 
-const PASTA = new URL('../../dados/planos-curriculares/', import.meta.url);
-const ler = (nome) => lerCsv(readFileSync(new URL(nome, PASTA), 'utf8'));
-const dados = () => ({ cursos: ler('cursos.csv'), disciplinas: ler('disciplinas.csv'), planos: ler('planos.csv') });
+const dados = () => lerDados();
+const mudarPrimeira = (mudanca) => dados().map((l, i) => (i ? l : { ...l, ...mudanca }));
 
 describe('Leitor de CSV do catálogo', () => {
   it('lê aspas, vírgulas dentro de aspas e aspas escapadas', () => {
@@ -23,13 +22,25 @@ describe('Gerador da migração dos dados do catálogo', () => {
   });
   it('escapa as plicas nos nomes', () => {
     const d = dados();
-    d.disciplinas[0] = { ...d.disciplinas[0], disciplina: "Língua d'Teste" };
-    expect(gerarSql(d)).toContain("'Língua d''Teste'");
+    const id = d[0].disciplina_id;
+    expect(gerarSql(d.map((l) => (l.disciplina_id === id ? { ...l, disciplina: "Língua d'Teste" } : l)))).toContain("'Língua d''Teste'");
   });
-  it('recusa uma fonte sem título, uma classe ou uma componente desconhecidas', () => {
-    const d = dados();
-    expect(() => gerarSql({ ...d, cursos: d.cursos.map((c, i) => (i ? c : { ...c, fonte: 'https://outra.ao/x' })) })).toThrow(/Fonte sem título/);
-    expect(() => gerarSql({ ...d, planos: d.planos.map((p, i) => (i ? p : { ...p, classe: '14' })) })).toThrow(/Classe desconhecida/);
-    expect(() => gerarSql({ ...d, planos: d.planos.map((p, i) => (i ? p : { ...p, componente: 'x' })) })).toThrow(/Componente desconhecida/);
+  it('recusa uma fonte sem título, uma classe, uma componente ou tempos desconhecidos', () => {
+    expect(() => gerarSql(mudarPrimeira({ fonte: 'https://outra.ao/x' }))).toThrow(/Fonte sem título/);
+    expect(() => gerarSql(mudarPrimeira({ classe: '14' }))).toThrow(/Classe desconhecida/);
+    expect(() => gerarSql(mudarPrimeira({ componente: 'x' }))).toThrow(/Componente desconhecida/);
+    expect(() => gerarSql(mudarPrimeira({ tempos_semanais: '3,5' }))).toThrow(/Tempos inválidos/);
+  });
+  it('deixa a agregação pedagógica de fora e marca incompleta a grelha com tempos em falta', () => {
+    const { cursos, grelhas } = lerCatalogo(dados());
+    expect(cursos.some((c) => /Agregação/.test(c.nome))).toBe(false);
+    expect(grelhas.find((g) => g.curso === 'C045' && g.classe === '12').completo).toBe(false);
+    expect(new Set(cursos.map((c) => c.sigla)).size).toBe(cursos.length);
+  });
+  it('sugere as siglas dos cursos', () => {
+    expect(siglaDoCurso('Técnico de Contabilidade')).toBe('CON');
+    expect(siglaDoCurso('Técnico de Gestão de Recursos Humanos')).toBe('GRH');
+    expect(siglaDoCurso('Técnico de Contabilidade (pós-laboral)')).toBe('CONPL');
+    expect(siglaDoCurso('Auxiliar de Construção Civil / Pedreiro')).toBe('PED');
   });
 });

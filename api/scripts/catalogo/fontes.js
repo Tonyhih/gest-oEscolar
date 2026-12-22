@@ -12,8 +12,6 @@ export const FONTES = [
   { codigo: 'de-183-20', oficial: true,
     url: 'https://files.lex.ao/ministerio-da-educacao/2020/decreto-executivo-n-o-183-20-de-24-de-junho/download/decreto-executivo-n-o-183-20-de-24-de-junho_ministerio-da-educacao_lex-ao.pdf',
     titulo: 'Decreto Executivo n.º 183/20, de 24 de Junho (cursos de pescas)', nota: null },
-  { codigo: 'de-211-20', oficial: true, url: 'https://lex.ao/docs/ministerio-da-educacao/2020/decreto-executivo-n-o-211-20-de-16-de-julho/',
-    titulo: 'Decreto Executivo n.º 211/20, de 16 de Julho', nota: 'O decreto dá o nome do curso; a grelha não estava disponível.' },
   { codigo: 'inide-ii-ciclo', oficial: true, url: 'https://edumedia-depot.gei.de/bitstream/handle/11163/5841/1679539426.pdf?sequence=1',
     titulo: 'Planos curriculares do II Ciclo do Ensino Secundário Geral (INIDE)', nota: 'Anterior ao Decreto Presidencial 162/23.' },
   { codigo: 'inide-i-ciclo', oficial: true, url: 'https://www.ibe.unesco.org/curricula/angola/ao_lsfw_2005_por.pdf',
@@ -32,14 +30,12 @@ export const FONTES = [
     titulo: 'Folheto do curso de Fisioterapia (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
 ];
 
-// Ficam fora do catálogo:
-// - C029 e C030: o mesmo curso que C007 (Operador de Informática) e C009 (Auxiliar de Contabilidade), só com
-//   o nome (Decreto Executivo 187/20); a grelha está nos outros dois.
-// - C040: a agregação pedagógica é formação de professores (1.º e 2.º ano), não cabe nas classes da escola.
-export const CURSOS_DE_FORA = new Set(['C029', 'C030', 'C040']);
+// Fica fora do catálogo a agregação pedagógica (C048): é formação de professores (1.º e 2.º ano) e não cabe
+// nas classes da escola.
+export const CICLOS_DE_FORA = new Set(['agregacao']);
 
-// Avisos por grelha, mostrados na página
+// Avisos por grelha, mostrados na página (a página também avisa quando o total sai dos limites)
 export const NOTAS_DOS_PLANOS = {
   'C010|12': { totalFonte: 32, texto: 'As disciplinas somam 33 tempos e a fonte diz 32.' },
-  'C027|11': { totalFonte: 28, texto: 'As disciplinas somam 29 tempos e a fonte diz 28.' },
+  'C039|11': { totalFonte: 28, texto: 'As disciplinas somam 29 tempos e a fonte diz 28.' },
 };
