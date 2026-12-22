@@ -176,24 +176,25 @@ export class ConsultasDocumentos {
                             WHERE escola_id = $1 AND tipo = $2 AND ano = $3`, [escolaId, tipo, ano])).n;
   }
 
-  /** Grava o documento emitido e devolve o id. */
-  async inserirDocumento({ escolaId, tipo, ciclo = null, numero, ano, alunoId, rascunho = false, dados, emitidoPor }) {
+  /** Grava o documento emitido (com o código de verificação, se tiver) e devolve o id. */
+  async inserirDocumento({ escolaId, tipo, ciclo = null, numero, ano, alunoId, rascunho = false, dados, emitidoPor, codigoVerificacao = null }) {
     return (await this.#um(`
-      INSERT INTO documentos (escola_id, tipo, ciclo, numero, ano, aluno_id, rascunho, dados, emitido_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-    [escolaId, tipo, ciclo, numero, ano, alunoId, rascunho, JSON.stringify(dados), emitidoPor])).id;
+      INSERT INTO documentos (escola_id, tipo, ciclo, numero, ano, aluno_id, rascunho, dados, emitido_por, codigo_verificacao)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    [escolaId, tipo, ciclo, numero, ano, alunoId, rascunho, JSON.stringify(dados), emitidoPor, codigoVerificacao])).id;
   }
 
   documento(id, escolaId) {
     return this.#um(`
       SELECT d.id, d.tipo, d.ciclo, d.numero, d.ano, d.rascunho, d.emitido_em, d.aluno_id AS aluno, us.nome AS emitido_por,
-             d.dados->>'numeroTexto' AS numero_texto
+             d.dados->>'numeroTexto' AS numero_texto, d.codigo_verificacao
       FROM documentos d JOIN utilizadores us ON us.id = d.emitido_por WHERE d.id = $1 AND d.escola_id = $2`, [id, escolaId]);
   }
 
   documentosDoAluno(alunoId, escolaId) {
     return this.#q(`
-      SELECT d.id, d.tipo, d.ciclo, d.numero, d.ano, d.rascunho, d.emitido_em, us.nome AS emitido_por, d.dados->>'numeroTexto' AS numero_texto
+      SELECT d.id, d.tipo, d.ciclo, d.numero, d.ano, d.rascunho, d.emitido_em, us.nome AS emitido_por, d.dados->>'numeroTexto' AS numero_texto,
+             d.codigo_verificacao
       FROM documentos d JOIN utilizadores us ON us.id = d.emitido_por
       WHERE d.aluno_id = $1 AND d.escola_id = $2 ORDER BY d.emitido_em DESC`, [alunoId, escolaId]);
   }

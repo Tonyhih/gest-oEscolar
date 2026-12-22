@@ -332,6 +332,8 @@ export const dadosEscola = z.object({
   certificadoMostraNascimento: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
+// Verificação pública: o código como foi escrito (o caso de uso normaliza-o)
+export const paramsCodigoVerificacao = z.object({ codigo: z.string().trim().min(8).max(30) });
 // Termo de exame: o ano lectivo, o tipo de exame, a chamada e a data do exame (sem data, fica a linha em branco)
 export const queryTermoExame = z.object({
   anoLectivo: uuid.optional(), tipo: z.enum(['nacional', 'recurso', 'extraordinario']).default('nacional'),

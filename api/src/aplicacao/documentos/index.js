@@ -19,6 +19,8 @@ import { PreviaCertificado, EmitirCertificado } from './Certificados.js';
 import { EmitirDeclaracao } from './Declaracoes.js';
 import { ObterDocumento, ListarDocumentos, DocumentoPdf } from './Emitidos.js';
 import { catalogoDocumentos } from './catalogo.js';
+import { randomBytes } from 'node:crypto';
+import { urlApp } from '../../infra/email/index.js';
 
 export { MiniPautaTrimestre, PautaPdf, TermoPdf, TermoExamePdf, PreviaCertificado, EmitirCertificado, EmitirDeclaracao, ObterDocumento, ListarDocumentos, DocumentoPdf };
 
@@ -48,6 +50,8 @@ export function dependenciasDocumentos(ligacao) {
     cabecalho: { contexto, dadosEscola, hoje },
     pdf: { pauta: pdf.pauta, termo: pdf.termo, termoExame: pdf.termoExame, certificado: pdf.certificado, declaracao: pdf.declaracao },
     catalogo: catalogoDocumentos,
+    // O QR abre a página pública de verificação no front-end (endereço configurado em APP_URL)
+    verificacao: { aleatorio: (n) => randomBytes(n), endereco: (codigo) => `${urlApp()}/#/verificar/${codigo}` },
   };
 }
 

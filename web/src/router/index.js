@@ -34,6 +34,9 @@ export const rotas = [
     meta: { titulo: 'Alterar palavra-passe', permiteTroca: true } },
   { path: '/privacidade', name: 'privacidade', component: () => import('@/views/PrivacidadeView.vue'),
     meta: { publica: true, sempre: true, titulo: 'Privacidade' } },
+  // Verificação pública dos documentos (o QR dos certificados e das declarações abre aqui), com ou sem sessão
+  { path: '/verificar/:codigo?', name: 'verificar', component: () => import('@/views/VerificarView.vue'),
+    meta: { publica: true, sempre: true, ecraCheio: true, titulo: 'Verificar um documento' } },
   { path: '/', name: 'inicio', component: () => import('@/views/InicioView.vue'), meta: { titulo: 'Início' } },
 
   { path: '/plataforma/escolas', name: 'escolas', component: () => import('@/views/EscolasView.vue'),

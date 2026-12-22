@@ -252,7 +252,7 @@ const reimprimir = (d) => accao.correr(() => documentosAluno.documentoPdf(d.id,
           <li v-for="d in documentos.dados.value" :key="d.id" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>
               <strong>{{ NOMES_DOC[d.tipo] }} {{ d.rascunho ? '(rascunho)' : `n.º ${d.numeroTexto}` }}</strong>
-              <span class="small text-body-secondary"><template v-if="d.ciclo"> · {{ CICLOS_CURTOS[d.ciclo] }}</template> · {{ dataHora(d.emitidoEm) }} · {{ d.emitidoPor }}</span>
+              <span class="small text-body-secondary"><template v-if="d.ciclo"> · {{ CICLOS_CURTOS[d.ciclo] }}</template> · {{ dataHora(d.emitidoEm) }} · {{ d.emitidoPor }}<template v-if="d.codigoVerificacao"> · código {{ d.codigoVerificacao }}</template></span>
             </span>
             <button type="button" class="btn btn-sm btn-outline-primary" @click="reimprimir(d)">PDF</button>
           </li>

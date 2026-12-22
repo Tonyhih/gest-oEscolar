@@ -82,6 +82,7 @@ export class EmitirCertificado extends CasoDeUsoDocumentos {
     const escola = await this.dadosEscola(u);
     const dataEmissao = this.cabecalho.hoje();
     const ano = DocumentoEmitido.anoDe(dataEmissao);
+    const verificacao = rascunho ? { codigoVerificacao: null, enderecoVerificacao: null } : this.verificacaoNova();
     const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       let numero = null;
       if (!rascunho) {
@@ -96,9 +97,11 @@ export class EmitirCertificado extends CasoDeUsoDocumentos {
         modelo: 2, visto: { cargo: this.catalogo?.vistoDoCiclo(ciclo) ?? null, nome: escola.vistoNome ?? null },
         mostraNascimento: Boolean(escola.certificadoMostraNascimento),
         ...(p.formacao ? { formacao: p.formacao } : {}),
+        ...verificacao,
       };
       const documento = await uow.inserirDocumento({
         escolaId: u.escolaId, tipo: 'certificado', ciclo, numero, ano, alunoId, rascunho: Boolean(rascunho), dados, emitidoPor: u.id,
+        codigoVerificacao: verificacao.codigoVerificacao,
       });
       eventos.registar(new DadosAlterados(u, {
         entidade: 'aluno', entidadeId: alunoId, accao: rascunho ? 'rascunho_certificado' : 'emitir_certificado',

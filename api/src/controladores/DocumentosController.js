@@ -1,5 +1,6 @@
 import { casosDeUsoDocumentos } from '../aplicacao/documentos/index.js';
 import { casosDeUsoConselho } from '../aplicacao/conselho/index.js';
+import { verificarDocumento } from '../aplicacao/documentos/Verificar.js';
 
 /** Envia um PDF como ficheiro para descarregar. */
 const enviarPdf = (res, nome, buffer) => res.type('application/pdf').attachment(nome).send(buffer);
@@ -11,12 +12,20 @@ const enviarPdf = (res, nome, buffer) => res.type('application/pdf').attachment(
 export class DocumentosController {
   #casos;
   #conselho;
+  #verificar;
 
-  /** @param {{ casosDeUso?: typeof casosDeUsoDocumentos, conselho?: typeof casosDeUsoConselho }} [dependencias] */
-  constructor({ casosDeUso = casosDeUsoDocumentos, conselho = casosDeUsoConselho } = {}) {
+  /**
+   * @param {{ casosDeUso?: typeof casosDeUsoDocumentos, conselho?: typeof casosDeUsoConselho,
+   *   verificar?: typeof verificarDocumento }} [dependencias]
+   */
+  constructor({ casosDeUso = casosDeUsoDocumentos, conselho = casosDeUsoConselho, verificar = verificarDocumento } = {}) {
     this.#casos = casosDeUso;
     this.#conselho = conselho;
+    this.#verificar = verificar;
   }
+
+  /** Página pública de verificação: sem sessão. */
+  verificar = async (req, res) => { res.json(await this.#verificar(req.bd).executar(req.dados.params.codigo)); };
 
   miniPauta = async (req, res) => {
     const { params, query } = req.dados;

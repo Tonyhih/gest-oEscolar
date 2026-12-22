@@ -35,7 +35,7 @@ import { rotasEstrutura } from './estrutura.js';
 import { EstruturaController } from '../controladores/EstruturaController.js';
 import { rotasTurmas } from './turmas.js';
 import { TurmasController } from '../controladores/TurmasController.js';
-import { rotasDocumentos, rotaReimpressao } from './documentos.js';
+import { rotasDocumentos, rotaReimpressao, rotaVerificacao } from './documentos.js';
 import { DocumentosController } from '../controladores/DocumentosController.js';
 import { EscolaController } from '../controladores/EscolaController.js';
 import { MatriculasController } from '../controladores/MatriculasController.js';
@@ -182,6 +182,8 @@ export function criarRotas(config) {
   const D = new DocumentosController();
   rotasEscola(r, { auth, escola, controller: EC });
   rotasDocumentos(r, { auth, escola, caro, controller: D });
+  // Verificação pública dos documentos (sem sessão): 30 tentativas falhadas por IP em 15 minutos
+  rotaVerificacao(r, { limite: limitarLogin(config.limiteVerificacao ?? 30), controller: D });
   const HC = new HistoricoController();
   r.get('/alunos/:id/historico', auth, pode('historico.gerir'), v({ params: paramsId }), HC.listar);
   r.put('/alunos/:id/historico/:classe', auth, pode('historico.gerir'),

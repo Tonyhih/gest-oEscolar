@@ -1,6 +1,6 @@
 import { assinaturas, cabecalho, marcaDagua, novoDocumento, paraBuffer, rodape, tabela } from '../base.js';
 import { dataCurta, partesData, porExtenso } from '../../util/extenso.js';
-import { ou } from './comum.js';
+import { ou, blocoVerificacao } from './comum.js';
 
 // ======================================================================
 // Certificado de um curso de formação contínua (DE 479/18, págs. 5025–5026). Frente: o texto, o registo e as três
@@ -102,6 +102,7 @@ export function certificadoFormacaoContinua(d) {
   doc.rect(margem, y0, larg, 16 * caixaRegisto.length + 12).lineWidth(0.8).stroke();
   caixaRegisto.forEach((t, i) => doc.font('Times-Roman').fontSize(10).text(t, margem + 8, y0 + 8 + i * 16, { width: larg - 16 }));
 
+  blocoVerificacao(doc, d);
   rodape(doc, `${d.rascunho ? 'RASCUNHO sem valor legal. ' : ''}Documento n.º ${d.numeroTexto} emitido pelo sistema PJschool em ${dataCurta(d.dataEmissao)}. `
     + 'Válido só com as assinaturas e o carimbo a óleo/selo branco da escola.');
   return paraBuffer(doc);
