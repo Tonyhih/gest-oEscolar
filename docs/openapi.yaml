@@ -1278,6 +1278,61 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PlanoCurricular' }
         '409': { $ref: '#/components/responses/Conflito' }
+  /planos-curriculares/do-catalogo:
+    post:
+      tags: [Estrutura de ensino]
+      summary: Gravar o plano de uma classe a partir de um curso do catálogo nacional (RF13) – DE, SP, CO
+      description: 'Cria ou substitui o plano da classe e do curso. O curso e as disciplinas que a escola ainda não tem são criados, ligados ao catálogo; os que já tem (ligados ou com o mesmo nome) são reutilizados. Cada linha tem «catalogo» (código da disciplina no catálogo) ou «disciplina» (id da escola).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [classe, catalogoCurso, disciplinas]
+              properties:
+                classe: { $ref: '#/components/schemas/Uuid' }
+                catalogoCurso: { type: string, example: c018 }
+                disciplinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      catalogo: { type: string, example: d001 }
+                      disciplina: { $ref: '#/components/schemas/Uuid' }
+                      cargaHorariaSemanal: { type: integer, minimum: 1, maximum: 20 }
+                      chave: { type: boolean }
+                      componente: { type: string, nullable: true, enum: [geral, especifica, opcao, sociocultural, cientifica, tecnica] }
+      responses:
+        '200':
+          description: Plano gravado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlanoCurricular' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /catalogo/cursos:
+    get:
+      tags: [Estrutura de ensino]
+      summary: Cursos do catálogo nacional dos planos curriculares, com as classes que têm grelha e o curso da escola ligado
+      responses:
+        '200': { description: Cursos do catálogo }
+  /catalogo/disciplinas:
+    get:
+      tags: [Estrutura de ensino]
+      summary: Disciplinas do catálogo nacional
+      responses:
+        '200': { description: Disciplinas do catálogo }
+  /catalogo/cursos/{codigo}/classes/{classe}:
+    get:
+      tags: [Estrutura de ensino]
+      summary: Grelha de um curso do catálogo numa classe (fonte, avisos, disciplinas e a disciplina da escola que corresponde a cada uma)
+      parameters:
+        - { name: codigo, in: path, required: true, schema: { type: string, example: c018 } }
+        - { name: classe, in: path, required: true, schema: { type: string, example: '11' } }
+      responses:
+        '200': { description: Grelha }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /planos-curriculares/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     delete:
