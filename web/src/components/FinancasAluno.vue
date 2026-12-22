@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { api } from '@/api/cliente.js';
+import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
@@ -15,9 +16,9 @@ const auth = useAutenticacao();
 // Anular cobranças e recibos: director e subdirector administrativo
 const ehDirector = computed(() => auth.administrativa);
 const accao = useAccao();
-const ficha = usePedido(() => api.get(`/alunos/${props.alunoId}/financas`));
+const ficha = usePedido(() => recursoFinancas.fichaDoAluno(props.alunoId));
 watch(() => ficha.dados.value?.totais, (t) => { if (t) emit('totais', t); });
-const rubricas = usePedido(() => api.get('/financas/rubricas'), { inicial: [] });
+const rubricas = usePedido(() => recursoFinancas.rubricas(), { inicial: [] });
 const emolumentos = computed(() => rubricas.dados.value.filter((r) => r.tipo !== 'propina' && r.activa));
 
 const escolhidas = ref([]);
@@ -33,17 +34,17 @@ const totalEscolhido = computed(() => pendentes.value.filter((c) => escolhidas.v
   .reduce((s, c) => s + c.valor + (dataPagamento.value > c.vencimento ? c.multaPrevista : 0), 0));
 
 const nomeRecibo = (p) => `recibo-${p.numeroTexto.replace('/', '-')}.pdf`;
-const recibo = (p) => accao.correr(() => descarregar(`/pagamentos/${p.id}/recibo`, nomeRecibo(p)));
+const recibo = (p) => accao.correr(() => recursoFinancas.reciboPdf(p.id, nomeRecibo(p)));
 
 async function pagar() {
   const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value };
-  const p = await accao.correr(() => api.post(`/alunos/${props.alunoId}/pagamentos`, corpo));
+  const p = await accao.correr(() => recursoFinancas.registarPagamento(props.alunoId, corpo));
   if (p) {
     accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.`;
     escolhidas.value = [];
     referencia.value = '';
     await ficha.executar();
-    await descarregar(`/pagamentos/${p.id}/recibo`, nomeRecibo(p)).catch(() => {});
+    await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
   } else if (accao.sucesso.value) {
     // Sem internet: ficou na fila (o recibo sai quando for enviado); limpa a escolha para não pagar duas vezes
     escolhidas.value = [];
@@ -53,7 +54,7 @@ async function pagar() {
 
 const emolumento = ref('');
 async function cobrar() {
-  const r = await accao.correr(() => api.post(`/alunos/${props.alunoId}/cobrancas`, { rubrica: emolumento.value }), 'Cobrança acrescentada.');
+  const r = await accao.correr(() => recursoFinancas.criarCobranca(props.alunoId, { rubrica: emolumento.value }), 'Cobrança acrescentada.');
   if (r) { emolumento.value = ''; ficha.executar(); }
 }
 

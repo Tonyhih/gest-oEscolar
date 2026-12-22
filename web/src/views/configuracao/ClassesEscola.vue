@@ -1,4 +1,5 @@
 <script setup>
+import { ramoEscolhivel } from '@/util/cursos.js';
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api/cliente.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -13,7 +14,7 @@ const accao = useAccao();
 const nova = reactive({ codigo: '7', ramo: 'geral' });
 const doCatalogo = computed(() => catalogo.dados.value.find((c) => c.codigo === nova.codigo));
 async function oferecer() {
-  const ramo = nova.codigo === '13' ? 'tecnico_profissional' : doCatalogo.value?.ciclo === 'ii_ciclo' ? nova.ramo : 'geral';
+  const ramo = nova.codigo === '13' ? 'tecnico_profissional' : ramoEscolhivel(nova.codigo, doCatalogo.value?.ciclo) ? nova.ramo : 'geral';
   await accao.correr(() => api.post('/classes', { codigo: nova.codigo, ramo }), 'Classe adicionada com as regras de avaliação por omissão.');
   classes.executar();
 }
@@ -54,7 +55,7 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
           <option v-for="c in catalogo.dados.value" :key="c.codigo" :value="c.codigo">{{ c.designacao }}</option>
         </select>
       </div>
-      <div v-if="doCatalogo?.ciclo === 'ii_ciclo' && nova.codigo !== '13'" class="col-6 col-md-3">
+      <div v-if="ramoEscolhivel(nova.codigo, doCatalogo?.ciclo)" class="col-6 col-md-3">
         <label class="form-label" for="c-ramo">Ramo</label>
         <select id="c-ramo" v-model="nova.ramo" class="form-select">
           <option value="geral">Ensino geral</option><option value="tecnico_profissional">Técnico-profissional</option>

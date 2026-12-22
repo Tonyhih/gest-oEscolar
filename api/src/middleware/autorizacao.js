@@ -1,5 +1,6 @@
 import { proibido } from './erros.js';
 import { Perfil, ehAccao } from '../dominio/utilizadores/index.js';
+import { ETAPAS, naEtapa } from './cadeia.js';
 
 /**
  * Perfis:
@@ -15,7 +16,7 @@ export const exigirPerfil = (...perfis) => {
   };
   // Para o teste que compara as listas antigas com as permissões dos perfis (tests/unit/perfis-rotas.test.js)
   middleware.perfis = Object.freeze([...perfis]);
-  return middleware;
+  return naEtapa(ETAPAS.PERMISSAO, middleware);
 };
 
 /**
@@ -30,7 +31,7 @@ export const exigirPermissao = (accao) => {
     next();
   };
   middleware.accao = accao;
-  return middleware;
+  return naEtapa(ETAPAS.PERMISSAO, middleware);
 };
 
 // Os perfis e os grupos da direcção são regras do domínio (dominio/partilhado/perfis.js)
