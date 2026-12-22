@@ -3,6 +3,7 @@ import { naoEncontrado } from '../../middleware/erros.js';
 import { RegrasTurma } from '../../dominio/turmas/index.js';
 import { ApresentadorTurma } from '../../vistas/turmas/ApresentadorTurma.js';
 import { CasoDeUsoTurmas } from './CasoDeUsoTurmas.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 export class ListarTurmas extends CasoDeUsoTurmas {
   executar(u, filtros) { return this.listarTurmas(u, filtros); }
@@ -29,12 +30,12 @@ export class CriarTurma extends CasoDeUsoTurmas {
     }
     RegrasTurma.exigirCursoDoRamo(classe, curso);
     await this.validarDirectorTurma(c, u, d.directorTurma);
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const t = await uow.inserirTurma(colunas({
         escolaId: u.escolaId, anoLectivoId: d.anoLectivo, classeId: d.classe, cursoId: d.curso ?? null, nome: d.nome,
         turno: d.turno, sala: d.sala, capacidade: d.capacidade, directorTurmaId: d.directorTurma,
       }));
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'turma', entidadeId: t.id, accao: 'criar', depois: t });
+      eventos.registar(new DadosAlterados(u, { entidade: 'turma', entidadeId: t.id, accao: 'criar', depois: t }));
       return ApresentadorTurma.json(await uow.turma(t.id));
     });
   }
@@ -42,7 +43,7 @@ export class CriarTurma extends CasoDeUsoTurmas {
 
 export class ActualizarTurma extends CasoDeUsoTurmas {
   async executar(u, id, d) {
-    return this.repositorio.emTransaccao(async (uow) => {
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
       const antes = await uow.turmaParaAlterar(id, u.escolaId);
       if (!antes) throw naoEncontrado('Turma');
       RegrasTurma.exigirCapacidade(d.capacidade, antes.total_alunos);
@@ -50,7 +51,7 @@ export class ActualizarTurma extends CasoDeUsoTurmas {
       const depois = await uow.actualizarTurma(id, u.escolaId, colunas({
         nome: d.nome, turno: d.turno, sala: d.sala, capacidade: d.capacidade, directorTurmaId: d.directorTurma, estado: d.estado,
       }));
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'turma', entidadeId: id, accao: 'actualizar', antes, depois });
+      eventos.registar(new DadosAlterados(u, { entidade: 'turma', entidadeId: id, accao: 'actualizar', antes, depois }));
       return ApresentadorTurma.json(await uow.turma(id));
     });
   }

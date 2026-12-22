@@ -6,14 +6,15 @@ import { obterTurmaAcessivel, disciplinasDaTurma } from './acessoTurma.js';
 /**
  * Base dos casos de uso das turmas (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioTurmas da ligação do pedido (consultas e emTransaccao)
- *   auditoria    { registar(executor, u, registo) }
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação; esta base junta as leituras que várias usam.
  * Inversão de dependências: sem SQL nem Express; tudo chega pelo construtor.
  */
 export class CasoDeUsoTurmas {
-  constructor({ repositorio, auditoria }) {
-    Object.assign(this, { repositorio, auditoria });
+  constructor({ repositorio }) {
+    Object.assign(this, { repositorio });
   }
 
   get consultas() { return this.repositorio.consultas; }
