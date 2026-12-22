@@ -19,6 +19,8 @@ async function abrirSemRede(ctx, caminho, esperar) {
     await p.goto(`${URL}${caminho}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
     await esperar(p);
   } catch (e) {
+    await p.screenshot({ path: `${process.env.CAPTURAS ?? '.'}/safari-sem-internet.png` }).catch(() => {});
+    console.log('conteúdo:', (await p.content().catch(() => '')).slice(0, 400));
     throw new Error(`Sem internet, ${caminho || '/'} não abriu: ${e.message}\n${registo.join('\n')}`);
   }
   return p;
@@ -56,6 +58,15 @@ async function abrirSemRede(ctx, caminho, esperar) {
   });
   ok(`service worker a controlar a página; cache ${JSON.stringify(estado)}`);
   await ctx.setOffline(true);
+  // Diagnóstico: o que a cache e o service worker respondem para a raiz, já sem rede
+  console.log('diagnóstico', JSON.stringify(await p.evaluate(async () => {
+    const r = {};
+    const m = await caches.match(new URL('./', location.href).href, { ignoreVary: true });
+    r.cache = m ? { status: m.status, redirected: m.redirected, type: m.type, url: m.url, tamanho: (await m.clone().text()).length } : null;
+    try { const f = await fetch('./'); r.fetch = { status: f.status, redirected: f.redirected, url: f.url }; } catch (e) { r.fetch = String(e); }
+    r.cabecalhos = m ? [...m.headers].map(([k, v]) => `${k}: ${v}`) : [];
+    return r;
+  })));
 
   // Como no ecrã principal do iPhone: a app abre no endereço de início (./), e também directamente numa página
   const raiz = await abrirSemRede(ctx, '', (q) => q.locator('#app, main').first().waitFor({ timeout: 15000 }));
