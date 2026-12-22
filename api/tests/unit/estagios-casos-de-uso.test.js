@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
 import { ListarEstagios, CriarEstagio, ActualizarEstagio, DefinirTfc } from '../../src/aplicacao/estagios/index.js';
 import { EstagiosController } from '../../src/controladores/EstagiosController.js';
 
@@ -23,8 +24,17 @@ function estagiosFalsos({ matricula, linha, coordena = true } = {}) {
   };
   return {
     deps: {
-      repositorio: { consultas: uow, emTransaccao: (fn) => fn(uow) },
-      auditoria: { registar: async (executor, _u, r) => registo.auditoria.push({ executor, ...r }) },
+      // A unidade de trabalho falsa guarda o que o observador da auditoria gravaria com os eventos registados
+    repositorio: {
+      consultas: uow,
+      emTransaccao: async (fn) => {
+        const eventos = new EventosDaOperacao();
+        const r = await fn(uow, eventos);
+        registo.auditoria.push(...eventos.pendentes.map((e) => ({ executor: 'cliente-da-transaccao', ...e.registoAuditoria() })));
+        return r;
+      },
+      publicar: async (...eventos) => registo.auditoria.push(...eventos.map((e) => ({ executor: 'transaccao-propria', ...e.registoAuditoria() }))),
+    },
       camel: (x) => x,
     },
     registo,
