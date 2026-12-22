@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { ErroAplicacao } from './erros.js';
 import { registarEvento } from '../util/eventosSeguranca.js';
+import { ETAPAS, naEtapa } from './cadeia.js';
 
 /** RF05: no máximo `limite` tentativas falhadas de login por IP em 15 minutos. */
-export const limitarLogin = (limite) =>
+export const limitarLogin = (limite) => naEtapa(ETAPAS.ENTRADA_PUBLICA,
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: limite,
@@ -15,10 +16,10 @@ export const limitarLogin = (limite) =>
       registarEvento(req, 'limite_ip_entrada');
       res.status(429).json({ mensagem: 'Demasiadas tentativas. Tente novamente dentro de 15 minutos.', codigo: 'LIMITE' });
     },
-  });
+  }));
 
 /** Pedidos de acesso ao portal (públicos): no máximo `limite` por IP numa hora, com ou sem êxito. */
-export const limitarPedidos = (limite) =>
+export const limitarPedidos = (limite) => naEtapa(ETAPAS.ENTRADA_PUBLICA,
   rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: limite,
@@ -28,7 +29,7 @@ export const limitarPedidos = (limite) =>
       registarEvento(req, 'limite_ip_pedidos');
       res.status(429).json({ mensagem: 'Demasiados pedidos. Tente novamente mais tarde.', codigo: 'LIMITE' });
     },
-  });
+  }));
 
 // ---------------------------------------------------------------------------------------------------
 // Revisão de segurança, etapa 12: limite geral e limite das rotas caras (PDF, importação).
@@ -40,7 +41,7 @@ const resumo = (s) => createHash('sha256').update(s).digest('hex').slice(0, 32);
  * Por IP para todos bloquearia escolas inteiras que saem para a Internet pelo mesmo endereço.
  * A verificação de saúde do Render (/saude) não conta.
  */
-export const limitarGeral = ({ limite, janelaMs }) =>
+export const limitarGeral = ({ limite, janelaMs }) => naEtapa(ETAPAS.LIMITE_GERAL,
   rateLimit({
     windowMs: janelaMs,
     limit: limite,
@@ -56,7 +57,7 @@ export const limitarGeral = ({ limite, janelaMs }) =>
       registarEvento(req, 'limite_geral');
       res.status(429).json({ mensagem: 'Demasiados pedidos. Espere alguns minutos e tente de novo.', codigo: 'LIMITE' });
     },
-  });
+  }));
 
 /**
  * Rotas caras (gerar PDF, importar listas): no máximo `limite` por utilizador em `janelaMs`, com todas as
@@ -77,12 +78,12 @@ export function limitarCaros({ limite, janelaMs }) {
     c.n += 1;
     return c.n <= limite;
   };
-  const middleware = ({ soFicheiro = false } = {}) => (req, res, next) => {
+  const middleware = ({ soFicheiro = false } = {}) => naEtapa(ETAPAS.LIMITE_UTILIZADOR, (req, res, next) => {
     const formato = typeof req.query.formato === 'string' ? req.query.formato : 'json';
     if (soFicheiro && formato === 'json') return next();
     if (contar(req.utilizador.id)) return next();
     throw new ErroAplicacao('Demasiados documentos pedidos em pouco tempo. Espere alguns minutos e tente de novo.',
       429, 'LIMITE_DOCUMENTOS');
-  };
+  });
   return { caro: middleware(), caroSeFicheiro: middleware({ soFicheiro: true }) };
 }

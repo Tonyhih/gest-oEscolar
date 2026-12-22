@@ -1,5 +1,3 @@
-import { regra } from '../partilhado/erros.js';
-
 /**
  * Regimes de avaliação (padrão Strategy, docs/08-arquitectura-alvo.md, D2). Cada classe sabe o que se lança
  * e como se chamam as notas; substitui os `if` sobre `avaliacao_qualitativa`, `apenas_estagio`, `ramo` e
@@ -9,6 +7,10 @@ import { regra } from '../partilhado/erros.js';
  *   Ensino geral: MAC, NPP e NPT; MT = (MAC + NPP + NPT) / 3. Classe de exame, 3.º trimestre: só MAC.
  *   Técnico-profissional: MAC, CP1 e CP2 em todos os trimestres (guardadas em npp e npt).
  *   Iniciação: avaliação descritiva, sem notas. 13.ª classe: só estágio e TFC.
+ *
+ * Liskov (Fase 4, F4.5): os regimes respondem a perguntas (permiteNotasNumericas, permiteExame...) e dizem porque
+ * não permitem uma operação (motivoDaRecusa); quem recusa é o caso de uso. Nenhum regime lança erros num método
+ * herdado, por isso qualquer regime substitui qualquer outro sem surpresas.
  */
 export class RegimeAvaliacao {
   #tecnico;
@@ -22,8 +24,14 @@ export class RegimeAvaliacao {
 
   get tecnico() { return this.#tecnico; }
   get classeDeExame() { return this.#classeDeExame; }
-  /** Tem notas numéricas por disciplina? */
-  get notasNumericas() { return true; }
+  /** Tem notas numéricas por disciplina (RN12 e RN16)? */
+  get permiteNotasNumericas() { return true; }
+  /** Lança-se a avaliação descritiva (RF33, só na Iniciação)? */
+  get permiteAvaliacaoDescritiva() { return false; }
+  /** Há exame (RF27, só nas classes de exame)? */
+  get permiteExame() { return this.#classeDeExame; }
+  /** Há notas trimestrais para publicar (RF30)? */
+  get temNotasTrimestrais() { return true; }
   /** A avaliação é descritiva (Iniciação)? */
   get avaliacaoDescritiva() { return false; }
   /** Só estágio e TFC (13.ª classe)? */
@@ -58,16 +66,37 @@ export class RegimeAvaliacao {
     };
   }
 
-  /** RN12 e RN16: só se lançam notas numéricas onde as há. */
-  exigirNotasNumericas() {}
-  /** RF33: a avaliação descritiva só existe na Iniciação. */
-  exigirDescritiva() { throw regra('A avaliação descritiva só existe na Iniciação.'); }
-  /** RF27: exame só nas classes de exame. */
-  exigirExame() {
-    if (!this.#classeDeExame) throw regra('Esta classe não é classe de exame (só a 6.ª, a 9.ª e a 12.ª).');
+  /**
+   * Porque é que este regime não permite cada operação que recusa: { notasNumericas, avaliacaoDescritiva, exame,
+   * notasTrimestrais }, só com as que não permite. Cada regime acrescenta as suas.
+   * @returns {Partial<Record<'notasNumericas'|'avaliacaoDescritiva'|'exame'|'notasTrimestrais', string>>}
+   */
+  get motivosDeRecusa() {
+    return {
+      avaliacaoDescritiva: 'A avaliação descritiva só existe na Iniciação.',
+      ...(this.permiteExame ? {} : { exame: 'Esta classe não é classe de exame (só a 6.ª, a 9.ª e a 12.ª).' }),
+    };
   }
-  /** RF30: há notas trimestrais para publicar? */
-  exigirNotasTrimestrais() {}
+
+  /**
+   * O regime permite a operação? A mesma resposta que o getter respectivo (permiteNotasNumericas...).
+   * @param {'notasNumericas'|'avaliacaoDescritiva'|'exame'|'notasTrimestrais'} operacao
+   */
+  permite(operacao) {
+    switch (operacao) {
+      case 'notasNumericas': return this.permiteNotasNumericas;
+      case 'avaliacaoDescritiva': return this.permiteAvaliacaoDescritiva;
+      case 'exame': return this.permiteExame;
+      case 'notasTrimestrais': return this.temNotasTrimestrais;
+      default: throw new TypeError(`Operação desconhecida para o regime de avaliação: ${operacao}`);
+    }
+  }
+
+  /**
+   * A razão para recusar a operação neste regime, ou null se o regime a permite.
+   * @param {'notasNumericas'|'avaliacaoDescritiva'|'exame'|'notasTrimestrais'} operacao
+   */
+  motivoDaRecusa(operacao) { return this.motivosDeRecusa[operacao] ?? null; }
 }
 
 export class RegimeEnsinoGeral extends RegimeAvaliacao {
@@ -77,17 +106,26 @@ export class RegimeEnsinoGeral extends RegimeAvaliacao {
 export class RegimeTecnicoProfissional extends RegimeAvaliacao {}
 
 export class RegimeDescritivo extends RegimeAvaliacao {
-  get notasNumericas() { return false; }
+  get permiteNotasNumericas() { return false; }
+  get permiteAvaliacaoDescritiva() { return true; }
   get avaliacaoDescritiva() { return true; }
-  exigirNotasNumericas() { throw regra('Na Iniciação a avaliação é descritiva, sem notas numéricas.'); }
-  exigirDescritiva() {}
+  get motivosDeRecusa() {
+    const { exame } = super.motivosDeRecusa;
+    return { ...(exame ? { exame } : {}), notasNumericas: 'Na Iniciação a avaliação é descritiva, sem notas numéricas.' };
+  }
 }
 
 export class RegimeEstagio extends RegimeAvaliacao {
-  get notasNumericas() { return false; }
+  get permiteNotasNumericas() { return false; }
+  get temNotasTrimestrais() { return false; }
   get soEstagio() { return true; }
-  exigirNotasNumericas() { throw regra('A 13.ª classe é só de estágio e TFC, sem notas de disciplinas.'); }
-  exigirNotasTrimestrais() { throw regra('A 13.ª classe não tem notas trimestrais para publicar.'); }
+  get motivosDeRecusa() {
+    return {
+      ...super.motivosDeRecusa,
+      notasNumericas: 'A 13.ª classe é só de estágio e TFC, sem notas de disciplinas.',
+      notasTrimestrais: 'A 13.ª classe não tem notas trimestrais para publicar.',
+    };
+  }
 }
 
 /** O regime de uma turma (linha da base de dados com os campos da classe). */

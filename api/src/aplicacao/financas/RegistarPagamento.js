@@ -5,7 +5,8 @@ import { PagamentoRegistado } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Regista o pagamento de uma ou mais cobranças pendentes do aluno (pagas por inteiro), com a multa de
- * atraso se houver, e o número de recibo seguinte da escola no ano. O encarregado recebe o aviso do recibo.
+ * atraso se houver, e o número de recibo seguinte da escola no ano. O encarregado recebe o aviso do recibo pelo
+ * observador dos avisos (F4.3), que reage ao PagamentoRegistado na mesma transacção.
  */
 export class RegistarPagamento extends CasoDeUsoFinancas {
   async executar(u, { alunoId, cobrancas, metodo, referencia, dataPagamento }) {
@@ -19,8 +20,6 @@ export class RegistarPagamento extends CasoDeUsoFinancas {
       const p = await uow.gravarPagamento(Pagamento.registar(encontradas, ids.length, { data, hoje, metodo }),
         { alunoId, referencia, utilizadorId: u.id });
       eventos.registar(new PagamentoRegistado(u, { alunoId, pagamentoId: p.id, numeroTexto: p.numeroTexto, total: p.total.kwanzas, metodo }));
-      await this.avisos.recibo(uow.cliente, u.escolaId,
-        { alunoId, pagamentoId: p.id, numeroTexto: p.numeroTexto, total: p.total.kwanzas });
       return p.id;
     });
     return (await this.repositorio.pagamentosDoAluno(alunoId)).find((p) => p.id === id);

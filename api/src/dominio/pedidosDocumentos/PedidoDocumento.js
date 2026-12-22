@@ -1,19 +1,18 @@
 import { naoEncontrado, regra } from '../partilhado/erros.js';
+import { EstadoPedidoDocumento } from './EstadoPedidoDocumento.js';
 
 /**
  * Pedidos de documentos à secretaria (Fase 3, domínio): declarações, certificados, termos e outros, numa fila com
  * o estado de cada pedido (pendente → pronto → entregue, ou cancelado). Responsabilidade única: os tipos, as
- * mudanças de estado permitidas e o que um pedido tem de dizer.
+ * mudanças de estado permitidas e o que um pedido tem de dizer. As mudanças de estado são do EstadoPedidoDocumento
+ * (padrão State, F4.6).
  */
 export const TIPOS = {
   declaracao_frequencia: 'Declaração de frequência', declaracao_notas: 'Declaração com notas',
   certificado: 'Certificado', termo: 'Termo de frequência', historico: 'Histórico escolar', outro: 'Outro',
 };
 
-export const ESTADOS = ['pendente', 'pronto', 'entregue', 'cancelado'];
-
-/** Mudanças de estado permitidas. */
-const SEGUINTES = { pendente: ['pronto', 'cancelado'], pronto: ['entregue', 'pendente'], entregue: [], cancelado: [] };
+export const ESTADOS = EstadoPedidoDocumento.valores;
 
 export const PedidoDocumento = {
   existe(registo, entidade) { if (!registo) throw naoEncontrado(entidade); },
@@ -23,9 +22,8 @@ export const PedidoDocumento = {
     if (d.tipo === 'outro' && !(d.descricao?.trim().length >= 3)) throw regra('Diga que documento foi pedido.');
   },
 
-  exigirTransicao(de, para) {
-    if (!SEGUINTES[de].includes(para)) throw regra(`Um pedido ${de} não pode passar a ${para}.`);
-  },
+  /** A mudança de estado, pelo estado actual (State): devolve o estado novo ou recusa. */
+  exigirTransicao(de, para) { return EstadoPedidoDocumento.de(de).passarA(para); },
 
   /** O filtro pedido: por omissão (ou «abertos») os pendentes e os prontos; «todos» não filtra. */
   filtroDeEstado(estado) {
