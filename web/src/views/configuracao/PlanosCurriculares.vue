@@ -185,21 +185,6 @@ async function apagar() {
 
   <EstadoPedido v-if="pronto" :carregando="carregando" :erro="erro" @repetir="carregar">
     <form class="card shadow-sm" @submit.prevent="gravar">
-      <div class="card-header small">
-        <div v-if="grelha" class="mb-1">
-          <span v-if="grelha.fonte.oficial" class="badge text-bg-success me-1">Fonte oficial</span>
-          <span v-else class="badge text-bg-warning me-1"
-                title="A grelha vem de uma cópia de um documento do MED ou de um folheto, não de uma publicação oficial">Fonte não oficial</span>
-          <a :href="grelha.fonte.url" target="_blank" rel="noopener noreferrer">{{ grelha.fonte.titulo }}</a>
-          <span v-if="grelha.fonte.nota" class="text-body-secondary"> · {{ grelha.fonte.nota }}</span>
-        </div>
-        {{ plano ? 'Plano gravado.' : grelha ? 'Ainda não há plano: as disciplinas da grelha já estão na lista.'
-          : 'Ainda não há plano.' }}
-        Retire uma disciplina com <strong>Retirar</strong>; junte outra em <strong>Juntar disciplina</strong>, por baixo da lista. As
-        mudanças só ficam depois de <strong>Gravar plano</strong>.
-        As <strong>disciplinas-chave</strong> impedem a transição se tiverem negativa.
-        <template v-if="componentes.length"> O <strong>componente de formação</strong> agrupa as disciplinas no certificado.</template>
-      </div>
       <div v-if="avisos.length" class="alert alert-warning small rounded-0 mb-0 py-2">
         <ul class="mb-0 ps-3"><li v-for="a in avisos" :key="a">{{ a }}</li></ul>
       </div>
