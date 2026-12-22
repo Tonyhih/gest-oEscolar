@@ -1,16 +1,19 @@
 import { PedidoDocumento } from '../../dominio/pedidosDocumentos/index.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
  * Base dos casos de uso dos pedidos de documentos (Fase 3). Dependências (injecção manual pelo construtor):
  *   repositorio  RepositorioPedidosDocumentos da ligação do pedido (consultas)
- *   auditoria    { registar(executor, u, registo) }
  *   apresentar   (linha) => o pedido como a API o devolve
+ *
+ * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
+ * repositorio.publicar, sem transacção) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoPedidosDocumentos {
-  constructor({ repositorio, auditoria, apresentar }) {
-    Object.assign(this, { repositorio, auditoria, apresentar });
+  constructor({ repositorio, apresentar }) {
+    Object.assign(this, { repositorio, apresentar });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -36,7 +39,7 @@ export class CriarPedidoDocumento extends CasoDeUsoPedidosDocumentos {
     PedidoDocumento.existe(await this.consultas.alunoDaEscola(d.aluno, u.escolaId), 'Aluno');
     PedidoDocumento.exigirDescricao(d);
     const id = await this.consultas.inserir(u.escolaId, PedidoDocumento.limpo(d), u.id);
-    await this.auditoria.registar(null, u, { entidade: 'pedido_documento', entidadeId: id, accao: 'criar', depois: { tipo: d.tipo, aluno: d.aluno } });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'pedido_documento', entidadeId: id, accao: 'criar', depois: { tipo: d.tipo, aluno: d.aluno } }));
     return this.pedido(u, id);
   }
 }
@@ -47,7 +50,7 @@ export class MudarEstadoPedidoDocumento extends CasoDeUsoPedidosDocumentos {
     const actual = await this.pedido(u, id);
     PedidoDocumento.exigirTransicao(actual.estado, estado);
     await this.consultas.mudarEstado(id, estado);
-    await this.auditoria.registar(null, u, { entidade: 'pedido_documento', entidadeId: id, accao: 'mudar_estado', antes: { estado: actual.estado }, depois: { estado } });
+    await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'pedido_documento', entidadeId: id, accao: 'mudar_estado', antes: { estado: actual.estado }, depois: { estado } }));
     return this.pedido(u, id);
   }
 }
