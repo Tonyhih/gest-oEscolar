@@ -25,7 +25,7 @@ export class CriarDirector extends CasoDeUsoPlataforma {
 
 /**
  * Para mudar de director: o director actual e as pessoas activas da equipa que o podem substituir. Só nome,
- * função e nome de utilizador (PJ…): o administrador não precisa de mais dados pessoais.
+ * função e nome de utilizador (4 números): o administrador não precisa de mais dados pessoais.
  */
 export class EquipaDaEscola extends CasoDeUsoPlataforma {
   async executar(escolaId) {

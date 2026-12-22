@@ -47,6 +47,18 @@ export async function semearDemonstracao(cliente, { palavraPasse }) {
   return semearEscola(f, configEscolaDemonstracao(escola));
 }
 
+/**
+ * A equipa da escola entra com o utilizador (4 algarismos) ou o telemóvel, não com o email. Nas contas de teste mais
+ * usadas o número é fixo, para se saber com que entrar; as outras recebem um aleatório, como as contas reais.
+ */
+export const NUMEROS_DEMO = Object.freeze({
+  'director@lda101.test': '1011', 'subpedagogico@lda101.test': '1012', 'subadministrativo@lda101.test': '1013',
+  'secretaria@lda101.test': '1014', 'lurdes@lda101.test': '1015', 'adao@lda101.test': '1016',
+  'director@hbo201.test': '2011', 'secretaria@hbo201.test': '2012', 'coordenador@hbo201.test': '2013',
+  'rui@hbo201.test': '2014', 'marta@hbo201.test': '2015',
+  'director@dem301.test': '3011', 'secretaria@dem301.test': '3012', 'prof.mat@dem301.test': '3013',
+});
+
 async function ferramentas(cliente, palavraPasse) {
   const hash = await bcrypt.hash(palavraPasse, 12);
   // INSERT genérico que devolve a linha criada
@@ -61,6 +73,7 @@ async function ferramentas(cliente, palavraPasse) {
     inserir('utilizadores', {
       escola_id: escola?.id ?? null, nome, email, perfil,
       palavra_passe_hash: hash, trocar_palavra_passe: false,
+      ...(NUMEROS_DEMO[email] ? { nome_utilizador: NUMEROS_DEMO[email] } : {}),
     });
   return { inserir, utilizador, cliente };
 }
@@ -121,7 +134,8 @@ async function semearEscola({ inserir, utilizador, cliente }, config) {
   const resumoEscola = {
     escola: escola.nome,
     utilizadores: [director.email, ...subdirectores.map((x) => x.email), secretaria.email, coordenador?.email,
-                  ...config.professores.map((p) => p.email)].filter(Boolean),
+                  ...config.professores.map((p) => p.email)].filter(Boolean)
+      .map((e) => (NUMEROS_DEMO[e] ? `${NUMEROS_DEMO[e]} (${e})` : e)),
     turmas: [],
   };
 
@@ -253,7 +267,7 @@ function configEscolaA(escola) {
     ],
     professores: [
       { chave: 'lurdes', nome: 'Lurdes Cambuta (fictícia)', email: 'lurdes@lda101.test', agente: 'AG-1001', disciplinas: ['LP', 'HIS', 'EMC', 'GEO'] },
-      { chave: 'adao',   nome: 'Adão Ngola (fictício)',     email: 'adao@lda101.test',   agente: 'AG-1002', disciplinas: ['MAT', 'CN', 'FIS'], telefone: '+244 923 100 102' },
+      { chave: 'adao',   nome: 'Adão Ngola (fictício)',     email: 'adao@lda101.test',   agente: 'AG-1002', disciplinas: ['MAT', 'CN', 'FIS'], telefone: '244923100102' },
     ],
     turmas: [
       {

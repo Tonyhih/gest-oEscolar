@@ -18,6 +18,7 @@ function equipaFalsa(consultas = {}) {
     inserirProfessor: async (l) => registo.professores.push(l),
     numerosDeAgente: async () => ['a-1'],
     emailsComConta: async () => ['usado@x.ao'],
+    telefonesOcupados: async () => ['244923000111'],
     utilizador: async (id) => ({ id, nome: 'Antigo', perfil: 'director', estado: 'inactivo', email: null, palavra_passe_hash: 'h' }),
     outroDirectorActivo: async () => true,
     actualizarNomeEstado: async (id, e, d) => ({ id, nome: d.nome ?? 'Antigo', perfil: 'director', estado: d.estado ?? 'inactivo', palavra_passe_hash: 'h' }),
@@ -75,6 +76,19 @@ describe('Equipa da escola', () => {
     expect(registo.auditoria).toEqual([expect.objectContaining({ accao: 'importar', depois: { contas: 1, recusadas: 1 } })]);
   });
 
+  it('telemóvel: recusa o que já está noutra conta da equipa (na criação, na importação e na edição)', async () => {
+    const { deps } = equipaFalsa();
+    expect((await erro(new CriarUtilizador(deps).executar(director, { nome: 'Nova', perfil: 'professor', telefone: '244923000111' }))).message)
+      .toBe('O telemóvel 923 000 111 já está noutra conta da equipa.');
+    const r = await new ImportarEquipa(deps).executar(director, [
+      { nome: 'C', perfil: 'secretaria', telefone: '244923000111' }, { nome: 'D', perfil: 'secretaria', telefone: '244923000222' },
+      { nome: 'E', perfil: 'secretaria', telefone: '244923000222' }]);
+    expect(r.recusadas.map((x) => [x.linha, x.motivo])).toEqual([
+      [1, 'O telemóvel 923 000 111 já está noutra conta da equipa.'], [3, 'O telemóvel 923 000 222 repete-se no ficheiro.']]);
+    expect(r.criados[0].utilizador.telefone).toBe('244923000222');
+    expect((await erro(new ActualizarUtilizador(deps).executar(director, 'u7', { telefone: '244923000111' }))).codigo).toBe('CONFLITO');
+  });
+
   it('não se desactiva a si próprio; um director antigo não volta com outro activo', async () => {
     const { deps } = equipaFalsa();
     expect((await erro(new ActualizarUtilizador(deps).executar(director, 'u1', { estado: 'inactivo' }))).message).toMatch(/própria conta/);
@@ -93,7 +107,7 @@ describe('Equipa da escola', () => {
     const { deps, registo } = equipaFalsa();
     expect((await erro(new ListaDeAcessosPdf(deps).executar({ ...director, perfil: 'secretaria' }))).codigo).toBe('PROIBIDO');
     expect(await new ListaDeAcessosPdf(deps).executar(director)).toBe('PDF');
-    expect(registo.pdfs[0].linhas).toEqual([{ nome: 'Sec', perfil: 'Secretaria', utilizador: 'PJ1', email: null, senha: 'Gerada', gerida: true, activo: true }]);
+    expect(registo.pdfs[0].linhas).toEqual([{ nome: 'Sec', perfil: 'Secretaria', utilizador: 'PJ1', telefone: null, email: null, senha: 'Gerada', gerida: true, activo: true }]);
     expect(registo.auditoria[0]).toMatchObject({ executor: null, accao: 'exportar_credenciais', depois: { contas: 1 } });
   });
 });

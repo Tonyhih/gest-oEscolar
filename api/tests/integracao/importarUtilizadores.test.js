@@ -16,7 +16,7 @@ describe('Utilizadores: importar uma lista do Excel', { timeout: 60000 }, () => 
     expect(r.body.recusadas).toEqual([]);
     expect(r.body.criados).toHaveLength(3);
     for (const c of r.body.criados) {
-      expect(c.utilizador.nomeUtilizador).toMatch(/^PJ[A-Z0-9]{6}$/);
+      expect(c.utilizador.nomeUtilizador).toMatch(/^[1-9]\d{3}$/);
       expect(c.palavraPasse.length).toBeGreaterThanOrEqual(8);
     }
     const ficha = await ctx.um(`SELECT p.numero_agente, u.perfil, u.senha_gerida FROM professores p JOIN utilizadores u ON u.id = p.utilizador_id

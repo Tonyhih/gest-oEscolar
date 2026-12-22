@@ -63,7 +63,7 @@ paths:
               required: [email, palavraPasse]
               additionalProperties: false
               properties:
-                email: { type: string, description: 'Utilizador gerado (PJ + 6 letras e números, equipa da escola), email, telemóvel (encarregado) ou n.º de processo (aluno, RF83)', example: 'PJ7K2M9Q' }
+                email: { type: string, description: 'Utilizador gerado (4 números) ou telemóvel sem o +244 (equipa da escola), telemóvel (encarregado), n.º de processo (aluno, RF83) ou email (plataforma, encarregado, aluno). A equipa da escola não entra com o email', example: '4827' }
                 palavraPasse: { type: string, minLength: 1 }
                 perfil: { type: string, enum: [director, professor, secretaria, aluno, encarregado] }
       responses:
@@ -78,6 +78,7 @@ paths:
                   utilizador: { $ref: '#/components/schemas/UtilizadorSessao' }
         '400': { $ref: '#/components/responses/Invalido' }
         '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '403': { description: 'Palavra-passe certa, mas PERFIL_DIFERENTE (a mensagem diz a opção certa) ou ENTRAR_SEM_EMAIL (equipa da escola com o email: a mensagem diz o utilizador com que entrar)' }
         '429': { $ref: '#/components/responses/Limite' }
   /auth/eu:
     get:
@@ -897,9 +898,10 @@ paths:
       tags: [Utilizadores]
       summary: Criar utilizador da escola (RF07) – DE
       description: |
-        O sistema gera o nome de utilizador (`PJ` + 6 letras e números, sem I, O, 0 e 1) e a palavra-passe (12 maiúsculas e algarismos em 3 grupos, `K7PQ-4XZM-9TRB`).
-        A palavra-passe é fixa (o utilizador não a troca), guardada em hash para o login e cifrada (AES-256-GCM) para a lista
-        do director. O email é opcional: quem o tiver entra também com ele.
+        O sistema gera o nome de utilizador (4 algarismos, `4827`) e a palavra-passe (8 maiúsculas e algarismos em 2 grupos, `K7PQ-4XZM`).
+        A palavra-passe é fixa (o utilizador não a troca) e guardada só em hash. O telemóvel é opcional e serve para entrar
+        (só numa conta da equipa de toda a plataforma: 409 se já estiver noutra); o email é opcional e serve só para recuperar
+        a palavra-passe.
       requestBody:
         required: true
         content:
@@ -911,6 +913,7 @@ paths:
               properties:
                 nome: { type: string }
                 email: { type: string, format: email, description: Opcional (vazio = sem email) }
+                telefone: { type: string, example: '923 456 789', description: 'Opcional; sem o +244, gravado normalizado (244923456789)' }
                 perfil:
                   type: string
                   enum: [subdirector_pedagogico, subdirector_administrativo, secretaria, coordenador, professor]
@@ -949,6 +952,7 @@ paths:
                       nome: { type: string }
                       numeroAgente: { type: string, description: 'Obrigatório para professor; fica na ficha do professor' }
                       email: { type: string, format: email }
+                      telefone: { type: string, example: '923 456 789' }
                       perfil: { type: string, enum: [professor, coordenador, secretaria, subdirector_pedagogico, subdirector_administrativo], default: professor }
       responses:
         '201': { description: '{ criados: [{ linha, utilizador, numeroAgente, palavraPasse }], recusadas: [{ linha, nome, motivo }] }. As palavras-passe só aparecem nesta resposta' }
@@ -976,6 +980,7 @@ paths:
               properties:
                 nome: { type: string }
                 estado: { $ref: '#/components/schemas/Estado' }
+                telefone: { type: [string, 'null'], description: 'Telemóvel com que entra (equipa da escola); vazio ou null tira-o. 409 se já estiver noutra conta da equipa' }
       responses:
         '200':
           description: Actualizado
@@ -997,7 +1002,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  nomeUtilizador: { type: string, example: PJ7K2M9Q }
+                  nomeUtilizador: { type: string, example: '4827' }
                   palavraPasse: { type: string }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
@@ -2690,7 +2695,7 @@ components:
           properties:
             id: { $ref: '#/components/schemas/Uuid' }
             nome: { type: string }
-        nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (PJ…), equipa da escola' }
+        nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (4 números), equipa da escola' }
         senhaGerida: { type: boolean, description: Palavra-passe gerada pelo sistema e gerida pelo director (não se troca) }
         trocarPalavraPasse: { type: boolean, description: Primeiro acesso ou palavra-passe reposta }
         turmasDirigidas: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
@@ -2700,7 +2705,8 @@ components:
         id: { $ref: '#/components/schemas/Uuid' }
         nome: { type: string }
         email: { type: [string, 'null'] }
-        nomeUtilizador: { type: [string, 'null'], example: PJ7K2M9Q }
+        telefone: { type: [string, 'null'], example: '244923456789', description: Normalizado; serve para entrar }
+        nomeUtilizador: { type: [string, 'null'], example: '4827' }
         senhaGerida: { type: boolean, description: Só na listagem }
         perfil: { $ref: '#/components/schemas/Perfil' }
         estado: { $ref: '#/components/schemas/Estado' }

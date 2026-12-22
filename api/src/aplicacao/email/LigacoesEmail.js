@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { ErroAplicacao, regra } from '../../middleware/erros.js';
 import { mensagemConfirmacao, mensagemRecuperacao } from './mensagens.js';
+import { Entrada } from '../../dominio/autenticacao/index.js';
+
+/** O utilizador (4 algarismos) com que a pessoa da equipa entra: o email já não abre a sessão dela. */
+const utilizadorDaEquipa = (conta) => (Entrada.entraComEmail(conta.perfil) ? null : conta.nome_utilizador ?? null);
 import { DadosAlterados, EventosDaOperacao } from '../../dominio/partilhado/eventos.js';
 
 // Prazos e limites das ligações enviadas por email
@@ -51,7 +55,8 @@ export class LigacoesEmail {
 
   async #conta(id) {
     return (await this.ligacao.query(
-      `SELECT u.id, u.nome, u.email, u.email_confirmado_em, u.estado, u.escola_id, e.nome AS escola_nome, e.estado AS escola_estado
+      `SELECT u.id, u.nome, u.email, u.email_confirmado_em, u.estado, u.escola_id, u.perfil, u.nome_utilizador,
+              e.nome AS escola_nome, e.estado AS escola_estado
          FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id WHERE u.id = $1`, [id])).rows[0];
   }
 
@@ -86,7 +91,7 @@ export class LigacoesEmail {
     if (!this.disponivel) return 'indisponivel';
     if (await this.#enviadasNaUltimaHora(id, 'confirmar') >= MAX_POR_HORA) return 'limite';
     const codigo = await this.#novaLigacao(conta, 'confirmar', `${DIAS_CONFIRMACAO} days`);
-    const m = mensagemConfirmacao({ nome: conta.nome, escola: conta.escola_nome, ligacao: this.#endereco('confirmar-email', codigo), dias: DIAS_CONFIRMACAO });
+    const m = mensagemConfirmacao({ nome: conta.nome, escola: conta.escola_nome, utilizador: utilizadorDaEquipa(conta), ligacao: this.#endereco('confirmar-email', codigo), dias: DIAS_CONFIRMACAO });
     await this.email.enviar({ para: conta.email, ...m });
     return 'enviado';
   }
@@ -135,13 +140,13 @@ export class LigacoesEmail {
   async pedirRecuperacao(email) {
     if (!this.disponivel) throw ERRO_SEM_ENVIO();
     const conta = (await this.ligacao.query(
-      `SELECT u.id, u.nome, u.email FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id
+      `SELECT u.id, u.nome, u.email, u.perfil, u.nome_utilizador FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id
         WHERE lower(u.email) = lower($1) AND u.email_confirmado_em IS NOT NULL AND u.estado = 'activo'
           AND (u.escola_id IS NULL OR e.estado = 'activo')`, [email])).rows[0];
     if (conta && await this.#enviadasNaUltimaHora(conta.id, 'recuperar') < MAX_POR_HORA) {
       try {
         const codigo = await this.#novaLigacao(conta, 'recuperar', `${MINUTOS_RECUPERACAO} minutes`);
-        const m = mensagemRecuperacao({ nome: conta.nome, ligacao: this.#endereco('repor-palavra-passe', codigo), minutos: MINUTOS_RECUPERACAO });
+        const m = mensagemRecuperacao({ nome: conta.nome, utilizador: utilizadorDaEquipa(conta), ligacao: this.#endereco('repor-palavra-passe', codigo), minutos: MINUTOS_RECUPERACAO });
         await this.email.enviar({ para: conta.email, ...m });
       } catch (erro) {
         this.registo.error(`[email] recuperação não enviada: ${erro.message}`);

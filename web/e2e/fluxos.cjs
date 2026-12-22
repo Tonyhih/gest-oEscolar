@@ -42,9 +42,18 @@ function perfilDe(email) {
   if (email.endsWith('@familia.test')) return 'encarregado';
   return 'professor';
 }
+// A equipa da escola entra com o utilizador (ou o telemóvel), não com o email: os números fixos das contas de
+// teste (NUMEROS_DEMO em api/scripts/demonstracao/seed.js)
+const NUMEROS = {
+  'director@lda101.test': '1011', 'subpedagogico@lda101.test': '1012', 'subadministrativo@lda101.test': '1013',
+  'secretaria@lda101.test': '1014', 'lurdes@lda101.test': '1015', 'adao@lda101.test': '1016',
+  'director@hbo201.test': '2011', 'secretaria@hbo201.test': '2012', 'coordenador@hbo201.test': '2013',
+  'rui@hbo201.test': '2014', 'marta@hbo201.test': '2015',
+  'director@dem301.test': '3011', 'secretaria@dem301.test': '3012', 'prof.mat@dem301.test': '3013',
+};
 async function entrar(page, email) {
   await page.goto(`${URL}#/entrar?perfil=${perfilDe(email)}`);
-  await page.getByLabel('Email').fill(email);
+  await page.locator('#email').fill(NUMEROS[email] ?? email);
   await page.getByLabel('Palavra-passe').fill(PW);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('heading', { name: /Olá/ }).waitFor();
@@ -107,10 +116,15 @@ let processoKiala = '';
       site.close();
       ok(`dentro da moldura de outro site a aplicação ${recusada ? 'é recusada pelo browser' : saiuDaMoldura ? 'sai da moldura' : 'fica escondida'}`);
     }
-    await p.getByLabel('Email').fill('secretaria@lda101.test');
+    await p.getByLabel('Utilizador ou telemóvel').fill('secretaria@lda101.test');
+    await p.getByLabel('Palavra-passe').fill(PW);
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByText('A equipa da escola já não entra com o email. Entre com o seu utilizador, 1014, ou com o seu número de telemóvel.').waitFor();
+    ok('com o email e a palavra-passe certa, a equipa vê o utilizador com que deve entrar');
+    await p.getByLabel('Utilizador ou telemóvel').fill('1014');
     await p.getByLabel('Palavra-passe').fill('errada');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await p.getByText('Email ou palavra-passe incorrectos.').waitFor();
+    await p.getByText('Utilizador ou palavra-passe incorrectos.').waitFor();
     await p.getByText('Ainda não tem conta?').waitFor();
     ok('login errado mostra a mensagem genérica e quem cria a conta');
     await p.screenshot({ path: `${OUT}/01-login.png` });
@@ -952,7 +966,7 @@ let processoKiala = '';
     ok('lançar notas: filtro, 40 alunos, Enter, colar uma coluna, sem rede fica no aparelho e envia ao voltar, mini-pauta em Excel (modelo e carregar), o que falta no Início, trimestre fechado só consulta');
     await p.close();
 
-    // 6c. Director: contas geradas (utilizador PJ e palavra-passe), lista de acessos em PDF e acesso mestre às notas
+    // 6c. Director: contas geradas (utilizador numérico e palavra-passe), lista de acessos em PDF e acesso mestre às notas
     p = await novaPagina(browser);
     await entrar(p, 'director@lda101.test');
     await p.getByRole('link', { name: 'Utilizadores', exact: true }).click();
@@ -960,7 +974,7 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Criar e gerar acesso' }).click();
     const pj = (await p.locator('#novo-utilizador').innerText()).trim();
     const senhaGerada = (await p.locator('#nova-palavra-passe').innerText()).trim();
-    if (!/^PJ[A-HJ-NP-Z2-9]{6}$/.test(pj)) throw new Error(`Utilizador gerado inválido: ${pj}`);
+    if (!/^[1-9]\d{3}$/.test(pj)) throw new Error(`Utilizador gerado inválido: ${pj}`);
     await p.screenshot({ path: `${OUT}/29-utilizador-gerado.png` });
     const [listaAcessos] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Lista de acessos (PDF)' }).click()]);
     if (listaAcessos.suggestedFilename() !== 'lista-de-acessos.pdf') throw new Error('Lista de acessos: nome do ficheiro');
@@ -971,7 +985,7 @@ let processoKiala = '';
     await p.waitForFunction(() => window.__imprimiu === true);
     const folhaTexto = await p.locator('.folha-acesso-equipa').textContent();
     if (!folhaTexto.includes(senhaGerada) || !folhaTexto.includes(pj)) throw new Error('A folha de acesso não tem o utilizador e a palavra-passe');
-    ok('director cria uma conta sem email: utilizador PJ e palavra-passe mostrados uma vez, folha para imprimir e lista de acessos sem palavras-passe');
+    ok('director cria uma conta sem email: utilizador numérico e palavra-passe mostrados uma vez, folha para imprimir e lista de acessos sem palavras-passe');
     await p.getByRole('link', { name: 'Acesso mestre' }).first().click();
     await p.locator('#mestre-activo').check();
     await p.locator('#menu').getByText('Activo').waitFor();
@@ -1032,7 +1046,7 @@ let processoKiala = '';
     await p.getByText('2 acessos criados.').waitFor();
     const credLista = p.locator('[data-importados] tbody tr');
     if (await credLista.count() !== 2) throw new Error('A lista devia mostrar 2 credenciais');
-    if (!/^PJ[A-HJ-NP-Z2-9]{6}$/.test((await credLista.first().locator('td').nth(4).innerText()).trim())) throw new Error('Credencial da lista sem utilizador PJ');
+    if (!/^[1-9]\d{3}$/.test((await credLista.first().locator('td').nth(4).innerText()).trim())) throw new Error('Credencial da lista sem utilizador numérico');
     await p.screenshot({ path: `${OUT}/29b-utilizadores-lista-excel.png`, fullPage: true });
     await p.evaluate(() => { window.__imprimiu = false; window.print = () => { window.__imprimiu = true; }; });
     await p.getByRole('button', { name: 'Imprimir folhas de acesso (2)' }).click();
@@ -1085,15 +1099,15 @@ let processoKiala = '';
     ok('turmas: sem autorização do director, o subdirector pedagógico não cria turmas; o director volta a autorizar');
     await p.close();
 
-    // A professora criada entra com o utilizador PJ (em minúsculas também) e a palavra-passe gerada, sem a trocar
+    // A professora criada entra com o utilizador numérico (em minúsculas também) e a palavra-passe gerada, sem a trocar
     p = await novaPagina(browser);
     await p.goto(`${URL}#/entrar?perfil=professor`);
-    await p.getByLabel('Utilizador ou email').fill(pj.toLowerCase());
+    await p.getByLabel('Utilizador ou telemóvel').fill(pj.toLowerCase());
     await p.getByLabel('Palavra-passe').fill(senhaGerada);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
     if (await p.locator('.lateral').getByRole('link', { name: 'Palavra-passe' }).count()) throw new Error('A palavra-passe gerida não se troca');
-    ok('a conta gerada entra com o utilizador PJ, sem trocar a palavra-passe (gerida pelo director)');
+    ok('a conta gerada entra com o utilizador numérico, sem trocar a palavra-passe (gerida pelo director)');
     await p.close();
 
     // 7. Telemóvel (360 px): professora a lançar notas

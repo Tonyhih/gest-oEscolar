@@ -130,19 +130,19 @@ cd web && npm install && npm run dev        # http://localhost:5173
 
 Utilizadores de teste (palavra-passe `Teste#2026`):
 
-| Email | Perfil |
-|---|---|
-| admin@plataforma.test | Administração da plataforma |
-| director@lda101.test | Director (escola de Luanda) |
-| subpedagogico@lda101.test | Subdirectora pedagógica |
-| subadministrativo@lda101.test | Subdirector administrativo |
-| secretaria@lda101.test | Secretaria |
-| lurdes@lda101.test | Professora (LP, HIS, GEO, EMC); directora da Iniciação A e da 6.ª A |
-| adao@lda101.test | Professor (MAT, CN, FIS); director da 7.ª A e da 9.ª A |
-| marta@hbo201.test | Professora do técnico-profissional (MAT, TIC, PROG) |
-| director@dem301.test, secretaria@dem301.test | Escola de demonstração (só na API em memória e no seed de desenvolvimento) |
+| Entrar com | Email da conta | Perfil |
+|---|---|---|
+| admin@plataforma.test | admin@plataforma.test | Administração da plataforma |
+| 1011 | director@lda101.test | Director (escola de Luanda) |
+| 1012 | subpedagogico@lda101.test | Subdirectora pedagógica |
+| 1013 | subadministrativo@lda101.test | Subdirector administrativo |
+| 1014 | secretaria@lda101.test | Secretaria |
+| 1015 | lurdes@lda101.test | Professora (LP, HIS, GEO, EMC); directora da Iniciação A e da 6.ª A |
+| 1016 ou 923 100 102 | adao@lda101.test | Professor (MAT, CN, FIS); director da 7.ª A e da 9.ª A |
+| 2015 | marta@hbo201.test | Professora do técnico-profissional (MAT, TIC, PROG) |
+| utilizador aleatório | director@dem301.test, secretaria@dem301.test | Escola de demonstração (só na API em memória e no seed de desenvolvimento) |
 
-Cada conta da equipa da escola tem também um utilizador PJ (aleatório, gerado pela base de dados): o director vê-o em Utilizadores e na lista de acessos em PDF.
+A equipa da escola entra com o utilizador (4 algarismos) ou o telemóvel, não com o email. Nas contas de teste acima o número é fixo (`NUMEROS_DEMO` em `api/scripts/demonstracao/seed.js`); nas outras é aleatório, gerado pela base de dados, e o director vê-o em Utilizadores e na lista de acessos em PDF. A API em memória escreve-os ao arrancar.
 | prof.lp@dem301.test, prof.mat@dem301.test, … (`prof.<sigla>@dem301.test`) | Os 12 professores da 7.ª A de demonstração (40 alunos, sem notas): LP, MAT, ING, BIO, FIS, QUI, GEO, HIS, EF, EMC, EVP e EL. O de LP é o director de turma. |
 
 ## 6. Publicação (GitHub Pages)

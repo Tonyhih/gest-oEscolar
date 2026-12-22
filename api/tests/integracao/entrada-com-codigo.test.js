@@ -7,7 +7,7 @@ import { criarContexto, A, alunoPorNome } from './contexto.js';
 // (n.º de processo ou telemóvel e o código). A conta é criada nesse momento, com o código como
 // palavra-passe provisória, e a pessoa escolhe logo a sua. A página antiga «Activar a conta» continua a servir.
 let ctx, graca, isabel, chave, secretaria;
-const entrar = (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const entrar = async (email, palavraPasse, perfil) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 const hmac = (codigo) => createHmac('sha256', chave).update(codigo.replace(/-/g, '')).digest('hex');
 /** Um código guardado como antes desta versão (só o HMAC, a caducar daqui a 30 dias). */
 const codigoAntigo = (alunoId, codigo, prazo = '30 days', criadoPor = secretaria.id) => ctx.um(`

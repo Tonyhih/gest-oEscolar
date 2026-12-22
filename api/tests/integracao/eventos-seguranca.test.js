@@ -8,7 +8,7 @@ let ctx;
 let linhas;
 let repor;
 const eventos = () => linhas.map((l) => JSON.parse(l));
-const entrar = (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse });
+const entrar = async (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
 
 beforeAll(async () => {
   ctx = await criarContexto();

@@ -50,9 +50,9 @@ const aluno = computed(() => perfil.value === 'aluno');
 /** Encarregado e aluno recebem da escola a conta já activa e recuperam a palavra-passe sozinhos. */
 const comCodigo = computed(() => encarregado.value || aluno.value);
 const quem = computed(() => (aluno.value ? { quem: 'aluno' } : {}));
-// A equipa da escola entra com o utilizador gerado pelo director (PJ…) ou com o email
-const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou utilizador' : aluno.value ? 'N.º de processo ou email' : 'Utilizador ou email'));
-const exemploCampo = computed(() => (encarregado.value ? '923 456 789' : aluno.value ? 'LDA-101-0008' : 'PJ7K2M9Q ou nome@escola.ao'));
+// A equipa da escola entra com o utilizador gerado pelo director (4 números) ou com o telemóvel (sem o +244)
+const rotuloCampo = computed(() => (encarregado.value ? 'Telemóvel ou utilizador' : aluno.value ? 'N.º de processo ou email' : 'Utilizador ou telemóvel'));
+const exemploCampo = computed(() => (encarregado.value ? '923 456 789' : aluno.value ? 'LDA-101-0008' : '4827 ou 923 456 789'));
 const ajuda = ref(null); // perfil cuja ajuda «Como aceder» está aberta
 const menuAberto = ref(false);
 

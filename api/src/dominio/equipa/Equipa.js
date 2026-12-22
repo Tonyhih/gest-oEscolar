@@ -1,4 +1,4 @@
-import { proibido, regra } from '../partilhado/erros.js';
+import { conflito, proibido, regra } from '../partilhado/erros.js';
 
 /** Nomes das funções na lista de acessos. */
 export const NOMES_FUNCOES = Object.freeze({
@@ -14,32 +14,60 @@ export const NOMES_FUNCOES = Object.freeze({
 export class Equipa {
   /**
    * Separa as linhas da importação: as que se criam e as recusadas, com o motivo (n.º de agente em falta
-   * nos professores, n.º de agente ou email já registado ou repetido no ficheiro).
-   * @param {{ nome: string, email?: string, perfil: string, numeroAgente?: string }[]} linhas
-   * @param {{ agentes: string[], emails: string[] }} existentes  já registados, em minúsculas
+   * nos professores, n.º de agente, email ou telemóvel já registado ou repetido no ficheiro).
+   * @param {{ nome: string, email?: string, telefone?: string, perfil: string, numeroAgente?: string }[]} linhas
+   * @param {{ agentes: string[], emails: string[], telefones?: string[] }} existentes  já registados (agentes e
+   *   emails em minúsculas; telemóveis normalizados, de contas da equipa)
    */
-  static separarImportacao(linhas, { agentes, emails }) {
+  static separarImportacao(linhas, { agentes, emails, telefones = [] }) {
     const registadosA = new Set(agentes);
     const registadosE = new Set(emails);
+    const registadosT = new Set(telefones);
     const vistosA = new Set();
     const vistosE = new Set();
+    const vistosT = new Set();
     const aCriar = [];
     const recusadas = [];
     linhas.forEach((l, i) => {
       const a = l.numeroAgente?.toLowerCase();
       const e = l.email?.toLowerCase();
+      const t = l.telefone;
       let motivo = null;
       if (l.perfil === 'professor' && !a) motivo = 'Falta o n.º de agente.';
       else if (a && registadosA.has(a)) motivo = `O n.º de agente ${l.numeroAgente} já está registado.`;
       else if (a && vistosA.has(a)) motivo = `O n.º de agente ${l.numeroAgente} repete-se no ficheiro.`;
       else if (e && registadosE.has(e)) motivo = `O email ${l.email} já tem conta.`;
       else if (e && vistosE.has(e)) motivo = `O email ${l.email} repete-se no ficheiro.`;
+      else if (t && registadosT.has(t)) motivo = `O telemóvel ${Equipa.telefoneLegivel(t)} já está noutra conta da equipa.`;
+      else if (t && vistosT.has(t)) motivo = `O telemóvel ${Equipa.telefoneLegivel(t)} repete-se no ficheiro.`;
       if (a) vistosA.add(a);
       if (e) vistosE.add(e);
+      if (t) vistosT.add(t);
       if (motivo) recusadas.push({ linha: i + 1, nome: l.nome, motivo });
       else aCriar.push({ ...l, linha: i + 1 });
     });
     return { aCriar, recusadas };
+  }
+
+  /** O número como as pessoas o escrevem: sem o 244 de Angola («923 456 789»). */
+  static telefoneLegivel(t) {
+    if (!t) return null;
+    const d = /^244(9\d{8})$/.exec(t)?.[1];
+    return d ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : `+${t}`;
+  }
+
+  /** Um telemóvel só pode estar numa conta da equipa (pode estar também numa de encarregado). */
+  static exigirTelefoneLivre(telefone, ocupados) {
+    if (telefone && ocupados.includes(telefone)) {
+      throw conflito(`O telemóvel ${Equipa.telefoneLegivel(telefone)} já está noutra conta da equipa.`);
+    }
+  }
+
+  /** O telemóvel com que se entra só se põe aqui nas contas da equipa; o do encarregado muda-se na ficha dele. */
+  static exigirContaDaEquipa(conta) {
+    if (['aluno', 'encarregado'].includes(conta.perfil)) {
+      throw regra('O telemóvel só se põe aqui nas contas da equipa da escola; o do encarregado muda-se na ficha dele.');
+    }
   }
 
   static exigirNaoSeDesactivar(u, id, estado) {
@@ -65,7 +93,7 @@ export class Equipa {
   /** Uma linha da lista de acessos: sem palavras-passe, só se foi gerada pelo sistema ou escolhida. */
   static linhaDeAcesso(r) {
     return {
-      nome: r.nome, perfil: NOMES_FUNCOES[r.perfil] ?? r.perfil, utilizador: r.nome_utilizador ?? '—', email: r.email,
+      nome: r.nome, perfil: NOMES_FUNCOES[r.perfil] ?? r.perfil, utilizador: r.nome_utilizador ?? '—', telefone: Equipa.telefoneLegivel(r.telefone), email: r.email,
       senha: r.senha_gerida ? 'Gerada' : 'Própria', gerida: r.senha_gerida, activo: r.estado === 'activo',
     };
   }

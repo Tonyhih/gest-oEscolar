@@ -8,8 +8,8 @@ let ctx, graca, helder, isabel, turmaA7, joana, telJoana;
 const CODIGO = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 const RECUPERACAO = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
-const entrar = (email, palavraPasse, perfil = 'encarregado') =>
-  ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const entrar = async (email, palavraPasse, perfil = 'encarregado') =>
+  ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 const comToken = (token) => ({
   get: (url) => ctx.anonimo().get(`/api/v1${url}`).set('Authorization', `Bearer ${token}`),
   post: (url, corpo) => ctx.anonimo().post(`/api/v1${url}`).set('Authorization', `Bearer ${token}`).send(corpo),

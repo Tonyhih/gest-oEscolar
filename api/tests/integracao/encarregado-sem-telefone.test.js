@@ -5,7 +5,7 @@ import { criarContexto, A, B, turmaDe, alunoPorNome } from './contexto.js';
 // (n.º de processo do educando, um hífen e dois algarismos) e uma palavra-passe que o encarregado troca
 // no primeiro acesso. Com telemóvel, o utilizador é o número e a palavra-passe provisória é o código.
 let ctx, graca, turmaA7, avo, tio;
-const entrar = (email, palavraPasse, perfil = 'encarregado') => ctx.anonimo().post('/api/v1/auth/login').send({ email, palavraPasse, perfil });
+const entrar = async (email, palavraPasse, perfil = 'encarregado') => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, perfil });
 const comToken = (token) => ({
   get: (url) => ctx.anonimo().get(`/api/v1${url}`).set('Authorization', `Bearer ${token}`),
   post: (url, corpo) => ctx.anonimo().post(`/api/v1${url}`).set('Authorization', `Bearer ${token}`).send(corpo),
@@ -44,7 +44,7 @@ describe('Encarregado sem telemóvel', () => {
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ tipo: 'utilizador', utilizador: 'LDA-101-0007-01', nova: false,
       encarregado: { id: avo.id, nome: 'Rosa Lukeny', contaActiva: true }, escola: { nome: expect.any(String) } });
-    expect(r.body.palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(r.body.palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(r.body.alunos.map((a) => a.nome)).toEqual(['Graça Lukeny']);
     palavraPasse = r.body.palavraPasse;
     const ficha = await ctx.como(A.secretaria).get(`/alunos/${graca.id}`);

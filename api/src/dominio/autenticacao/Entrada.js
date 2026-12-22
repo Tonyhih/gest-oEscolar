@@ -3,8 +3,8 @@
  * que opção aceita que perfis, como se lê o identificador escrito e quanto dura uma sessão.
  */
 
-/** Nome de utilizador gerado: «PJ» + 6 letras e números (sem I, O, 0 e 1). */
-export const NOME_UTILIZADOR = /^PJ[A-HJ-NP-Z2-9]{6}$/i;
+/** Nome de utilizador gerado da equipa da escola: 4 algarismos (5 ou 6 quando os de 4 se esgotarem), sem começar por 0. */
+export const NOME_UTILIZADOR = /^[1-9]\d{3,5}$/;
 
 /**
  * Uma sessão dura no máximo 7 dias desde a última entrada com a palavra-passe (ou o código de activação ou
@@ -28,6 +28,9 @@ export const ENTRADAS = {
   encarregado: { opcao: 'Encarregado', de: 'de um encarregado de educação', perfis: ['encarregado'] },
 };
 
+/** Contas da equipa da escola: entram com o utilizador (4 algarismos) ou o telemóvel, não com o email. */
+const EQUIPA_DA_ESCOLA = ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'professor', 'secretaria'];
+
 const MENSAGENS = {
   utilizador: 'Utilizador ou palavra-passe incorrectos.',
   email: 'Email ou palavra-passe incorrectos.',
@@ -47,6 +50,28 @@ export const Entrada = {
     // O encarregado sem telemóvel entra com o utilizador gerado (LDA-101-0008-01)
     if (perfil === 'encarregado' && (/[a-z]/i.test(identificador) || !telefoneValido(identificador))) return 'utilizador';
     return perfil === 'aluno' || /[a-z]/i.test(identificador) ? 'processo' : 'telefone';
+  },
+
+  /**
+   * A conta pode entrar com o email? A equipa da escola não (o email fica só para o confirmar e recuperar a
+   * palavra-passe); a administração da plataforma e os encarregados que o tenham sim.
+   */
+  entraComEmail(perfilDaConta) { return !EQUIPA_DA_ESCOLA.includes(perfilDaConta); },
+
+  /** Para quem da equipa escreveu o email e a palavra-passe certa: diz-lhe com que entrar. */
+  mensagemEntrarSemEmail(nomeUtilizador) {
+    return `A equipa da escola já não entra com o email. Entre com o seu utilizador${nomeUtilizador ? `, ${nomeUtilizador},` : ''} ou com o seu número de telemóvel.`;
+  },
+
+  /**
+   * Ordem de procura quando o identificador serve a várias contas (o telemóvel de um professor que também é
+   * encarregado): primeiro as da opção escolhida, para a palavra-passe certa abrir a conta certa.
+   */
+  porOpcao(perfilEscolhido, contas) {
+    const perfis = ENTRADAS[perfilEscolhido]?.perfis;
+    if (!perfis) return contas;
+    const daOpcao = (c) => perfis.includes(c.perfil);
+    return [...contas.filter(daOpcao), ...contas.filter((c) => !daOpcao(c))];
   },
 
   /** A mensagem para credenciais erradas, conforme a forma do identificador. */

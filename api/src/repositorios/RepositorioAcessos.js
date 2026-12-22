@@ -126,13 +126,14 @@ export class ConsultasAcessos {
   contaComUtilizador(id) { return this.#um('SELECT id, nome_utilizador, telefone FROM utilizadores WHERE id = $1', [id]); }
 
   contaPorTelefone(telefoneNormalizado) {
-    return this.#um('SELECT id, escola_id, perfil FROM utilizadores WHERE telefone = $1', [telefoneNormalizado]);
+    // Só as contas de encarregado: o mesmo número pode estar também na conta da equipa de um professor
+    return this.#um("SELECT id, escola_id, perfil FROM utilizadores WHERE telefone = $1 AND perfil = 'encarregado'", [telefoneNormalizado]);
   }
 
   /** A conta com este telemóvel e o código de recuperação (para a recuperação automática). */
   contaParaRecuperar(telefoneNormalizado) {
     return this.#um(`SELECT u.id, u.recuperacao_hash, u.estado, e.estado AS escola_estado
-      FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id WHERE u.telefone = $1`, [telefoneNormalizado]);
+      FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id WHERE u.telefone = $1 AND u.perfil = 'encarregado'`, [telefoneNormalizado]);
   }
 
   /** Contas de aluno com este n.º de processo (já limpo); o mesmo número pode existir em escolas diferentes. */
@@ -161,7 +162,7 @@ export class ConsultasAcessos {
   /** A conta criada sem telemóvel passa a entrar também com o número, se ele estiver livre. */
   acrescentarTelefoneSeLivre(id, telefoneNormalizado) {
     return this.#q(`UPDATE utilizadores SET telefone = $2 WHERE id = $1 AND telefone IS NULL
-      AND NOT EXISTS (SELECT 1 FROM utilizadores WHERE telefone = $2)`, [id, telefoneNormalizado]);
+      AND NOT EXISTS (SELECT 1 FROM utilizadores WHERE telefone = $2 AND perfil = 'encarregado')`, [id, telefoneNormalizado]);
   }
 
   /** Palavra-passe escolhida pela pessoa (activação e recuperação). */

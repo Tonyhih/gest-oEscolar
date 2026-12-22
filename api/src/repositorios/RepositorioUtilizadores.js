@@ -27,12 +27,12 @@ export class ConsultasUtilizadores {
 
   get #executor() { return { query: async (sql, p) => ({ rows: await this.#q(sql, p) }) }; }
 
-  /** A equipa da escola, com o nome de utilizador gerado (PJ…). */
+  /** A equipa da escola, com o nome de utilizador gerado (4 números). */
   equipa(escolaId, { perfil, pagina, limite }) {
     const p = [escolaId];
     let filtro = '';
     if (perfil) { p.push(perfil); filtro = 'AND perfil = $2'; }
-    return paginar(this.#executor, `SELECT id, nome, email, perfil, estado, nome_utilizador, senha_gerida FROM utilizadores
+    return paginar(this.#executor, `SELECT id, nome, email, telefone, perfil, estado, nome_utilizador, senha_gerida FROM utilizadores
                                     WHERE escola_id = $1 ${filtro} ORDER BY nome`, p, { pagina, limite });
   }
 
@@ -45,6 +45,12 @@ export class ConsultasUtilizadores {
   }
 
   /** Dos emails dados (em minúsculas), os que já têm conta. */
+  /** Que destes telemóveis já estão numa conta da equipa, em qualquer escola (fora a conta `excepto`). */
+  async telefonesOcupados(telefones, excepto = null) {
+    if (!telefones.length) return [];
+    return (await this.#q('SELECT t FROM telefones_da_equipa_ocupados($1, $2) AS t', [telefones, excepto])).map((r) => r.t);
+  }
+
   async emailsComConta(emails) {
     if (!emails.length) return [];
     return (await this.#q('SELECT lower(email) AS e FROM utilizadores WHERE lower(email) = ANY($1)', [emails])).map((r) => r.e);
@@ -62,6 +68,11 @@ export class ConsultasUtilizadores {
                      WHERE id = $1 AND escola_id = $2 RETURNING *`, [id, escolaId, nome ?? null, estado ?? null]);
   }
 
+  /** O telemóvel com que a pessoa da equipa entra (null tira-o). */
+  actualizarTelefone(id, escolaId, telefone) {
+    return this.#um('UPDATE utilizadores SET telefone = $3 WHERE id = $1 AND escola_id = $2 RETURNING *', [id, escolaId, telefone]);
+  }
+
   /** Palavra-passe gerida nova para uma conta da equipa (não do portal). */
   reporPalavraPasse(id, escolaId, campos) {
     return this.#um(`UPDATE utilizadores SET palavra_passe_hash = $3, trocar_palavra_passe = $4, senha_gerida = $5
@@ -72,7 +83,7 @@ export class ConsultasUtilizadores {
   /** A equipa da escola do director (sem ele), pela ordem das funções. */
   equipaParaAcessos(escolaId, directorId) {
     return this.#q(`
-      SELECT nome, email, perfil, estado, nome_utilizador, senha_gerida FROM utilizadores
+      SELECT nome, email, telefone, perfil, estado, nome_utilizador, senha_gerida FROM utilizadores
       WHERE escola_id = $1 AND perfil NOT IN ('aluno', 'encarregado') AND id <> $2
       ORDER BY array_position(ARRAY['subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'secretaria', 'professor'], perfil::text), nome`,
     [escolaId, directorId]);

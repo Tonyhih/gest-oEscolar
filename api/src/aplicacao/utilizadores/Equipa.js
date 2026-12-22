@@ -34,7 +34,7 @@ export class CasoDeUsoEquipa {
   }
 }
 
-/** RF07: a equipa da escola, com o nome de utilizador gerado (PJ…). */
+/** RF07: a equipa da escola, com o nome de utilizador gerado (4 números). */
 export class ListarEquipa extends CasoDeUsoEquipa {
   executar(u, filtros) { return this.consultas.equipa(u.escolaId, filtros); }
 }
@@ -44,10 +44,11 @@ export class ListarEquipa extends CasoDeUsoEquipa {
  * palavra-passe gerida; um professor recebe logo a ficha em professores.
  */
 export class CriarUtilizador extends CasoDeUsoEquipa {
-  async executar(u, { nome, email, perfil }) {
+  async executar(u, { nome, email, telefone, perfil }) {
+    if (telefone) Equipa.exigirTelefoneLivre(telefone, await this.consultas.telefonesOcupados([telefone]));
     const { palavraPasse, campos } = await this.senhaGerida();
     return this.repositorio.emTransaccao(async (uow) => {
-      const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome, email: email ?? null, perfil, ...campos });
+      const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome, email: email ?? null, telefone: telefone ?? null, perfil, ...campos });
       if (perfil === 'professor') await uow.inserirProfessor({ escola_id: u.escolaId, utilizador_id: novo.id });
       await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: novo.id, accao: 'criar', depois: publico(novo) });
       return { utilizador: publico(novo), palavraPasse };
@@ -64,6 +65,7 @@ export class ImportarEquipa extends CasoDeUsoEquipa {
     const emails = linhas.map((l) => l.email?.toLowerCase()).filter(Boolean);
     const { aCriar, recusadas } = Equipa.separarImportacao(linhas, {
       agentes: await this.consultas.numerosDeAgente(u.escolaId), emails: await this.consultas.emailsComConta(emails),
+      telefones: await this.consultas.telefonesOcupados(linhas.map((l) => l.telefone).filter(Boolean)),
     });
     // Os hashes calculam-se antes (em paralelo), para a transacção ser curta
     const senhas = await Promise.all(aCriar.map(() => this.senhaGerida()));
@@ -71,7 +73,9 @@ export class ImportarEquipa extends CasoDeUsoEquipa {
       const res = [];
       for (const [i, l] of aCriar.entries()) {
         const { palavraPasse, campos } = senhas[i];
-        const novo = await uow.inserirUtilizador({ escola_id: u.escolaId, nome: l.nome, email: l.email ?? null, perfil: l.perfil, ...campos });
+        const novo = await uow.inserirUtilizador({
+          escola_id: u.escolaId, nome: l.nome, email: l.email ?? null, telefone: l.telefone ?? null, perfil: l.perfil, ...campos,
+        });
         if (l.perfil === 'professor') await uow.inserirProfessor({ escola_id: u.escolaId, utilizador_id: novo.id, numero_agente: l.numeroAgente });
         res.push({ linha: l.linha, utilizador: publico(novo), numeroAgente: l.numeroAgente ?? null, palavraPasse });
       }
@@ -84,17 +88,20 @@ export class ImportarEquipa extends CasoDeUsoEquipa {
   }
 }
 
-/** RF09: alterar o nome ou desactivar. O histórico (notas lançadas) mantém-se. */
+/** RF09: alterar o nome ou o telemóvel, ou desactivar. O histórico (notas lançadas) mantém-se. */
 export class ActualizarUtilizador extends CasoDeUsoEquipa {
-  async executar(u, id, { nome, estado }) {
+  async executar(u, id, { nome, estado, telefone }) {
     Equipa.exigirNaoSeDesactivar(u, id, estado);
+    if (telefone) Equipa.exigirTelefoneLivre(telefone, await this.consultas.telefonesOcupados([telefone], id));
     return this.repositorio.emTransaccao(async (uow) => {
       const antes = await uow.utilizador(id, u.escolaId);
       if (!antes) throw naoEncontrado('Utilizador');
+      if (telefone !== undefined) Equipa.exigirContaDaEquipa(antes);
       if (antes.perfil === 'director' && antes.estado !== 'activo' && estado === 'activo') {
         Equipa.exigirReactivacaoPermitida(antes, estado, await uow.outroDirectorActivo(u.escolaId, id));
       }
-      const depois = await uow.actualizarNomeEstado(id, u.escolaId, { nome, estado });
+      let depois = await uow.actualizarNomeEstado(id, u.escolaId, { nome, estado });
+      if (telefone !== undefined) depois = await uow.actualizarTelefone(id, u.escolaId, telefone);
       await this.auditoria.registar(uow.cliente, u, { entidade: 'utilizador', entidadeId: id, accao: 'actualizar', antes: publico(antes), depois: publico(depois) });
       return publico(depois);
     });

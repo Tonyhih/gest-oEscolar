@@ -104,6 +104,8 @@ erDiagram
 | `021_pedidos_idempotentes.sql` | Tabela `pedidos_idempotentes` (utilizador, chave de envio, método, caminho, estado e resposta): um registo feito sem internet que chegue duas vezes ao servidor é gravado uma só vez; guardada 30 dias |
 | `028_autorizacao_turmas.sql` | `escolas.subpedagogico_cria_turmas` e `subadministrativo_cria_turmas` (por omissão `true`): o director autoriza ou não cada subdirector a criar turmas (RF102) |
 | `037_email_confirmado.sql` | `utilizadores.email_confirmado_em` (volta a `NULL` por gatilho quando o email muda) e tabela `ligacoes_email` (ligações de confirmação do email e de recuperação da palavra-passe: tipo, email para onde foi enviada, `resumo` SHA-256 do código, validade e uso; o código em si nunca é guardado), com RLS pela escola do utilizador |
+| `038_utilizador_numerico.sql` | `utilizadores.nome_utilizador` da equipa passa a 4 algarismos aleatórios (`gerar_nome_utilizador()`: 1000–9999, 5 e depois 6 algarismos quando os de 4 se esgotarem), únicos em toda a plataforma; as contas com «PJ…» recebem o número novo (o «PJ…» deixa de entrar; o email continua). O utilizador gerado do encarregado sem telemóvel não muda. |
+| `039_telefone_equipa.sql` | O telemóvel passa a entrar também na equipa da escola: `utilizadores_telefone_unico` deixa de ser só por `telefone` e passa a `(telefone, perfil = 'encarregado')`, para o mesmo número poder estar numa conta da equipa e numa de encarregado (um só de cada); `telefones_da_equipa_ocupados(text[], uuid)` (SECURITY DEFINER) diz que números já estão numa conta da equipa de qualquer escola, para a API recusar com uma mensagem clara (sob RLS, a escola só vê os seus). |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 
@@ -177,7 +179,7 @@ São dados **fictícios**, com a mesma palavra-passe para todos os utilizadores 
 
 | Escola | Classes e turmas | Utilizadores |
 |---|---|---|
-| Complexo Escolar Fictício n.º 101 (Luanda, Viana) | Iniciação A, 6.ª A (exame, 0–10), 7.ª A (0–20), 9.ª A (exame) | director@lda101.test, secretaria@lda101.test, lurdes@…, adao@…; aluno **Hélder Cassoma** (7.ª A), que entra com o n.º de processo `LDA-101-0008` |
+| Complexo Escolar Fictício n.º 101 (Luanda, Viana) | Iniciação A, 6.ª A (exame, 0–10), 7.ª A (0–20), 9.ª A (exame) | director@lda101.test (entra com 1011), secretaria@lda101.test (1014), lurdes@… (1015), adao@… (1016 ou 923 100 102); aluno **Hélder Cassoma** (7.ª A), que entra com o n.º de processo `LDA-101-0008` |
 | Instituto Médio Técnico Fictício do Huambo | 10.ª A, 12.ª A (exame) e 13.ª A (estágio), curso Técnico de Informática | director@hbo201.test, secretaria@…, coordenador@…, rui@…, marta@… |
 | — | — | admin@plataforma.test (administrador da plataforma) |
 
