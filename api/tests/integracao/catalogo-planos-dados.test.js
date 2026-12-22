@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migrações 041, 050 e 051)
+// Dados do catálogo nacional dos planos curriculares (migrações 041, 050, 051 e 052)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -51,6 +51,13 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
     expect((await todos(`SELECT curso || '|' || classe_codigo AS g FROM catalogo_planos
                           WHERE curso IN ('c044', 'c045', 'c046', 'c047') AND NOT completo ORDER BY 1`)).map((r) => r.g))
       .toEqual(['c045|12', 'c045|13']);
+    // Enfermagem: os tempos da 12.ª e da Gestão na 13.ª vêm da proposta dos ITS
+    const enf12 = await todos(`SELECT d.nome, pd.carga_horaria_semanal AS t FROM catalogo_plano_disciplinas pd
+      JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina WHERE pd.curso = 'c045' AND pd.classe_codigo = '12' AND pd.carga_horaria_semanal IS NOT NULL`);
+    expect(enf12.length).toBe(8);
+    expect(enf12.find((r) => r.nome === 'Farmacologia').t).toBe(3);
+    expect(await total('c045', '12')).toBe(22);
+    expect(await total('c045', '13')).toBe(28);
     expect(await um(`SELECT total_fonte, nota IS NOT NULL AS tem_nota FROM catalogo_planos WHERE curso = 'c010' AND classe_codigo = '12'`))
       .toEqual({ total_fonte: 32, tem_nota: true });
   });
