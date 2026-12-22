@@ -6,7 +6,7 @@ export class LancarDescritivas extends CasoDeUsoNotas {
   async executar(u, { turmaId, trimestre, itens, justificacao }) {
     const { turma, regime, acesso } = await this.turma(u, turmaId);
     acesso.exigirLancamentoDescritivo();
-    regime.exigirDescritiva();
+    this.exigirDoRegime(regime, 'avaliacaoDescritiva');
     (await this.repositorio.estadoTrimestre(turma, trimestre)).exigirLancavel(u, justificacao);
     await this.exigirMatriculasDaTurma(turma, itens.map((i) => i.matricula));
 
