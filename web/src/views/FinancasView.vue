@@ -1,7 +1,10 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api, descarregar } from '@/api/cliente.js';
+import { api } from '@/api/cliente.js';
+import { financas as recursoFinancas } from '@/api/recursos/financas.js';
+import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
@@ -31,7 +34,7 @@ let pedidoActual = 0;
 const encontrados = usePedido(async () => {
   const termo = pesquisa.value.trim();
   const n = ++pedidoActual;
-  const r = termo.length >= 2 ? await api.get('/alunos', { pesquisa: termo, limite: 10 }) : { dados: [] };
+  const r = termo.length >= 2 ? await recursoAlunos.listar({ pesquisa: termo, limite: 10 }) : { dados: [] };
   if (n !== pedidoActual) return encontrados.dados.value; // chegou uma resposta mais recente
   procurado.value = termo.length >= 2 ? termo : '';
   return r;
@@ -55,25 +58,24 @@ function escolher(a) {
 }
 
 // ---------------------------------------------------------------- Dívidas
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 const turmaDividas = ref('');
-const dividas = usePedido(() => api.get('/financas/dividas', { turma: turmaDividas.value || undefined }), { inicial: [] });
+const dividas = usePedido(() => recursoFinancas.dividas({ turma: turmaDividas.value || undefined }), { inicial: [] });
 const totalDividas = computed(() => dividas.dados.value.reduce((s, d) => s + d.total, 0));
 const escola = computed(() => auth.utilizador?.escola?.nome ?? '');
 const avisoDevedor = (d) => ligacaoWhatsApp(d.encarregado?.telefoneNormalizado, mensagemDevedor(d, escola.value));
 const nomeTurmaDividas = computed(() => turmas.dados.value.find((t) => t.id === turmaDividas.value)?.designacao);
-const pdfDividas = () => accao.correr(() => descarregar('/financas/dividas/pdf',
-  `propinas-em-atraso${nomeTurmaDividas.value ? `-${nomeTurmaDividas.value.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : ''}.pdf`,
+const pdfDividas = () => accao.correr(() => recursoFinancas.dividasPdf(`propinas-em-atraso${nomeTurmaDividas.value ? `-${nomeTurmaDividas.value.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : ''}.pdf`,
   { turma: turmaDividas.value || undefined }));
 
 // ---------------------------------------------------------------- Resumo
 const mes = ref(hoje().slice(0, 7));
-const resumo = usePedido(() => api.get('/financas/relatorio', { mes: mes.value }), { imediato: activo.value === 'resumo' });
-const pdfRelatorio = () => accao.correr(() => descarregar('/financas/relatorio/pdf', `relatorio-financeiro-${mes.value}.pdf`, { mes: mes.value }));
+const resumo = usePedido(() => recursoFinancas.relatorio({ mes: mes.value }), { imediato: activo.value === 'resumo' });
+const pdfRelatorio = () => accao.correr(() => recursoFinancas.relatorioPdf(`relatorio-financeiro-${mes.value}.pdf`, { mes: mes.value }));
 const percentagemDe = (v, total) => (total ? Math.round((100 * v) / total) : 0);
 
 // ---------------------------------------------------------------- Preçário
-const rubricas = usePedido(() => api.get('/financas/rubricas'), { inicial: [] });
+const rubricas = usePedido(() => recursoFinancas.rubricas(), { inicial: [] });
 const classes = usePedido(() => (ehDirector.value ? api.get('/classes') : Promise.resolve([])), { inicial: [] });
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const ORDEM_MESES = [9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -87,25 +89,25 @@ async function criarRubrica() {
     ...(nova.classe ? { classe: nova.classe } : {}),
     ...(nova.tipo === 'propina' ? { meses: nova.meses, diaVencimento: Number(nova.diaVencimento), multaPercentagem: Number(nova.multaPercentagem) } : {}),
   };
-  if (await accao.correr(() => api.post('/financas/rubricas', corpo), 'Rubrica criada.')) { Object.assign(nova, vazia()); rubricas.executar(); }
+  if (await accao.correr(() => recursoFinancas.criarRubrica(corpo), 'Rubrica criada.')) { Object.assign(nova, vazia()); rubricas.executar(); }
 }
 async function gerar(r) {
   if (!confirm(`Gerar as propinas "${r.nome}" para os alunos matriculados? Os meses já gerados não se repetem.`)) return;
-  const x = await accao.correr(() => api.post(`/financas/rubricas/${r.id}/gerar`));
+  const x = await accao.correr(() => recursoFinancas.gerarCobrancas(r.id));
   if (x) accao.sucesso.value = `${x.criadas} mensalidades geradas para ${x.alunos} alunos (${x.jaExistiam} já existiam).`;
 }
 async function alternar(r) {
-  if (await accao.correr(() => api.patch(`/financas/rubricas/${r.id}`, { activa: !r.activa }))) rubricas.executar();
+  if (await accao.correr(() => recursoFinancas.actualizarRubrica(r.id, { activa: !r.activa }))) rubricas.executar();
 }
 async function apagarRubrica(r) {
-  await accao.correr(() => api.delete(`/financas/rubricas/${r.id}`), `Rubrica «${r.nome}» apagada.`);
+  await accao.correr(() => recursoFinancas.apagarRubrica(r.id), `Rubrica «${r.nome}» apagada.`);
   rubricas.executar();
 }
 async function mudarValor(r) {
   const t = prompt(`Novo valor de "${r.nome}" (só para as cobranças futuras):`, String(Number(r.valor)).replace('.', ','));
   if (!t) return;
   const valor = Number(t.replace(/\s/g, '').replace(',', '.'));
-  if (await accao.correr(() => api.patch(`/financas/rubricas/${r.id}`, { valor }), 'Valor actualizado.')) rubricas.executar();
+  if (await accao.correr(() => recursoFinancas.actualizarRubrica(r.id, { valor }), 'Valor actualizado.')) rubricas.executar();
 }
 
 function mudar(s) {

@@ -38,4 +38,9 @@ export function rotasEstrutura(r, { auth, escola, controller: S, apagar: A }) {
   r.post('/planos-curriculares', ...CURSOS, v({ body: E.plano }), S.criarPlano);
   r.put('/planos-curriculares/:id', ...CURSOS, v({ params: paramsId, body: E.substituirPlano }), S.substituirPlano);
   r.delete('/planos-curriculares/:id', ...CURSOS, v({ params: paramsId }), A.plano);
+  // Catálogo nacional dos planos curriculares: cursos, disciplinas e grelhas; gravar o plano a partir dele
+  r.get('/catalogo/cursos', ...escola, S.cursosDoCatalogo);
+  r.get('/catalogo/disciplinas', ...escola, S.disciplinasDoCatalogo);
+  r.get('/catalogo/cursos/:codigo/classes/:classe', ...escola, v({ params: E.paramsGrelhaCatalogo }), S.grelhaDoCatalogo);
+  r.post('/planos-curriculares/do-catalogo', ...CURSOS, v({ body: E.planoDoCatalogo }), S.gravarPlanoDoCatalogo);
 }

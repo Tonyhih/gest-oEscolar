@@ -1,6 +1,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { api } from '@/api/cliente.js';
+import { conselho as recursoConselho } from '@/api/recursos/conselho.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
+import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as dataCurta, hoje, nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
@@ -13,7 +16,7 @@ const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
 const accao = useAccao();
 
-const cn = usePedido(() => api.get(`/turmas/${props.id}/conselho`));
+const cn = usePedido(() => recursoConselho.obter(props.id));
 const c = computed(() => cn.dados.value);
 const estado = computed(() => c.value?.estado);
 const podeVotar = computed(() => c.value?.podeGerir && estado.value === 'aberto');
@@ -39,7 +42,7 @@ const valoresVotados = computed(() => (c.value?.votos ?? []).reduce((s, v) => s 
 // ---------------------------------------------------------------- Abrir o conselho
 const abertura = reactive({ data: hoje(), presentes: [] });
 async function abrir() {
-  const r = await accao.correr(() => api.post(`/turmas/${props.id}/conselho`, abertura), 'Conselho de notas aberto.');
+  const r = await accao.correr(() => recursoConselho.abrir(props.id, abertura), 'Conselho de notas aberto.');
   if (r) cn.dados.value = r;
 }
 
@@ -58,14 +61,14 @@ async function gravarVoto(valores) {
   const v = voto.value;
   const corpo = [{ matricula: v.linha.matricula, disciplina: v.disciplina.id, valores,
                    ...(valores && v.justificacao.trim() ? { justificacao: v.justificacao.trim() } : {}) }];
-  const r = await accao.correr(() => api.put(`/turmas/${props.id}/conselho/votos`, corpo),
+  const r = await accao.correr(() => recursoConselho.gravarVotos(props.id, corpo),
     valores ? `Voto registado: ${v.disciplina.sigla} de ${v.linha.aluno.nome} passa a ${Math.min(v.calculada + valores, c.value.turma.escalaMaxima)}.`
       : 'Voto retirado.');
   if (r) { cn.dados.value = r; voto.value = null; relatorio.executar(); }
 }
 
 // ---------------------------------------------------------------- Mini-pautas
-const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
+const atribuicoes = usePedido(() => recursoTurmas.atribuicoes(props.id), { inicial: [] });
 /** O DT e a direcção vêem todas as disciplinas; os outros professores só as suas. */
 const disciplinasVisiveis = computed(() => {
   const todas = c.value?.disciplinas ?? [];
@@ -75,12 +78,12 @@ const disciplinasVisiveis = computed(() => {
 });
 const disciplina = ref(null);
 watch(disciplinasVisiveis, (ds) => { if (!disciplina.value && ds.length) disciplina.value = ds[0].id; }, { immediate: true });
-const resultados = usePedido(() => api.get(`/turmas/${props.id}/disciplinas/${disciplina.value}/resultados`), { imediato: false });
+const resultados = usePedido(() => recursoTurmas.resultados(props.id, disciplina.value), { imediato: false });
 watch([disciplina, separador], () => { if (separador.value === 'mini' && disciplina.value) resultados.executar(); });
 const r = computed(() => resultados.dados.value);
 const siglaDe = (id) => c.value?.disciplinas.find((d) => d.id === id)?.sigla ?? 'disciplina';
-const miniPautaPdf = (t) => accao.correr(() => descarregar(`/turmas/${props.id}/disciplinas/${disciplina.value}/mini-pauta`,
-  `mini-pauta-${siglaDe(disciplina.value)}-${t}-trimestre.pdf`, { trimestre: t }));
+const miniPautaPdf = (t) => accao.correr(() => notas.miniPautaPdf(props.id, disciplina.value,
+  `mini-pauta-${siglaDe(disciplina.value)}-${t}-trimestre.pdf`, t));
 
 // ---------------------------------------------------------------- Acta e relatório
 const acta = reactive({ data: '', presentes: [], observacoes: '' });
@@ -88,24 +91,24 @@ watch(() => c.value?.conselho, (k) => {
   if (k) Object.assign(acta, { data: k.data, presentes: [...k.presentes], observacoes: k.observacoes ?? '' });
 }, { immediate: true });
 async function gravarActa() {
-  const x = await accao.correr(() => api.patch(`/turmas/${props.id}/conselho`,
+  const x = await accao.correr(() => recursoConselho.actualizar(props.id,
     { data: acta.data, presentes: acta.presentes, observacoes: acta.observacoes.trim() || null }), 'Acta gravada.');
   if (x) { cn.dados.value = x; relatorio.executar(); }
 }
 async function fechar() {
   if (!confirm('Fechar a acta do conselho de notas? Os votos ficam definitivos; só o director a pode reabrir.')) return;
-  const x = await accao.correr(() => api.post(`/turmas/${props.id}/conselho/fechar`), 'Acta fechada. A pauta final está definitiva.');
+  const x = await accao.correr(() => recursoConselho.fechar(props.id), 'Acta fechada. A pauta final está definitiva.');
   if (x) { cn.dados.value = x; voto.value = null; relatorio.executar(); }
 }
 const motivoReabrir = ref('');
 async function reabrir() {
-  const x = await accao.correr(() => api.post(`/turmas/${props.id}/conselho/reabrir`, { motivo: motivoReabrir.value }), 'Acta reaberta.');
+  const x = await accao.correr(() => recursoConselho.reabrir(props.id, { motivo: motivoReabrir.value }), 'Acta reaberta.');
   if (x) { cn.dados.value = x; motivoReabrir.value = ''; relatorio.executar(); }
 }
-const relatorio = usePedido(() => api.get(`/turmas/${props.id}/conselho/relatorio`), { imediato: false });
+const relatorio = usePedido(() => recursoConselho.relatorio(props.id), { imediato: false });
 watch(separador, (s) => { if (s === 'acta' && !relatorio.dados.value) relatorio.executar(); });
 const rel = computed(() => relatorio.dados.value);
-const relatorioPdf = () => accao.correr(() => descarregar(`/turmas/${props.id}/conselho/relatorio`,
+const relatorioPdf = () => accao.correr(() => recursoConselho.relatorioPdf(props.id,
   `relatorio-conselho-${c.value.turma.designacao.replace(/\W+/g, '-')}.pdf`, { formato: 'pdf' }));
 const pct = (v) => (v === null || v === undefined ? '—' : `${String(v).replace('.', ',')}%`);
 const LINHAS_MOVIMENTO = [

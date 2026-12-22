@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue';
 import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { data as fData } from '@/util/formatar.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
@@ -74,12 +75,12 @@ function estado(a, t) {
 
 // Prazo prolongado só para uma turma (ano lectivo activo)
 const activo = computed(() => dados.value.find((a) => a.activo));
-const turmas = usePedido(() => api.get('/turmas'), { inicial: [] });
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
 const prolongamentos = usePedido(() => (activo.value ? api.get(`/anos-lectivos/${activo.value.id}/prolongamentos`) : Promise.resolve([])), { inicial: [], imediato: false });
 const nomeTurma = computed(() => Object.fromEntries(turmas.dados.value.map((t) => [t.id, t.designacao])));
 const pt = reactive({ turma: '', trimestre: 1, ate: '' });
 async function prolongarTurma(turma, trimestre, ate) {
-  const r = await accao.correr(() => api.put(`/turmas/${turma}/trimestres/${trimestre}/prolongamento`, { ate: ate || null }, undefined, { fila: false }),
+  const r = await accao.correr(() => recursoTurmas.prolongarTrimestre(turma, trimestre, { ate: ate || null }, undefined, { fila: false }),
     ate ? `${nomeTurma.value[turma] ?? 'Turma'}: prazo do ${trimestre}.º trimestre prolongado até ${fData(ate)}.`
       : `${nomeTurma.value[turma] ?? 'Turma'}: prolongamento do ${trimestre}.º trimestre retirado.`);
   if (r) { pt.turma = ''; pt.ate = ''; }

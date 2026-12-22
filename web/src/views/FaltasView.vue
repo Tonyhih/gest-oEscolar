@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { faltas as recursoFaltas } from '@/api/recursos/faltas.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje } from '@/util/formatar.js';
@@ -15,8 +17,8 @@ const route = useRoute();
 const router = useRouter();
 const accao = useAccao();
 
-const turma = usePedido(() => api.get(`/turmas/${props.id}`));
-const atribuicoes = usePedido(() => api.get(`/turmas/${props.id}/atribuicoes`), { inicial: [] });
+const turma = usePedido(() => recursoTurmas.obter(props.id));
+const atribuicoes = usePedido(() => recursoTurmas.atribuicoes(props.id), { inicial: [] });
 const minhas = computed(() => atribuicoes.dados.value.filter((a) => a.professor === auth.utilizador.professorId));
 const ehDT = computed(() => auth.dirige(props.id));
 
@@ -36,7 +38,7 @@ async function carregarDia() {
   if (!disciplina.value) return;
   carregandoDia.value = true;
   try {
-    const todas = await api.get(`/turmas/${props.id}/faltas`);
+    const todas = await recursoFaltas.daTurma(props.id);
     const doDia = todas.filter((f) => f.disciplina === disciplina.value && f.data === dia.value);
     faltaram.value = new Set(doDia.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula));
     vermelhas.value = new Map(doDia.filter((f) => f.tipo === 'disciplinar').map((f) => [f.matricula, f]));
@@ -54,14 +56,14 @@ function alternar(m) {
 }
 async function gravarFaltas() {
   const lista = [...faltaram.value].filter((m) => !vermelhas.value.has(m));
-  const r = await accao.correr(() => api.put(`/turmas/${props.id}/disciplinas/${disciplina.value}/faltas`, lista, { data: dia.value }),
+  const r = await accao.correr(() => recursoFaltas.marcar(props.id, disciplina.value, lista, { data: dia.value }),
     `Faltas de ${fData(dia.value)} gravadas.`);
   if (r) { faltaram.value = new Set(r.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula)); if (verResumo.value) resumo.executar(); }
 }
 async function faltaVermelha(a) {
   const ocorrencia = prompt(`Falta vermelha (disciplinar) de ${a.nome} em ${fData(dia.value)}.\nDescreva a ocorrência (o encarregado é avisado no portal):`);
   if (!ocorrencia || ocorrencia.trim().length < 3) return;
-  const f = await accao.correr(() => api.post(`/turmas/${props.id}/disciplinas/${disciplina.value}/faltas-disciplinares`,
+  const f = await accao.correr(() => recursoFaltas.marcarDisciplinar(props.id, disciplina.value,
     { matricula: a.matricula, data: dia.value, ocorrencia: ocorrencia.trim() }), `Falta vermelha registada para ${a.nome}.`);
   if (f) { await carregarDia(); if (verResumo.value) { resumo.executar(); disciplinares.executar(); } }
 }
@@ -69,21 +71,21 @@ async function faltaVermelha(a) {
 // ---------------------------------------------------------------- Resumo e justificação (director de turma e director)
 const verResumo = computed(() => ehDT.value || auth.pedagogica);
 const trimestre = ref(1);
-const resumo = usePedido(() => (verResumo.value ? api.get(`/turmas/${props.id}/faltas/resumo`, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
-const porJustificar = usePedido(() => (ehDT.value ? api.get(`/turmas/${props.id}/faltas`, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
-const disciplinares = usePedido(() => (verResumo.value ? api.get(`/turmas/${props.id}/faltas`, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
+const resumo = usePedido(() => (verResumo.value ? recursoFaltas.resumo(props.id, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
+const porJustificar = usePedido(() => (ehDT.value ? recursoFaltas.daTurma(props.id, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
+const disciplinares = usePedido(() => (verResumo.value ? recursoFaltas.daTurma(props.id, { trimestre: trimestre.value }) : Promise.resolve([])), { inicial: [] });
 const listaVermelhas = computed(() => disciplinares.dados.value.filter((f) => f.tipo === 'disciplinar'));
 watch(trimestre, () => { resumo.executar(); porJustificar.executar(); disciplinares.executar(); });
 async function anularVermelha(f) {
   const motivo = prompt(`Anular a falta vermelha de ${f.aluno.nome} (${f.sigla}, ${fData(f.data)})? Indique o motivo:`);
   if (!motivo || motivo.trim().length < 3) return;
-  if (await accao.correr(() => api.post(`/faltas/${f.id}/anular`, { motivo: motivo.trim() }), 'Falta vermelha anulada.')) { resumo.executar(); disciplinares.executar(); }
+  if (await accao.correr(() => recursoFaltas.anular(f.id, { motivo: motivo.trim() }), 'Falta vermelha anulada.')) { resumo.executar(); disciplinares.executar(); }
 }
 const injustificadas = computed(() => porJustificar.dados.value.filter((f) => f.estado === 'injustificada' && f.tipo !== 'disciplinar'));
 async function justificar(f) {
   const motivo = prompt(`Motivo da falta de ${f.aluno.nome} a ${f.sigla} (${fData(f.data)}):`);
   if (!motivo) return;
-  await accao.correr(() => api.post(`/faltas/${f.id}/justificar`, { motivo }), 'Falta justificada.');
+  await accao.correr(() => recursoFaltas.justificar(f.id, { motivo }), 'Falta justificada.');
   resumo.executar();
   porJustificar.executar();
 }

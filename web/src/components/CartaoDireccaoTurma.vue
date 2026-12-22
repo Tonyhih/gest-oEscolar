@@ -1,13 +1,13 @@
 <script setup>
 import { computed } from 'vue';
-import { api } from '@/api/cliente.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido } from '@/composables/usePedido.js';
 import { resumoCurto } from '@/util/direccaoTurma.js';
 
 // Cartão de uma turma dirigida, com o essencial do painel (Início e escolha da turma):
 // estado do trimestre, faltas por justificar e alunos em risco. Abre o painel da turma.
 const props = defineProps({ turma: { type: Object, required: true } });
-const painel = usePedido(() => api.get(`/turmas/${props.turma.id}/direccao`));
+const painel = usePedido(() => recursoTurmas.direccao(props.turma.id));
 const itens = computed(() => resumoCurto(painel.dados.value));
 const ICONES = { ok: '✓', aviso: '!', perigo: '!', neutro: '·' };
 </script>

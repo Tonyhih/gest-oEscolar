@@ -174,6 +174,41 @@ export class ConsultasEstrutura {
   planoDaEscola(id, escolaId) { return this.#um(`${SQL_PLANO} WHERE p.id = $1 AND p.escola_id = $2`, [id, escolaId]); }
   inserirPlano(dados) { return inserir(this.#executor, 'planos_curriculares', dados); }
 
+  // ---------------------------------------------------------------------- Catálogo nacional dos planos (migração 040)
+
+  /** Os cursos do catálogo, com as classes que têm grelha e o curso da escola já ligado a cada um. */
+  catalogoCursos(escolaId) {
+    return this.#q(`
+      SELECT cc.codigo, cc.nome, cc.sigla, cc.ciclo, cc.ramo, cc.area, cc.com_curso, cc.pos_laboral,
+             coalesce((SELECT json_agg(json_build_object('classe', p.classe_codigo, 'completo', p.completo, 'oficial', f.oficial)
+                                       ORDER BY k.ordem)
+                       FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
+                       JOIN classes_catalogo k ON k.codigo = p.classe_codigo
+                       WHERE p.curso = cc.codigo), '[]') AS classes,
+             (SELECT c.id FROM cursos c WHERE c.escola_id = $1 AND c.catalogo_curso = cc.codigo) AS curso_da_escola
+      FROM catalogo_cursos cc ORDER BY cc.ordem`, [escolaId]);
+  }
+
+  cursoDoCatalogo(codigo) { return this.#um('SELECT * FROM catalogo_cursos WHERE codigo = $1', [codigo]); }
+
+  /** A grelha de um curso do catálogo numa classe: fonte, avisos e disciplinas pela ordem da fonte. */
+  grelhaDoCatalogo(curso, classeCodigo) {
+    return this.#um(`
+      SELECT p.curso, p.classe_codigo AS classe, p.completo, p.total_fonte, p.nota,
+             json_build_object('titulo', f.titulo, 'url', f.url, 'oficial', f.oficial, 'nota', f.nota) AS fonte,
+             coalesce((SELECT json_agg(json_build_object('codigo', d.codigo, 'nome', d.nome, 'sigla', d.sigla,
+                                                         'nomesOriginais', d.nomes_originais,
+                                                         'cargaHorariaSemanal', pd.carga_horaria_semanal,
+                                                         'componente', pd.componente, 'chave', pd.chave,
+                                                         'nomeOriginal', pd.nome_original) ORDER BY pd.ordem)
+                       FROM catalogo_plano_disciplinas pd JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina
+                       WHERE pd.curso = p.curso AND pd.classe_codigo = p.classe_codigo), '[]') AS disciplinas
+      FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
+      WHERE p.curso = $1 AND p.classe_codigo = $2`, [curso, classeCodigo]);
+  }
+
+  disciplinasDoCatalogo() { return this.#q('SELECT codigo, nome, sigla, nomes_originais FROM catalogo_disciplinas ORDER BY nome'); }
+
   /** Troca as disciplinas do plano (só numa transacção). `linhas` já em snake_case (colunas()). */
   async substituirDisciplinasDoPlano(planoId, linhas) {
     await this.#q('DELETE FROM plano_disciplinas WHERE plano_id = $1', [planoId]);

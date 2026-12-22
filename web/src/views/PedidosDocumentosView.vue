@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, dataHora } from '@/util/formatar.js';
@@ -34,7 +35,7 @@ const vazio = () => ({ aluno: null, tipo: 'declaracao_frequencia', descricao: ''
 const novo = reactive(vazio());
 const pesquisa = ref('');
 const encontrados = usePedido(() => (pesquisa.value.trim().length >= 2
-  ? api.get('/alunos', { pesquisa: pesquisa.value.trim(), limite: 8 }) : Promise.resolve({ dados: [] })), { inicial: { dados: [] }, imediato: false });
+  ? recursoAlunos.listar({ pesquisa: pesquisa.value.trim(), limite: 8 }) : Promise.resolve({ dados: [] })), { inicial: { dados: [] }, imediato: false });
 let espera;
 function pesquisar() {
   clearTimeout(espera);
