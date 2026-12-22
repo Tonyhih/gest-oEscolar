@@ -146,3 +146,13 @@ A Cloudflare fica entre os utilizadores e a VPS, com o DNS em modo *proxied* (nu
 - **Latência:** a VPS fica em Manchester e o Neon em Frankfurt. Cada consulta à base acrescenta cerca de 15 a 20 ms de ida e volta. Um pedido típico faz poucas consultas, por isso o efeito é pequeno. Se for preciso, a base pode passar mais tarde para uma região mais próxima.
 - **Recursos:** o plano KVM 1 tem 1 vCPU e 4 GB. A API e o Caddy usam menos de 300 MB em repouso, e `BD_POOL_MAX` limita as ligações ao Neon.
 - **Segurança:** a API corre como `node`, sem root, e não está exposta, porque só o Caddy publica portas. O Caddy envia HSTS, `X-Frame-Options: DENY`, `frame-ancestors 'none'` e `nosniff`, e esconde o cabeçalho `Server`. A API confia em um salto de proxy (`trust proxy 1`), que é o Caddy.
+
+## 6. Vigilância e avisos
+
+- **Aviso quando o site cai.** O workflow `vigilancia.yml` corre de 10 em 10 minutos e confirma que `https://pjschool.tech/` e `/api/v1/saude` respondem. Faz três tentativas, com 30 s entre elas, antes de dar falha.
+  - Quando falha, o GitHub envia um email a quem mudou o horário do workflow pela última vez. O email vai para o endereço de notificações dessa conta: em *Settings › Notifications › Actions*, deixar ligado «Only notify for failed workflows».
+  - O GitHub pode atrasar as execuções agendadas alguns minutos nas horas de mais uso.
+  - Para testar à mão: separador *Actions › Vigilância do pjschool.tech › Run workflow*.
+- **Estado da API no Docker.** O `docker-compose` tem um `healthcheck` que chama `/api/v1/saude` dentro do contentor de 30 em 30 s. O Docker Manager da Hostinger mostra a API como *healthy* ou *unhealthy*.
+  - O `restart: unless-stopped` reinicia a API quando o processo termina. Uma API que fica *unhealthy* sem terminar não é reiniciada sozinha: o aviso por email é que chama alguém.
+
