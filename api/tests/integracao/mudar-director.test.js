@@ -129,6 +129,20 @@ describe('Mudar para uma conta nova; o director anterior fica desactivado', () =
     expect((await conta(ctx, B.director)).estado).toBe('inactivo');
   });
 
+  it('com o telemóvel: o novo director entra também com ele; um número já da equipa é recusado', async () => {
+    const escola = await escolaId(ctx, 'HBO-201');
+    const comTel = await ctx.como(ADMIN).post(`/plataforma/escolas/${escola}/director/mudar`)
+      .send({ novo: { nome: 'Director Com Telemóvel Fictício', email: 'tel.director@hbo201.test', telefone: '923 610 620' }, anterior: 'professor' });
+    expect(comTel.status).toBe(200);
+    expect(comTel.body.utilizador.telefone).toBe('244923610620');
+    const entrada = await ctx.anonimo().post('/api/v1/auth/login')
+      .send({ email: '923610620', palavraPasse: comTel.body.palavraPasseProvisoria, perfil: 'director' });
+    expect([entrada.status, entrada.body.utilizador?.id]).toEqual([200, comTel.body.utilizador.id]);
+    const repetido = await ctx.como(ADMIN).post(`/plataforma/escolas/${escola}/director/mudar`)
+      .send({ novo: { nome: 'Outro Fictício', email: 'outro.tel@hbo201.test', telefone: '+244 923 610 620' } });
+    expect([repetido.status, repetido.body.mensagem]).toEqual([409, 'O telemóvel 923 610 620 já está noutra conta da equipa.']);
+  });
+
   it('um email que já tem conta é recusado', async () => {
     const e = await ctx.como(ADMIN).post(`/plataforma/escolas/${await escolaId(ctx, 'HBO-201')}/director/mudar`)
       .send({ novo: { nome: 'Outra Pessoa', email: B.secretaria } });

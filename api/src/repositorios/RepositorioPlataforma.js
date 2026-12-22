@@ -58,6 +58,12 @@ export class ConsultasPlataforma {
 
   inserirUtilizador(linha) { return inserir(this.#executor, 'utilizadores', linha); }
 
+  /** Que destes telemóveis já estão numa conta da equipa, em qualquer escola (migração 039). */
+  async telefonesOcupados(telefones) {
+    if (!telefones.length) return [];
+    return (await this.#q('SELECT t FROM telefones_da_equipa_ocupados($1) AS t', [telefones])).map((r) => r.t);
+  }
+
   /** As pessoas activas da escola com estes perfis, o director primeiro e depois pela ordem dos perfis. */
   pessoasActivas(escolaId, perfis) {
     return this.#q(`
