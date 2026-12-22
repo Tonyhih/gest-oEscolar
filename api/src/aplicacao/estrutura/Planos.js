@@ -3,6 +3,7 @@ import { naoEncontrado } from '../../middleware/erros.js';
 import { RegrasEstrutura } from '../../dominio/estrutura/index.js';
 import { CasoDeUsoEstrutura } from './CasoDeUsoEstrutura.js';
 import { verificarCoordenacao } from './partilhado.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /** Planos curriculares (RF13), com as disciplinas-chave e os componentes de formação. */
 class CasoDeUsoPlanos extends CasoDeUsoEstrutura {
@@ -25,10 +26,10 @@ export class ListarPlanos extends CasoDeUsoPlanos {
 export class CriarPlano extends CasoDeUsoPlanos {
   async executar(u, { classe, curso, disciplinas }) {
     await this.verificarCoordenacao(u, curso);
-    const id = await this.repositorio.emTransaccao(async (uow) => {
+    const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const plano = await uow.inserirPlano(colunas({ escolaId: u.escolaId, classeId: classe, cursoId: curso ?? null }));
       await uow.substituirDisciplinasDoPlano(plano.id, this.linhas(u, plano.id, disciplinas));
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'plano_curricular', entidadeId: plano.id, accao: 'criar', depois: { disciplinas } });
+      eventos.registar(new DadosAlterados(u, { entidade: 'plano_curricular', entidadeId: plano.id, accao: 'criar', depois: { disciplinas } }));
       return plano.id;
     });
     return camel(await this.consultas.plano(id));
@@ -40,10 +41,10 @@ export class SubstituirPlano extends CasoDeUsoPlanos {
     const plano = await this.consultas.planoDaEscola(id, u.escolaId);
     if (!plano) throw naoEncontrado('Plano curricular');
     await this.verificarCoordenacao(u, plano.curso);
-    await this.repositorio.emTransaccao(async (uow) => {
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
       await uow.substituirDisciplinasDoPlano(id, this.linhas(u, id, disciplinas));
-      await this.auditoria.registar(uow.cliente, u, { entidade: 'plano_curricular', entidadeId: id, accao: 'substituir',
-                                                      antes: { disciplinas: plano.disciplinas }, depois: { disciplinas } });
+      eventos.registar(new DadosAlterados(u, { entidade: 'plano_curricular', entidadeId: id, accao: 'substituir',
+                                                      antes: { disciplinas: plano.disciplinas }, depois: { disciplinas } }));
     });
     return camel(await this.consultas.plano(id));
   }

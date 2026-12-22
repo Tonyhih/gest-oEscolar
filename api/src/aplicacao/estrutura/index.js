@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. As leituras partilhadas com
 // outros módulos (ano activo, coordenação de cursos) estão em partilhado.js.
 import { RepositorioEstrutura } from '../../repositorios/RepositorioEstrutura.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { ListarAnos, CriarAno, ActualizarAno, ActivarAno, ListarProlongamentos, ProlongarTrimestreTurma } from './AnosLectivos.js';
 import { CatalogoClasses, ListarClasses, CriarClasse, ActualizarClasse } from './Classes.js';
 import { ListarCursos, CriarCurso, ActualizarCurso, ListarDisciplinas, CriarDisciplina, ActualizarDisciplina } from './CursosDisciplinas.js';
@@ -19,8 +19,8 @@ export { anoActivo, verificarCoordenacao } from './partilhado.js';
 /** As dependências dos casos de uso da estrutura, sobre a ligação do pedido. */
 export function dependenciasEstrutura(ligacao) {
   return {
-    repositorio: new RepositorioEstrutura(ligacao, ligacao.contexto),
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
+    // Os eventos da estrutura vão para a auditoria pelo observador, na mesma transacção (F4.2)
+    repositorio: new RepositorioEstrutura(ligacao, ligacao.contexto, { publicador }),
   };
 }
 
