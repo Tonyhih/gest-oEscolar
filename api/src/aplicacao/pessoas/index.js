@@ -2,7 +2,7 @@
 // sobre a ligação do pedido (req.bd), já no ContextoEscola do utilizador. O que outros módulos usam (ficha
 // do aluno, inserir aluno e encarregado, encarregado por telefone) está em partilhado.js.
 import { RepositorioPessoas } from '../../repositorios/RepositorioPessoas.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { ListarAlunos, ObterAluno, CriarAluno, ActualizarAluno, DefinirEncarregados } from './Alunos.js';
 import { ListarEncarregados, CriarEncarregado, ListarProfessores, CriarProfessor, ActualizarProfessor } from './EncarregadosProfessores.js';
 
@@ -15,8 +15,8 @@ export { obterAluno, inserirAluno, inserirEncarregadoPrincipal, encarregadoPorTe
 /** As dependências dos casos de uso das pessoas, sobre a ligação do pedido. */
 export function dependenciasPessoas(ligacao) {
   return {
-    repositorio: new RepositorioPessoas(ligacao, ligacao.contexto),
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
+    // Os eventos das pessoas vão para a auditoria pelo observador, na mesma transacção (F4.2)
+    repositorio: new RepositorioPessoas(ligacao, ligacao.contexto, { publicador }),
   };
 }
 

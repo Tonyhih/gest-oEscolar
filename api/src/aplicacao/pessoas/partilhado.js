@@ -1,7 +1,7 @@
 import { camel, colunas } from '../../util/sql.js';
 import { naoEncontrado } from '../../middleware/erros.js';
 import { normalizarTelefone } from '../../util/telefone.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 import { Aluno, Encarregado } from '../../dominio/pessoas/index.js';
 import { ConsultasPessoas } from '../../repositorios/RepositorioPessoas.js';
 
@@ -31,16 +31,22 @@ export async function obterAluno(bd, u, id, consultas = ConsultasPessoas.de(bd))
 /**
  * Insere um aluno dentro de uma transacção já aberta (usado também pelas matrículas).
  * Sem número de processo, gera o seguinte da escola: CODIGO-0001, CODIGO-0002…
- * Com `consultas` e `auditoria`, usa as do caso de uso (as da transacção e a auditoria injectada).
+ * `eventos` é a lista de eventos da unidade de trabalho de quem chama: a criação vai para a auditoria pelo
+ * observador, na mesma transacção (Fase 4, F4.2). Com `consultas`, usa as da transacção do caso de uso.
+ * @param {any} c
+ * @param {any} u
+ * @param {any} dados
+ * @param {{ consultas?: any, eventos: import('../../dominio/partilhado/eventos.js').EventosDaOperacao }} opcoes
  */
-export async function inserirAluno(c, u, dados, { consultas = ConsultasPessoas.de(c), auditoria = { registar } } = {}) {
+export async function inserirAluno(c, u, dados, { consultas = ConsultasPessoas.de(c), eventos }) {
+  if (!eventos) throw new TypeError('inserirAluno corre dentro de uma unidade de trabalho: falta a lista de eventos.');
   let { numeroProcesso } = dados;
   if (!numeroProcesso) {
     const e = await consultas.codigoEAlunosDaEscola(u.escolaId);
     numeroProcesso = Aluno.numeroProcessoSeguinte(e.codigo, e.n);
   }
   const aluno = await consultas.inserirAluno(colunas({ ...Aluno.camposDoPedido(dados), numeroProcesso, escolaId: u.escolaId }));
-  await auditoria.registar(c, u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'criar' });
+  eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: aluno.id, accao: 'criar' }));
   return aluno;
 }
 

@@ -4,7 +4,7 @@ import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 /**
  * Base dos casos de uso das matrículas (fase 4). Dependências (injecção manual):
  *   repositorio  RepositorioMatriculas da ligação do pedido
- *   pessoas      { inserirAluno(c, u, dados), inserirEncarregadoPrincipal(c, u, alunoId, dados) }
+ *   pessoas      { inserirAluno(c, u, dados, { eventos }), inserirEncarregadoPrincipal(c, u, alunoId, dados) }
  *   acessos      { codigoNaMatricula(c, u, chave, encarregadoId) }
  *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (emTransaccao(async (uow,
@@ -39,7 +39,7 @@ export class CasoDeUsoMatriculas {
 
   /** Cria o aluno (e o encarregado, se indicado) e matricula-o. */
   async criarAlunoEMatricular(uow, eventos, u, turma, { aluno, encarregado }) {
-    const a = await this.pessoas.inserirAluno(uow.cliente, u, aluno);
+    const a = await this.pessoas.inserirAluno(uow.cliente, u, aluno, { eventos });
     const ee = encarregado ? await this.pessoas.inserirEncarregadoPrincipal(uow.cliente, u, a.id, encarregado) : null;
     const m = await this.criarMatricula(uow, eventos, u, { alunoId: a.id, turma });
     return { id: m.id, encarregadoId: ee?.id ?? null };
