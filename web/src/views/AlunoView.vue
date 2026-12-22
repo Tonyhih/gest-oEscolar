@@ -99,7 +99,8 @@ function editar() {
                    morada: a.morada ?? '', telefone: a.telefone ?? '', nomePai: a.nomePai ?? '', nomeMae: a.nomeMae ?? '',
                    municipioNaturalidade: a.municipioNaturalidade ?? '', provinciaNaturalidade: a.provinciaNaturalidade ?? '',
                    nacionalidade: a.nacionalidade ?? 'Angolana', documentoTipo: a.documentoTipo ?? 'bi', documentoNumero: a.documentoNumero ?? '',
-                   documentoEmissaoLocal: a.documentoEmissaoLocal ?? '', documentoEmissaoData: a.documentoEmissaoData ?? '' };
+                   documentoEmissaoLocal: a.documentoEmissaoLocal ?? '', documentoEmissaoData: a.documentoEmissaoData ?? '',
+                   documentoEmissaoEntidade: a.documentoEmissaoEntidade ?? '' };
 }
 async function gravar() {
   const { documentoTipo, documentoNumero, ...resto } = edicao.value;
@@ -216,6 +217,7 @@ async function confirmar() {
                 <div class="col-4"><label class="form-label" for="ed-dtipo">Documento</label>
                   <select id="ed-dtipo" v-model="edicao.documentoTipo" class="form-select"><option value="bi">B.I.</option><option value="cedula">Cédula</option><option value="passaporte">Passaporte</option></select></div>
                 <div class="col-8"><label class="form-label" for="ed-dnum">N.º do documento</label><input id="ed-dnum" v-model="edicao.documentoNumero" class="form-control" /></div>
+                <div class="col-12"><label class="form-label" for="ed-dent">Passado por</label><input id="ed-dent" v-model="edicao.documentoEmissaoEntidade" class="form-control" placeholder="Arquivo de Identificação" maxlength="120" /></div>
                 <div class="col-6"><label class="form-label" for="ed-dloc">Emitido pelo arquivo de</label><input id="ed-dloc" v-model="edicao.documentoEmissaoLocal" class="form-control" placeholder="Ex.: Luanda" /></div>
                 <div class="col-6"><label class="form-label" for="ed-ddata">Data de emissão</label><input id="ed-ddata" v-model="edicao.documentoEmissaoData" type="date" class="form-control" /></div>
               </div>

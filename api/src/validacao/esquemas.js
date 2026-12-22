@@ -202,6 +202,8 @@ export const aluno = z.object({
   municipioNaturalidade: texto(2, 100).optional(),
   provinciaNaturalidade: texto(2, 100).optional(),
   documentoEmissaoLocal: texto(2, 100).optional(),
+  // «passado pelo …» (Arquivo de Identificação, Direcção Nacional de Identificação, SME…)
+  documentoEmissaoEntidade: texto(3, 120).optional(),
   documentoEmissaoData: data.optional(),
   nacionalidade: texto(2, 60).optional(),
 });
@@ -311,6 +313,9 @@ export const dadosEscola = z.object({
   telefone: contacto(6, 40), emailContacto: z.union([z.literal(''), z.string().trim().toLowerCase().email('Email inválido.').max(200)]).optional(),
   morada: contacto(3, 200), horarioAtendimento: contacto(3, 120), instrucoesPagamento: contacto(3, 500),
   propinasNoPortalAluno: z.boolean().optional(),
+  // Certificados (DE 479/18): quem dá o visto ('' apaga), a fórmula do técnico médio e a data de nascimento
+  vistoNome: contacto(3, 120), formulaCfcTecnico: z.enum(['2pc_pap', '4ma_pap_nec']).optional(),
+  certificadoMostraNascimento: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
 const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico']);

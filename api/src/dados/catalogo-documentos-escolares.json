@@ -1,0 +1,2404 @@
+{
+ "titulo": "Catálogo de documentos escolares de Angola para o PJschool",
+ "versao": "2026-12-22",
+ "notas": [
+  "Modelos oficiais = DE 479/18 (os únicos publicados). O DP 227/25 já exige QR, código, Identificador Único e nível QNQ, mas os modelos novos ainda não saíram.",
+  "Os campos entre chavetas são os dados que o PJschool tem de preencher; ver «campos» para onde estão no sistema.",
+  "Termos e declarações de frequência não têm modelo oficial publicado: os modelos aqui são do PJschool ou propostas.",
+  "Os cursos vêm de /mnt/project-files/planos-curriculares/catalogo-planos-curriculares.json."
+ ],
+ "decisoes": [
+  {
+   "n": 1,
+   "escolha": "Fórmula final do técnico médio",
+   "decisao": "Configurável por escola; por omissão (2 × PC + PAP) / 3 do modelo oficial; alternativa (4 × MA + PAP + NEC) / 6. Confirmar num instituto visitado.",
+   "config": {
+    "formula_cfc_tecnico": {
+     "omissao": "(2*PC+PAP)/3",
+     "alternativas": [
+      "(4*MA+PAP+NEC)/6"
+     ]
+    }
+   }
+  },
+  {
+   "n": 2,
+   "escolha": "Visto Municipal/Provincial",
+   "decisao": "Campo na escola com o nome de quem visa, impresso no canto superior esquerdo."
+  },
+  {
+   "n": 3,
+   "escolha": "Data de nascimento e nacionalidade no certificado",
+   "decisao": "Saem (como no modelo); interruptor na escola para as voltar a pôr.",
+   "config": {
+    "certificado_mostra_nascimento_nacionalidade": false
+   }
+  },
+  {
+   "n": 4,
+   "escolha": "Assinaturas no técnico",
+   "decisao": "Conferido por, Director e Subdirector Pedagógico."
+  },
+  {
+   "n": 5,
+   "escolha": "Agregação Pedagógica (C048)",
+   "decisao": "Certificado de formação contínua, com horas e módulos."
+  },
+  {
+   "n": 6,
+   "escolha": "Termo",
+   "decisao": "Mantém-se o termo actual; juntam-se TERMO_TECNICO e TERMO_EXAME; confirmar com foto de um livro de termos."
+  },
+  {
+   "n": 7,
+   "escolha": "QR e verificação",
+   "decisao": "Já, com código do PJschool e página de verificação; trocar pelo da Plataforma Nacional quando existir."
+  },
+  {
+   "n": 8,
+   "escolha": "Adultos e pré-escolar",
+   "decisao": "Depois do lançamento de 15/01/2027."
+  }
+ ],
+ "decidido_em": "2026-12-22 (António aceitou as 8 sugestões)",
+ "fontes": [
+  {
+   "id": "L01",
+   "titulo": "Decreto Executivo n.º 479/18, de 30 de Outubro – aprova os Modelos de Títulos (atestados, certificados e diplomas) do Pré-Escolar, Ensino Secundário Geral, Técnico-Profissional, Pedagógico, Educação de Adultos e Reconhecimento/Equivalência; revoga o DE 671/17",
+   "entidade": "Ministério da Educação",
+   "publicacao": "Diário da República, I Série, n.º 165, de 30/10/2018, págs. 5021–5040",
+   "url": "https://lex.ao/docs/ministerio-da-educacao/2018/decreto-executivo-n-o-479-18-de-30-de-outubro/",
+   "oficial": true,
+   "nota": "Modelos lidos das páginas digitalizadas do Diário da República (PDF no lex.ao). Continua a ser o único acto com os modelos publicados que encontrei."
+  },
+  {
+   "id": "L02",
+   "titulo": "Decreto Presidencial n.º 227/25, de 14 de Novembro – Regulamento sobre a Atribuição e Emissão de Títulos Escolares da Educação Pré-Escolar, do Ensino Primário e Secundário",
+   "entidade": "Presidente da República",
+   "publicacao": "Diário da República, I Série, n.º 216, de 14/11/2025, pág. 22013",
+   "url": "https://lex.ao/docs/presidente-da-republica/2025/decreto-presidencial-n-o-227-25-de-14-de-novembro/",
+   "oficial": true,
+   "nota": "Em vigor desde a publicação. Diz que os novos modelos são aprovados por acto do Ministro da Educação (art. 7.º e 8.º, n.º 2); esse acto não foi encontrado (pesquisa a 22/12/2026)."
+  },
+  {
+   "id": "L03",
+   "titulo": "Decreto Presidencial n.º 167/23, de 8 de Agosto – Regime Jurídico do Subsistema de Ensino Secundário Técnico-Profissional",
+   "entidade": "Presidente da República",
+   "publicacao": "Diário da República, 08/08/2023",
+   "url": "https://lex.ao/docs/presidente-da-republica/2023/decreto-presidencial-n-o-167-23-de-08-de-agosto/",
+   "oficial": true,
+   "nota": "Arts. 10.º, 31.º, 33.º, 54.º a 59.º (dupla certificação, PAT, PAP, certificado, diploma, cursos de curta duração, frequência com aproveitamento)."
+  },
+  {
+   "id": "L04",
+   "titulo": "Lei n.º 17/16, de 7 de Outubro – Lei de Bases do Sistema de Educação e Ensino (alterada pela Lei n.º 32/20, de 12 de Agosto)",
+   "entidade": "Assembleia Nacional",
+   "publicacao": "Diário da República",
+   "url": "https://lex.ao/docs/assembleia-nacional/2016/lei-n-o-17-16-de-07-de-outubro/",
+   "oficial": true,
+   "nota": "Os modelos citam o artigo 109.º (alíneas b) a f)) e o art. 113.º (equivalências)."
+  },
+  {
+   "id": "L05",
+   "titulo": "Decreto Executivo n.º 106/26 – Regulamento da Avaliação das Aprendizagens (RAA) da Educação Pré-Escolar, Ensino Geral e Educação de Adultos",
+   "entidade": "Ministério da Educação",
+   "publicacao": "Diário da República, 2026",
+   "url": "https://angolex.com/paginas/decreto-executivo/regulamento-da-avaliacao-das-aprendizagens-dos-subsistemas-da-educacao-pre-escolar-ensino-geral-e-educacao-de-adultos-raa-106a-26a.html",
+   "oficial": true,
+   "nota": "Art. 5.º u): a Pauta é a base para as declarações de frequência e certificados; art. 14.º n.º 2: notas arredondadas às unidades; art. 40.º: atestado, certificado, certificado + diploma. Fórmulas no Anexo III (não lido)."
+  },
+  {
+   "id": "L06",
+   "titulo": "Decreto Executivo n.º 276/20, de 24 de Novembro – Orientações metodológicas para a avaliação no ano lectivo de 2020",
+   "entidade": "Ministério da Educação",
+   "publicacao": "Diário da República, I Série, n.º 187, de 24/11/2020",
+   "url": "https://lex.ao/docs/ministerio-da-educacao/2020/decreto-executivo-n-o-276-20-de-24-de-novembro/",
+   "oficial": true,
+   "nota": "Art. 13.º f): Média Final de Curso com MA, PAP e NEC (fórmula do PJschool). Era para o ano de 2020."
+  },
+  {
+   "id": "P01",
+   "titulo": "Código do PJschool (repositório Tonyhih/gest-oEscolar, commit 2ae0581 de 22/12/2026)",
+   "entidade": "PJschool",
+   "publicacao": "api/src/pdf/documentos/{certificado,termo,declaracao}.js, api/src/dominio/documentos/Certificado.js",
+   "url": "https://github.com/Tonyhih/gest-oEscolar",
+   "oficial": false,
+   "nota": "O que o sistema já gera."
+  }
+ ],
+ "regras": [
+  {
+   "tema": "Que título em cada nível",
+   "regra": "Declaração (situação do aluno, transferência, conclusão de classe, comprovação provisória); Atestado (pré-escolar); Certificado (primário, I ciclo geral, formação contínua); Diploma e Certificado (II ciclo geral, Formação Profissional Básica, Formação Média Técnica, Formação de Professores).",
+   "fonte": "DP 227/25, art. 5.º"
+  },
+  {
+   "tema": "Quem aprova os modelos",
+   "regra": "O Ministro da Educação. Os modelos publicados são os do DE 479/18; o DP 227/25 anuncia modelos novos por acto próprio (não encontrado).",
+   "fonte": "DP 227/25, arts. 7.º e 8.º n.º 2; DE 479/18"
+  },
+  {
+   "tema": "O que o título tem de levar",
+   "regra": "Insígnia e designação da República; Ministério da Educação; diploma de criação da instituição e do plano de estudos; identificação do aluno e Identificador Único; disciplinas e notas; média final; nível do QNQ; assinatura do(s) director(es) e carimbo/selo.",
+   "fonte": "DP 227/25, art. 8.º n.º 1"
+  },
+  {
+   "tema": "Numeração e verificação",
+   "regra": "Número sequencial + código alfanumérico + código QR da Plataforma Nacional de Certificação.",
+   "fonte": "DP 227/25, art. 8.º n.º 3"
+  },
+  {
+   "tema": "Quando se emite",
+   "regra": "Atestados, certificados e diplomas só depois de concluído o nível ou curso, no período do Calendário Escolar Nacional. Em papel ou digital, como o aluno/encarregado pedir.",
+   "fonte": "DP 227/25, art. 9.º n.os 1, 4 e 5"
+  },
+  {
+   "tema": "Prazo das declarações",
+   "regra": "Até 5 dias úteis após o pedido.",
+   "fonte": "DP 227/25, art. 9.º n.º 6"
+  },
+  {
+   "tema": "Segundas vias",
+   "regra": "Por perda, dano ou erro de grafia, com requerimento e processo; no erro de grafia o original fica arquivado; 5 dias úteis quando o erro é da escola.",
+   "fonte": "DP 227/25, art. 9.º n.os 7 e 8"
+  },
+  {
+   "tema": "Quem pede",
+   "regra": "Pais/encarregados ou o aluno maior, por escrito ou pela plataforma; pedido formalizado após pagamento por RUPE; sem resposta no prazo, reclamação com resposta em 3 dias úteis.",
+   "fonte": "DP 227/25, art. 10.º"
+  },
+  {
+   "tema": "Graus",
+   "regra": "Técnico Básico = nível 2 do QNQ (FPB); Técnico Médio = nível 5 (técnico médio e formação de professores).",
+   "fonte": "DP 227/25, art. 12.º"
+  },
+  {
+   "tema": "Registo",
+   "regra": "Livro ou base de dados dos alunos com títulos; até 30 dias após o fim do ano lectivo, inserir o histórico avaliativo na Plataforma.",
+   "fonte": "DP 227/25, art. 13.º"
+  },
+  {
+   "tema": "Emolumentos",
+   "regra": "Pagos no secundário; isentos no pré-escolar e primário públicos.",
+   "fonte": "DP 227/25, art. 14.º"
+  },
+  {
+   "tema": "Sanções",
+   "regra": "Alterar modelos, emitir falsos, usar mal os modelos, cobrar indevidamente: responsabilidade disciplinar, civil e criminal; coimas por falhar os prazos.",
+   "fonte": "DP 227/25, art. 15.º"
+  },
+  {
+   "tema": "Técnico-profissional: quem assina",
+   "regra": "Certificado emitido pela escola, assinado pelo Director e pelo Subdirector Pedagógico; diploma pelo Ministro, com o nível do QNQ.",
+   "fonte": "DP 167/23, arts. 54.º e 55.º"
+  },
+  {
+   "tema": "Técnico-profissional: PAP e PAT",
+   "regra": "Médio: PAP = defesa perante júri do relatório do estágio curricular (20 tempos na 13.ª). Básico: Prova de Aptidão Técnica sobre o produto tecnológico.",
+   "fonte": "DP 167/23, arts. 27.º, 31.º, 33.º"
+  },
+  {
+   "tema": "Técnico-profissional: classificação final",
+   "regra": "Modelo oficial do certificado: (2 × PC + PAP) / 3. Orientações de 2020: média final de curso com MA, PAP e NEC (é a do PJschool: (4×MA+PAP+NEC)/6). Decidido (22/12/2026): por escola, (2 × PC + PAP) / 3 por omissão.",
+   "fonte": "DE 479/18 p. 5035 e 5037; DE 276/20 art. 13.º f)"
+  },
+  {
+   "tema": "Curta duração e disciplinas isoladas",
+   "regra": "Cursos até 500 h dão certificado de frequência com aproveitamento, com plano e programas em anexo; a escola pode passar atestados/certificados de frequência e aproveitamento, também de disciplinas isoladas.",
+   "fonte": "DP 167/23, arts. 57.º e 58.º"
+  },
+  {
+   "tema": "Visto",
+   "regra": "Primário, I ciclo, II ciclo geral, FPB e adultos: visto do Director/Secretário Municipal. Técnico médio e pedagógico: visto do Director/Secretário Provincial. Técnico: dispensado o visto de reconhecimento salvo para o estrangeiro.",
+   "fonte": "DE 479/18 (canto superior esquerdo); DP 167/23 art. 59.º"
+  },
+  {
+   "tema": "Arredondamento",
+   "regra": "Notas trimestrais e finais arredondadas às unidades mais próximas; escala 1–10 no primário, 0–20 no secundário.",
+   "fonte": "DE 106/26, art. 14.º"
+  }
+ ],
+ "modelos": [
+  {
+   "id": "ATESTADO_PRE_ESCOLAR",
+   "tipo": "atestado",
+   "titulo": "ATESTADO",
+   "nivel": "EDUCAÇÃO PRÉ-ESCOLAR",
+   "aplica_a": [
+    "pre_escolar"
+   ],
+   "emitido_por": "Escola/Centro",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5027,
+   "cabecalho": [
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "EDUCAÇÃO PRÉ-ESCOLAR",
+    "ATESTADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do(a) Centro/Escola Primária n.º {escola.numero}, {escola.nome}, atesta que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, nascido(a) aos {aluno.data_nascimento}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, concluiu com êxito a Educação Pré-Escolar, no Centro/Escola {escola.nome}, em {escola.municipio}, aos {emissao.data_extenso}.",
+   "alinea_art109": null,
+   "tabela": null,
+   "fecho": null,
+   "local_data": null,
+   "assinaturas": [
+    "O(A) Director(a)",
+    "O(A) Director(a)/Secretário(a) Municipal"
+   ],
+   "visto": null,
+   "regras": [
+    "Único título com data de nascimento.",
+    "Isento de emolumentos (DP 227/25, art. 14.º).",
+    "PJschool não tem pré-escolar: fica para depois."
+   ],
+   "fase": "depois de 15/01/2027"
+  },
+  {
+   "id": "CERT_PRIMARIO",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "ENSINO PRIMÁRIO",
+   "aplica_a": [
+    "primario"
+   ],
+   "emitido_por": "Escola",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5028,
+   "cabecalho": [
+    "Canto esquerdo: Visto do(a) Director(a)/Secretário(a) Municipal – Nome Completo",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "ENSINO PRIMÁRIO",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) da Escola Primária n.º {escola.numero}, nome {escola.nome}, criada sob Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o ENSINO PRIMÁRIO, conforme o disposto na alínea b) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} valores obtida nas seguintes classificações por ciclos de aprendizagem:",
+   "alinea_art109": "b)",
+   "tabela": {
+    "colunas": [
+     "Disciplinas",
+     "I Ciclo – 2.ª Classe",
+     "II Ciclo – 4.ª Classe",
+     "III Ciclo – 6.ª Classe",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "linhas_fixas": [
+     "Língua Portuguesa",
+     "Matemática",
+     "Estudo do Meio",
+     "História*",
+     "Geografia*",
+     "Educação Moral e Cívica*",
+     "Educação Manual e Plástica",
+     "Educação Musical",
+     "Educação Física",
+     "Línguas de Origem Africana"
+    ],
+    "nota": "* sombreado (sem nota) na 2.ª e 4.ª classes."
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [
+    "Isento de emolumentos no ensino público (DP 227/25, art. 14.º).",
+    "Sem data de nascimento nem nacionalidade no modelo."
+   ],
+   "pjschool": "Já gera (ciclo primario). Falta o visto do Director Municipal; põe data de nascimento, que o modelo não tem."
+  },
+  {
+   "id": "CERT_PRIMARIO_ADULTOS",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "EDUCAÇÃO DE ADULTOS – ENSINO PRIMÁRIO",
+   "aplica_a": [
+    "primario_adultos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5029,
+   "cabecalho": [
+    "Visto Municipal",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "EDUCAÇÃO DE ADULTOS",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) da Escola Primária n.º {escola.numero}, nome {escola.nome}, criada sob Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o ENSINO PRIMÁRIO DE EDUCAÇÃO DE ADULTOS, conforme o disposto na alínea b) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} valores obtida nas seguintes classificações por ciclos de aprendizagem:",
+   "alinea_art109": "b)",
+   "tabela": {
+    "colunas": [
+     "ALFABETIZAÇÃO",
+     "MÓDULO 2",
+     "MÓDULO 3"
+    ],
+    "linhas_fixas": [
+     "(uma linha de notas)"
+    ]
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [],
+   "pjschool": "Não gera (RF: «falta o modelo oficial»). Agora há modelo.",
+   "fase": "depois de 15/01/2027"
+  },
+  {
+   "id": "CERT_I_CICLO_GERAL",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "I CICLO DO ENSINO SECUNDÁRIO",
+   "aplica_a": [
+    "i_ciclo_geral"
+   ],
+   "emitido_por": "Escola",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5030,
+   "cabecalho": [
+    "Visto Municipal",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "I CICLO DO ENSINO SECUNDÁRIO",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Colégio/Complexo Escolar n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o I CICLO DO ENSINO SECUNDÁRIO GERAL, conforme o disposto na alínea c) do artigo 109.º da LBSEE n.º 17/16, de 7 de Outubro, com a Média Final de {media_final} valores obtida nas seguintes classificações por ciclos de aprendizagem:",
+   "alinea_art109": "c)",
+   "tabela": {
+    "colunas": [
+     "Disciplinas",
+     "7.ª Classe",
+     "8.ª Classe",
+     "9.ª Classe",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "linhas_fixas": [
+     "Língua Portuguesa",
+     "Língua Inglesa",
+     "Língua Francesa",
+     "Matemática",
+     "Biologia",
+     "Física",
+     "Química",
+     "Geografia",
+     "História",
+     "Educação Física",
+     "Educação Moral e Cívica",
+     "Educação Visual e Plástica",
+     "Educação Laboral",
+     "Empreendedorismo"
+    ]
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [
+    "Sem data de nascimento nem nacionalidade no modelo."
+   ],
+   "pjschool": "Já gera (i_ciclo). Diferenças: põe data de nascimento e nacionalidade (o modelo não tem); falta o visto municipal."
+  },
+  {
+   "id": "CERT_I_CICLO_ADULTOS",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "EDUCAÇÃO DE ADULTOS – I CICLO DO ENSINO SECUNDÁRIO DE ADULTOS",
+   "aplica_a": [
+    "i_ciclo_adultos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5039,
+   "cabecalho": [
+    "Visto Municipal",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "EDUCAÇÃO DE ADULTOS",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Instituto Técnico/Politécnico n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o I CICLO DO ENSINO SECUNDÁRIO DE ADULTOS, conforme o disposto na alínea d) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} ({media_final_extenso}) valores obtida nas seguintes classificações por disciplinas:",
+   "alinea_art109": "d)",
+   "tabela": {
+    "colunas": [
+     "Disciplinas",
+     "1.º Ano",
+     "2.º Ano",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "linhas_fixas": [
+     "Língua Portuguesa",
+     "Inglês/Francês",
+     "Matemática",
+     "Biologia",
+     "Física",
+     "Química",
+     "Geografia",
+     "História",
+     "Educação Moral e Cívica",
+     "Educação Visual e Plástica",
+     "Educação Laboral",
+     "Empreendedorismo",
+     "Total de Tempos Lectivos Anuais"
+    ]
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [
+    "O modelo diz «Instituto Técnico/Politécnico» e alínea d), como está no Diário da República (parece gralha)."
+   ],
+   "pjschool": "Não gera.",
+   "fase": "depois de 15/01/2027"
+  },
+  {
+   "id": "CERT_II_CICLO_ADULTOS",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "EDUCAÇÃO DE ADULTOS – II CICLO DO ENSINO SECUNDÁRIO DE ADULTOS",
+   "aplica_a": [
+    "ii_ciclo_adultos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5038,
+   "cabecalho": [
+    "Visto Municipal",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "EDUCAÇÃO DE ADULTOS",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Instituto Técnico/Politécnico n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o II CICLO DO ENSINO SECUNDÁRIO DE ADULTOS, conforme o disposto na alínea d) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} ({media_final_extenso}) valores obtida nas seguintes classificações por disciplinas:",
+   "alinea_art109": "d)",
+   "tabela": {
+    "colunas": [
+     "Disciplinas",
+     "1.º Ano",
+     "2.º Ano",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "linhas_fixas": [
+     "Formação Geral (grupo)",
+     "Formação Específica (grupo)",
+     "Opção (grupo)",
+     "Total de Tempos Lectivos Anuais"
+    ]
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [
+    "O modelo diz «Instituto Técnico/Politécnico» e alínea d), como está no Diário da República (parece gralha)."
+   ],
+   "pjschool": "Não gera.",
+   "fase": "depois de 15/01/2027"
+  },
+  {
+   "id": "CERT_II_CICLO_GERAL",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "II CICLO DO ENSINO SECUNDÁRIO GERAL",
+   "aplica_a": [
+    "ii_ciclo_geral"
+   ],
+   "emitido_por": "Escola",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5031,
+   "cabecalho": [
+    "Visto Municipal",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "II CICLO DO ENSINO SECUNDÁRIO GERAL",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Liceu/Complexo Escolar n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso do II CICLO DO ENSINO SECUNDÁRIO GERAL, na área de {curso.nome}, conforme o disposto na alínea e) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} valores obtida nas seguintes classificações por disciplinas:",
+   "alinea_art109": "e)",
+   "tabela": {
+    "colunas": [
+     "Disciplinas",
+     "10.ª Classe",
+     "11.ª Classe",
+     "12.ª Classe",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "grupos": [
+     "Formação Geral",
+     "Formação Específica",
+     "Opção"
+    ],
+    "linhas_fixas": null,
+    "nota": "Disciplinas vêm do plano curricular do curso (componente geral/especifica/opcao)."
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [
+    "Recebe também DIPLOMA do Ministro (DP 227/25, art. 5.º d))."
+   ],
+   "pjschool": "Já gera (ii_ciclo_geral). Diferenças: diz «por ciclos de aprendizagem» (o modelo diz «por disciplinas»); põe data de nascimento; falta visto municipal."
+  },
+  {
+   "id": "DIPL_II_CICLO_GERAL",
+   "tipo": "diploma",
+   "titulo": "DIPLOMA",
+   "nivel": "II CICLO DO ENSINO SECUNDÁRIO GERAL",
+   "aplica_a": [
+    "ii_ciclo_geral"
+   ],
+   "emitido_por": "Ministério da Educação (não a escola)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5032,
+   "cabecalho": [
+    "Insígnia da República",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "II CICLO DO ENSINO SECUNDÁRIO GERAL",
+    "DIPLOMA"
+   ],
+   "corpo": "{ministro.nome}, Ministro(a) da Educação, confere que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso do II Ciclo do Ensino Secundário Geral, na área de {curso.nome}, conforme o disposto na alínea e) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a média final de {media_final} ({media_final_extenso}) valores.",
+   "alinea_art109": "e)",
+   "tabela": null,
+   "fecho": "Para efeitos legais lhe é passado o presente DIPLOMA, que consta no livro de registo n.º {registo.livro} folha {registo.folha}, assinado por mim e autenticado com selo branco em uso neste Ministério.",
+   "local_data": "Luanda, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Ministro(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Assinado pelo Ministro da Educação (DP 227/25, art. 4.º h); DP 167/23, art. 55.º).",
+    "Deve indicar o nível de qualificação do QNQ (DP 227/25, art. 8.º; DP 167/23, art. 55.º, n.º 2).",
+    "A escola não o imprime: o PJschool pode preparar a ficha de dados e a lista de finalistas para o pedido."
+   ]
+  },
+  {
+   "id": "CERT_PEDAGOGICO",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "ENSINO SECUNDÁRIO PEDAGÓGICO",
+   "aplica_a": [
+    "ii_ciclo_pedagogico"
+   ],
+   "emitido_por": "Escola (Magistério)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5033,
+   "cabecalho": [
+    "Visto do(a) Director(a)/Secretário(a) PROVINCIAL",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "ENSINO SECUNDÁRIO PEDAGÓGICO",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Magistério n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso do II CICLO DO ENSINO SECUNDÁRIO PEDAGÓGICO, na especialidade de {curso.nome}, conforme o disposto na alínea f) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} valores obtida nas seguintes classificações por disciplinas:",
+   "alinea_art109": "f)",
+   "tabela": {
+    "colunas": [
+     "Disciplinas",
+     "10.ª Classe",
+     "11.ª Classe",
+     "12.ª Classe",
+     "13.ª Classe",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "grupos": [
+     "Formação Geral",
+     "Formação Educacional",
+     "Prática Pedagógica Supervisionada"
+    ],
+    "linhas_fixas": null
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Provincial",
+   "regras": [
+    "Grau Técnico Médio, nível 5 do QNQ (DP 227/25, art. 12.º).",
+    "Recebe também DIPLOMA do Ministro."
+   ],
+   "pjschool": "Não gera. Precisa de componentes novos: formacao_educacional e pratica_pedagogica."
+  },
+  {
+   "id": "DIPL_PEDAGOGICO",
+   "tipo": "diploma",
+   "titulo": "DIPLOMA",
+   "nivel": "ENSINO SECUNDÁRIO PEDAGÓGICO",
+   "aplica_a": [
+    "ii_ciclo_pedagogico"
+   ],
+   "emitido_por": "Ministério da Educação (não a escola)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5034,
+   "cabecalho": [
+    "Insígnia da República",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "ENSINO SECUNDÁRIO PEDAGÓGICO",
+    "DIPLOMA"
+   ],
+   "corpo": "{ministro.nome}, Ministro(a) da Educação, confere que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso do II Ciclo do Ensino Secundário Pedagógico, na especialidade de {curso.nome}, conforme o disposto na alínea f) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a média final de {media_final} ({media_final_extenso}) valores.",
+   "alinea_art109": "f)",
+   "tabela": null,
+   "fecho": "Para efeitos legais lhe é passado o presente DIPLOMA, que consta no livro de registo n.º {registo.livro} folha {registo.folha}, assinado por mim e autenticado com selo branco em uso neste Ministério.",
+   "local_data": "Luanda, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Ministro(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Assinado pelo Ministro da Educação (DP 227/25, art. 4.º h); DP 167/23, art. 55.º).",
+    "Deve indicar o nível de qualificação do QNQ (DP 227/25, art. 8.º; DP 167/23, art. 55.º, n.º 2).",
+    "A escola não o imprime: o PJschool pode preparar a ficha de dados e a lista de finalistas para o pedido."
+   ]
+  },
+  {
+   "id": "CERT_TECNICO_MEDIO",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "ENSINO SECUNDÁRIO TÉCNICO-PROFISSIONAL",
+   "aplica_a": [
+    "ii_ciclo_tecnico"
+   ],
+   "emitido_por": "Escola (Instituto Técnico/Politécnico, incl. Institutos Técnicos de Saúde)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5035,
+   "cabecalho": [
+    "Visto do(a) Director(a)/Secretário(a) PROVINCIAL",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "ENSINO SECUNDÁRIO TÉCNICO-PROFISSIONAL",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Instituto Técnico/Politécnico n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso do II CICLO DO ENSINO SECUNDÁRIO TÉCNICO, na especialidade de {curso.nome}, conforme o disposto na alínea f) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} valores obtida nas seguintes classificações por disciplinas:",
+   "alinea_art109": "f)",
+   "tabela": {
+    "colunas": [
+     "Componentes de Formação",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "grupos": [
+     "Componente Sócio-cultural",
+     "Componente Científica",
+     "Componentes Técnicas, Tecnológicas e Práticas"
+    ],
+    "linhas_finais": [
+     "Média por Plano Curricular (PC)",
+     "Prova de Aptidão Profissional (PAP)",
+     "Classificação Final por Curso = (2 × PC + PAP) / 3"
+    ],
+    "linhas_fixas": null
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)",
+    "O(A) Subdirector(a) Pedagógico(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Provincial",
+   "regras": [
+    "Dupla certificação: escolar (II Ciclo) e profissional, nível 5 do QNQ – Técnico Médio (DP 167/23, art. 10.º; DP 227/25, art. 12.º).",
+    "Só com aprovação em todas as disciplinas, no projecto tecnológico e na PAP (DP 167/23, art. 33.º).",
+    "PAP = apresentação e defesa, perante júri, do relatório do estágio curricular supervisionado (DP 167/23, art. 33.º).",
+    "DP 167/23, art. 54.º: o certificado é assinado pelo Director e pelo Subdirector Pedagógico.",
+    "Recebe também DIPLOMA do Ministro, com o nível do QNQ (DP 167/23, art. 55.º).",
+    "Não precisa de visto de reconhecimento, salvo para estudos no estrangeiro (DP 167/23, art. 59.º)."
+   ],
+   "pjschool": "Já gera (ii_ciclo_tecnico). Diferenças: fórmula (4×MA+PAP+NEC)/6 com linha do estágio (o modelo tem (2×PC+PAP)/3, sem estágio); falta visto provincial e Subdirector Pedagógico; põe data de nascimento."
+  },
+  {
+   "id": "DIPL_TECNICO_MEDIO",
+   "tipo": "diploma",
+   "titulo": "DIPLOMA",
+   "nivel": "ENSINO SECUNDÁRIO TÉCNICO-PROFISSIONAL",
+   "aplica_a": [
+    "ii_ciclo_tecnico"
+   ],
+   "emitido_por": "Ministério da Educação (não a escola)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5036,
+   "cabecalho": [
+    "Insígnia da República",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "ENSINO SECUNDÁRIO TÉCNICO-PROFISSIONAL",
+    "DIPLOMA"
+   ],
+   "corpo": "{ministro.nome}, Ministro(a) da Educação, confere que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso do II Ciclo do Ensino Secundário Técnico, na especialidade de {curso.nome}, conforme o disposto na alínea f) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a média final de {media_final} ({media_final_extenso}) valores.",
+   "alinea_art109": "f)",
+   "tabela": null,
+   "fecho": "Para efeitos legais lhe é passado o presente DIPLOMA, que consta no livro de registo n.º {registo.livro} folha {registo.folha}, assinado por mim e autenticado com selo branco em uso neste Ministério.",
+   "local_data": "Luanda, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Ministro(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Assinado pelo Ministro da Educação (DP 227/25, art. 4.º h); DP 167/23, art. 55.º).",
+    "Deve indicar o nível de qualificação do QNQ (DP 227/25, art. 8.º; DP 167/23, art. 55.º, n.º 2).",
+    "A escola não o imprime: o PJschool pode preparar a ficha de dados e a lista de finalistas para o pedido."
+   ]
+  },
+  {
+   "id": "CERT_FPB",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "FORMAÇÃO PROFISSIONAL BÁSICA",
+   "aplica_a": [
+    "i_ciclo_tecnico"
+   ],
+   "emitido_por": "Escola (Instituto Técnico/Politécnico)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5037,
+   "cabecalho": [
+    "Visto do(a) Director(a)/Secretário(a) Municipal",
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "FORMAÇÃO PROFISSIONAL BÁSICA",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do Instituto Técnico/Politécnico n.º {escola.numero}, nome {escola.nome}, criado sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso de FORMAÇÃO PROFISSIONAL BÁSICA, na especialidade de {curso.nome}, conforme o disposto na alínea d) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a Média Final de {media_final} ({media_final_extenso}) valores obtida nas seguintes classificações por disciplinas:",
+   "alinea_art109": "d)",
+   "tabela": {
+    "colunas": [
+     "Disciplina",
+     "Média Final",
+     "Média por Extenso"
+    ],
+    "grupos": [
+     "Formação Geral",
+     "Formação Específica",
+     "Formação Técnica, Tecnológica e Prática"
+    ],
+    "linhas_finais": [
+     "Média por Plano Curricular (PC)",
+     "Prova de Aptidão Profissional (PAT)",
+     "Classificação Final por Curso = (2 × PC + PAP) / 3"
+    ],
+    "linhas_fixas": null,
+    "nota": "No Diário da República a linha diz «Prova de Aptidão Profissional (PAT)»; o DP 167/23 (art. 31.º) chama-lhe Prova de Aptidão Técnica."
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro}, folha {registo.folha}, assinado por mim e autenticado com carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "Conferido por",
+    "O(A) Director(a)"
+   ],
+   "visto": "Director(a)/Secretário(a) Municipal",
+   "regras": [
+    "7.ª a 9.ª classes; dupla certificação: I Ciclo do Ensino Secundário + nível 2 do QNQ – Técnico Básico (DP 167/23, arts. 9.º e 10.º; DP 227/25, art. 12.º).",
+    "Prova de Aptidão Técnica sobre o produto tecnológico e o relatório (DP 167/23, art. 31.º).",
+    "Recebe também DIPLOMA do Ministro."
+   ],
+   "pjschool": "Não gera. O PJschool não tem o ciclo «I ciclo técnico» (escolas.ciclos, documentos.ciclo)."
+  },
+  {
+   "id": "DIPL_FPB",
+   "tipo": "diploma",
+   "titulo": "DIPLOMA",
+   "nivel": "FORMAÇÃO PROFISSIONAL BÁSICA",
+   "aplica_a": [
+    "i_ciclo_tecnico"
+   ],
+   "emitido_por": "Ministério da Educação (não a escola)",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": 5040,
+   "cabecalho": [
+    "Insígnia da República",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "FORMAÇÃO PROFISSIONAL BÁSICA",
+    "DIPLOMA"
+   ],
+   "corpo": "{ministro.nome}, Ministro(a) da Educação, confere que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu no ano lectivo {conclusao.ano_lectivo} o Curso de Formação Profissional Básica, na especialidade de {curso.nome}, conforme o disposto na alínea d) do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com a média final de {media_final} ({media_final_extenso}) valores.",
+   "alinea_art109": "d)",
+   "tabela": null,
+   "fecho": "Para efeitos legais lhe é passado o presente DIPLOMA, que consta no livro de registo n.º {registo.livro} folha {registo.folha}, assinado por mim e autenticado com selo branco em uso neste Ministério.",
+   "local_data": "Luanda, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Ministro(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Assinado pelo Ministro da Educação (DP 227/25, art. 4.º h); DP 167/23, art. 55.º).",
+    "Deve indicar o nível de qualificação do QNQ (DP 227/25, art. 8.º; DP 167/23, art. 55.º, n.º 2).",
+    "A escola não o imprime: o PJschool pode preparar a ficha de dados e a lista de finalistas para o pedido."
+   ]
+  },
+  {
+   "id": "CERT_FORMACAO_CONTINUA",
+   "tipo": "certificado",
+   "titulo": "CERTIFICADO",
+   "nivel": "CURSO DE FORMAÇÃO CONTÍNUA",
+   "aplica_a": [
+    "formacao_continua",
+    "curta_duracao"
+   ],
+   "emitido_por": "Escola/Centro",
+   "oficial": true,
+   "fonte": "L01",
+   "pagina": "5025–5026",
+   "cabecalho": [
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "CURSO DE FORMAÇÃO CONTÍNUA",
+    "CERTIFICADO"
+   ],
+   "corpo": "{escola.director}, Director(a) do(a) {escola.nome}, criada sob o Decreto Executivo n.º {escola.decreto_criacao}, certifica que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, natural de {aluno.naturalidade}, Município de {aluno.municipio_naturalidade}, Província de {aluno.provincia_naturalidade}, portador(a) do B.I./Passaporte n.º {aluno.documento_numero}, passado pelo {aluno.documento_emissao_entidade} de {aluno.documento_emissao_local} aos {aluno.documento_emissao_data}, concluiu em {conclusao.data} a formação em {curso.nome}, conforme o disposto nos n.os 1 e 2 do artigo 47.º, conjugado com o n.º 1 do artigo 109.º da LBSEE 17/16, de 7 de Outubro, com {curso.horas} Horas equivalente a {curso.creditos} Créditos, com a Média final de {media_final} valores.",
+   "alinea_art109": "n.º 1",
+   "tabela": {
+    "verso": "Perfil de saída profissional e/ou competências",
+    "colunas": [
+     "Módulos",
+     "Modalidade de Ensino",
+     "Classificação"
+    ],
+    "linhas_finais": [
+     "Classificação Final"
+    ],
+    "caixa_registo": [
+     "Emitido por __ em __",
+     "Certificado n.º __, livro __, Registado por __, em __",
+     "Acção Formativa n.º __"
+    ]
+   },
+   "fecho": "Para efeitos legais lhe é passado o presente CERTIFICADO, que consta no livro de registo n.º {registo.livro} folha {registo.folha}, assinado por mim autenticado com carimbo a óleo / selo branco em uso neste Centro/estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Coordenador(a) Pedagógico(a)",
+    "Nome do(a) Formador(a) e N.º da Certidão de Aptidão",
+    "O(A) Director(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Cursos de curta duração (até 500 h): certificado de frequência com aproveitamento, com o plano curricular e os programas em anexo (DP 167/23, arts. 9.º e 57.º)."
+   ],
+   "pjschool": "Não gera."
+  },
+  {
+   "id": "DECL_FREQUENCIA",
+   "tipo": "declaracao",
+   "titulo": "DECLARAÇÃO N.º {numero}",
+   "nivel": "todos (primário, I e II ciclos, técnico, pedagógico, adultos)",
+   "aplica_a": [
+    "todos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": false,
+   "fonte": "P01",
+   "pagina": null,
+   "cabecalho": [
+    "Insígnia",
+    "REPÚBLICA DE ANGOLA",
+    "MINISTÉRIO DA EDUCAÇÃO",
+    "{escola.nome} (+ logótipo, morada)",
+    "DECLARAÇÃO N.º {numero}/{ano}"
+   ],
+   "corpo": "{escola.director}, Director(a) {escola.tipo_artigo} {escola.nome}, declara, para os devidos efeitos, que {aluno.nome}, filho(a) de {aluno.nome_pai} e de {aluno.nome_mae}, nascido(a) aos {aluno.data_nascimento}, portador(a) do {aluno.documento_tipo} n.º {aluno.documento_numero}, com o processo individual n.º {aluno.numero_processo}, se encontra matriculado(a) e frequenta, no ano lectivo {matricula.ano_lectivo}, a {matricula.classe} classe, turma {matricula.turma}, do turno {matricula.turno}{curso_opcional} desta escola. A presente declaração destina-se a {finalidade}.",
+   "variantes": {
+    "ii_ciclo": "…, no Curso de {curso.nome} ({area_ou_especialidade}), …",
+    "tecnico_13": "…, a 13.ª classe (estágio curricular) do Curso de …",
+    "adultos": "…, o {modulo_ou_ano} da Educação de Adultos …"
+   },
+   "alinea_art109": null,
+   "tabela": null,
+   "fecho": "Por ser verdade e me ter sido solicitada, passa-se a presente declaração, que vai assinada e autenticada com o carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Director(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Declaração = documento sobre a situação pedagógica do aluno: frequência, transferência, conclusão de classe/nível (DP 227/25, art. 4.º g) e 5.º a)).",
+    "Emitida em até 5 dias úteis após o pedido (DP 227/25, art. 9.º, n.º 6); pedido formalizado após pagamento por RUPE (art. 10.º).",
+    "Não substitui certificado nem diploma (DP 227/25, art. 9.º, n.º 2).",
+    "Base: a Pauta (DE 106/26, art. 5.º u)).",
+    "Com emolumento no secundário; isento no pré-escolar e primário público (DP 227/25, art. 14.º).",
+    "Novo: número sequencial + código + QR da Plataforma Nacional de Certificação (DP 227/25, art. 8.º, n.º 3) – obrigatório para certificados e diplomas; para declarações o texto fala de número do documento (art. 4.º l))."
+   ],
+   "pjschool": "Já gera (declaracao_frequencia). Falta o curso no II ciclo, o nome dos pais vem só se houver, falta o QR de verificação."
+  },
+  {
+   "id": "DECL_NOTAS",
+   "tipo": "declaracao",
+   "titulo": "DECLARAÇÃO N.º {numero} (com classificações)",
+   "nivel": "todos com notas numéricas",
+   "aplica_a": [
+    "todos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": false,
+   "fonte": "P01",
+   "pagina": null,
+   "cabecalho": [
+    "como DECL_FREQUENCIA"
+   ],
+   "corpo": "… frequentou, no ano lectivo {matricula.ano_lectivo}, a {matricula.classe} classe, turma {matricula.turma}{curso_opcional} desta escola, tendo obtido as classificações abaixo.",
+   "alinea_art109": null,
+   "tabela": {
+    "colunas": [
+     "Disciplina",
+     "1.º Trim.",
+     "2.º Trim.",
+     "3.º Trim.",
+     "Exame (classes de exame)",
+     "Final (número e extenso)"
+    ],
+    "nota": "No II ciclo, agrupar por componente como no certificado."
+   },
+   "fecho": "Por ser verdade e me ter sido solicitada, passa-se a presente declaração, que vai assinada e autenticada com o carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Director(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Só com trimestres publicados (RF56)."
+   ],
+   "pjschool": "Já gera (declaracao_notas)."
+  },
+  {
+   "id": "DECL_CONCLUSAO",
+   "tipo": "declaracao",
+   "titulo": "DECLARAÇÃO DE CONCLUSÃO N.º {numero}",
+   "nivel": "fim de classe, ciclo ou curso",
+   "aplica_a": [
+    "todos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": false,
+   "fonte": "L02",
+   "pagina": null,
+   "cabecalho": [
+    "como DECL_FREQUENCIA"
+   ],
+   "corpo": "… concluiu, no ano lectivo {conclusao.ano_lectivo}, a {classe} classe / o {ciclo_ou_curso} {curso_opcional}, com a média final de {media_final} ({media_final_extenso}) valores, tendo ficado {situacao}. A presente declaração serve como comprovativo provisório até à emissão do certificado.",
+   "alinea_art109": null,
+   "tabela": {
+    "colunas": [
+     "Disciplina",
+     "Nota final"
+    ],
+    "opcional": true
+   },
+   "fecho": "Por ser verdade e me ter sido solicitada, passa-se a presente declaração, que vai assinada e autenticada com o carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Director(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "DP 227/25, art. 5.º a): declaração de conclusão de classe e de comprovação provisória de estudos."
+   ],
+   "pjschool": "Não gera (sugestão)."
+  },
+  {
+   "id": "DECL_TRANSFERENCIA",
+   "tipo": "declaracao",
+   "titulo": "DECLARAÇÃO DE TRANSFERÊNCIA N.º {numero}",
+   "nivel": "todos",
+   "aplica_a": [
+    "todos"
+   ],
+   "emitido_por": "Escola",
+   "oficial": false,
+   "fonte": "L02",
+   "pagina": null,
+   "cabecalho": [
+    "como DECL_FREQUENCIA"
+   ],
+   "corpo": "… frequentou esta escola até {data_saida}, na {classe} classe, turma {turma}{curso_opcional}, no ano lectivo {ano_lectivo}, com a situação {situacao}, e pediu transferência para {escola_destino}. Seguem as classificações obtidas até à data.",
+   "alinea_art109": null,
+   "tabela": {
+    "colunas": [
+     "Disciplina",
+     "Notas por trimestre",
+     "Faltas"
+    ],
+    "opcional": true
+   },
+   "fecho": "Por ser verdade e me ter sido solicitada, passa-se a presente declaração, que vai assinada e autenticada com o carimbo a óleo/selo branco em uso neste estabelecimento de ensino.",
+   "local_data": "{escola.municipio}, aos {emissao.dia} de {emissao.mes} de {emissao.ano}.",
+   "assinaturas": [
+    "O(A) Director(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "DP 227/25, art. 5.º a): declaração de transferência."
+   ],
+   "pjschool": "Não gera (sugestão; o PJschool tem «transferir aluno», com falha registada na Fase 0)."
+  },
+  {
+   "id": "TERMO_FREQ_APROVEITAMENTO",
+   "tipo": "termo",
+   "titulo": "TERMO DE FREQUÊNCIA E APROVEITAMENTO",
+   "nivel": "primário (1.ª–6.ª) e I/II ciclos geral (anos lado a lado)",
+   "aplica_a": [
+    "primario",
+    "i_ciclo_geral",
+    "ii_ciclo_geral"
+   ],
+   "emitido_por": "Escola (livro de termos)",
+   "oficial": false,
+   "fonte": "P01",
+   "pagina": null,
+   "cabecalho": [
+    "{escola.nome}",
+    "DIRECTOR(A) DA ESCOLA: {escola.director}",
+    "PROCESSO N.º {aluno.numero_processo}",
+    "Fotografia"
+   ],
+   "campos_cabecalho": [
+    "Nome",
+    "Filiação",
+    "Nascido(a) aos, Município, Província",
+    "Encarregado de Educação, Morada, Telefone"
+   ],
+   "corpo": null,
+   "alinea_art109": null,
+   "tabela": {
+    "por_ano": [
+     "ANO LECTIVO",
+     "CLASSE",
+     "TURMA",
+     "N.º"
+    ],
+    "colunas": [
+     "Disciplinas",
+     "Ct 1",
+     "F",
+     "Ct 2",
+     "F",
+     "Ct 3",
+     "F",
+     "CAP",
+     "CPE",
+     "CF",
+     "OBS"
+    ],
+    "rodape": [
+     "Resultado: Transita / Não transita",
+     "O DIRECTOR DE TURMA (assinatura)"
+    ]
+   },
+   "fecho": null,
+   "local_data": null,
+   "assinaturas": [
+    "O(A) Director(a) de Turma (por ano)"
+   ],
+   "visto": null,
+   "regras": [
+    "Não encontrei modelo oficial publicado do termo (DE 479/18, DP 227/25, DE 106/26 não o trazem).",
+    "DP 227/25, art. 13.º: as escolas mantêm livro ou base de dados de registo; até 30 dias após o fim do ano lectivo inserem o histórico avaliativo na Plataforma.",
+    "Os certificados citam o «livro de registo n.º / folha»: o termo é a folha desse livro."
+   ],
+   "pjschool": "Já gera (modelo da escola, dois anos lado a lado)."
+  },
+  {
+   "id": "TERMO_TECNICO",
+   "tipo": "termo",
+   "titulo": "TERMO DE FREQUÊNCIA E APROVEITAMENTO – CURSO TÉCNICO",
+   "nivel": "técnico médio (10.ª–13.ª), FPB (7.ª–9.ª) e pedagógico",
+   "aplica_a": [
+    "ii_ciclo_tecnico",
+    "i_ciclo_tecnico",
+    "ii_ciclo_pedagogico"
+   ],
+   "emitido_por": "Escola (livro de termos)",
+   "oficial": false,
+   "fonte": "P01",
+   "pagina": null,
+   "cabecalho": [
+    "como TERMO_FREQ_APROVEITAMENTO",
+    "CURSO / ESPECIALIDADE: {curso.nome}",
+    "ÁREA DE FORMAÇÃO: {curso.area}"
+   ],
+   "corpo": null,
+   "alinea_art109": null,
+   "tabela": {
+    "por_ano": [
+     "ANO LECTIVO",
+     "CLASSE",
+     "TURMA",
+     "N.º"
+    ],
+    "grupos": [
+     "Componente Sociocultural / Formação Geral",
+     "Componente Científica / Formação Específica",
+     "Componente Técnica, Tecnológica e Prática"
+    ],
+    "colunas": [
+     "Disciplinas",
+     "Ct 1",
+     "F",
+     "Ct 2",
+     "F",
+     "Ct 3",
+     "F",
+     "CAP",
+     "CF",
+     "OBS"
+    ],
+    "13_classe": [
+     "Entidade de estágio",
+     "Tutor da entidade",
+     "Professor acompanhante",
+     "Início",
+     "Fim",
+     "Nota do estágio",
+     "Projecto tecnológico / PAP: tema, júri, data da defesa, nota"
+    ]
+   },
+   "fecho": null,
+   "local_data": null,
+   "assinaturas": [
+    "O(A) Director(a) de Turma",
+    "O(A) Coordenador(a) do Curso"
+   ],
+   "visto": null,
+   "regras": [
+    "Proposta (sem modelo oficial): igual ao termo geral, com disciplinas agrupadas por componente e uma folha para a 13.ª (estágio e PAP)."
+   ],
+   "pjschool": "Não gera (o termo actual não mostra curso nem componentes nem o estágio)."
+  },
+  {
+   "id": "TERMO_EXAME",
+   "tipo": "termo",
+   "titulo": "TERMO DE EXAME",
+   "nivel": "classes de exame (6.ª, 9.ª, 12.ª), exames de recurso e extraordinários",
+   "aplica_a": [
+    "primario",
+    "i_ciclo_geral",
+    "ii_ciclo_geral"
+   ],
+   "emitido_por": "Escola / Centro de exame",
+   "oficial": false,
+   "fonte": "L05",
+   "pagina": null,
+   "cabecalho": [
+    "{escola.nome}",
+    "TERMO DE EXAME – {tipo_exame} – {chamada}"
+   ],
+   "corpo": "Aos {data_extenso}, perante o júri abaixo, realizou {aluno.nome}, processo n.º {aluno.numero_processo}, da {classe} classe, turma {turma}, o exame {tipo_exame} de {disciplina}, tendo obtido a classificação de {nota} ({nota_extenso}) valores.",
+   "alinea_art109": null,
+   "tabela": null,
+   "fecho": null,
+   "local_data": null,
+   "assinaturas": [
+    "Júri (presidente e vogais)",
+    "O(A) Director(a)"
+   ],
+   "visto": null,
+   "regras": [
+    "Exames nacionais na 6.ª, 9.ª e 12.ª, com 1.ª e 2.ª chamada; recurso na 6.ª, 9.ª, 12.ª, Módulo 3 e 2.º ano de adultos (DE 106/26, arts. 11.º, 22.º, 33.º).",
+    "Proposta sem modelo oficial."
+   ],
+   "pjschool": "Não gera (o PJschool lança notas de exame)."
+  }
+ ],
+ "campos": [
+  {
+   "campo": "aluno.nome",
+   "descricao": "Nome completo",
+   "pjschool": "alunos.nome",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.nome_pai",
+   "descricao": "Nome do pai",
+   "pjschool": "alunos.nome_pai",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.nome_mae",
+   "descricao": "Nome da mãe",
+   "pjschool": "alunos.nome_mae",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.data_nascimento",
+   "descricao": "Data de nascimento",
+   "pjschool": "alunos.data_nascimento",
+   "estado": "tem (os modelos oficiais de certificado não a pedem; o atestado sim)"
+  },
+  {
+   "campo": "aluno.naturalidade",
+   "descricao": "Natural de (comuna/localidade)",
+   "pjschool": "alunos.naturalidade",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.municipio_naturalidade",
+   "descricao": "Município",
+   "pjschool": "alunos.municipio_naturalidade",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.provincia_naturalidade",
+   "descricao": "Província",
+   "pjschool": "alunos.provincia_naturalidade",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.nacionalidade",
+   "descricao": "Nacionalidade",
+   "pjschool": "alunos.nacionalidade",
+   "estado": "tem (só o modelo de equivalência a pede)"
+  },
+  {
+   "campo": "aluno.documento_tipo",
+   "descricao": "B.I. / Passaporte / Cédula",
+   "pjschool": "alunos.documento_tipo",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.documento_numero",
+   "descricao": "N.º do documento",
+   "pjschool": "alunos.documento_numero",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.documento_emissao_entidade",
+   "descricao": "«passado pelo …» (Arquivo/Direcção Nacional de Identificação, SME)",
+   "pjschool": "—",
+   "estado": "EM FALTA: o PJschool escreve sempre «Arquivo de Identificação»"
+  },
+  {
+   "campo": "aluno.documento_emissao_local",
+   "descricao": "de [local]",
+   "pjschool": "alunos.documento_emissao_local",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.documento_emissao_data",
+   "descricao": "aos [data]",
+   "pjschool": "alunos.documento_emissao_data",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.numero_processo",
+   "descricao": "Processo individual n.º",
+   "pjschool": "alunos.numero_processo",
+   "estado": "tem"
+  },
+  {
+   "campo": "aluno.identificador_unico",
+   "descricao": "Identificador Único do Aluno (DP 227/25)",
+   "pjschool": "—",
+   "estado": "EM FALTA"
+  },
+  {
+   "campo": "escola.nome",
+   "descricao": "Nome da escola",
+   "pjschool": "escolas.nome",
+   "estado": "tem"
+  },
+  {
+   "campo": "escola.numero",
+   "descricao": "N.º da escola (ex.: Escola Primária n.º 1125)",
+   "pjschool": "—",
+   "estado": "EM FALTA (hoje vai no nome)"
+  },
+  {
+   "campo": "escola.tipo",
+   "descricao": "Escola Primária / Colégio / Complexo Escolar / Liceu / Magistério / Instituto Técnico/Politécnico / Instituto Técnico de Saúde",
+   "pjschool": "—",
+   "estado": "EM FALTA (o PJschool adivinha pelo nome)"
+  },
+  {
+   "campo": "escola.decreto_criacao",
+   "descricao": "Decreto Executivo de criação",
+   "pjschool": "escolas.decreto_criacao",
+   "estado": "tem"
+  },
+  {
+   "campo": "escola.decreto_plano_estudos",
+   "descricao": "Diploma que aprova o plano de estudos (DP 227/25, art. 8.º)",
+   "pjschool": "—",
+   "estado": "EM FALTA (pode vir do catálogo de planos)"
+  },
+  {
+   "campo": "escola.director",
+   "descricao": "Nome do Director",
+   "pjschool": "utilizadores (perfil director)",
+   "estado": "tem"
+  },
+  {
+   "campo": "escola.subdirector_pedagogico",
+   "descricao": "Subdirector Pedagógico (assina no técnico, DP 167/23 art. 54.º)",
+   "pjschool": "utilizadores (perfil subdirector_pedagogico)",
+   "estado": "tem o perfil, falta no PDF"
+  },
+  {
+   "campo": "escola.municipio",
+   "descricao": "Município (local da emissão)",
+   "pjschool": "escolas.municipio",
+   "estado": "tem"
+  },
+  {
+   "campo": "visto.nome",
+   "descricao": "Director(a)/Secretário(a) Municipal ou Provincial que visa",
+   "pjschool": "—",
+   "estado": "EM FALTA"
+  },
+  {
+   "campo": "conferido_por",
+   "descricao": "Conferido por",
+   "pjschool": "documentos.dados.conferidoPor",
+   "estado": "tem"
+  },
+  {
+   "campo": "registo.livro",
+   "descricao": "Livro de registo n.º",
+   "pjschool": "documentos.dados.livroRegisto",
+   "estado": "tem"
+  },
+  {
+   "campo": "registo.folha",
+   "descricao": "Folha",
+   "pjschool": "documentos.dados.folhaRegisto",
+   "estado": "tem"
+  },
+  {
+   "campo": "numero",
+   "descricao": "N.º sequencial do documento",
+   "pjschool": "documentos.numero/ano",
+   "estado": "tem"
+  },
+  {
+   "campo": "codigo_verificacao",
+   "descricao": "Código alfanumérico + QR (Plataforma Nacional de Certificação)",
+   "pjschool": "—",
+   "estado": "EM FALTA"
+  },
+  {
+   "campo": "curso.nome",
+   "descricao": "Área (geral) ou especialidade (técnico/pedagógico)",
+   "pjschool": "cursos.nome",
+   "estado": "tem"
+  },
+  {
+   "campo": "curso.area",
+   "descricao": "Área de formação (Catálogo Nacional de Qualificações)",
+   "pjschool": "—",
+   "estado": "EM FALTA (vem do catálogo de planos)"
+  },
+  {
+   "campo": "curso.nivel_qnq",
+   "descricao": "Nível do QNQ (2 Técnico Básico, 5 Técnico Médio)",
+   "pjschool": "—",
+   "estado": "EM FALTA"
+  },
+  {
+   "campo": "curso.horas",
+   "descricao": "Horas / créditos (formação contínua)",
+   "pjschool": "—",
+   "estado": "EM FALTA"
+  },
+  {
+   "campo": "conclusao.ano_lectivo",
+   "descricao": "Ano lectivo de conclusão",
+   "pjschool": "matrículas / histórico",
+   "estado": "tem"
+  },
+  {
+   "campo": "media_final",
+   "descricao": "Média final e por extenso",
+   "pjschool": "calculada",
+   "estado": "tem"
+  },
+  {
+   "campo": "notas.pc",
+   "descricao": "Média por Plano Curricular (PC)",
+   "pjschool": "= MA do PJschool",
+   "estado": "tem com outro nome"
+  },
+  {
+   "campo": "notas.pap",
+   "descricao": "Prova de Aptidão Profissional / Técnica",
+   "pjschool": "estagios.tfc_nota",
+   "estado": "tem (chamado TFC)"
+  },
+  {
+   "campo": "notas.nec",
+   "descricao": "Nota do Estágio Curricular",
+   "pjschool": "estagios.nota",
+   "estado": "tem (o modelo oficial não a mostra)"
+  },
+  {
+   "campo": "finalidade",
+   "descricao": "Fim a que se destina (declarações)",
+   "pjschool": "pedido/documento",
+   "estado": "tem"
+  }
+ ],
+ "cursos": [
+  {
+   "curso_id": "C001",
+   "curso": "Técnico de Contabilidade",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C002",
+   "curso": "Técnico de Contabilidade (pós-laboral)",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C003",
+   "curso": "Técnico de Secretariado",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C004",
+   "curso": "Técnico de Secretariado (pós-laboral)",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C005",
+   "curso": "Técnico de Informática de Gestão",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C006",
+   "curso": "Técnico de Informática de Gestão (pós-laboral)",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C007",
+   "curso": "Operador de Informática",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C008",
+   "curso": "Assistente de Secretariado",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C009",
+   "curso": "Técnico Auxiliar de Contabilidade",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C010",
+   "curso": "Técnico de Gestão de Recursos Humanos",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C011",
+   "curso": "Técnico de Finanças",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C012",
+   "curso": "Técnico de Comércio",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C013",
+   "curso": "Técnico de Gestão Empresarial",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C014",
+   "curso": "Desenhador Projectista",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C015",
+   "curso": "Técnico de Obras de Construção Civil",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C016",
+   "curso": "Técnico de Energia e Instalações Eléctricas",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C017",
+   "curso": "Técnico de Electrónica e Telecomunicações",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C018",
+   "curso": "Técnico de Informática",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C019",
+   "curso": "Técnico de Gestão dos Sistemas Informáticos",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C020",
+   "curso": "Técnico de Electrónica Industrial e Automação",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C021",
+   "curso": "Técnico de Energias Renováveis",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C022",
+   "curso": "Técnico de Geologia de Petróleo",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C023",
+   "curso": "Técnico de Perfuração e Produção Petrolífera",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C024",
+   "curso": "Técnico de Minas",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C025",
+   "curso": "Técnico de Produção em Metalomecânica",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C026",
+   "curso": "Auxiliar de Construção Civil / Canalizador",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C027",
+   "curso": "Auxiliar de Construção Civil / Carpinteiro",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C028",
+   "curso": "Auxiliar de Construção Civil / Pedreiro",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C029",
+   "curso": "Auxiliar de Construção Civil / Pintor",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C030",
+   "curso": "Auxiliar de Mecânica / Serralheiro Mecânico",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C031",
+   "curso": "Electricista de Baixa Tensão",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C032",
+   "curso": "Electromecânico de Frio",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C033",
+   "curso": "Motorista Prático",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C034",
+   "curso": "Auxiliar de Aquicultura",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C035",
+   "curso": "Contramestre Pescador",
+   "ciclo_documento": "i_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "2 (Técnico Básico)",
+   "alinea_art109": "d)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_FPB",
+    "DIPL_FPB",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C036",
+   "curso": "Ciências Físicas e Biológicas",
+   "ciclo_documento": "ii_ciclo_geral",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": null,
+   "alinea_art109": "e)",
+   "texto_curso": "na área de",
+   "modelos": [
+    "CERT_II_CICLO_GERAL",
+    "DIPL_II_CICLO_GERAL",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C037",
+   "curso": "Ciências Económico-Jurídicas",
+   "ciclo_documento": "ii_ciclo_geral",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": null,
+   "alinea_art109": "e)",
+   "texto_curso": "na área de",
+   "modelos": [
+    "CERT_II_CICLO_GERAL",
+    "DIPL_II_CICLO_GERAL",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C038",
+   "curso": "Ciências Humanas",
+   "ciclo_documento": "ii_ciclo_geral",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": null,
+   "alinea_art109": "e)",
+   "texto_curso": "na área de",
+   "modelos": [
+    "CERT_II_CICLO_GERAL",
+    "DIPL_II_CICLO_GERAL",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C039",
+   "curso": "Artes Visuais",
+   "ciclo_documento": "ii_ciclo_geral",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": null,
+   "alinea_art109": "e)",
+   "texto_curso": "na área de",
+   "modelos": [
+    "CERT_II_CICLO_GERAL",
+    "DIPL_II_CICLO_GERAL",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C040",
+   "curso": "I Ciclo do Ensino Secundário Geral",
+   "ciclo_documento": "i_ciclo_geral",
+   "titulos": "Certificado",
+   "nivel_qnq": null,
+   "alinea_art109": "c)",
+   "texto_curso": null,
+   "modelos": [
+    "CERT_I_CICLO_GERAL",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C041",
+   "curso": "Ensino Primário (1.ª à 4.ª classe)",
+   "ciclo_documento": "primario",
+   "titulos": "Certificado",
+   "nivel_qnq": null,
+   "alinea_art109": "b)",
+   "texto_curso": null,
+   "modelos": [
+    "CERT_PRIMARIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C042",
+   "curso": "Ensino Primário (5.ª e 6.ª classe) – plano de 2003",
+   "ciclo_documento": "primario",
+   "titulos": "Certificado",
+   "nivel_qnq": null,
+   "alinea_art109": "b)",
+   "texto_curso": null,
+   "modelos": [
+    "CERT_PRIMARIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C043",
+   "curso": "Ensino Primário (5.ª e 6.ª classe) – monodocência coadjuvada",
+   "ciclo_documento": "primario",
+   "titulos": "Certificado",
+   "nivel_qnq": null,
+   "alinea_art109": "b)",
+   "texto_curso": null,
+   "modelos": [
+    "CERT_PRIMARIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_FREQ_APROVEITAMENTO",
+    "TERMO_EXAME"
+   ],
+   "nota": ""
+  },
+  {
+   "curso_id": "C044",
+   "curso": "Técnico de Análises Clínicas",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": "Institutos Técnicos de Saúde são criados pelo MED (ex.: DE 214/20): usam o modelo técnico-profissional."
+  },
+  {
+   "curso_id": "C045",
+   "curso": "Técnico de Enfermagem",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": "Institutos Técnicos de Saúde são criados pelo MED (ex.: DE 214/20): usam o modelo técnico-profissional."
+  },
+  {
+   "curso_id": "C046",
+   "curso": "Técnico de Estomatologia",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": "Institutos Técnicos de Saúde são criados pelo MED (ex.: DE 214/20): usam o modelo técnico-profissional."
+  },
+  {
+   "curso_id": "C047",
+   "curso": "Técnico de Fisioterapia",
+   "ciclo_documento": "ii_ciclo_tecnico",
+   "titulos": "Certificado + Diploma",
+   "nivel_qnq": "5 (Técnico Médio)",
+   "alinea_art109": "f)",
+   "texto_curso": "na especialidade de",
+   "modelos": [
+    "CERT_TECNICO_MEDIO",
+    "DIPL_TECNICO_MEDIO",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA",
+    "TERMO_TECNICO"
+   ],
+   "nota": "Institutos Técnicos de Saúde são criados pelo MED (ex.: DE 214/20): usam o modelo técnico-profissional."
+  },
+  {
+   "curso_id": "C048",
+   "curso": "Agregação Pedagógica em Ensino da Matemática",
+   "ciclo_documento": "formacao_continua",
+   "titulos": "Certificado (a confirmar)",
+   "nivel_qnq": null,
+   "alinea_art109": null,
+   "texto_curso": null,
+   "modelos": [
+    "CERT_FORMACAO_CONTINUA",
+    "DECL_FREQUENCIA",
+    "DECL_NOTAS",
+    "DECL_CONCLUSAO",
+    "DECL_TRANSFERENCIA"
+   ],
+   "nota": "Agregação Pedagógica (DE 426/25): sem modelo próprio no DE 479/18; proposta: certificado de formação contínua. Perguntar."
+  }
+ ]
+}

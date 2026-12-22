@@ -9,6 +9,7 @@ export class Aluno {
   static CAMPOS_PRIVADOS = Object.freeze([
     'documentoTipo', 'documentoNumero', 'morada', 'telefone', 'naturalidade', 'nomePai', 'nomeMae', 'municipioNaturalidade',
     'provinciaNaturalidade', 'documentoEmissaoLocal', 'documentoEmissaoData', 'nacionalidade',
+    'documentoEmissaoEntidade',
   ]);
 
   /** O número de processo seguinte da escola quando a secretaria não indica um: CODIGO-0001, CODIGO-0002… */

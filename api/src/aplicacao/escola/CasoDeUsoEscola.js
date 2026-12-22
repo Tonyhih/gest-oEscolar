@@ -45,7 +45,10 @@ export class ObterDadosEscola extends CasoDeUsoEscola {
   }
 }
 
-/** Muda o decreto, o limite do aviso de faltas, as propinas no portal do aluno e os contactos enviados ('' apaga). */
+/**
+ * Muda o decreto, o limite do aviso de faltas, as propinas no portal do aluno, os contactos enviados ('' apaga) e o
+ * que os certificados levam: quem dá o visto ('' apaga), a fórmula do técnico médio e a data de nascimento.
+ */
 export class ActualizarDadosEscola extends CasoDeUsoEscola {
   async executar(u, dados) {
     await this.repositorio.emTransaccao(async (uow, eventos) => {
