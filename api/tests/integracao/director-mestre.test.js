@@ -80,6 +80,29 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
     expect(JSON.stringify(linha)).not.toContain(palavraPasse);
   });
 
+  it('a palavra-passe gerada entra como foi copiada: minúsculas, espaços ou sem hífenes', async () => {
+    const r = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Professor Que Copia à Mão', perfil: 'professor' });
+    const { nomeUtilizador: pj } = r.body.utilizador;
+    const { palavraPasse } = r.body;
+    expect(palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    for (const escrita of [palavraPasse.toLowerCase(), palavraPasse.replace(/-/g, ''), palavraPasse.replace(/-/g, ' '), ` ${palavraPasse} `]) {
+      expect((await login(pj.toLowerCase(), escrita, 'professor')).status, escrita).toBe(200);
+    }
+    const errada = palavraPasse.slice(0, -1) + (palavraPasse.endsWith('A') ? 'B' : 'A');
+    expect((await login(pj, errada, 'professor')).status).toBe(401);
+  });
+
+  it('uma palavra-passe gerada antes (10 letras) entra com espaços copiados; a escolhida pela pessoa não', async () => {
+    const { gerarHash } = await import('../../src/infra/seguranca/credenciais.js');
+    const antiga = 'rUhsDYc2xx';
+    const { id, nomeUtilizador: pj } = (await ctx.como(A.director).post('/utilizadores').send({ nome: 'Conta Com Senha Antiga', perfil: 'secretaria' })).body.utilizador;
+    await ctx.um('UPDATE utilizadores SET palavra_passe_hash = $2 WHERE id = $1', [id, await gerarHash(antiga)]);
+    expect((await login(pj, `${antiga} `, 'secretaria')).status).toBe(200);
+    expect((await login(pj, antiga.toLowerCase(), 'secretaria')).status).toBe(401); // as maiúsculas destas contam
+    // Palavra-passe escolhida pela pessoa: o espaço a mais não é tirado
+    expect((await login(A.secretaria, `${PALAVRA_PASSE} `, 'secretaria')).status).toBe(401);
+  });
+
   it('um email vazio conta como sem email; um email inválido é recusado', async () => {
     expect((await ctx.como(A.director).post('/utilizadores').send({ nome: 'Secretária Dois', email: '', perfil: 'secretaria' })).status).toBe(201);
     expect((await ctx.como(A.director).post('/utilizadores').send({ nome: 'Secretária Três', email: 'nao-e-email', perfil: 'secretaria' })).status).toBe(400);
@@ -131,10 +154,10 @@ describe('Utilizadores gerados (PJ + 6 letras e números)', { timeout: 60000 }, 
 });
 
 describe('Geração das palavras-passe', { timeout: 60000 }, () => {
-  it('gera palavras-passe de 10 caracteres que passam a regra', () => {
+  it('gera palavras-passe de 3 grupos de 4 maiúsculas e algarismos (sem I, O, 0 e 1) que passam a regra', () => {
     for (let i = 0; i < 300; i += 1) {
       const s = gerarSenha();
-      expect(s).toMatch(/^[a-km-zA-HJ-NP-Z2-9]{10}$/);
+      expect(s).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
       expect(problemaPalavraPasse(s)).toBeNull();
     }
   });

@@ -29,16 +29,32 @@ export function gerarPalavraPasseProvisoria() {
 }
 
 /**
- * Palavra-passe gerada pelo sistema para as contas da escola (fixa, gerida pelo director): 10 caracteres
- * sem os que se confundem (0/O, 1/l/I), com maiúsculas, minúsculas e números, e que passa a regra das
- * palavras-passe (sem sequências nem palavras comuns).
+ * Palavra-passe gerada pelo sistema (contas da escola, geridas pelo director, e encarregado sem telemóvel):
+ * 12 letras maiúsculas e algarismos em 3 grupos («K7PQ-4XZM-9TRB»), do mesmo alfabeto dos códigos (sem I, O,
+ * 0 e 1). Só maiúsculas porque é copiada à mão do papel, onde «s» e «S», «x» e «X» se confundem; à entrada
+ * aceita minúsculas, espaços e a falta dos hífenes (senhaGerada). 60 bits de aleatoriedade.
  */
 export function gerarSenha() {
   for (;;) {
-    // 56 símbolos: rejeitamos os bytes ≥ 224 para não haver viés no módulo
-    const s = [...randomBytes(24)].filter((b) => b < 224).slice(0, 10).map((b) => ALFABETO[b % 56]).join('');
-    if (s.length === 10 && /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s) && !problemaPalavraPasse(s)) return s;
+    // 32 símbolos: 256 é múltiplo de 32, por isso o módulo não tem viés
+    const s = CodigoAcesso.deBytes(randomBytes(12), 3);
+    if (/[A-Z]/.test(s) && /\d/.test(s) && !problemaPalavraPasse(s)) return s;
   }
+}
+
+/**
+ * O que a pessoa escreveu, na forma com que uma palavra-passe gerada foi gravada (só se compara com as contas
+ * de palavra-passe gerada ou provisória). Gerada agora: «k7pq 4xzm 9trb» passa a «K7PQ-4XZM-9TRB». Gerada
+ * antes (10 letras com maiúsculas e minúsculas): só tira os espaços, que vêm ao copiar do WhatsApp ou do PDF.
+ * Devolve null se não houver nada a mudar.
+ */
+export function senhaGerada(texto) {
+  const t = String(texto ?? '');
+  const semEspacos = t.replace(/\s+/g, '');
+  const limpo = CodigoAcesso.limpar(semEspacos);
+  const forma = /^[A-Za-z0-9-]+$/.test(semEspacos) && limpo.length === 12 && [...limpo].every((c) => CodigoAcesso.ALFABETO.includes(c))
+    ? `${limpo.slice(0, 4)}-${limpo.slice(4, 8)}-${limpo.slice(8)}` : semEspacos;
+  return forma && forma !== t ? forma : null;
 }
 
 /**

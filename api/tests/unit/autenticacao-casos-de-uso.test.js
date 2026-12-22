@@ -64,6 +64,7 @@ function autenticacaoFalsa(contas = [], extra = {}) {
       gerarHash: async (t) => `hash:${t}`,
       gastarTempo: async () => { registo.gastou = true; },
       codigoProvisorio: (t) => (/^[a-z0-9]{4}-?[a-z0-9]{4}$/i.test(t) ? `${t.replace('-', '').slice(0, 4)}-${t.replace('-', '').slice(4)}`.toUpperCase() : null),
+      senhaGerada: (t) => (t.trim() !== t ? t.trim() : null),
     },
     sessoes: new Sessoes({ tokens, relogio: { agoraEmSegundos: () => 10_000 } }),
     tentativas: {

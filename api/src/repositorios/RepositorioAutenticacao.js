@@ -1,7 +1,7 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { consultaPreparada } from '../infra/ligacao.js';
 
-const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, u.trocar_palavra_passe, e.estado AS escola_estado
+const SQL_CONTA = `SELECT u.id, u.palavra_passe_hash, u.estado, u.trocar_palavra_passe, u.senha_gerida, e.estado AS escola_estado
   FROM utilizadores u LEFT JOIN escolas e ON e.id = u.escola_id`;
 
 const SQL_UTILIZADOR = `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe, u.sessao_versao,

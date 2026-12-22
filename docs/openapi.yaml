@@ -897,7 +897,7 @@ paths:
       tags: [Utilizadores]
       summary: Criar utilizador da escola (RF07) – DE
       description: |
-        O sistema gera o nome de utilizador (`PJ` + 6 letras e números, sem I, O, 0 e 1) e a palavra-passe (10 caracteres).
+        O sistema gera o nome de utilizador (`PJ` + 6 letras e números, sem I, O, 0 e 1) e a palavra-passe (12 maiúsculas e algarismos em 3 grupos, `K7PQ-4XZM-9TRB`).
         A palavra-passe é fixa (o utilizador não a troca), guardada em hash para o login e cifrada (AES-256-GCM) para a lista
         do director. O email é opcional: quem o tiver entra também com ele.
       requestBody:

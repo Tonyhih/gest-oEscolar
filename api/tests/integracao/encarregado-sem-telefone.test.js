@@ -44,7 +44,7 @@ describe('Encarregado sem telemóvel', () => {
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ tipo: 'utilizador', utilizador: 'LDA-101-0007-01', nova: false,
       encarregado: { id: avo.id, nome: 'Rosa Lukeny', contaActiva: true }, escola: { nome: expect.any(String) } });
-    expect(r.body.palavraPasse).toMatch(/^[A-Za-z2-9]{10}$/);
+    expect(r.body.palavraPasse).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(r.body.alunos.map((a) => a.nome)).toEqual(['Graça Lukeny']);
     palavraPasse = r.body.palavraPasse;
     const ficha = await ctx.como(A.secretaria).get(`/alunos/${graca.id}`);
@@ -58,7 +58,8 @@ describe('Encarregado sem telemóvel', () => {
     expect(r.status).toBe(200);
     expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', nome: 'Rosa Lukeny', trocarPalavraPasse: true });
     expect((await comToken(r.body.token).get('/portal/educandos')).status).toBe(403);
-    const troca = await comToken(r.body.token).post('/auth/palavra-passe', { actual: palavraPasse, nova: 'Avozinha#2026' });
+    // A actual também se aceita como foi copiada do papel (minúsculas, sem hífenes)
+    const troca = await comToken(r.body.token).post('/auth/palavra-passe', { actual: palavraPasse.toLowerCase().replace(/-/g, ''), nova: 'Avozinha#2026' });
     expect(troca.status).toBe(200);
     const educandos = await comToken(troca.body.token).get('/portal/educandos');
     expect(educandos.body.map((a) => a.nome)).toEqual(['Graça Lukeny']);
