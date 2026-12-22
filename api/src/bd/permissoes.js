@@ -36,8 +36,9 @@ async function concederSobreTabelas(cliente, papel) {
     `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${papel}`,
     // A auditoria é só de inserção (também há um gatilho que o impede)
     `REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM ${papel}`,
-    // O registo das migrações e o catálogo das classes são só de leitura para a API
-    `REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON migracoes, classes_catalogo FROM ${papel}`,
+    // O registo das migrações e os catálogos nacionais (classes e planos curriculares) são só de leitura para a API
+    `REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON migracoes, classes_catalogo, catalogo_fontes, catalogo_disciplinas,
+       catalogo_cursos, catalogo_planos, catalogo_plano_disciplinas FROM ${papel}`,
   ]) await cliente.query(sql);
 }
 
