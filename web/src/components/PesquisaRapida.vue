@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { api } from '@/api/cliente.js';
+import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { partesRealce } from '@/util/pesquisa.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 
@@ -35,7 +35,7 @@ async function procurar() {
   const meu = ++pedido;
   const procura = termo.value.trim();
   try {
-    const r = await api.get('/alunos', { pesquisa: procura, limite: LIMITE });
+    const r = await recursoAlunos.listar({ pesquisa: procura, limite: LIMITE });
     if (meu !== pedido) return; // chegou uma resposta antiga: ignora-se
     resultados.value = r.dados;
     total.value = r.total;
