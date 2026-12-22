@@ -1,7 +1,7 @@
 // Casos de uso da cobrança da plataforma (Fase 3): definições, preço por aluno de cada escola, notas de
 // cobrança, pagamentos e a auditoria do administrador. Raiz de composição; corre no contexto da plataforma.
 import { RepositorioCobranca } from '../../repositorios/RepositorioCobranca.js';
-import { registar } from '../../repositorios/RepositorioAuditoria.js';
+import { publicador } from '../observadores/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
 import {
@@ -20,9 +20,8 @@ const dia = (ms) => new Date(ms).toISOString().slice(0, 10);
 /** As dependências dos casos de uso da cobrança, sobre a ligação do pedido. */
 export function dependenciasCobranca(ligacao) {
   return {
-    repositorio: new RepositorioCobranca(ligacao, ligacao.contexto),
+    repositorio: new RepositorioCobranca(ligacao, ligacao.contexto, { publicador }),
     ligacao,
-    auditoria: { registar: (executor, u, registo) => registar(executor ?? ligacao, u, registo) },
     cabecalho: { dadosEscola },
     pdf: { notaCobranca: geradorPdf(ligacao).notaCobranca },
     relogio: { hoje: () => dia(Date.now()), amanha: () => dia(Date.now() + 86400000) },
