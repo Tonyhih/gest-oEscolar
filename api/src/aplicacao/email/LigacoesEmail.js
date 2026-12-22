@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { ErroAplicacao, regra } from '../../middleware/erros.js';
 import { mensagemConfirmacao, mensagemRecuperacao } from './mensagens.js';
+import { DadosAlterados, EventosDaOperacao } from '../../dominio/partilhado/eventos.js';
 
 // Prazos e limites das ligações enviadas por email
 export const DIAS_CONFIRMACAO = 7;
@@ -22,15 +23,28 @@ const ERRO_SEM_ENVIO = () => new ErroAplicacao(
  *   urlApp      endereço do front-end, para as ligações dos emails
  *   email       { enviar(msg), disponivel() }
  *   credenciais { gerarHash(texto), gastarTempo(texto) }
- *   auditoria   { registar(executor, u, registo) }
+ *   publicador  PublicadorEventos (o observador da auditoria grava os eventos na mesma transacção)
  *   registo     { erro(mensagem) } para as falhas de envio (sem dados pessoais)
  *
  * Os códigos das ligações têm 256 bits ao acaso e só se guarda o seu SHA-256: quem lê a base de dados não
  * consegue usar uma ligação. Cada ligação serve uma vez; pedir outra anula as anteriores do mesmo tipo.
  */
 export class LigacoesEmail {
-  constructor({ ligacao, urlApp, email, credenciais, auditoria, registo = console }) {
-    Object.assign(this, { ligacao, urlApp, email, credenciais, auditoria, registo });
+  constructor({ ligacao, urlApp, email, credenciais, publicador, registo = console }) {
+    Object.assign(this, { ligacao, urlApp, email, credenciais, publicador, registo });
+  }
+
+  /**
+   * Transacção da ligação do pedido com a lista dos eventos da operação (Fase 4, F4.2): os eventos publicam-se no
+   * fim, dentro da mesma transacção e antes do COMMIT, e o observador grava a auditoria.
+   */
+  #transaccaoComEventos(fn) {
+    return this.ligacao.transaccao(async (c) => {
+      const eventos = new EventosDaOperacao();
+      const resultado = await fn(c, eventos);
+      await eventos.publicar(this.publicador, { cliente: c });
+      return resultado;
+    });
   }
 
   get disponivel() { return this.email.disponivel(); }
@@ -96,7 +110,7 @@ export class LigacoesEmail {
 
   /** Página pública «Confirmar o email»: a ligação recebida por email. */
   async confirmar(codigo) {
-    const r = await this.ligacao.transaccao(async (c) => {
+    const r = await this.#transaccaoComEventos(async (c, eventos) => {
       const l = (await c.query(
         `SELECT l.id, l.utilizador_id, l.email FROM ligacoes_email l
           WHERE l.resumo = $1 AND l.tipo = 'confirmar' AND l.usada_em IS NULL AND l.expira_em > now() FOR UPDATE`, [resumir(codigo)])).rows[0];
@@ -107,7 +121,7 @@ export class LigacoesEmail {
           RETURNING id, escola_id, email`, [l.utilizador_id, l.email])).rows[0];
       await c.query(`UPDATE ligacoes_email SET usada_em = now() WHERE id = $1`, [l.id]);
       if (!u) return null;
-      await this.auditoria.registar(c, { id: u.id, escolaId: u.escola_id }, { entidade: 'utilizador', entidadeId: u.id, accao: 'confirmar_email' });
+      eventos.registar(new DadosAlterados({ id: u.id, escolaId: u.escola_id }, { entidade: 'utilizador', entidadeId: u.id, accao: 'confirmar_email' }));
       return { email: u.email };
     });
     if (!r) throw ERRO_LIGACAO();
@@ -139,7 +153,7 @@ export class LigacoesEmail {
   /** Página pública «Escolher a palavra-passe nova»: a ligação de recuperação e a palavra-passe escolhida. */
   async repor(codigo, palavraPasse) {
     const hash = await this.credenciais.gerarHash(palavraPasse);
-    const ok = await this.ligacao.transaccao(async (c) => {
+    const ok = await this.#transaccaoComEventos(async (c, eventos) => {
       const l = (await c.query(
         `SELECT l.id, l.utilizador_id, l.email FROM ligacoes_email l
           WHERE l.resumo = $1 AND l.tipo = 'recuperar' AND l.usada_em IS NULL AND l.expira_em > now() FOR UPDATE`, [resumir(codigo)])).rows[0];
@@ -152,7 +166,7 @@ export class LigacoesEmail {
           WHERE id = $1 AND lower(email) = $2 AND email_confirmado_em IS NOT NULL AND estado = 'activo'
           RETURNING id, escola_id`, [l.utilizador_id, l.email, hash])).rows[0];
       if (!u) return false;
-      await this.auditoria.registar(c, { id: u.id, escolaId: u.escola_id }, { entidade: 'utilizador', entidadeId: u.id, accao: 'recuperar_palavra_passe_email' });
+      eventos.registar(new DadosAlterados({ id: u.id, escolaId: u.escola_id }, { entidade: 'utilizador', entidadeId: u.id, accao: 'recuperar_palavra_passe_email' }));
       return true;
     });
     if (!ok) throw ERRO_LIGACAO();
