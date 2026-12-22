@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  avisosDoPlano, corpoDaEscola, corpoDoCatalogo, cursosDoCatalogoParaClasse, diferenteDoCatalogo, gruposPorComponente,
-  juntarDisciplina, limiteSemanal, linhasDoPlano, totalSemanal,
+  avisosDoPlano, corpoDaEscola, corpoDoCatalogo, cursosDoCatalogoParaClasse, diferenteDoCatalogo, estadoDasLinhas, gruposPorComponente,
+  juntarDisciplina, limiteSemanal, linhasDoPlano, reporLinha, retiradasDoPlano, retirarLinha, totalSemanal,
 } from '@/util/planoCurricular.js';
 
 const grelha = {
@@ -97,5 +97,35 @@ describe('Cursos do catálogo para a classe e corpo do pedido', () => {
     });
     expect(corpoDaEscola([{ disciplina: 'a', incluida: true, chaveDisciplina: true, carga: '', componente: '' }], false))
       .toEqual([{ disciplina: 'a', chave: true, cargaHorariaSemanal: undefined, componente: undefined }]);
+  });
+});
+
+describe('Juntar e retirar disciplinas do plano', () => {
+  const plano = { disciplinas: [{ disciplina: 'd1', nome: 'Física', cargaHorariaSemanal: 4, chave: false },
+                                { disciplina: 'd2', nome: 'Matemática', cargaHorariaSemanal: 5, chave: true }] };
+  const escola = [{ id: 'd1', nome: 'Física', sigla: 'FIS' }, { id: 'd2', nome: 'Matemática', sigla: 'MAT' },
+                  { id: 'd3', nome: 'Geografia', sigla: 'GEO' }];
+
+  it('retirar deixa a linha fora do plano e repor volta a pô-la, com os tempos que tinha', () => {
+    const l = linhasDoPlano({ plano, disciplinasEscola: escola });
+    const sem = retirarLinha(l, 'e:d1');
+    expect(sem.filter((x) => x.incluida).map((x) => x.nome)).toEqual(['Matemática']);
+    const de = reporLinha(sem, 'e:d1');
+    expect(de.find((x) => x.chave === 'e:d1')).toMatchObject({ incluida: true, carga: 4 });
+  });
+
+  it('diz que disciplinas gravadas saem do plano (as novas não contam)', () => {
+    let l = linhasDoPlano({ plano, disciplinasEscola: escola });
+    l = reporLinha(retirarLinha(l, 'e:d1'), 'e:d3');
+    expect(retiradasDoPlano(plano, l)).toEqual(['Física']);
+    expect(retiradasDoPlano(null, l)).toEqual([]);
+  });
+
+  it('sabe quando há alterações por gravar', () => {
+    const l = linhasDoPlano({ plano, disciplinasEscola: escola });
+    const antes = estadoDasLinhas(l);
+    expect(estadoDasLinhas(reporLinha(retirarLinha(l, 'e:d1'), 'e:d1'))).toBe(antes);
+    expect(estadoDasLinhas(retirarLinha(l, 'e:d2'))).not.toBe(antes);
+    expect(estadoDasLinhas(l.map((x) => (x.chave === 'e:d2' ? { ...x, carga: 6 } : x)))).not.toBe(antes);
   });
 });

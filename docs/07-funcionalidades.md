@@ -78,6 +78,10 @@ Oito páginas em HTML simples, uma por funcionalidade, para o Google mostrar o P
 Os cálculos são feitos na base de dados com números exactos, o que evita o erro de arredondamento do JavaScript.
 
 ### Carga horária e distribuição
+- **Planos curriculares** (Configuração › Planos curriculares): o director ou a coordenação escolhe a classe (e o curso) e vê só as disciplinas do plano, com os tempos e as disciplinas-chave.
+  - **Retirar** tira a disciplina do plano. **Juntar disciplina**, por baixo da lista, volta a pôr uma retirada ou junta outra da escola, uma do catálogo nacional ou uma **nova disciplina** (nome e sigla, criada logo na escola).
+  - As mudanças só ficam com **Gravar plano**; até lá aparece «Há alterações por gravar».
+  - Se sair do plano gravado alguma disciplina, o sistema pede confirmação: nas turmas da classe, ela deixa de aparecer nas pautas e no lançamento de notas, mas as notas já lançadas não se apagam.
 - **Carga horária** (Configuração › Carga horária): as horas por semana de cada disciplina do plano curricular, por classe (e curso no II Ciclo), com o total semanal. Substitui os tempos lectivos: o sistema já não faz horários.
 - **Distribuição** (menu, para o director, o subdirector pedagógico e o coordenador): todas as turmas do ano com as disciplinas, a carga horária e o professor de cada uma; os professores que leccionam a disciplina aparecem primeiro. Grava-se turma a turma. Ao lado, a carga de cada professor (horas por semana, turmas e disciplinas) e quem ainda não tem disciplinas. Filtros: uma turma, ou só as disciplinas sem professor.
 - **Quem cria turmas:** o director autoriza (ou não) cada subdirector a criar turmas, em Turmas. Ligado por omissão.

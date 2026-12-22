@@ -199,3 +199,33 @@ describe('Componentes de formação nos planos curriculares', () => {
     expect(mau.status).toBe(400);
   });
 });
+
+describe('Retirar e juntar disciplinas do plano curricular', () => {
+  it('retirar uma disciplina não apaga as notas; ao juntá-la de novo, volta ao plano; tudo na auditoria', async () => {
+    const escola = await ctx.um(`SELECT id FROM escolas WHERE codigo = 'HBO-201'`);
+    // Um plano da escola com uma disciplina que já tem notas lançadas
+    const alvo = await ctx.um(`SELECT pd.plano_id, p.classe_id, pd.disciplina_id, count(n.id)::int AS notas
+      FROM plano_disciplinas pd JOIN planos_curriculares p ON p.id = pd.plano_id
+      JOIN turmas t ON t.classe_id = p.classe_id AND t.curso_id IS NOT DISTINCT FROM p.curso_id
+      JOIN matriculas m ON m.turma_id = t.id JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = pd.disciplina_id
+      WHERE p.escola_id = $1 GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT 1`, [escola.id]);
+    expect(alvo?.notas).toBeGreaterThan(0);
+    const antes = (await ctx.como(B.director).get(`/planos-curriculares?classe=${alvo.classe_id}`)).body.find((p) => p.id === alvo.plano_id);
+    const linha = (x) => ({ disciplina: x.disciplina, chave: x.chave, cargaHorariaSemanal: x.cargaHorariaSemanal ?? undefined, componente: x.componente ?? undefined });
+    const ficam = antes.disciplinas.filter((x) => x.disciplina !== alvo.disciplina_id).map(linha);
+
+    const sem = await ctx.como(B.director).put(`/planos-curriculares/${alvo.plano_id}`).send({ disciplinas: ficam });
+    expect(sem.status).toBe(200);
+    expect(sem.body.disciplinas.some((x) => x.disciplina === alvo.disciplina_id)).toBe(false);
+    const notas = await ctx.um('SELECT count(*)::int AS n FROM notas WHERE disciplina_id = $1', [alvo.disciplina_id]);
+    expect(notas.n).toBeGreaterThanOrEqual(alvo.notas);
+    const a = await ctx.um(`SELECT antes, depois FROM auditoria WHERE entidade_id = $1 AND accao = 'substituir' ORDER BY criado_em DESC LIMIT 1`, [alvo.plano_id]);
+    expect(a.antes.disciplinas.some((x) => x.disciplina === alvo.disciplina_id)).toBe(true);
+    expect(a.depois.disciplinas.some((x) => x.disciplina === alvo.disciplina_id)).toBe(false);
+
+    const de = await ctx.como(B.director).put(`/planos-curriculares/${alvo.plano_id}`).send({ disciplinas: antes.disciplinas.map(linha) });
+    expect(de.status).toBe(200);
+    expect(de.body.disciplinas.map((x) => x.disciplina).sort()).toEqual(antes.disciplinas.map((x) => x.disciplina).sort());
+  });
+});
+
