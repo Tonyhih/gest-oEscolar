@@ -178,11 +178,14 @@ export const useAutenticacao = defineStore('autenticacao', {
       gravarMestre(this.acessoMestre);
     },
 
-    /** «Sair»: termina a sessão e apaga deste aparelho tudo o que a conta guardou (dados e registos por enviar). */
+    /**
+     * «Sair»: termina a sessão e apaga deste aparelho os dados da conta (respostas guardadas e registos por enviar).
+     * O PIN fica: cria-se uma vez por aparelho e, sem sessão, não abre nada (para entrar é preciso a palavra-passe).
+     * Só se apaga com o PIN esquecido ou as tentativas esgotadas (terminarNoAparelho).
+     */
     async sair() {
       const token = this.token;
       const uid = utilizadorDoToken(token);
-      if (uid) apagarBloqueio(uid);
       this.limpar();
       // O token deixa de valer também no servidor (sem rede, é enviado quando a ligação voltar)
       terminarSessao(token).catch(() => {});

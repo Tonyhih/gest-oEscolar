@@ -175,7 +175,7 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - A aplicação abre sem rede (depois de ter sido usada uma vez com internet) e mostra os últimos dados vistos, com o aviso «Sem internet» e a data desses dados.
 - Tudo o que se regista sem rede (pagamentos, faltas, matrículas, notas, fichas…) fica guardado no telemóvel e é enviado sozinho quando a ligação volta. Cada registo chega ao servidor uma só vez, mesmo que a rede caia a meio do envio.
 - O aviso do topo mostra quantos registos estão por enviar, com «Enviar agora» e a lista. Se o servidor recusar um (por exemplo, a turma ficou cheia), aparece o motivo para corrigir e «Tentar de novo», ou «Apagar».
-- A sessão fica guardada 7 dias. «Sair» apaga a sessão e os dados da conta guardados no telemóvel.
+- A sessão fica guardada 7 dias. «Sair» apaga a sessão e os dados da conta guardados no telemóvel; o PIN fica, e por isso só se cria uma vez em cada aparelho.
 - Precisam de internet: entrar pela primeira vez e os documentos em PDF (recibos, pautas, certificados).
 
 ### Pautas e painel

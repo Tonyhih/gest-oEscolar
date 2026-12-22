@@ -154,6 +154,19 @@ describe('Sessão e bloqueio (store)', () => {
     expect(auth.ecraBloqueio).toBe(null); // primeiro troca a palavra-passe
   });
 
+  it('«Sair» mantém o PIN do aparelho: ao voltar a entrar com a palavra-passe, não o pede outra vez', async () => {
+    const auth = await store({ actividadeHa: 1000 });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 204, json: async () => ({}) });
+    await auth.sair();
+    expect(auth.token).toBe(null);
+    expect(temPin('u1')).toBe(true);
+    auth.iniciarSessao({ token: tokenDe('u1'), utilizador: { id: 'u1', nome: 'Ana', perfil: 'professor' } });
+    expect(auth.ecraBloqueio).toBe(null);
+    // Outra conta no mesmo aparelho não usa este PIN: cria o seu
+    auth.iniciarSessao({ token: tokenDe('u2'), utilizador: { id: 'u2', nome: 'Rui', perfil: 'professor' } });
+    expect(auth.ecraBloqueio).toBe('criar');
+  });
+
   it('esquecer o PIN termina a sessão e apaga o PIN deste aparelho', async () => {
     const auth = await store({ actividadeHa: SEM_USO_MS + 60_000 });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 204, json: async () => ({}) });
