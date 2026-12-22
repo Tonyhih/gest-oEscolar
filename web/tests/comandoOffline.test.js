@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { ComandoOffline } from '@/offline/ComandoOffline.js';
+import {
+  ComandoOffline, ComandoGravarGrelha, ComandoRegistarPagamento, ComandoAnularPagamento, ComandoLancarExame,
+} from '@/offline/comandos.js';
 
 // F1.6: o registo da fila sem rede como objecto, lendo e gravando o mesmo formato de sempre no IndexedDB.
 
@@ -51,3 +53,61 @@ describe('ComandoOffline', () => {
     expect(() => ComandoOffline.doRegisto({ ...antigo, estado: 'enviado' })).toThrow(TypeError);
   });
 });
+
+describe('Os tipos de registo da fila (Command, F4.4)', () => {
+  const novo = (metodo, caminho, query = null) => ComandoOffline.novo({ id: 'k', uid: 'u1', metodo, caminho, query, corpo: {}, criadoEm: 1 });
+
+  it('cada registo é do seu tipo, pelo caminho, e descreve-se com o nome de sempre', () => {
+    expect(novo('PUT', '/turmas/t1/disciplinas/d1/notas')).toBeInstanceOf(ComandoGravarGrelha);
+    expect(novo('POST', '/alunos/a1/pagamentos')).toBeInstanceOf(ComandoRegistarPagamento);
+    expect(novo('POST', '/alunos/a1/pagamentos/p1/anular')).toBeInstanceOf(ComandoAnularPagamento);
+    expect(novo('PUT', '/turmas/t1/disciplinas/d1/exame')).toBeInstanceOf(ComandoLancarExame);
+    expect(ComandoOffline.doRegisto(antigo)).toBeInstanceOf(ComandoRegistarPagamento);
+    const nomes = [
+      ['/alunos/a1/pagamentos/p1/anular', 'Anulação de um pagamento'], ['/alunos/a1/pagamentos', 'Pagamento'],
+      ['/matriculas/importacao', 'Importação de uma lista de alunos'], ['/matriculas/novas', 'Matrícula de um aluno novo'],
+      ['/matriculas/m1/turma', 'Matrícula'], ['/turmas/t1/disciplinas/d1/faltas', 'Faltas'], ['/turmas/t1/disciplinas/d1/exame', 'Notas de exame'],
+      ['/turmas/t1/disciplinas/d1/notas', 'Notas'], ['/turmas/t1/descritiva', 'Avaliação descritiva'],
+      ['/alunos/a1/encarregados', 'Encarregados de um aluno'], ['/alunos', 'Novo aluno'], ['/alunos/a1', 'Ficha de um aluno'],
+      ['/encarregados/e1', 'Encarregado'], ['/pedidos-documentos', 'Pedido de documento'], ['/financas/rubricas', 'Finanças'],
+      ['/turmas/t1', 'Turma'], ['/professores/p1', 'Professor'], ['/utilizadores/u1', 'Utilizador'],
+    ];
+    for (const [caminho, nome] of nomes) {
+      expect(ComandoOffline.descrever('POST', caminho)).toBe(nome);
+      expect(novo('POST', caminho).descricao).toBe(nome);
+    }
+    expect(novo('POST', '/outra-coisa')).toBeInstanceOf(ComandoOffline);
+    expect(novo('PATCH', '/outra-coisa').descricao).toBe('Alteração');
+  });
+
+  it('o tipo mantém-se ao recusar, voltar a enviar e gravar por cima', () => {
+    const grelha = novo('PUT', '/turmas/t1/disciplinas/d1/notas', { trimestre: 1, versao: 'v1' });
+    const recusada = grelha.recusar({ message: 'Outra pessoa gravou estas notas.', codigo: 'CONFLITO_VERSAO' });
+    expect(recusada).toBeInstanceOf(ComandoGravarGrelha);
+    expect(recusada.porEnviar()).toBeInstanceOf(ComandoGravarGrelha);
+    expect(recusada.semVersao()).toBeInstanceOf(ComandoGravarGrelha);
+  });
+
+  it('reagir a uma falha: sem rede, em curso, sessão expirada, limite e servidor em baixo ficam para mais tarde', () => {
+    const c = novo('POST', '/alunos/a1/pagamentos');
+    for (const e of [{ codigo: 'SEM_LIGACAO', estado: 0 }, { codigo: 'EM_CURSO', estado: 409 }, { estado: 401 }, { estado: 429 }, { estado: 500 }, { estado: 503 }]) {
+      expect(c.reagirA(e)).toBe('mais_tarde');
+    }
+    for (const e of [{ estado: 422, codigo: 'REGRA' }, { estado: 409, codigo: 'CONFLITO' }, { estado: 404 }, { estado: 403 }]) {
+      expect(c.reagirA(e)).toBe('recusar');
+    }
+  });
+
+  it('a 409: só a grelha de notas com conflito de versão se pode gravar por cima', () => {
+    const conflito = { message: 'Outra pessoa gravou estas notas.', codigo: 'CONFLITO_VERSAO', estado: 409 };
+    const grelha = novo('PUT', '/turmas/t1/disciplinas/d1/notas', { trimestre: 1, versao: 'v1' });
+    expect(grelha.reagirA(conflito)).toBe('recusar');
+    expect(grelha.podeGravarPorCima).toBe(false); // ainda não foi recusada
+    expect(grelha.recusar(conflito).podeGravarPorCima).toBe(true);
+    expect(grelha.recusar({ ...conflito, codigo: 'CONFLITO' }).podeGravarPorCima).toBe(false);
+    const pagamento = novo('POST', '/alunos/a1/pagamentos');
+    expect(pagamento.reagirA({ ...conflito, codigo: 'CONFLITO' })).toBe('recusar');
+    expect(pagamento.recusar(conflito).podeGravarPorCima).toBe(false);
+  });
+});
+

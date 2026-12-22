@@ -6,7 +6,7 @@ export class LancarExames extends CasoDeUsoNotas {
   async executar(u, { turmaId, disciplinaId, itens, justificacao }) {
     const { turma, regime, escala, acesso } = await this.turma(u, turmaId);
     acesso.exigirLancamentoExame(turma, disciplinaId);
-    regime.exigirExame();
+    this.exigirDoRegime(regime, 'exame');
     await this.exigirDisciplinaDoPlano(turma, disciplinaId);
     escala.validar(itens, ['exame']);
     await this.exigirMatriculasDaTurma(turma, itens.map((i) => i.matricula));

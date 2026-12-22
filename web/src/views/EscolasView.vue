@@ -8,6 +8,7 @@ import { FUNCOES, OPCOES_ANTERIOR, corpoMudanca, podeMudar, textoConfirmacao } f
 import EscolherLocal from '@/components/EscolherLocal.vue';
 import LogotipoEscola from '@/components/LogotipoEscola.vue';
 import { localNaLista } from '@/util/angola.js';
+import { telefoneLegivel } from '@/util/acessoPortal.js';
 import { FORMATOS_LOGOTIPO, reduzirLogotipo } from '@/util/logotipo.js';
 
 const { dados, carregando, erro, executar } = usePedido(() => api.get('/plataforma/escolas', { limite: 100 }), { inicial: { dados: [] } });
@@ -60,7 +61,7 @@ async function alternar(escola) {
 }
 
 // Director: criar o primeiro ou mudar de director. A palavra-passe provisória só é mostrada uma vez.
-const director = reactive({ escolaId: null, modo: 'equipa', utilizadorId: '', nome: '', email: '', anterior: 'desactivar' });
+const director = reactive({ escolaId: null, modo: 'equipa', utilizadorId: '', nome: '', email: '', telefone: '', anterior: 'desactivar' });
 const equipa = ref(null);
 const erroEquipa = ref(null);
 const credenciais = ref(null);
@@ -68,7 +69,7 @@ const anteriores = ref([]);
 
 async function abrirDirector(escola) {
   edicao.escolaId = null;
-  Object.assign(director, { escolaId: escola.id, utilizadorId: '', nome: '', email: '', anterior: 'desactivar' });
+  Object.assign(director, { escolaId: escola.id, utilizadorId: '', nome: '', email: '', telefone: '', anterior: 'desactivar' });
   equipa.value = null;
   erroEquipa.value = null;
   try {
@@ -90,7 +91,10 @@ async function mudarDirector() {
   const r = await accao.correr(() => api.post(`/plataforma/escolas/${director.escolaId}/director/mudar`, corpoMudanca(director)),
     equipa.value.directores.length ? 'Director mudado.' : 'Director criado.');
   if (r) {
-    credenciais.value = { nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador, palavraPasse: r.palavraPasseProvisoria };
+    credenciais.value = {
+      nome: r.utilizador.nome, email: r.utilizador.email, utilizador: r.utilizador.nomeUtilizador,
+      telefone: telefoneLegivel(r.utilizador.telefone).replace(/^\+244 /, ''), palavraPasse: r.palavraPasseProvisoria,
+    };
     anteriores.value = r.anteriores ?? [];
     fecharDirector();
     executar();
@@ -110,7 +114,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   <div v-if="credenciais" class="alert alert-warning" role="alert">
     <strong>Conta do director pronta: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
     No primeiro acesso, o director escolhe uma palavra-passe só dele.
-    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
+    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br /><template v-if="credenciais.telefone">Ou o telemóvel: {{ credenciais.telefone }}<br /></template>Email (para recuperar a palavra-passe): {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
     <div v-if="anteriores.length" class="mt-2 small">Director anterior: {{ anteriores.map(textoAnterior).join('; ') }}. As sessões abertas terminaram.</div>
     <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null; anteriores = []">Já anotei</button>
   </div>
@@ -217,8 +221,16 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
         </select>
       </div>
       <div v-else class="row g-2 mb-2">
-        <div class="col-md-6"><label class="form-label" for="d-nome">Nome</label><input id="d-nome" v-model="director.nome" class="form-control" required /></div>
-        <div class="col-md-6"><label class="form-label" for="d-email">Email</label><input id="d-email" v-model="director.email" type="email" class="form-control" required /></div>
+        <div class="col-md-4"><label class="form-label" for="d-nome">Nome</label><input id="d-nome" v-model="director.nome" class="form-control" required /></div>
+        <div class="col-md-4">
+          <label class="form-label" for="d-telefone">Telemóvel <span class="text-body-secondary small">(opcional)</span></label>
+          <input id="d-telefone" v-model="director.telefone" type="tel" inputmode="tel" class="form-control" placeholder="923 456 789" aria-describedby="d-telefone-ajuda" />
+          <div id="d-telefone-ajuda" class="form-text">Sem o +244. O director entra com ele ou com o utilizador.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="d-email">Email</label><input id="d-email" v-model="director.email" type="email" class="form-control" required aria-describedby="d-email-ajuda" />
+          <div id="d-email-ajuda" class="form-text">Para confirmar e recuperar a palavra-passe.</div>
+        </div>
       </div>
 
       <div v-if="equipa.directores.length" class="mb-2">

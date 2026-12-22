@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, descarregar } from '@/api/cliente.js';
+import { api } from '@/api/cliente.js';
+import { notas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { nota1, notaInteira } from '@/util/formatar.js';
 import { corDisciplina } from '@/util/disciplinas.js';
@@ -70,7 +71,7 @@ const mapa = usePedido(async () => {
     const r = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/resultados`);
     return { chave: k, final: true, classeDeExame: r.classeDeExame, tecnico: r.tecnico, nomeMedia: nomeClassificacao(r.nomeMedia), linhas: r.linhas };
   }
-  const linhas = await api.get(`/turmas/${t.id}/disciplinas/${d.id}/notas`, { trimestre: trimestre.value });
+  const linhas = await notas.grelha(t.id, d.id, trimestre.value);
   return { chave: k, final: false, linhas: [...linhas].sort((a, b) => a.aluno.nome.localeCompare(b.aluno.nome, 'pt')) };
 }, { imediato: false });
 watch(chave, (k) => { if (k) mapa.executar(); }, { immediate: true });
@@ -107,9 +108,8 @@ const titulo = computed(() => tituloMapa(turma.value, vista.value, trimestre.val
 function pdf() {
   const [t, d] = [turma.value, disciplina.value];
   return accao.correr(() => (vista.value === 'final'
-    ? descarregar(`/turmas/${t.id}/disciplinas/${d.id}/mini-pauta-final`, `mini-pauta-final-${d.sigla}.pdf`)
-    : descarregar(`/turmas/${t.id}/disciplinas/${d.id}/mini-pauta`, `mini-pauta-${d.sigla}-${trimestre.value}-trimestre.pdf`,
-      { trimestre: trimestre.value })));
+    ? notas.miniPautaFinalPdf(t.id, d.id, `mini-pauta-final-${d.sigla}.pdf`)
+    : notas.miniPautaPdf(t.id, d.id, `mini-pauta-${d.sigla}-${trimestre.value}-trimestre.pdf`, trimestre.value)));
 }
 </script>
 

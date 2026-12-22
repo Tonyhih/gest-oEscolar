@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, descarregar } from '@/api/cliente.js';
+import { pautas } from '@/api/recursos/notas.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { data as fData, nota1 } from '@/util/formatar.js';
 import { corDisciplina } from '@/util/disciplinas.js';
@@ -59,7 +60,7 @@ const minima = computed(() => p.value?.turma.notaMinimaAprovacao ?? 10);
 
 async function publicar() {
   if (!confirm(`Publicar as notas do ${n.value}.º trimestre? Depois disso, os professores já não as podem alterar e os encarregados passam a vê-las no portal.`)) return;
-  const r = await accao.correr(() => api.post(`/turmas/${turma.value.id}/trimestres/${n.value}/publicar`),
+  const r = await accao.correr(() => pautas.publicarTrimestre(turma.value.id, n.value),
     `${n.value}.º trimestre publicado. Os encarregados já podem ver as notas.`);
   if (r) painel.executar();
 }

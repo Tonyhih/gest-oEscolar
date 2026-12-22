@@ -1,6 +1,7 @@
 import { camel } from '../../util/sql.js';
 import { naoEncontrado, regra } from '../../middleware/erros.js';
 import { Direccao, PERFIS_EQUIPA } from '../../dominio/plataforma/index.js';
+import { Equipa } from '../../dominio/equipa/index.js';
 import { publico } from '../../vistas/utilizadores/publico.js';
 import { CasoDeUsoPlataforma, lerPedidoAssinado } from './CasoDeUsoPlataforma.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
@@ -9,13 +10,14 @@ const EXTENSOES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 
 
 /** RF02: conta do director. A palavra-passe provisória só é devolvida nesta resposta. */
 export class CriarDirector extends CasoDeUsoPlataforma {
-  async executar(u, escolaId, { nome, email }) {
+  async executar(u, escolaId, { nome, email, telefone }) {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       await this.exigirEscola(uow, escolaId);
       Direccao.exigirSemDirector(await uow.directoresActivos(escolaId));
+      if (telefone) Equipa.exigirTelefoneLivre(telefone, await uow.telefonesOcupados([telefone]));
       const { palavraPasseProvisoria, hash } = await this.provisoria();
       const director = await uow.inserirUtilizador({
-        escola_id: escolaId, nome, email, perfil: 'director', palavra_passe_hash: hash, trocar_palavra_passe: true,
+        escola_id: escolaId, nome, email, telefone: telefone ?? null, perfil: 'director', palavra_passe_hash: hash, trocar_palavra_passe: true,
       });
       eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: director.id, accao: 'criar_director' }));
       return { utilizador: publico(director), palavraPasseProvisoria };
@@ -61,8 +63,10 @@ export class MudarDirector extends CasoDeUsoPlataforma {
         funcaoAnterior = pessoa.perfil;
         director = await uow.promoverADirector(pessoa.id, hash);
       } else {
+        if (novo.telefone) Equipa.exigirTelefoneLivre(novo.telefone, await uow.telefonesOcupados([novo.telefone]));
         director = await uow.inserirUtilizador({
-          escola_id: escolaId, nome: novo.nome, email: novo.email, perfil: 'director', palavra_passe_hash: hash, trocar_palavra_passe: true,
+          escola_id: escolaId, nome: novo.nome, email: novo.email, telefone: novo.telefone ?? null,
+          perfil: 'director', palavra_passe_hash: hash, trocar_palavra_passe: true,
         });
       }
       for (const a of antigos) {

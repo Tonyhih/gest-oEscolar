@@ -1,4 +1,4 @@
-import { PedidoDocumento } from '../../dominio/pedidosDocumentos/index.js';
+import { PedidoDocumento, EstadoPedidoDocumento } from '../../dominio/pedidosDocumentos/index.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 /**
@@ -48,7 +48,7 @@ export class CriarPedidoDocumento extends CasoDeUsoPedidosDocumentos {
 export class MudarEstadoPedidoDocumento extends CasoDeUsoPedidosDocumentos {
   async executar(u, id, { estado }) {
     const actual = await this.pedido(u, id);
-    PedidoDocumento.exigirTransicao(actual.estado, estado);
+    EstadoPedidoDocumento.de(actual.estado).passarA(estado); // State (F4.6): recusa a mudança que o estado não permite
     await this.consultas.mudarEstado(id, estado);
     await this.repositorio.publicar(new DadosAlterados(u, { entidade: 'pedido_documento', entidadeId: id, accao: 'mudar_estado', antes: { estado: actual.estado }, depois: { estado } }));
     return this.pedido(u, id);

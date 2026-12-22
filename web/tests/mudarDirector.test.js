@@ -11,6 +11,9 @@ describe('Mudar de director', () => {
   it('conta nova: envia o nome e o email sem espaços a mais', () => {
     expect(corpoMudanca(form({ modo: 'nova', nome: ' Ana Lima ', email: ' ana@escola.ao ', anterior: 'professor' })))
       .toEqual({ novo: { nome: 'Ana Lima', email: 'ana@escola.ao' }, anterior: 'professor' });
+    // Com o telemóvel (opcional), vai também
+    expect(corpoMudanca(form({ modo: 'nova', nome: 'Ana Lima', email: 'ana@escola.ao', telefone: ' 923 456 789 ' })).novo)
+      .toEqual({ nome: 'Ana Lima', email: 'ana@escola.ao', telefone: '923 456 789' });
   });
 
   it('só deixa enviar com a pessoa escolhida ou com nome e email', () => {

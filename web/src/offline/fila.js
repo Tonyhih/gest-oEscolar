@@ -2,7 +2,7 @@
 import { pedido, utilizadorDoToken } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
 import { ligacao } from '@/offline/estado.js';
-import { ComandoOffline } from '@/offline/ComandoOffline.js';
+import { ComandoOffline } from '@/offline/comandos.js';
 
 let aCorrer = null;
 
@@ -38,7 +38,8 @@ async function correr() {
         await armazem.tirarDaFila(comando.chave);
         enviados += 1;
       } catch (e) {
-        if (e.codigo === 'SEM_LIGACAO' || e.codigo === 'EM_CURSO' || e.estado === 401 || e.estado === 429 || e.estado >= 500) break;
+        // Cada registo decide (Command, F4.4): tentar mais tarde pára a fila; recusado fica marcado e a fila continua
+        if (comando.reagirA(e) === 'mais_tarde') break;
         await armazem.porNaFila(comando.recusar(e).paraRegisto());
       }
     }

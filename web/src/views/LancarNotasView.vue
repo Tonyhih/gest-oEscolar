@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/cliente.js';
+import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { aplicarRascunho, apagarRascunho, chaveRascunho, guardarRascunho, lerColagem, lerRascunho } from '@/util/rascunhoNotas.js';
@@ -120,7 +121,7 @@ const grelha = usePedido(async () => {
   if (!t || !d) return [];
   // A configuração da classe decide as colunas: carrega-a antes da grelha
   if (detalhe.dados.value?.id !== t) await detalhe.executar();
-  const r = await api.get(`/turmas/${t}/disciplinas/${d}/notas`, { trimestre });
+  const r = await notas.grelha(t, d, trimestre);
   if (este !== ultimoPedido) return grelha.dados.value;
   COLUNAS.value = colunasDe(av.value, trimestre);
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
@@ -243,8 +244,8 @@ async function gravar({ porCima = false } = {}) {
   const r = await accao.correr(async () => {
     // Esta página tem o seu próprio rascunho no aparelho e volta a tentar sozinha: não usa a fila geral
     const query = { trimestre, ...(versao.value && porCima !== true ? { versao: versao.value } : {}) };
-    if (corpo.length) await api.put(`/turmas/${t}/disciplinas/${d}/notas`, corpo, query, { fila: false });
-    if (exames.length) await api.put(`/turmas/${t}/disciplinas/${d}/exame`, exames, undefined, { fila: false });
+    if (corpo.length) await notas.gravarGrelha(t, d, corpo, query, { fila: false });
+    if (exames.length) await notas.gravarExames(t, d, exames, undefined, { fila: false });
     return true;
   }, 'Gravado.');
   if (r) {

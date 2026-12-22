@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { api, descarregar } from '@/api/cliente.js';
+import { pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
@@ -15,8 +15,8 @@ const accao = useAccao();
 const vista = ref('final'); // 1, 2, 3 ou 'final'
 
 const pauta = usePedido(() => (vista.value === 'final'
-  ? api.get(`/turmas/${props.id}/pautas/final`)
-  : api.get(`/turmas/${props.id}/pautas/trimestres/${vista.value}`)));
+  ? pautas.final(props.id)
+  : pautas.trimestral(props.id, vista.value)));
 watch(vista, () => pauta.executar());
 const p = computed(() => pauta.dados.value);
 
@@ -36,16 +36,15 @@ const resumo = computed(() => {
 
 async function publicar() {
   if (!confirm(`Publicar as notas do ${vista.value}.º trimestre? Depois disso, os professores já não as podem alterar.`)) return;
-  await accao.correr(() => api.post(`/turmas/${props.id}/trimestres/${vista.value}/publicar`), 'Trimestre publicado.');
+  await accao.correr(() => pautas.publicarTrimestre(props.id, vista.value), 'Trimestre publicado.');
   pauta.executar();
 }
 async function pdf() {
-  const q = vista.value === 'final' ? '/pautas/final' : `/pautas/trimestres/${vista.value}`;
   const nome = `pauta-${vista.value === 'final' ? 'final' : `${vista.value}-trimestre`}-${p.value.turma.designacao.replace(/\W+/g, '-')}.pdf`;
-  await accao.correr(() => descarregar(`/turmas/${props.id}${q}`, nome, { formato: 'pdf' }));
+  await accao.correr(() => pautas.descarregar(props.id, vista.value, nome, 'pdf'));
 }
 async function exportar() {
-  await accao.correr(() => descarregar(`/turmas/${props.id}/pautas/final`, `pauta-final-${p.value.turma.designacao.replace(/\W+/g, '-')}.csv`, { formato: 'csv' }));
+  await accao.correr(() => pautas.descarregar(props.id, 'final', `pauta-final-${p.value.turma.designacao.replace(/\W+/g, '-')}.csv`, 'csv'));
 }
 const valor = (v) => (vista.value === 'final' ? notaInteira(v) : nota1(v));
 

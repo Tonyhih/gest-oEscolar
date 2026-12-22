@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { api, descarregar } from '@/api/cliente.js';
+import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as dataCurta, hoje, nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
@@ -79,8 +80,8 @@ const resultados = usePedido(() => api.get(`/turmas/${props.id}/disciplinas/${di
 watch([disciplina, separador], () => { if (separador.value === 'mini' && disciplina.value) resultados.executar(); });
 const r = computed(() => resultados.dados.value);
 const siglaDe = (id) => c.value?.disciplinas.find((d) => d.id === id)?.sigla ?? 'disciplina';
-const miniPautaPdf = (t) => accao.correr(() => descarregar(`/turmas/${props.id}/disciplinas/${disciplina.value}/mini-pauta`,
-  `mini-pauta-${siglaDe(disciplina.value)}-${t}-trimestre.pdf`, { trimestre: t }));
+const miniPautaPdf = (t) => accao.correr(() => notas.miniPautaPdf(props.id, disciplina.value,
+  `mini-pauta-${siglaDe(disciplina.value)}-${t}-trimestre.pdf`, t));
 
 // ---------------------------------------------------------------- Acta e relatório
 const acta = reactive({ data: '', presentes: [], observacoes: '' });
