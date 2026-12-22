@@ -23,10 +23,17 @@ const termo = () => accao.correr(() => descarregar(`/alunos/${props.aluno.id}/te
 // ---------------------------------------------------------------- Declarações
 const tipoDeclaracao = ref('frequencia');
 const finalidade = ref('');
+const escolaDestino = ref('');
+const dataSaida = ref('');
+// Com ano lectivo à escolha: as notas, a conclusão e a transferência (a frequência é sempre a do ano activo)
+const comAno = computed(() => tipoDeclaracao.value !== 'frequencia');
 const anoDeclaracao = ref(anos.value[0]?.anoLectivo ?? '');
 async function emitirDeclaracao() {
+  const transferencia = tipoDeclaracao.value === 'transferencia';
   const corpo = { tipo: tipoDeclaracao.value, finalidade: finalidade.value || undefined,
-                  anoLectivo: tipoDeclaracao.value === 'notas' ? anoDeclaracao.value || undefined : undefined };
+                  anoLectivo: comAno.value ? anoDeclaracao.value || undefined : undefined,
+                  escolaDestino: transferencia ? escolaDestino.value.trim() || undefined : undefined,
+                  dataSaida: transferencia ? dataSaida.value || undefined : undefined };
   const doc = await accao.correr(() => api.post(`/alunos/${props.aluno.id}/declaracoes`, corpo), 'Declaração emitida.');
   if (doc) {
     await descarregar(`/documentos/${doc.id}/pdf`, `declaracao-${tipoDeclaracao.value}-${doc.numeroTexto.replace('/', '-')}.pdf`);
@@ -34,7 +41,10 @@ async function emitirDeclaracao() {
     documentos.executar();
   }
 }
-const NOMES_DOC = { certificado: 'Certificado', declaracao_frequencia: 'Declaração de frequência', declaracao_notas: 'Declaração com notas' };
+const NOMES_DOC = {
+  certificado: 'Certificado', declaracao_frequencia: 'Declaração de frequência', declaracao_notas: 'Declaração com notas',
+  declaracao_conclusao: 'Declaração de conclusão', declaracao_transferencia: 'Declaração de transferência',
+};
 
 // ---------------------------------------------------------------- Certificado
 const ciclo = ref(cicloSugerido(props.aluno.matriculas));
@@ -101,11 +111,18 @@ const reimprimir = (d) => accao.correr(() => descarregar(`/documentos/${d.id}/pd
         <div class="col-12 col-md-3"><label class="form-label small mb-0" for="dc-tipo">Tipo</label>
           <select id="dc-tipo" v-model="tipoDeclaracao" class="form-select form-select-sm">
             <option value="frequencia">De frequência</option><option value="notas">Com notas publicadas</option>
+            <option value="conclusao">De conclusão da classe</option><option value="transferencia">De transferência</option>
           </select></div>
-        <div v-if="tipoDeclaracao === 'notas'" class="col-12 col-md-3"><label class="form-label small mb-0" for="dc-ano">Ano lectivo</label>
+        <div v-if="comAno" class="col-12 col-md-3"><label class="form-label small mb-0" for="dc-ano">Ano lectivo</label>
           <select id="dc-ano" v-model="anoDeclaracao" class="form-select form-select-sm">
             <option v-for="m in anos" :key="m.anoLectivo" :value="m.anoLectivo">{{ m.anoLectivoDesignacao }} · {{ m.turmaDesignacao }}</option>
           </select></div>
+        <template v-if="tipoDeclaracao === 'transferencia'">
+          <div class="col-12 col-md-4"><label class="form-label small mb-0" for="dc-dest">Pediu transferência para</label>
+            <input id="dc-dest" v-model="escolaDestino" class="form-control form-control-sm" maxlength="200" placeholder="Nome da escola de destino" /></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0" for="dc-saida">Frequentou até</label>
+            <input id="dc-saida" v-model="dataSaida" type="date" class="form-control form-control-sm" /></div>
+        </template>
         <div class="col-12 col-md-4"><label class="form-label small mb-0" for="dc-fin">Destina-se a (opcional)</label>
           <input id="dc-fin" v-model="finalidade" class="form-control form-control-sm" placeholder="Ex.: efeitos de abono de família" /></div>
         <div class="col-12 col-md-2"><button type="button" class="btn btn-sm btn-outline-primary w-100" :disabled="!anos.length || accao.ocupado.value" @click="emitirDeclaracao">Emitir (PDF)</button></div>

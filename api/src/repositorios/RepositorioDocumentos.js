@@ -136,6 +136,13 @@ export class ConsultasDocumentos {
       ORDER BY al.activo DESC, al.designacao DESC LIMIT 1`, [alunoId, anoLectivo ?? null]);
   }
 
+  /** A classe e o curso (nome e ramo, se tiver) da turma, para o texto das declarações. */
+  classeECursoParaDeclaracao(turmaId) {
+    return this.#um(`
+      SELECT c.codigo AS classe, cu.nome AS curso_nome, cu.ramo AS curso_ramo
+      FROM turmas t JOIN classes c ON c.id = t.classe_id LEFT JOIN cursos cu ON cu.id = t.curso_id WHERE t.id = $1`, [turmaId]);
+  }
+
   // ---------------------------------------------------------------------- Tabela documentos
 
   /** Bloqueia a escola para que dois pedidos em simultâneo não recebam o mesmo número (só numa transacção). */

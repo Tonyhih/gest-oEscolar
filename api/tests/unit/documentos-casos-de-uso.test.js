@@ -37,6 +37,7 @@ function documentosFalsos(consultas = {}, extra = {}) {
     documentosDoAluno: async () => [{ id: 'doc1', numero_texto: '7/2026' }],
     dadosDoDocumento: async () => ({ tipo: 'declaracao_notas', dados: { numeroTexto: '3/2026' } }),
     matriculaDoAno: async () => ({ id: 'm9', turma_id: 't9', estado: 'activa', ano: '2026', activo: true }),
+    classeECursoParaDeclaracao: async () => ({ classe: '10', curso_nome: null, curso_ramo: null }),
     ...consultas,
   };
   const deps = {
@@ -195,7 +196,7 @@ describe('Certificados e declarações', () => {
   it('declaração de notas numerada pelo seu tipo', async () => {
     const { deps, registo } = documentosFalsos();
     await new EmitirDeclaracao(deps).executar(director, 'a1', { tipo: 'notas', finalidade: 'Bolsa' });
-    expect(registo.inseridos[0]).toMatchObject({ tipo: 'declaracao_notas', numero: 7, dados: { finalidade: 'Bolsa', matricula: { curso: null } } });
+    expect(registo.inseridos[0]).toMatchObject({ tipo: 'declaracao_notas', numero: 7, dados: { finalidade: 'Bolsa', modelo: 2, matricula: { classe: '10', curso: null } } });
     expect(registo.auditoria[0]).toMatchObject({ accao: 'emitir_declaracao_notas' });
   });
 });
