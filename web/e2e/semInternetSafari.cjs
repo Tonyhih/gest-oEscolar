@@ -15,12 +15,15 @@ async function abrirSemRede(ctx, caminho, esperar) {
   const registo = [];
   p.on('console', (m) => registo.push(`[${m.type()}] ${m.text()}`));
   p.on('pageerror', (e) => registo.push(`[página] ${e.message}`));
+  p.on('requestfailed', (r) => registo.push(`[pedido falhou] ${r.method()} ${r.url()} ${r.failure()?.errorText ?? ''}`));
+  p.on('requestfinished', (r) => registo.push(`[pedido] ${r.method()} ${r.url()}`));
   try {
     await p.goto(`${URL}${caminho}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
     await esperar(p);
   } catch (e) {
     await p.screenshot({ path: `${process.env.CAPTURAS ?? '.'}/safari-sem-internet.png` }).catch(() => {});
-    console.log('conteúdo:', (await p.content().catch(() => '')).slice(0, 400));
+    console.log('conteúdo:', (await p.content().catch(() => '')).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').slice(-1500));
+    console.log('estado:', JSON.stringify(await p.evaluate(() => ({ online: navigator.onLine, app: document.getElementById('app')?.innerHTML.length, controlada: !!navigator.serviceWorker.controller })).catch((e) => String(e))));
     throw new Error(`Sem internet, ${caminho || '/'} não abriu: ${e.message}\n${registo.join('\n')}`);
   }
   return p;
