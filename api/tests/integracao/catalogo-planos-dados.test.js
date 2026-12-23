@@ -18,7 +18,7 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
   it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
     expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 58 });
     expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 207 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 310 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 314 });
     expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 49 });
   });
 

@@ -2736,6 +2736,3 @@ DELETE FROM catalogo_plano_disciplinas pd USING (VALUES
   ('c059', '13', ARRAY['d279', 'd280', 'd316']::text[])
 ) AS g (curso, classe_codigo, disciplinas)
 WHERE pd.curso = g.curso AND pd.classe_codigo = g.classe_codigo AND pd.disciplina <> ALL (g.disciplinas);
-
-DELETE FROM catalogo_disciplinas c WHERE NOT EXISTS (SELECT 1 FROM catalogo_plano_disciplinas pd WHERE pd.disciplina = c.codigo)
-  AND NOT EXISTS (SELECT 1 FROM disciplinas d WHERE d.catalogo_disciplina = c.codigo);

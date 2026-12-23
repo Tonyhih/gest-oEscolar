@@ -133,9 +133,6 @@ export function gerarSql(linhasCsv) {
   out.push(grelhas.map((g) => `  (${txt(codigo(g.curso))}, ${txt(g.classe)}, ${arr(g.linhas.map((l) => codigo(l.disciplina_id)))})`).join(',\n'));
   out.push(') AS g (curso, classe_codigo, disciplinas)');
   out.push('WHERE pd.curso = g.curso AND pd.classe_codigo = g.classe_codigo AND pd.disciplina <> ALL (g.disciplinas);', '');
-  // e do catálogo as disciplinas que já nenhuma grelha usa, se nenhuma escola as ligou a uma disciplina sua
-  out.push('DELETE FROM catalogo_disciplinas c WHERE NOT EXISTS (SELECT 1 FROM catalogo_plano_disciplinas pd WHERE pd.disciplina = c.codigo)');
-  out.push('  AND NOT EXISTS (SELECT 1 FROM disciplinas d WHERE d.catalogo_disciplina = c.codigo);', '');
   return out.join('\n');
 }
 
