@@ -8,6 +8,7 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 import RankingTurma from '@/components/RankingTurma.vue';
 import AcessosTurma from '@/components/AcessosTurma.vue';
@@ -118,6 +119,8 @@ async function mudar() {
         </div>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+      <!-- A turma e as matrículas nesta turma feitas sem internet -->
+      <RegistosPorEnviar :caminhos="[`/turmas/${id}`, '/matriculas']" :filtro="(i) => i.caminho.startsWith(`/turmas/${id}`) || i.corpo?.turma === id" />
 
       <!-- Professor: as suas disciplinas nesta turma -->
       <section v-if="minhas.length" class="card shadow-sm mb-3">

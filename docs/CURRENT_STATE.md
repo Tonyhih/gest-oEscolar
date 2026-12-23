@@ -92,7 +92,7 @@ web/
     router/index.js           rotas com meta.perfis (guarda no browser)
     api/cliente.js            cliente HTTP + cache offline + fila de envio + renovação do token
     stores/                   autenticacao.js (282 linhas), portal.js
-    offline/                  armazem.js (IndexedDB), fila.js, estado.js, alternativas.js, preparar.js
+    offline/                  armazem.js (IndexedDB), fila.js, estado.js, alternativas.js, preparar.js, porEnviar.js, persistente.js, segundoPlano.js, envioFila.js
     views/                    36 vistas + configuracao/ + portal/ (53 ficheiros .vue)
     components/               54 componentes (.vue), incluindo entrada/ e portal/
     composables/              usePedido, useEcra, useInstalar, useLogotipo, useDadosPortal
@@ -197,6 +197,10 @@ No front-end, as mesmas listas de perfis estão repetidas em `meta.perfis` de `w
 - **Dados lidos:** `web/src/api/cliente.js` guarda a última resposta de cada `GET` no IndexedDB, por utilizador (`web/src/offline/armazem.js`, loja `respostas`). Sem rede, devolve a resposta guardada.
 - **Escritas sem rede:** `POST/PUT/PATCH` vão para a loja `fila` com uma assinatura para não repetir o mesmo registo; `DELETE`, `/auth/*` e PDFs nunca ficam na fila (`cliente.js`, linhas 207 e 257).
 - **Envio:** `web/src/offline/fila.js` envia por ordem de criação, com o cabeçalho `Idempotency-Key`. Pára sem rede, com 401, 429 ou 5xx; um registo recusado fica marcado com o motivo e os seguintes continuam.
+- **Preparar sem rede:** `web/src/offline/preparar.js` guarda, ao entrar com rede, as páginas de trabalho de cada perfil, com as mesmas chaves que as páginas usam (professor: área, turmas, atribuições, faltas e até 60 grelhas do trimestre aberto). «Actualizar tudo agora» em `SemInternetView.vue` volta a correr isto.
+- **O que está por enviar nas páginas:** `web/src/offline/porEnviar.js` junta a fila às respostas guardadas (faltas da aula, notas da grelha) e `RegistosPorEnviar.vue` lista os registos da página. Pagamentos por enviar têm recibo provisório (`util/reciboProvisorio.js`, `ReciboProvisorio.vue`).
+- **Armazenamento persistente:** `web/src/offline/persistente.js` pede `navigator.storage.persist()` ao entrar e quando um registo fica na fila.
+- **Envio com a aplicação fechada (Background Sync, Android):** com registos na fila, `web/src/offline/segundoPlano.js` guarda o token e o endereço da API na loja `respostas` (registo `__envio__` do utilizador, apagado por «Sair» como o resto) e regista a etiqueta `pjschool-fila`. O service worker corre `web/src/offline/envioFila.js` (juntado ao `sw.js` no build por `sw-plugin.js`) com as mesmas regras e a mesma `Idempotency-Key`, por isso a página e o service worker podem enviar ao mesmo tempo sem duplicar. Sem Background Sync (iPhone, Firefox), não faz nada. **Decisão:** o token fica no IndexedDB, como os dados que protege; é o mesmo token que já está no `localStorage`.
 - **No servidor:** `api/src/middleware/idempotencia.js` guarda as respostas 2xx em `pedidos_idempotentes` durante 30 dias; um reenvio recebe a mesma resposta.
 - **"Sair"** apaga do aparelho as respostas e a fila do utilizador, depois de avisar se houver registos por enviar (`web/src/App.vue`, linhas 70–77).
 - **Conflitos:** não há detecção de conflitos. As notas gravam com `INSERT … ON CONFLICT DO UPDATE` (`repositorios/RepositorioNotas.js`, `gravarNotas`), sem versão nem data de modificação. **Dúvida:** uma grelha guardada sem rede e enviada mais tarde pode substituir uma correcção feita entretanto por outra pessoa (o trimestre publicado impede-o, `EstadoTrimestre.exigirLancavel`, mas antes da publicação nada o impede). Não encontrei um teste para este caso.

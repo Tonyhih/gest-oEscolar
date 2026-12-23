@@ -180,8 +180,15 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - A aplicação abre sem rede (depois de ter sido usada uma vez com internet) e mostra os últimos dados vistos, com o aviso «Sem internet» e a data desses dados.
 - Tudo o que se regista sem rede (pagamentos, faltas, matrículas, notas, fichas…) fica guardado no telemóvel e é enviado sozinho quando a ligação volta. Cada registo chega ao servidor uma só vez, mesmo que a rede caia a meio do envio.
 - O aviso do topo mostra quantos registos estão por enviar, com «Enviar agora» e a lista. Se o servidor recusar um (por exemplo, a turma ficou cheia), aparece o motivo para corrigir e «Tentar de novo», ou «Apagar».
+- **O professor fica pronto para a sala:** ao entrar com internet, o telemóvel guarda sozinho as turmas do professor, os alunos, as faltas e as grelhas de notas do trimestre aberto. A secretaria e a direcção ficam com a lista de turmas e a pesquisa de alunos.
+- **Cada página mostra o que tem por enviar:** as faltas marcadas sem rede continuam marcadas ao reabrir a aula («Faltas desta aula por enviar»), as notas por enviar aparecem na grelha, e a turma, a ficha do aluno e as matrículas têm a caixa «Guardado neste telemóvel, por enviar».
+- **Os dados ficam protegidos:** o PJschool pede ao telemóvel para não apagar o que guardou quando precisar de espaço (sobretudo com a aplicação instalada no ecrã inicial).
+- **Recibo provisório:** um pagamento feito sem rede tem logo um recibo provisório para imprimir ou mostrar, com um código «P-…», as cobranças e o total. O recibo oficial sai quando o pagamento chegar ao servidor. Uma propina por enviar não se pode pagar outra vez.
+- **Aviso antes de a sessão acabar:** nos últimos 2 dias, um aviso diz quando acaba («amanhã às 14:30»); com registos por enviar, pede para se ligar à internet antes disso.
+- **«Disponível sem internet»** (no aviso «Sem internet» e no Perfil): o estado do telemóvel (ligação, dados protegidos e espaço usado, fim da sessão, registos por enviar), o que está guardado por turma e por tipo, com a data, e **«Actualizar tudo agora»**.
+- **Envio com a aplicação fechada (Android):** os registos por enviar seguem quando a rede volta, mesmo sem abrir a aplicação. No iPhone seguem quando a aplicação for aberta.
 - A sessão fica guardada 7 dias. «Sair» apaga a sessão e os dados da conta guardados no telemóvel; o PIN fica, e por isso só se cria uma vez em cada aparelho.
-- Precisam de internet: entrar pela primeira vez e os documentos em PDF (recibos, pautas, certificados).
+- Precisam de internet: entrar pela primeira vez e os documentos em PDF (recibos oficiais, pautas, certificados).
 
 ### Pautas e painel
 - Pautas trimestrais e final, com a situação de cada aluno e o motivo quando não transita, e exportação CSV que abre no Excel.

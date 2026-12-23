@@ -9,6 +9,7 @@ import { lerLista } from '@/util/importacao.js';
 import { ACEITES, ErroFicheiro, lerFicheiroLista, modeloCsv } from '@/util/ficheiroLista.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
 
 const auth = useAutenticacao();
@@ -149,6 +150,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
   </ul>
   <!-- Na importação, as mensagens aparecem junto ao botão (no telemóvel o topo da página não se vê) -->
   <MensagemAccao v-if="activo !== 'importar'" :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+  <RegistosPorEnviar :caminhos="['/matriculas']" />
 
   <EstadoPedido v-if="activo !== 'lista'" :carregando="turmas.carregando.value" :erro="turmas.erro.value"
                 :vazio="turmas.dados.value.length === 0" @repetir="turmas.executar()">

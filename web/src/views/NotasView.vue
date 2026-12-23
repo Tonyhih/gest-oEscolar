@@ -10,6 +10,9 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { lerNota, nota1 } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
+import { contarFila } from '@/offline/fila.js';
+import { notasPorEnviar } from '@/offline/porEnviar.js';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MiniPautaExcel from '@/components/MiniPautaExcel.vue';
 import { aplicarMiniPauta, nomeModelo } from '@/util/miniPautaExcel.js';
@@ -43,11 +46,13 @@ const linhas = ref([]);
 /** A última alteração da grelha que esta página conhece (conflito de versão, F0.10). */
 const versao = ref(null);
 const grelha = usePedido(async () => {
-  const r = await notas.grelha(props.id, props.disciplina, trimestre.value);
+  const servidor = await notas.grelha(props.id, props.disciplina, trimestre.value);
+  // As notas gravadas sem internet que ainda estão no telemóvel ficam por cima das do servidor
+  const r = notasPorEnviar(await contarFila().catch(() => []), props.id, props.disciplina, trimestre.value, servidor).linhas;
   // Os campos são texto para aceitar a vírgula decimal ("12,5")
   linhas.value = r.map((l) => ({ ...l, ed: { ac: l.ac.map(txt), npp: txt(l.npp), npt: txt(l.npt), exame: txt(l.exame) } }));
   // A versão que esta grelha conhece: se outra pessoa gravar depois, o servidor recusa e a pessoa escolhe (F0.10)
-  versao.value = versaoDaGrelha(r);
+  versao.value = versaoDaGrelha(servidor);
   return r;
 }, { inicial: [] });
 watch(trimestre, () => grelha.executar());
@@ -238,6 +243,7 @@ async function corrigir() {
         </template>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+      <RegistosPorEnviar :caminhos="[`/turmas/${id}/disciplinas/${disciplina}`]" />
       <!-- Conflito de versão (F0.10): outra pessoa gravou estas notas depois de a página as abrir -->
       <div v-if="accao.erro.value?.codigo === CONFLITO_VERSAO" class="d-flex flex-wrap gap-2 mb-3" data-conflito-versao>
         <button type="button" class="btn btn-sm btn-primary" @click="accao.erro.value = null; grelha.executar()">Recarregar (perde o que não gravou)</button>

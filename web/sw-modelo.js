@@ -95,6 +95,23 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => { if (e.data === 'ACTUALIZAR') self.skipWaiting(); });
 
+// ---------------------------------------------------------------- Envio da fila com a aplicação fechada (Android)
+// O código de envio (src/offline/envioFila.js) é juntado a este ficheiro no build, no lugar da linha seguinte.
+/* __ENVIO_FILA__ */
+self.addEventListener('sync', (e) => {
+  if (e.tag !== ETIQUETA_SYNC) return;
+  e.waitUntil((async () => {
+    const bd = await abrirArmazem(indexedDB);
+    try {
+      const enviados = await enviarFilaGuardada(bd, fetch);
+      // As janelas abertas actualizam o aviso «por enviar»
+      for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ tipo: 'pjschool:fila-enviada', enviados });
+    } finally {
+      bd.close();
+    }
+  })());
+});
+
 self.addEventListener('fetch', (e) => {
   const pedido = e.request;
   const url = new URL(pedido.url);

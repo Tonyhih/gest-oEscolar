@@ -62,6 +62,7 @@ onBeforeUnmount(() => {
     <div v-if="ligacao.semLigacao" id="sem-internet" class="alert alert-warning py-2 px-3 mb-2 small" role="status">
       <strong>Sem internet.</strong> A mostrar os dados guardados neste telemóvel<template v-if="dadosDe"> (de {{ dadosDe }})</template>.
       O que registar fica guardado e é enviado sozinho quando a ligação voltar.
+      <RouterLink :to="{ name: 'sem-internet' }" class="ms-1">O que está guardado</RouterLink>
     </div>
     <div v-if="ligacao.pendentes" id="por-enviar" class="alert py-2 px-3 mb-2 small" :class="ligacao.comErro ? 'alert-danger' : 'alert-info'">
       <div class="d-flex flex-wrap gap-2 align-items-center">

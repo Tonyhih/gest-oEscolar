@@ -7,6 +7,9 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import ReciboProvisorio from '@/components/ReciboProvisorio.vue';
+import { usePorEnviar } from '@/offline/porEnviar.js';
+import { cobrancasPorEnviar, codigoProvisorio, dadosReciboProvisorio } from '@/util/reciboProvisorio.js';
 
 // Ficha financeira de um aluno: propinas e emolumentos, registo de pagamentos e recibos
 const props = defineProps({ alunoId: { type: String, required: true } });
@@ -33,6 +36,23 @@ const outras = computed(() => ficha.dados.value?.cobrancas.filter((c) => c.estad
 const totalEscolhido = computed(() => pendentes.value.filter((c) => escolhidas.value.includes(c.id))
   .reduce((s, c) => s + c.valor + (dataPagamento.value > c.vencimento ? c.multaPrevista : 0), 0));
 
+// ---------------------------------------------------------------- Pagamentos feitos sem internet
+// Ficam na fila do telemóvel: as cobranças que levam aparecem «por enviar» (não se pagam duas vezes) e cada um tem
+// o seu recibo provisório, feito no telemóvel. O recibo definitivo sai quando o pagamento chegar ao servidor.
+const { itens: pagamentosNaFila, actualizar: actualizarFila } = usePorEnviar(() => [`/alunos/${props.alunoId}/pagamentos`]);
+const naFila = computed(() => cobrancasPorEnviar(pagamentosNaFila.value));
+const reciboProvisorio = ref(null);
+function imprimirProvisorio(item) {
+  const a = ficha.dados.value?.aluno ?? {};
+  reciboProvisorio.value?.imprimir(dadosReciboProvisorio(item, ficha.dados.value?.cobrancas ?? [], {
+    escola: auth.utilizador?.escola?.nome ?? '', aluno: a.nome ?? '', numeroProcesso: a.numeroProcesso ?? a.numero_processo ?? '',
+    operador: auth.utilizador?.nome ?? '',
+  }));
+}
+// Quando o pagamento chega ao servidor, a ficha (com o recibo definitivo) volta a ser pedida
+let antes = 0;
+watch(() => pagamentosNaFila.value.length, (n) => { if (n < antes) ficha.executar(); antes = n; });
+
 const nomeRecibo = (p) => `recibo-${p.numeroTexto.replace('/', '-')}.pdf`;
 const recibo = (p) => accao.correr(() => recursoFinancas.reciboPdf(p.id, nomeRecibo(p)));
 
@@ -46,9 +66,13 @@ async function pagar() {
     await ficha.executar();
     await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
   } else if (accao.sucesso.value) {
-    // Sem internet: ficou na fila (o recibo sai quando for enviado); limpa a escolha para não pagar duas vezes
+    // Sem internet: ficou na fila (o recibo definitivo sai quando for enviado); limpa a escolha para não pagar duas
+    // vezes e entrega já o recibo provisório
     escolhidas.value = [];
     referencia.value = '';
+    await actualizarFila();
+    const ultimo = [...pagamentosNaFila.value].sort((a, b) => b.criadoEm - a.criadoEm)[0];
+    if (ultimo) imprimirProvisorio(ultimo);
   }
 }
 
@@ -90,8 +114,9 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <thead><tr><th scope="col"><span class="visually-hidden">Escolher</span></th><th>Descrição</th><th>Vencimento</th><th class="text-end">Valor</th><th class="text-end">Multa</th><th v-if="ehDirector"></th></tr></thead>
                 <tbody>
                   <tr v-for="c in pendentes" :key="c.id" :class="{ 'table-danger': c.emAtraso }">
-                    <td><input :id="`cb-${c.id}`" v-model="escolhidas" class="form-check-input" type="checkbox" :value="c.id" /></td>
-                    <td><label :for="`cb-${c.id}`">{{ c.descricao }}</label></td>
+                    <td><input :id="`cb-${c.id}`" v-model="escolhidas" class="form-check-input" type="checkbox" :value="c.id" :disabled="naFila.has(c.id)" /></td>
+                    <td><label :for="`cb-${c.id}`">{{ c.descricao }}</label>
+                      <span v-if="naFila.has(c.id)" class="badge text-bg-info ms-1">pagamento por enviar</span></td>
                     <td>{{ fData(c.vencimento) }}<span v-if="c.emAtraso" class="badge text-bg-danger ms-1">em atraso</span></td>
                     <td class="text-end">{{ kz(c.valor) }}</td>
                     <td class="text-end">{{ c.multaPrevista ? kz(c.multaPrevista) : '—' }}</td>
@@ -125,6 +150,22 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
             <button type="button" class="btn btn-sm btn-outline-primary" :disabled="!emolumento || accao.ocupado.value" @click="cobrar">Acrescentar</button>
           </div>
 
+          <template v-if="pagamentosNaFila.length">
+            <h3 class="h6 mt-4">Pagamentos por enviar</h3>
+            <ul class="list-group mb-2" data-pagamentos-por-enviar>
+              <li v-for="i in pagamentosNaFila" :key="i.id" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>
+                  <strong>Recibo provisório {{ codigoProvisorio(i.id) }}</strong>
+                  <span v-if="i.estado === 'erro'" class="badge text-bg-danger ms-1">Recusado</span>
+                  <span v-else class="badge text-bg-light ms-1">Por enviar</span>
+                  <span class="small text-body-secondary d-block">{{ fData(i.corpo?.dataPagamento) }} · {{ METODOS[i.corpo?.metodo] }}</span>
+                  <span v-if="i.erro" class="small text-danger d-block">{{ i.erro }}</span>
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="imprimirProvisorio(i)">Recibo provisório</button>
+              </li>
+            </ul>
+          </template>
+
           <h3 class="h6 mt-4">Recibos</h3>
           <p v-if="!ficha.dados.value.pagamentos.length" class="small text-body-secondary">Ainda não há pagamentos.</p>
           <ul v-else class="list-group">
@@ -153,5 +194,6 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
         </template>
       </EstadoPedido>
     </div>
+    <ReciboProvisorio ref="reciboProvisorio" />
   </div>
 </template>
