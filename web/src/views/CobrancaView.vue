@@ -10,6 +10,8 @@ import { data as dataCurta, hoje, kz } from '@/util/formatar.js';
 import {
   ESTADOS_NOTA, lerPreco, motivoSemNota, referenciaSugerida, textoConfirmacaoNota, textoConfirmacaoPagamento, valorCobranca,
 } from '@/util/cobranca.js';
+import { vRotulos } from '@/directivas/rotulos.js';
+import { mostrarNoEcra } from '@/util/ecra.js';
 
 // Administração da plataforma: o que cada escola paga por aluno matriculado (notas de cobrança, pago ou não
 // pago) e a auditoria do administrador. O que diz respeito a uma escola fica também na auditoria dessa escola.
@@ -45,6 +47,7 @@ const precoEscola = reactive({ escola: null, texto: '', erro: '' });
 function abrirPreco(e) {
   nova.escola = null;
   Object.assign(precoEscola, { escola: e, texto: e.precoProprio === null ? '' : String(e.precoProprio).replace('.', ','), erro: '' });
+  mostrarNoEcra('pe-titulo');
 }
 async function gravarPrecoEscola(usarPlataforma = false) {
   precoEscola.erro = '';
@@ -64,6 +67,7 @@ const notaCriada = ref(null);
 function abrirNota(e) {
   precoEscola.escola = null;
   Object.assign(nova, { escola: e, referencia: referenciaSugerida(), observacao: '' });
+  mostrarNoEcra('nc-titulo');
 }
 async function gerarNota() {
   const e = nova.escola;
@@ -151,7 +155,7 @@ async function marcarNaoPaga(n) {
 
     <h2 class="h6">Escolas</h2>
     <EstadoPedido :carregando="resumo.carregando.value" :erro="resumo.erro.value" :vazio="resumo.dados.value.escolas.length === 0" @repetir="resumo.executar()">
-      <div class="table-responsive card shadow-sm mb-3">
+      <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm mb-3">
         <table class="table table-hover mb-0 align-middle">
           <thead><tr><th>Escola</th><th>Ano lectivo</th><th class="text-end">Alunos matriculados</th><th class="text-end">Preço por aluno</th><th class="text-end">Valor</th><th class="text-end">Por pagar</th><th></th></tr></thead>
           <tbody>
@@ -224,7 +228,7 @@ async function marcarNaoPaga(n) {
     </div>
     <p class="small mb-2">Por pagar: <strong>{{ kz(notas.dados.value.totais.porPagar) }}</strong> · Pago: <strong>{{ kz(notas.dados.value.totais.pago) }}</strong></p>
     <EstadoPedido :carregando="notas.carregando.value" :erro="notas.erro.value" :vazio="notas.dados.value.notas.length === 0" @repetir="notas.executar()">
-      <div class="table-responsive card shadow-sm">
+      <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
         <table class="table table-hover mb-0 align-middle">
           <thead><tr><th>N.º</th><th>Escola</th><th>Referência</th><th class="text-end">Alunos</th><th class="text-end">Total</th><th>Emitida</th><th>Estado</th><th></th></tr></thead>
           <tbody>

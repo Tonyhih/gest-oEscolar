@@ -14,6 +14,7 @@ import BotaoApagar from '@/components/BotaoApagar.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { ligacaoWhatsApp, mensagemDevedor, nomeDoMes, textoVariacao } from '@/util/direccao.js';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 const auth = useAutenticacao();
 const route = useRoute();
@@ -172,7 +173,7 @@ function mudar(s) {
       </button>
     </div>
     <EstadoPedido :carregando="dividas.carregando.value" :erro="dividas.erro.value" :vazio="!dividas.dados.value.length" texto-vazio="Não há propinas em atraso.">
-      <div class="table-responsive">
+      <div v-rotulos class="table-responsive tabela-cartoes">
         <table class="table table-sm table-hover align-middle" id="devedores">
           <thead><tr><th>Aluno</th><th>Turma</th><th>Encarregado(a)</th><th class="text-center">Em atraso</th><th>Desde</th><th class="text-end">Valor</th><th></th></tr></thead>
           <tbody>
@@ -251,7 +252,7 @@ function mudar(s) {
   <section v-else>
     <EstadoPedido :carregando="rubricas.carregando.value" :erro="rubricas.erro.value" :vazio="!rubricas.dados.value.length"
                   texto-vazio="Ainda não há preçário para o ano lectivo activo.">
-      <div class="table-responsive">
+      <div v-rotulos class="table-responsive tabela-cartoes">
         <table class="table table-sm align-middle">
           <thead><tr><th>Rubrica</th><th>Tipo</th><th>Classe</th><th class="text-end">Valor</th><th>Meses · vencimento · multa</th><th v-if="ehDirector"></th></tr></thead>
           <tbody>

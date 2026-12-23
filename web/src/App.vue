@@ -221,8 +221,12 @@ async function sair() {
    Aberto, o menu ocupa o ecrã todo: não fica nada por baixo. */
 @media (max-width: 991.98px) {
   .disposicao {
+    --lado-dir: max(0.5rem, env(safe-area-inset-right)); --lado-esq: max(0.5rem, env(safe-area-inset-left));
     flex-direction: column; gap: 0.5rem;
-    padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+    padding: 0.5rem var(--lado-dir) calc(0.5rem + env(safe-area-inset-bottom)) var(--lado-esq);
+    /* A altura que se vê: no Safari do iPhone, 100vh conta também com as barras do browser, e uma página curta
+       deslizava sem precisar, com o título a fugir para baixo da barra */
+    min-height: 100dvh;
   }
   /* A barra fica sempre à vista ao deslizar e nunca por baixo da barra de estado do iPhone */
   .lateral {
@@ -230,7 +234,9 @@ async function sair() {
     background: var(--ge-lateral-barra);
     /* 1 rem de lado: o logótipo fica alinhado com o conteúdo da página por baixo */
     /* Pouco espaço por cima do logótipo (0,3 rem), mais a barra de estado do iPhone quando a há */
-    margin: -0.5rem 0 0; padding: calc(0.3rem + env(safe-area-inset-top)) 1rem 0.6rem;
+    /* De ponta a ponta: com margens dos lados, viam-se duas tiras claras entre a barra e a borda do iPhone */
+    margin: -0.5rem calc(-1 * var(--lado-dir)) 0 calc(-1 * var(--lado-esq));
+    padding: calc(0.3rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.6rem max(1rem, env(safe-area-inset-left));
     box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
   }
   .area { border-radius: 14px; }

@@ -65,6 +65,7 @@ web/src/
 - **Menu à esquerda e em ecrã inteiro:** em toda a aplicação (e na página de entrada) o botão do menu fica à esquerda, antes do nome. No telemóvel, o menu abre em ecrã inteiro: o conteúdo por baixo deixa de se ver, não faz scroll e fica inactivo (`inert`). Fecha com «✕», com Esc ou ao escolher uma opção.
 - **Vírgula decimal:** o professor pode escrever "12,5". As células fora da escala da classe (0–10 ou 0–20) ficam a vermelho e o botão de gravar fica desactivado.
 - **Telemóvel (RNF07):** a grelha de notas cabe em 360 px sem deslizar a página (verificado no teste do browser).
+- **iPhone:** abaixo de 768 px, as listas (`.tabela-cartoes` com `v-rotulos`) passam a cartões, um por linha, com os botões à vista; as pautas e as grelhas de notas continuam em tabela. Os campos têm 16 px nos ecrãs de toque (abaixo disso, o Safari aproxima a página) e a barra de cima vai de ponta a ponta. Verificado em `web/e2e/iphone.cjs` (WebKit, 390 e 414 px).
 - **Faltas:** o professor marca quem faltou numa lista de caixas. Desmarcar anula a falta, sem a apagar.
 - **Pautas:** disciplinas-chave assinaladas com `*`, negativas a vermelho, contagem de quem transita, motivo de não transitar ao passar o rato, impressão em A4 horizontal e exportação CSV que abre no Excel com acentos.
 - **Palavras-passe provisórias:** são mostradas uma única vez, com aviso para as anotar.

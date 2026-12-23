@@ -58,6 +58,11 @@ jobs:
           npx playwright install --with-deps webkit
           node e2e/semInternetSafari.cjs
 
+      - name: Ecrã do iPhone (WebKit, 390 e 414 px)
+        if: always()
+        working-directory: web
+        run: node e2e/iphone.cjs
+
       - name: Aparelhos (ecrãs de 320 a 1440 px, browser antigo, rede lenta)
         if: always()
         working-directory: web
