@@ -20,6 +20,8 @@ const quando = (ms) => new Date(ms).toLocaleString('pt-PT', { day: '2-digit', mo
 const dadosDe = computed(() => (ligacao.dadosDe ? quando(ligacao.dadosDe) : ''));
 const porEnviar = computed(() => ligacao.pendentes - ligacao.comErro);
 
+// Volta a abrir a página: com a rede lenta, a resposta que entretanto chegou já está guardada
+const recarregar = () => window.location.reload();
 async function actualizar() { itens.value = await contarFila().catch(() => []); }
 async function alternar() { aberto.value = !aberto.value; if (aberto.value) await actualizar(); }
 async function enviar() { await sincronizar().catch(() => {}); await actualizar(); }
@@ -54,7 +56,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="ligacao.semLigacao || ligacao.pendentes || confirmacao || versaoNova" class="nao-imprimir mb-3" aria-live="polite">
+  <div v-if="ligacao.semLigacao || ligacao.lenta || ligacao.pendentes || confirmacao || versaoNova" class="nao-imprimir mb-3" aria-live="polite">
     <div v-if="versaoNova" class="alert alert-primary py-2 px-3 mb-2 small d-flex flex-wrap gap-2 align-items-center">
       <span class="me-auto">Há uma versão nova do PJschool.</span>
       <button type="button" class="btn btn-sm btn-primary" @click="actualizarVersao">Actualizar</button>
@@ -63,6 +65,13 @@ onBeforeUnmount(() => {
       <strong>Sem internet.</strong> A mostrar os dados guardados neste telemóvel<template v-if="dadosDe"> (de {{ dadosDe }})</template>.
       O que registar fica guardado e é enviado sozinho quando a ligação voltar.
       <RouterLink :to="{ name: 'sem-internet' }" class="ms-1">O que está guardado</RouterLink>
+    </div>
+    <div v-else-if="ligacao.lenta" id="rede-lenta" class="alert alert-warning py-2 px-3 mb-2 small d-flex flex-wrap gap-2 align-items-center" role="status">
+      <span class="me-auto">
+        <strong>Rede lenta.</strong> Para não ficar à espera, mostram-se os dados guardados neste telemóvel<template v-if="dadosDe"> (de {{ dadosDe }})</template>.
+        <template v-if="ligacao.novosDados"> Já chegaram os dados novos.</template>
+      </span>
+      <button type="button" class="btn btn-sm" :class="ligacao.novosDados ? 'btn-primary' : 'btn-outline-secondary'" @click="recarregar">Actualizar</button>
     </div>
     <div v-if="ligacao.pendentes" id="por-enviar" class="alert py-2 px-3 mb-2 small" :class="ligacao.comErro ? 'alert-danger' : 'alert-info'">
       <div class="d-flex flex-wrap gap-2 align-items-center">

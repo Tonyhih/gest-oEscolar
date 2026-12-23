@@ -57,6 +57,8 @@ export const respostasDe = async (uid) => (await doUtilizador('respostas', uid))
 
 // ---------------------------------------------------------------- Fila de envios
 
+export async function apagarResposta(uid, url) { await operar('respostas', 'readwrite', (s) => s.delete(`${uid}|${url}`)); }
+
 export async function porNaFila(item) { await operar('fila', 'readwrite', (s) => s.put(item)); }
 export async function tirarDaFila(id) { await operar('fila', 'readwrite', (s) => s.delete(id)); }
 /** Registos por enviar de um utilizador, pela ordem em que foram feitos. */
@@ -87,6 +89,12 @@ async function apagarDe(loja, filtro) {
 export async function apagarUtilizador(uid) {
   await apagarDe('respostas', (v) => v.uid === uid);
   await apagarDe('fila', (v) => v.uid === uid);
+}
+
+/** Dados guardados há mais de 30 dias deixam o aparelho (com rede: a preparação volta a guardar os actuais). */
+export const VALIDADE_RESPOSTAS = 30 * 24 * 60 * 60 * 1000;
+export async function apagarRespostasAntigas(uid, agora = Date.now()) {
+  await apagarDe('respostas', (v) => v.uid === uid && v.url !== '__envio__' && v.em < agora - VALIDADE_RESPOSTAS);
 }
 
 /** Entrou outra pessoa neste aparelho: os dados consultados pelas outras contas deixam de ficar guardados. */

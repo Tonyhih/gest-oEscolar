@@ -76,6 +76,8 @@ export async function enviarFilaGuardada(bd, pedirHttp) {
         await escrever('fila', (s) => s.put({ ...item, estado: 'erro', erro: corpo.mensagem ?? 'O servidor recusou este registo.', codigo: corpo.codigo ?? null }));
       }
     }
+    // Tudo enviado (ou recusado): o token desta conta já não é preciso aqui
+    if (!maisTarde) await escrever('respostas', (s) => s.delete(`${uid}|${CHAVE_ENVIO}`));
   }
   if (maisTarde) throw new Error('Ficaram registos por enviar: o browser volta a tentar.');
   return enviados;

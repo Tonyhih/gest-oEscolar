@@ -3,6 +3,7 @@ import { pedido, utilizadorDoToken } from '@/api/cliente.js';
 import * as armazem from '@/offline/armazem.js';
 import { ligacao } from '@/offline/estado.js';
 import { ComandoOffline } from '@/offline/comandos.js';
+import { esquecerEnvioEmSegundoPlano } from '@/offline/segundoPlano.js';
 
 let aCorrer = null;
 
@@ -46,6 +47,7 @@ async function correr() {
   } finally {
     ligacao.aEnviar = false;
     await contarFila();
+    await esquecerEnvioEmSegundoPlano(utilizadorDoToken());
     if (enviados) {
       ligacao.enviados = enviados;
       window.dispatchEvent(new CustomEvent('pjschool:sincronizado', { detail: { enviados } }));
@@ -72,6 +74,7 @@ export function gravarPorCima(item) {
 export async function descartar(item) {
   await armazem.tirarDaFila(item.id);
   await contarFila();
+  await esquecerEnvioEmSegundoPlano(item.uid);
 }
 
 /** Liga o envio automático: quando a rede volta, ao abrir a aplicação e de 30 em 30 segundos. */

@@ -24,7 +24,7 @@ const dados = usePedido(async () => {
   const r = await recursoProfessores.distribuicao({ anoLectivo: anoId.value });
   const mapa = Object.fromEntries(r.turmas.map((t) => [t.id, Object.fromEntries(t.disciplinas.map((d) => [d.id, d.professor ?? '']))]));
   gravado.value = mapa;
-  escolha.value = structuredClone(mapa);
+  escolha.value = JSON.parse(JSON.stringify(mapa)); // cópia (só textos): structuredClone falta nos iPhone com iOS < 15.4
   return r;
 }, { inicial: { turmas: [], professores: [] }, imediato: false });
 watch(anoId, () => dados.executar());

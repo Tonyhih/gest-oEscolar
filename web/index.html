@@ -36,31 +36,51 @@
     <!-- Contra o clickjacking (etapa 14): o GitHub Pages não deixa enviar X-Frame-Options e a CSP numa <meta>
          ignora frame-ancestors. A página fica escondida até se confirmar que não está dentro de outro site. -->
     <style id="anti-moldura">html { display: none !important; }</style>
+    <!-- Os scripts em linha estão em JavaScript antigo (ES5: var, sem «?.» nem «catch {»), para correrem em qualquer
+         browser: um erro de sintaxe aqui deixava a página em branco num telemóvel antigo. O build não os converte. -->
     <script>
       if (window.self === window.top) {
-        document.getElementById('anti-moldura').remove();
+        var moldura = document.getElementById('anti-moldura');
+        moldura.parentNode.removeChild(moldura);
       } else {
-        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+        try { window.top.location = window.self.location.href; } catch (e) { /* outro site: a página fica escondida */ }
       }
     </script>
     <script>
       // Tema claro ou escuro conforme o sistema (Bootstrap 5.3)
       try {
-        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var escuro = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
-      } catch { /* sem preferência: tema claro */ }
+      } catch (e) { /* sem preferência: tema claro */ }
     </script>
     <script>
       // Página inicial pública ou aplicação (ver src/paginaInicial.js). Quem tem uma rota da aplicação no endereço
       // (#/entrar, #/portal…), uma sessão guardada neste aparelho ou a app instalada vai directo à aplicação:
       // a classe «app» esconde a página pública antes de ela aparecer.
       try {
-        const h = location.hash;
-        let sessao = false;
-        try { sessao = Boolean(JSON.parse(localStorage.getItem('gestao-escolar.token'))?.token); } catch { /* sem armazenamento */ }
-        const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-        if ((h.startsWith('#/') && h.length > 2) || sessao || instalada) document.documentElement.classList.add('app');
-      } catch { document.documentElement.classList.add('app'); }
+        var h = location.hash || '';
+        var sessao = false;
+        try {
+          var guardada = JSON.parse(localStorage.getItem('gestao-escolar.token'));
+          sessao = Boolean(guardada && guardada.token);
+        } catch (e) { /* sem armazenamento */ }
+        var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+        if ((h.indexOf('#/') === 0 && h.length > 2) || sessao || instalada) document.documentElement.classList.add('app');
+      } catch (e) { document.documentElement.classList.add('app'); }
+    </script>
+    <script>
+      // Browser antigo demais (ver vite.config.js, ALVOS): em vez de uma página em branco, um aviso claro.
+      // Mostra-se se o main.js falhar com um erro de JavaScript (ou o arranque da aplicação, ver src/main.js); o
+      // <script nomodule> do fim do <body> mostra-o nos browsers sem módulos JavaScript.
+      window.pjschoolBrowserAntigo = function () {
+        var aviso = document.getElementById('browser-antigo');
+        if (aviso) aviso.removeAttribute('hidden');
+      };
+      window.addEventListener('error', function (e) {
+        if (window.pjschoolArrancou) return;
+        var ficheiro = (e && e.filename) || '';
+        if (ficheiro.indexOf('/assets/') !== -1 || ficheiro.indexOf('/src/') !== -1) window.pjschoolBrowserAntigo();
+      });
     </script>
     <script type="application/ld+json">
       {
@@ -141,6 +161,10 @@
       /* Página pública ou aplicação (ver o script acima). O resto do estilo da página pública está em src/publico/publico.css. */
       html:not(.app) #app { display: none; }
       html.app #pagina-inicial { display: none; }
+      #browser-antigo { position: fixed; top: 0; left: 0; right: 0; z-index: 2000; padding: 1rem 1.25rem; background: #fff3cd;
+        color: #523c00; border-bottom: 2px solid #e0b100; font: 1rem/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      #browser-antigo[hidden] { display: none; }
+      #browser-antigo a { color: #16305a; font-weight: 600; margin-left: 0.25rem; }
     </style>
     <link rel="stylesheet" href="/src/publico/publico.css" />
   </head>
@@ -273,7 +297,14 @@
       </footer>
     </div>
     <noscript>Esta aplicação precisa de JavaScript.</noscript>
+    <div id="browser-antigo" role="alert" hidden>
+      <strong>Este navegador é antigo demais para o PJschool.</strong>
+      Actualize o Chrome (na Play Store) ou o iPhone (Definições › Geral › Actualização de software), ou use o
+      Chrome, o Edge, o Firefox ou o Safari recentes noutro aparelho. Precisa de Android 5 ou iOS 12, ou mais recentes.
+      <a href="./">Tentar de novo</a>
+    </div>
     <div id="app"></div>
+    <script nomodule>window.pjschoolBrowserAntigo();</script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

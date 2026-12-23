@@ -27,6 +27,16 @@ export async function pedirEnvioEmSegundoPlano({ uid, token, base }) {
   return true;
 }
 
+/**
+ * Sem registos por enviar, o service worker já não precisa do token: sai do armazém (só fica no aparelho enquanto
+ * houver alguma coisa para enviar).
+ */
+export async function esquecerEnvioEmSegundoPlano(uid) {
+  if (!uid) return;
+  const pendentes = (await armazem.filaDe(uid).catch(() => [])).filter((i) => i.estado !== 'erro');
+  if (!pendentes.length) await armazem.apagarResposta(uid, CHAVE_ENVIO).catch(() => {});
+}
+
 /** O service worker enviou registos com a aplicação fechada (ou noutra janela): a página actualiza o aviso. */
 export function ouvirEnvioEmSegundoPlano(aoEnviar) {
   if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;

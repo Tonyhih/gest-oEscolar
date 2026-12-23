@@ -240,7 +240,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
 
   <div class="d-flex gap-2 align-items-center mb-2">
     <label for="f-perfil" class="small">Perfil</label>
-    <select id="f-perfil" v-model="filtro" class="form-select form-select-sm w-auto" @change="executar()">
+    <select id="f-perfil" v-model="filtro" class="form-select form-select-sm w-auto mw-100" @change="executar()">
       <option value="">Todos</option>
       <option v-for="(t, k) in NOMES_PERFIL" v-show="k !== 'admin_plataforma' && k !== 'aluno' && k !== 'encarregado'" :key="k" :value="k">{{ t }}</option>
     </select>
