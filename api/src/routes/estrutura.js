@@ -43,4 +43,6 @@ export function rotasEstrutura(r, { auth, escola, controller: S, apagar: A }) {
   r.get('/catalogo/disciplinas', ...escola, S.disciplinasDoCatalogo);
   r.get('/catalogo/cursos/:codigo/classes/:classe', ...escola, v({ params: E.paramsGrelhaCatalogo }), S.grelhaDoCatalogo);
   r.post('/planos-curriculares/do-catalogo', ...CURSOS, v({ body: E.planoDoCatalogo }), S.gravarPlanoDoCatalogo);
+  // Antes de criar a turma só com o curso e a classe do catálogo: cria a classe, o curso e o plano que faltarem
+  r.post('/catalogo/preparar-turma', auth, pode('turmas.gerir'), v({ body: E.prepararTurmaDoCatalogo }), S.prepararTurmaDoCatalogo);
 }

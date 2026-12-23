@@ -1,4 +1,5 @@
 {
+  "POST /catalogo/preparar-turma": "esperado: só audita quando cria a classe, o curso ou o plano que faltam; se a escola já os tem, não altera dados",
   "POST /auth/login": "esperado: entrar não altera dados (as entradas falhadas vão para os eventos de segurança); só audita quando a primeira entrada muda a conta",
   "POST /auth/renovar": "esperado: renovar a sessão não altera dados",
   "POST /auth/sair": "esperado: terminar a sessão não altera dados da escola",

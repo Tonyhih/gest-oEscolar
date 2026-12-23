@@ -1,9 +1,11 @@
 import { camel, colunas } from '../../util/sql.js';
-import { naoEncontrado } from '../../middleware/erros.js';
+import { naoEncontrado, proibido, regra } from '../../middleware/erros.js';
+import { Perfil } from '../../dominio/utilizadores/index.js';
 import { PlanoDoCatalogo, RegrasEstrutura } from '../../dominio/estrutura/index.js';
 import { CasoDeUsoEstrutura } from './CasoDeUsoEstrutura.js';
 import { verificarCoordenacao } from './partilhado.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
+import { CriarClasse } from './Classes.js';
 
 /**
  * Planos curriculares a partir do catálogo nacional (migração 040): a escola escolhe um curso do catálogo e
@@ -101,5 +103,57 @@ export class GravarPlanoDoCatalogo extends CasoDeUsoEstrutura {
     }));
     eventos.registar(new DadosAlterados(u, { entidade: 'curso', entidadeId: criado.id, accao: 'criar_do_catalogo', depois: criado }));
     return criado.id;
+  }
+}
+
+/**
+ * Antes de criar uma turma só com o curso (ou nível) do catálogo e a classe: garante que a escola tem a classe,
+ * o curso e o plano curricular dessa classe, criando o que faltar a partir do catálogo, com todas as disciplinas
+ * da grelha. O que a escola já tem (classe, curso ou plano, mesmo alterado) fica como está.
+ * Devolve os ids da classe e do curso da escola para a turma, e o que foi criado.
+ * Quem cria o que falta (decisão do responsável, 23 dez): o director e os subdirectores sempre; a secretaria só se
+ * o director a autorizar em Configuração > Permissões, e só por aqui (fora disto continua sem criar classes,
+ * cursos nem planos).
+ */
+export class PrepararTurmaDoCatalogo extends CasoDeUsoEstrutura {
+  async executar(u, { catalogoCurso, classe: codigo }) {
+    const curso = await this.consultas.cursoDoCatalogo(catalogoCurso);
+    if (!curso) throw naoEncontrado('Curso do catálogo');
+    const grelha = await this.consultas.grelhaDoCatalogo(catalogoCurso, codigo);
+    if (!grelha) throw regra(`O curso ${curso.nome} não tem plano curricular para esta classe.`);
+    const perfil = Perfil.de(u);
+    const secretariaAutorizada = u.perfil === 'secretaria' && await this.consultas.secretariaCriaPlanos(u.escolaId);
+    const podeCriar = (accao) => secretariaAutorizada || u.perfil === 'subdirector_administrativo' || perfil.pode(accao);
+    const recusa = u.perfil === 'secretaria'
+      ? 'O director não autorizou a secretaria a criar a classe e o plano curricular que faltam. Peça-lhe a autorização ou que crie a turma.'
+      : null;
+    const criado = { classe: false, curso: false, plano: false };
+
+    let classe = (await this.consultas.classes(u.escolaId)).find((c) => c.codigo === codigo && c.ramo === curso.ramo);
+    if (!classe) {
+      if (!podeCriar('anosLectivos.gerir')) throw proibido(recusa ?? 'A escola ainda não tem esta classe. Peça à direcção pedagógica que crie a turma.');
+      const nova = await new CriarClasse({ repositorio: this.repositorio }).executar(u, { codigo, ramo: curso.ramo });
+      classe = await this.consultas.classe(nova.id);
+      criado.classe = true;
+    }
+
+    let cursoId = curso.com_curso ? PlanoDoCatalogo.cursoDaEscola(curso, await this.consultas.cursos(u.escolaId))?.id ?? null : null;
+    const temPlano = async () => (await this.consultas.planos(u.escolaId, { classe: classe.id, curso: cursoId ?? undefined }))
+      .some((p) => (p.curso ?? null) === cursoId);
+    if (!(curso.com_curso && !cursoId) && await temPlano()) return { classe: classe.id, curso: cursoId, criado };
+
+    if (!podeCriar('cursos.gerir')) {
+      throw proibido(recusa ?? 'A escola ainda não tem o plano curricular desta classe. Peça à direcção pedagógica que crie a turma.');
+    }
+    const plano = await new GravarPlanoDoCatalogo({ repositorio: this.repositorio }).executar(u, {
+      classe: classe.id, catalogoCurso,
+      disciplinas: grelha.disciplinas.map((d) => ({
+        catalogo: d.codigo, cargaHorariaSemanal: d.cargaHorariaSemanal ?? undefined, chave: d.chave ?? false, componente: d.componente ?? null,
+      })),
+    });
+    criado.curso = curso.com_curso && !cursoId;
+    criado.plano = true;
+    cursoId = plano.curso ?? null;
+    return { classe: classe.id, curso: cursoId, criado };
   }
 }

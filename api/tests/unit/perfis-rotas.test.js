@@ -72,6 +72,7 @@ const TABELA = [
   ['GET', '/catalogo/disciplinas', 'escola.consultar', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['GET', '/catalogo/cursos/:codigo/classes/:classe', 'escola.consultar', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['POST', '/planos-curriculares/do-catalogo', 'cursos.gerir', ['coordenador', 'director', 'subdirector_pedagogico']],
+  ['POST', '/catalogo/preparar-turma', 'turmas.gerir', ['director', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['GET', '/alunos', 'alunos.ver', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['POST', '/alunos', 'alunos.gerir', ['secretaria', 'subdirector_administrativo']],
   ['GET', '/alunos/:id', 'alunos.ver', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],

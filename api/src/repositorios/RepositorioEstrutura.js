@@ -143,6 +143,10 @@ export class ConsultasEstrutura {
   // ---------------------------------------------------------------------- Cursos e disciplinas
 
   cursos(escolaId) { return this.#q('SELECT * FROM cursos WHERE escola_id = $1 ORDER BY nome', [escolaId]); }
+  /** O director autorizou a secretaria a criar a classe, o curso e o plano do catálogo ao criar turmas? */
+  async secretariaCriaPlanos(escolaId) {
+    return (await this.#um('SELECT secretaria_cria_planos FROM escolas WHERE id = $1', [escolaId]))?.secretaria_cria_planos === true;
+  }
   curso(id, escolaId) { return this.#um('SELECT * FROM cursos WHERE id = $1 AND escola_id = $2', [id, escolaId]); }
 
   async ehCoordenadorDaEscola(utilizadorId, escolaId) {

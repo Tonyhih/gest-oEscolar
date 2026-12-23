@@ -6,6 +6,7 @@ import { anosLectivos, classes as recursoClasses, cursos as recursoCursos } from
 import { professores as recursoProfessores } from '@/api/recursos/academico.js';
 import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
+import { cursosDoCatalogo, prepararTurmaDoCatalogo } from '@/api/recursos/catalogo.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 
@@ -39,12 +40,48 @@ const mostrarForm = ref(false);
 const nova = reactive({ classe: '', curso: '', nome: 'A', turno: 'manha', sala: '', capacidade: 40, directorTurma: '' });
 const classeNova = computed(() => classes.dados.value.find((c) => c.id === nova.classe));
 const accao = useAccao();
+
+// Por omissão a turma nasce do catálogo nacional: escolhe-se o curso (ou o nível) e a classe, e a classe, o
+// curso e o plano curricular que a escola ainda não tem são criados com as disciplinas do catálogo.
+// «Já configurados» é o caminho antigo, com a classe e o curso da escola (por exemplo, um curso feito à mão).
+const doCatalogo = ref(true);
+const catalogo = usePedido(() => (gere.value ? cursosDoCatalogo() : Promise.resolve([])), { inicial: [] });
+const gruposCatalogo = computed(() => {
+  const m = new Map();
+  for (const c of catalogo.dados.value) {
+    if (!c.classes.length) continue;
+    if (!m.has(c.area)) m.set(c.area, []);
+    m.get(c.area).push(c);
+  }
+  return [...m];
+});
+const catalogoNovo = reactive({ curso: '', classe: '' });
+const cursoCatalogo = computed(() => catalogo.dados.value.find((c) => c.codigo === catalogoNovo.curso));
+watch(() => catalogoNovo.curso, () => {
+  const lista = cursoCatalogo.value?.classes ?? [];
+  catalogoNovo.classe = lista.length === 1 ? lista[0].classe : '';
+});
+const nomeClasse = (codigo) => (codigo === 'INI' ? 'Iniciação' : `${codigo}.ª classe`);
+
 async function criar() {
   const corpo = { ...nova, anoLectivo: anoId.value };
   for (const k of ['curso', 'sala', 'directorTurma']) if (!corpo[k]) delete corpo[k];
-  if (!classeComCurso(classeNova.value)) delete corpo.curso;
-  await accao.correr(() => recursoTurmas.criar(corpo), 'Turma criada.');
-  if (!accao.erro.value) { mostrarForm.value = false; turmas.executar(); }
+  let mensagem = 'Turma criada.';
+  await accao.correr(async () => {
+    if (doCatalogo.value) {
+      const p = await prepararTurmaDoCatalogo({ catalogoCurso: catalogoNovo.curso, classe: catalogoNovo.classe });
+      corpo.classe = p.classe;
+      if (p.curso) corpo.curso = p.curso; else delete corpo.curso;
+      if (p.criado.plano) mensagem = 'Turma criada, com o plano curricular e as disciplinas do catálogo.';
+    } else if (!classeComCurso(classeNova.value)) delete corpo.curso;
+    return recursoTurmas.criar(corpo);
+  });
+  if (!accao.erro.value) {
+    accao.sucesso.value = mensagem;
+    mostrarForm.value = false;
+    turmas.executar();
+    if (doCatalogo.value) { classes.executar(); cursos.executar(); catalogo.executar(); }
+  }
 }
 
 async function apagar(t) {
@@ -113,6 +150,21 @@ const grupos = computed(() => {
 
   <form v-if="mostrarForm" class="card card-body shadow-sm mb-3" @submit.prevent="criar">
     <div class="row g-2">
+      <template v-if="doCatalogo">
+        <div class="col-md-5"><label class="form-label" for="t-cat-curso">Curso ou nível</label>
+          <select id="t-cat-curso" v-model="catalogoNovo.curso" class="form-select" required>
+            <option value="" disabled>—</option>
+            <optgroup v-for="[area, lista] in gruposCatalogo" :key="area" :label="area">
+              <option v-for="c in lista" :key="c.codigo" :value="c.codigo">{{ c.nome }}</option>
+            </optgroup>
+          </select></div>
+        <div class="col-md-2"><label class="form-label" for="t-cat-classe">Classe</label>
+          <select id="t-cat-classe" v-model="catalogoNovo.classe" class="form-select" required :disabled="!cursoCatalogo">
+            <option value="" disabled>—</option>
+            <option v-for="c in cursoCatalogo?.classes ?? []" :key="c.classe" :value="c.classe">{{ nomeClasse(c.classe) }}</option>
+          </select></div>
+      </template>
+      <template v-else>
       <div class="col-md-3"><label class="form-label" for="t-classe">Classe</label>
         <select id="t-classe" v-model="nova.classe" class="form-select" required>
           <option value="" disabled>—</option>
@@ -123,6 +175,7 @@ const grupos = computed(() => {
           <option value="">—</option>
           <option v-for="c in cursos.dados.value.filter((x) => x.ramo === classeNova.ramo)" :key="c.id" :value="c.id">{{ c.nome }}</option>
         </select></div>
+      </template>
       <div class="col-4 col-md-1"><label class="form-label" for="t-nome">Turma</label><input id="t-nome" v-model="nova.nome" class="form-control" required /></div>
       <div class="col-8 col-md-2"><label class="form-label" for="t-turno">Turno</label>
         <select id="t-turno" v-model="nova.turno" class="form-select"><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select></div>
@@ -134,7 +187,13 @@ const grupos = computed(() => {
           <option v-for="p in professores.dados.value" :key="p.id" :value="p.id">{{ p.nome }}</option>
         </select></div>
     </div>
-    <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !anoId">Criar turma</button></div>
+    <p v-if="doCatalogo" class="small text-body-secondary mt-2 mb-0">Se a escola ainda não tiver esta classe, o curso ou o plano
+      curricular, são criados com as disciplinas e os tempos do catálogo. O que já existe fica como está.</p>
+    <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+      <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !anoId">Criar turma</button>
+      <button type="button" class="btn btn-link btn-sm" data-modo-turma @click="doCatalogo = !doCatalogo">
+        {{ doCatalogo ? 'Usar uma classe e um curso já configurados na escola' : 'Escolher o curso e a classe do catálogo' }}</button>
+    </div>
   </form>
 
   <EstadoPedido :carregando="turmas.carregando.value || anos.carregando.value" :erro="turmas.erro.value ?? anos.erro.value"

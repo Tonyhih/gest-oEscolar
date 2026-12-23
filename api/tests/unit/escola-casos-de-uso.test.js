@@ -23,7 +23,7 @@ function escolaFalsa({ logotipo = null, existe = true, havia = true } = {}) {
     actualizarContacto: async (id, campo, valor) => registo.contactos.push([campo, valor]),
     autorizarTurmas: async (id, d) => {
       registo.autorizacoes.push(d);
-      return { subpedagogico_cria_turmas: d.pedagogico ?? false, subadministrativo_cria_turmas: d.administrativo ?? true };
+      return { subpedagogico_cria_turmas: d.pedagogico ?? false, subadministrativo_cria_turmas: d.administrativo ?? true, secretaria_cria_planos: d.secretaria ?? false };
     },
     logotipo: async () => logotipo,
     existeEscola: async () => existe,
@@ -63,10 +63,10 @@ describe('Ficha da escola', () => {
     expect(r.nome).toBe('Escola do Bairro');
   });
 
-  it('autoriza os subdirectores e devolve como ficou', async () => {
+  it('autoriza os subdirectores e a secretaria e devolve como ficou', async () => {
     const { deps, registo } = escolaFalsa();
     const r = await new AutorizarTurmas(deps).executar(director, { pedagogico: true });
-    expect(r).toEqual({ pedagogico: true, administrativo: true });
+    expect(r).toEqual({ pedagogico: true, administrativo: true, secretaria: false });
     expect(registo.auditoria[0]).toMatchObject({ accao: 'autorizar_turmas', depois: r });
   });
 });

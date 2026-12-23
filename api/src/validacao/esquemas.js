@@ -199,6 +199,7 @@ const linhaDoCatalogo = z.object({
   componente: z.enum(['geral', 'especifica', 'opcao', 'sociocultural', 'cientifica', 'tecnica']).nullable().optional(),
 }).refine((l) => Boolean(l.catalogo) !== Boolean(l.disciplina), { message: 'Indique a disciplina do catálogo ou a da escola.' });
 export const planoDoCatalogo = z.object({ classe: uuid, catalogoCurso: codigoCatalogo, disciplinas: z.array(linhaDoCatalogo).min(1).max(40) });
+export const prepararTurmaDoCatalogo = z.object({ catalogoCurso: codigoCatalogo, classe: codigoClasse });
 
 // ---------------------------------------------------------------- Pessoas
 export const aluno = z.object({
@@ -239,8 +240,8 @@ export const professor = z.object({
 export const actualizarProfessor = professor.omit({ utilizador: true }).partial();
 
 // ---------------------------------------------------------------- Turmas e matrículas
-export const autorizarTurmas = z.object({ pedagogico: z.boolean().optional(), administrativo: z.boolean().optional() })
-  .refine((d) => d.pedagogico !== undefined || d.administrativo !== undefined, 'Indique pelo menos uma autorização.');
+export const autorizarTurmas = z.object({ pedagogico: z.boolean().optional(), administrativo: z.boolean().optional(), secretaria: z.boolean().optional() })
+  .refine((d) => d.pedagogico !== undefined || d.administrativo !== undefined || d.secretaria !== undefined, 'Indique pelo menos uma autorização.');
 export const turma = z.object({
   anoLectivo: uuid, classe: uuid, curso: uuid.optional(), nome: texto(1, 10), turno,
   sala: texto(1, 30).optional(), capacidade: z.number().int().min(1).max(80), directorTurma: uuid.optional(),

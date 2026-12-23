@@ -254,7 +254,7 @@ paths:
   /escola/autorizacao-turmas:
     put:
       tags: [Estrutura de ensino]
-      summary: 'Autorizar (ou não) cada subdirector a criar turmas (RF102) – DE. Ligado por omissão; GET /escola devolve subpedagogicoCriaTurmas e subadministrativoCriaTurmas'
+      summary: 'Autorizar (ou não) cada subdirector a criar turmas (RF102), ligado por omissão, e a secretaria a criar a classe, o curso e o plano do catálogo que faltam ao criar turmas (secretaria, desligado por omissão) – DE. GET /escola devolve subpedagogicoCriaTurmas, subadministrativoCriaTurmas e secretariaCriaPlanos'
       requestBody:
         required: true
         content:
@@ -264,8 +264,9 @@ paths:
               properties:
                 pedagogico: { type: boolean }
                 administrativo: { type: boolean }
+                secretaria: { type: boolean }
       responses:
-        '200': { description: '{ pedagogico, administrativo }' }
+        '200': { description: '{ pedagogico, administrativo, secretaria }' }
         '400': { description: Sem nenhuma autorização no pedido }
         '403': { $ref: '#/components/responses/Proibido' }
   /turmas/{id}/disciplinas/{disciplinaId}/mini-pauta:
@@ -1329,6 +1330,37 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PlanoCurricular' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /catalogo/preparar-turma:
+    post:
+      tags: [Estrutura de ensino]
+      summary: Preparar uma turma a partir do catálogo nacional – DE, SP, SA, SE
+      description: 'Antes de criar a turma só com o curso (ou nível) do catálogo e a classe: garante que a escola tem a classe, o curso e o plano curricular dessa classe, criando o que faltar com todas as disciplinas da grelha do catálogo. O que a escola já tem fica como está. O director e os subdirectores criam o que falta; a secretaria só se o director a autorizar (PUT /escola/autorizacao-turmas, secretaria), e só por este pedido (403 sem a autorização). Devolve os ids para POST /turmas.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [catalogoCurso, classe]
+              properties:
+                catalogoCurso: { type: string, example: c045 }
+                classe: { type: string, enum: [INI, '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'] }
+      responses:
+        '200':
+          description: Classe e curso da escola para a turma
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classe: { $ref: '#/components/schemas/Uuid' }
+                  curso: { allOf: [{ $ref: '#/components/schemas/Uuid' }], nullable: true }
+                  criado:
+                    type: object
+                    properties: { classe: { type: boolean }, curso: { type: boolean }, plano: { type: boolean } }
+        '403': { $ref: '#/components/responses/Proibido' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
   /catalogo/cursos:

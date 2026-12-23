@@ -232,6 +232,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/catalogo/disciplinas` | todos | RF13 | 200 |
 | GET | `/catalogo/cursos/:codigo/classes/:classe` | todos | RF13 | 200, 404 |
 | POST | `/planos-curriculares/do-catalogo` | DE, CO | RF13 | 200, 404, 422 |
+| POST | `/catalogo/preparar-turma` | DE, SP, SA, SE | RF13 | 200, 403, 404, 422 |
 
 ### Pessoas
 | Método | Caminho | Perfis | RF | Respostas |
