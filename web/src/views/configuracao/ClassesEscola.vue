@@ -6,6 +6,8 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
+import { vRotulos } from '@/directivas/rotulos.js';
+import { mostrarNoEcra } from '@/util/ecra.js';
 
 const classes = usePedido(() => recursoClasses.listar(), { inicial: [] });
 const catalogo = usePedido(() => recursoClasses.doCatalogo(), { inicial: [] });
@@ -25,6 +27,7 @@ function editar(c) {
   emEdicao.value = { id: c.id, designacao: c.designacao, escalaMaxima: c.escalaMaxima, notaMinimaAprovacao: c.notaMinimaAprovacao,
                      minimoNegativa: c.minimoNegativa, maxNegativas: c.maxNegativas, classeDeExame: c.classeDeExame,
                      pesosAc: [...(c.pesosAc ?? [20, 20, 20, 20, 20])], numerica: !c.avaliacaoQualitativa && !c.apenasEstagio };
+  mostrarNoEcra('regras-titulo');
 }
 // Os 5 pesos das avaliações contínuas (%) têm de somar 100
 const somaPesos = computed(() => (emEdicao.value?.pesosAc ?? []).reduce((a, p) => a + (Number(p) || 0), 0));
@@ -69,7 +72,7 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
 
   <EstadoPedido :carregando="classes.carregando.value" :erro="classes.erro.value" :vazio="classes.dados.value.length === 0"
                 texto-vazio="A escola ainda não oferece nenhuma classe." @repetir="classes.executar()">
-    <div class="table-responsive card shadow-sm">
+    <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
       <table class="table table-sm table-hover mb-0 align-middle">
         <thead><tr><th>Classe</th><th>Avaliação</th><th>Escala</th><th>Aprovação</th><th>Transição</th>
           <th title="Pesos das avaliações contínuas no MAC">Pesos AV1–AV5</th><th></th></tr></thead>
@@ -97,7 +100,7 @@ const modo = (c) => (c.avaliacaoQualitativa ? 'Descritiva' : c.apenasEstagio ? '
   </EstadoPedido>
 
   <form v-if="emEdicao" class="card card-body shadow-sm mt-3" @submit.prevent="gravar">
-    <h2 class="h6">Regras de avaliação: {{ emEdicao.designacao }}</h2>
+    <h2 id="regras-titulo" class="h6">Regras de avaliação: {{ emEdicao.designacao }}</h2>
     <div class="row g-2">
       <div class="col-6 col-md-2">
         <label class="form-label" for="r-esc">Escala</label>

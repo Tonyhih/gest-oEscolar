@@ -1,0 +1,114 @@
+// O ecrã do iPhone, no motor do Safari (WebKit), em 390x844 e 414x896: as páginas de cada perfil.
+//  1. Nenhuma página é mais larga do que o ecrã.
+//  2. As listas passam a cartões: nenhum botão fica fora do ecrã, à espera de se deslizar para o lado.
+//  3. Todos os campos têm letra de 16 px ou mais (abaixo disso, o Safari do iPhone aproxima a página ao tocar).
+//  4. A barra de cima vai de ponta a ponta.
+//  5. «Editar» uma escola traz o formulário para o ecrã.
+// O WebKit do Playwright não é o iPhone: a barra de endereços, o teclado e o zoom ao tocar só se vêem num aparelho.
+// Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/iphone.cjs
+const { webkit } = require('playwright');
+
+const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
+const PW = 'Teste#2026';
+const PIN = '470918';
+const ECRAS = [{ width: 390, height: 844 }, { width: 414, height: 896 }];
+const PUBLICAS = ['', '#/entrar', '#/entrar?perfil=director', '#/entrar?perfil=encarregado', '#/recuperar', '#/pedir-acesso', '#/privacidade'];
+const SEPARADORES = ['anos', 'classes', 'turmas', 'cursos', 'planos', 'carga', 'escola', 'permissoes'].map((s) => `configuracao?separador=${s}`);
+const CONTAS = [
+  { perfil: 'director', conta: 'admin@plataforma.test', paginas: ['plataforma/escolas', 'plataforma/cobranca', 'plataforma/acesso-restrito'] },
+  { perfil: 'director', conta: '1011', paginas: ['', ...SEPARADORES, 'distribuicao', 'matriculas', 'credenciais', 'alunos', 'utilizadores', 'pagamentos', 'acompanhamento', 'mapa-geral', 'auditoria', 'perfil'] },
+  { perfil: 'secretaria', conta: '1014', paginas: ['', 'alunos', 'matriculas', 'pagamentos', 'pedidos-documentos'] },
+  { perfil: 'professor', conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'direccao-turma'] },
+  { perfil: 'aluno', conta: 'LDA-101-0008', paginas: ['portal', 'portal/notas', 'portal/faltas', 'portal/propinas', 'portal/provas', 'portal/avisos'] },
+];
+
+async function entrar(p, { perfil, conta }) {
+  await p.goto(`${URL}#/entrar?perfil=${perfil}`);
+  await p.locator('#email').fill(conta);
+  await p.locator('#palavra-passe').fill(PW);
+  await p.locator('#palavra-passe').press('Enter');
+  const titulo = p.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' });
+  await Promise.race([titulo.waitFor(), p.locator('.disposicao h1').first().waitFor()]);
+  if (await titulo.isVisible().catch(() => false)) {
+    await p.locator('#pin-novo').fill(PIN);
+    await p.locator('#pin-confirmar').fill(PIN);
+    await p.locator('#pin-confirmar').press('Enter');
+    const agoraNao = p.getByRole('button', { name: 'Agora não, só o PIN' });
+    await Promise.race([agoraNao.waitFor(), titulo.waitFor({ state: 'hidden' })]);
+    if (await agoraNao.isVisible().catch(() => false)) await agoraNao.click();
+    await titulo.waitFor({ state: 'hidden' });
+  }
+}
+
+/** O que está mal na página aberta (lista vazia: está bem). */
+function problemas() {
+  const largura = window.innerWidth;
+  const visivel = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const nome = (e) => (e.innerText || e.getAttribute('aria-label') || e.id || e.className || e.tagName).toString().replace(/\s+/g, ' ').trim().slice(0, 40);
+  const lista = [];
+  const excesso = document.documentElement.scrollWidth - largura;
+  if (excesso > 1) lista.push(`${excesso}px mais larga do que o ecrã`);
+  for (const caixa of document.querySelectorAll('.tabela-cartoes')) {
+    if ([...caixa.querySelectorAll('tbody td:not([colspan])')].some((c) => !c.hasAttribute('data-rotulo'))) lista.push('um cartão sem os nomes das colunas');
+    for (const b of caixa.querySelectorAll('a, button, input, select')) {
+      if (visivel(b) && b.getBoundingClientRect().right > largura) lista.push(`«${nome(b)}» fora do ecrã`);
+    }
+  }
+  for (const c of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea')) {
+    if (visivel(c) && parseFloat(getComputedStyle(c).fontSize) < 16) lista.push(`campo «${nome(c)}» com ${getComputedStyle(c).fontSize}`);
+  }
+  const barra = document.querySelector('.lateral');
+  if (barra && visivel(barra)) {
+    const r = barra.getBoundingClientRect();
+    if (r.left > 0.5 || r.right < largura - 0.5) lista.push('a barra de cima não vai de ponta a ponta');
+  }
+  return [...new Set(lista)];
+}
+
+async function ver(p, endereco, falhas, onde) {
+  await p.goto(`${URL}${endereco}`);
+  await p.waitForLoadState('networkidle').catch(() => {});
+  await p.waitForTimeout(250);
+  const mal = await p.evaluate(problemas);
+  if (mal.length) falhas.push(`${onde} ${endereco || '/'}: ${mal.join('; ')}`);
+}
+
+async function percorrer(browser, conta, falhas) {
+  const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  if (conta) await entrar(p, conta);
+  for (const ecra of ECRAS) {
+    await p.setViewportSize(ecra);
+    for (const c of conta ? conta.paginas.map((x) => `#/${x}`) : PUBLICAS) await ver(p, c, falhas, `${conta?.conta ?? 'sem sessão'} ${ecra.width}px`);
+  }
+  await ctx.close();
+}
+
+async function editarEscola(browser) {
+  const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  await entrar(p, CONTAS[0]);
+  await p.goto(`${URL}#/plataforma/escolas`);
+  await p.getByRole('button', { name: 'Editar' }).first().click();
+  await p.waitForFunction(() => {
+    const r = document.getElementById('edicao-titulo')?.getBoundingClientRect();
+    return r && r.top >= document.querySelector('.lateral').getBoundingClientRect().bottom && r.bottom <= window.innerHeight;
+  }, null, { timeout: 5000 });
+  await ctx.close();
+}
+
+(async () => {
+  const browser = await webkit.launch();
+  try {
+    const falhas = [];
+    await percorrer(browser, null, falhas);
+    for (const conta of CONTAS) await percorrer(browser, conta, falhas);
+    if (falhas.length) throw new Error(`No ecrã do iPhone:\n${falhas.join('\n')}`);
+    const paginas = PUBLICAS.length + CONTAS.reduce((n, c) => n + c.paginas.length, 0);
+    console.log(`OK  iPhone (WebKit, ${ECRAS.map((e) => e.width).join(' e ')} px): ${paginas} páginas cabem no ecrã, sem botões escondidos nem campos com letra pequena`);
+    await editarEscola(browser);
+    console.log('OK  iPhone: «Editar» uma escola traz o formulário para o ecrã, por baixo da barra');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => { console.error(e); process.exit(1); });

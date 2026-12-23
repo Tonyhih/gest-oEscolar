@@ -6,6 +6,7 @@ import { usePedido } from '@/composables/usePedido.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import { ACCOES, ENTIDADES, nomeEntidade, resumir } from '@/util/auditoria.js';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 // Filtros: tipo, pessoa, turma e datas (para ver, por exemplo, tudo o que um professor alterou numa turma)
 const filtro = reactive({ entidade: '', utilizador: '', turma: '', de: '', ate: '', pagina: 1 });
@@ -40,7 +41,7 @@ function irPara(p) { filtro.pagina = p; executar(); }
     <div class="col-12 col-md-1"><button type="submit" class="btn btn-sm btn-primary w-100">Filtrar</button></div>
   </form>
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0" texto-vazio="Sem registos para estes filtros." @repetir="executar()">
-    <div class="table-responsive card shadow-sm">
+    <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
       <table class="table table-sm mb-0 align-middle">
         <thead><tr><th>Data</th><th>Quem</th><th>O quê</th><th>Detalhes</th></tr></thead>
         <tbody>

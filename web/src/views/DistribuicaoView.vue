@@ -7,6 +7,7 @@ import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 // Distribuição dos professores pelas disciplinas e turmas do ano (director, subdirector pedagógico e
 // coordenador). Grava-se tudo o que mudou de uma vez (ou uma turma de cada vez); a carga de cada professor soma as horas por semana
@@ -158,7 +159,7 @@ function repor(t) { escolha.value = { ...escolha.value, [t.id]: { ...gravado.val
             <span v-if="mudou(t.id)" class="badge text-bg-warning">por gravar</span>
           </div>
           <p v-if="!t.disciplinas.length" class="card-body small text-body-secondary mb-0">A classe ainda não tem plano curricular.</p>
-          <div v-else class="table-responsive">
+          <div v-else v-rotulos class="table-responsive tabela-cartoes">
             <table class="table table-sm mb-0 align-middle">
               <thead><tr><th>Disciplina</th><th class="text-end">Horas/sem.</th><th style="min-width: 15rem">Professor(a)</th></tr></thead>
               <tbody>

@@ -338,3 +338,14 @@ html.menu-aberto, html.menu-aberto body { overflow: hidden; }
 /* Um nome que encolhe com «…» numa linha flexível dentro de uma grelha (por exemplo, a lista dos devedores no
    Início): sem min-width: 0, nem o nome nem a linha encolhem, e o valor e o botão saíam do ecrã de um telemóvel */
 .d-flex > .text-truncate, .d-grid > * { min-width: 0; }
+
+/* Telemóvel e tablet: o Safari do iPhone aproxima a página quando se toca num campo com letra abaixo de 16 px, e a
+   página fica maior do que o ecrã, a deslizar para os lados. Com 16 px não aproxima. */
+@media (max-width: 991.98px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not(.form-control-lg), select:not(.form-select-lg), textarea { font-size: max(16px, 1rem) !important; }
+  /* Os campos de data do iPhone têm largura própria e saíam da coluna */
+  input[type='date'], input[type='month'], input[type='time'] { min-width: 0; max-width: 100%; }
+}
+
+/* No telemóvel, um título ou formulário a que a página salta não fica por baixo da barra de cima */
+@media (max-width: 991.98px) { html { scroll-padding-top: calc(6rem + env(safe-area-inset-top)); } }

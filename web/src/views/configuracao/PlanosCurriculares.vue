@@ -13,6 +13,7 @@ import {
   avisosDoPlano, corpoDaEscola, corpoDoCatalogo, cursosDoCatalogoParaClasse, diferenteDoCatalogo, estadoDasLinhas, gruposPorComponente,
   juntarDisciplina, linhasDoPlano, reporLinha, retiradasDoPlano, retirarLinha, totalSemanal,
 } from '@/util/planoCurricular.js';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 const classes = usePedido(() => recursoClasses.listar(), { inicial: [] });
 const cursos = usePedido(() => recursoCursos.listar(), { inicial: [] });
@@ -190,7 +191,7 @@ async function apagar() {
       <div v-if="avisos.length" class="alert alert-warning small rounded-0 mb-0 py-2">
         <ul class="mb-0 ps-3"><li v-for="a in avisos" :key="a">{{ a }}</li></ul>
       </div>
-      <div class="table-responsive">
+      <div v-rotulos class="table-responsive tabela-cartoes">
         <table class="table table-sm mb-0 align-middle">
           <thead><tr><th>Disciplina ({{ noPlano.length }})</th><th v-if="componentes.length">Componente de formação</th>
             <th title="Tempos lectivos por semana">Tempos</th><th>Chave</th><th><span class="visually-hidden">Retirar</span></th></tr></thead>

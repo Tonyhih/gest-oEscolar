@@ -11,6 +11,7 @@ import FolhaAcessoEquipa from '@/components/FolhaAcessoEquipa.vue';
 import { ErroFicheiro } from '@/util/ficheiroLista.js';
 import { ACEITES_LISTA_UTILIZADORES, lerListaUtilizadores, modeloListaUtilizadores } from '@/util/listaUtilizadores.js';
 import { telefoneLegivel } from '@/util/acessoPortal.js';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 // O número como as pessoas o escrevem para entrar, sem o +244 («923 456 789»)
 const telemovel = (t) => telefoneLegivel(t).replace(/^\+244 /, '');
@@ -195,7 +196,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
     <div v-if="lista" class="mt-3">
       <p class="small mb-2"><strong>{{ lista.nome }}</strong>: {{ lista.linhas.length }} {{ lista.linhas.length === 1 ? 'pessoa pronta' : 'pessoas prontas' }}<template v-if="lista.erros.length">,
         <span class="text-danger">{{ lista.erros.length }} com problemas (ficam de fora)</span></template>.</p>
-      <div class="table-responsive border rounded mb-2" style="max-height: 22rem">
+      <div v-rotulos="1" class="table-responsive tabela-cartoes border rounded mb-2" style="max-height: 22rem">
         <table class="table table-sm mb-0 align-middle small">
           <thead class="sticky-top"><tr><th>N.º</th><th>Nome</th><th>N.º de agente</th><th>Telemóvel</th><th>Email</th><th>Perfil</th><th></th></tr></thead>
           <tbody>
@@ -217,7 +218,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
         <strong>{{ importados.criados.length }} {{ importados.criados.length === 1 ? 'acesso criado' : 'acessos criados' }}.</strong>
         Imprima as folhas ou entregue os dados agora: <strong>as palavras-passe só aparecem esta vez</strong>.
       </div>
-      <div v-if="importados.criados.length" class="table-responsive border rounded mb-2" style="max-height: 22rem">
+      <div v-if="importados.criados.length" v-rotulos="1" class="table-responsive tabela-cartoes border rounded mb-2" style="max-height: 22rem">
         <table class="table table-sm mb-0 align-middle small">
           <thead class="sticky-top"><tr><th>N.º</th><th>Nome</th><th>N.º de agente</th><th>Perfil</th><th>Utilizador</th><th>Palavra-passe</th></tr></thead>
           <tbody>
@@ -246,7 +247,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
     </select>
   </div>
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0" @repetir="executar()">
-    <div class="table-responsive card shadow-sm">
+    <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
       <table class="table table-hover mb-0 align-middle">
         <thead><tr><th>Nome</th><th>Utilizador</th><th>Telemóvel</th><th>Email</th><th>Perfil</th><th>Palavra-passe</th><th>Estado</th><th></th></tr></thead>
         <tbody>

@@ -128,7 +128,7 @@ const grupos = computed(() => {
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 v-if="separador" class="h5 mb-0">Turmas</h2>
     <h1 v-else class="h4 mb-0">{{ auth.perfil === 'professor' ? 'As minhas turmas' : 'Turmas' }}</h1>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
       <label for="ano" class="small">Ano lectivo</label>
       <select id="ano" v-model="anoId" class="form-select form-select-sm w-auto">
         <option v-for="a in anos.dados.value" :key="a.id" :value="a.id">{{ a.designacao }}{{ a.activo ? ' (activo)' : '' }}</option>

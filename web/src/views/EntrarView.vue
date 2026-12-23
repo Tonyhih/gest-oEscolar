@@ -294,7 +294,7 @@ const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas
 /* Medidas da barra de cima, numa só fonte: o tamanho do logótipo e a margem dos cartões por baixo.
    A barra fica alinhada com a borda dos cartões (heroi, factos, formulário) e a sua altura acompanha o logótipo. */
 .pagina-entrada {
-  min-height: 100vh; background: var(--ge-moldura);
+  min-height: 100vh; min-height: 100dvh; background: var(--ge-moldura);
   --logo: 116px; --margem: 0.75rem; --barra-y: 0.75rem; --barra-topo: 0.4rem;
   --altura-barra: calc(var(--logo) + var(--barra-topo) + var(--barra-y));
 }
@@ -380,7 +380,7 @@ const FAIXA_2 = ['Matrículas', 'Propinas e recibos', 'Faltas por aula', 'Faltas
 /* Formulário */
 .palco-formulario {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
-  min-height: calc(100vh - var(--altura-barra) - 2 * var(--margem)); margin: var(--margem); padding: 2rem 1rem; border-radius: 18px;
+  min-height: calc(100vh - var(--altura-barra) - 2 * var(--margem)); min-height: calc(100dvh - var(--altura-barra) - 2 * var(--margem)); margin: var(--margem); padding: 2rem 1rem; border-radius: 18px;
   background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 .cartao-entrar { width: 100%; max-width: 27rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }

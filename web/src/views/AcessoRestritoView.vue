@@ -6,6 +6,8 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import PalavraPasseDirector from '@/components/PalavraPasseDirector.vue';
 import { dataHora } from '@/util/formatar.js';
+import { mostrarNoEcra } from '@/util/ecra.js';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 // «Acesso restrito»: a redefinição da palavra-passe dos directores só abre depois de o administrador confirmar
 // outra vez a sua palavra-passe (a mesma com que entra na app); aberto, fica assim uns minutos nesta sessão.
@@ -74,7 +76,7 @@ async function mudarObrigatorio(evento) {
           </div>
         </div>
 
-        <div v-if="credenciais" class="alert alert-warning" role="alert">
+        <div v-if="credenciais" id="ar-credenciais" class="alert alert-warning" role="alert">
           <strong>Palavra-passe redefinida: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
           O director pode mudar a palavra-passe depois, no Perfil. A palavra-passe antiga deixou de servir e as sessões abertas terminaram.
           <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe: {{ credenciais.palavraPasse }}</div>
@@ -93,7 +95,7 @@ async function mudarObrigatorio(evento) {
 
         <h2 class="h6">Palavra-passe dos directores</h2>
         <EstadoPedido :carregando="escolas.carregando.value" :erro="escolas.erro.value" :vazio="escolas.dados.value.dados.length === 0" @repetir="escolas.executar()">
-          <div class="table-responsive card shadow-sm">
+          <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
             <table class="table table-hover mb-0 align-middle">
               <thead><tr><th>Escola</th><th>Director</th><th></th></tr></thead>
               <tbody>
@@ -110,7 +112,7 @@ async function mudarObrigatorio(evento) {
         </EstadoPedido>
 
         <PalavraPasseDirector v-if="escolaSenha" :key="escolaSenha.id" :escola="escolaSenha" :obrigatorio="definicoes.dados.value.pedidoAssinadoObrigatorio"
-                              @fechar="escolaSenha = null" @redefinida="credenciais = $event" @fechado="fechar" />
+                              @fechar="escolaSenha = null" @redefinida="credenciais = $event; mostrarNoEcra('ar-credenciais')" @fechado="fechar" />
       </template>
 
     </template>
