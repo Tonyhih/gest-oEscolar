@@ -8,6 +8,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as dataCurta, hoje, nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 // Conselho de notas (fim do ano): o director de turma e os professores revêem a pauta geral e as
 // mini-pautas, o DT regista os votos e fecha a acta; o relatório resume o aproveitamento da turma.
@@ -334,7 +335,7 @@ const LINHAS_MOVIMENTO = [
                 </div>
                 <div class="col-12">
                   <h3 class="h6">Por disciplina</h3>
-                  <div class="table-responsive">
+                  <div v-rotulos class="table-responsive tabela-cartoes">
                     <table class="table table-sm mb-0 text-center">
                       <thead><tr><th class="text-start">Disciplina</th><th>Avaliados</th><th>Positivas</th><th>Negativas</th><th>% positivas</th><th>Votos</th><th>Valores</th></tr></thead>
                       <tbody>
