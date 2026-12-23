@@ -62,12 +62,16 @@ export class ActualizarDadosEscola extends CasoDeUsoEscola {
   }
 }
 
-/** Só o director: autoriza (ou não) cada subdirector a criar turmas. */
+/**
+ * Só o director: autoriza (ou não) cada subdirector a criar turmas e a secretaria a criar, ao criar uma turma, a
+ * classe, o curso e o plano do catálogo que faltam.
+ */
 export class AutorizarTurmas extends CasoDeUsoEscola {
-  async executar(u, { pedagogico, administrativo }) {
+  async executar(u, { pedagogico, administrativo, secretaria }) {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
-      const linha = await uow.autorizarTurmas(u.escolaId, { pedagogico, administrativo });
-      const r = { pedagogico: linha.subpedagogico_cria_turmas, administrativo: linha.subadministrativo_cria_turmas };
+      const linha = await uow.autorizarTurmas(u.escolaId, { pedagogico, administrativo, secretaria });
+      const r = { pedagogico: linha.subpedagogico_cria_turmas, administrativo: linha.subadministrativo_cria_turmas,
+                  secretaria: linha.secretaria_cria_planos };
       eventos.registar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'autorizar_turmas', depois: r }));
       return r;
     });

@@ -111,8 +111,9 @@ export class GravarPlanoDoCatalogo extends CasoDeUsoEstrutura {
  * o curso e o plano curricular dessa classe, criando o que faltar a partir do catálogo, com todas as disciplinas
  * da grelha. O que a escola já tem (classe, curso ou plano, mesmo alterado) fica como está.
  * Devolve os ids da classe e do curso da escola para a turma, e o que foi criado.
- * A secretaria também cria o que falta, só por aqui (decisão do responsável, 23 dez); fora disto continua sem
- * criar classes, cursos nem planos. O subdirector administrativo não.
+ * Quem cria o que falta (decisão do responsável, 23 dez): o director e os subdirectores sempre; a secretaria só se
+ * o director a autorizar em Configuração > Permissões, e só por aqui (fora disto continua sem criar classes,
+ * cursos nem planos).
  */
 export class PrepararTurmaDoCatalogo extends CasoDeUsoEstrutura {
   async executar(u, { catalogoCurso, classe: codigo }) {
@@ -121,12 +122,16 @@ export class PrepararTurmaDoCatalogo extends CasoDeUsoEstrutura {
     const grelha = await this.consultas.grelhaDoCatalogo(catalogoCurso, codigo);
     if (!grelha) throw regra(`O curso ${curso.nome} não tem plano curricular para esta classe.`);
     const perfil = Perfil.de(u);
-    const podeCriar = (accao) => u.perfil === 'secretaria' || perfil.pode(accao);
+    const secretariaAutorizada = u.perfil === 'secretaria' && await this.consultas.secretariaCriaPlanos(u.escolaId);
+    const podeCriar = (accao) => secretariaAutorizada || u.perfil === 'subdirector_administrativo' || perfil.pode(accao);
+    const recusa = u.perfil === 'secretaria'
+      ? 'O director não autorizou a secretaria a criar a classe e o plano curricular que faltam. Peça-lhe a autorização ou que crie a turma.'
+      : null;
     const criado = { classe: false, curso: false, plano: false };
 
     let classe = (await this.consultas.classes(u.escolaId)).find((c) => c.codigo === codigo && c.ramo === curso.ramo);
     if (!classe) {
-      if (!podeCriar('anosLectivos.gerir')) throw proibido('A escola ainda não tem esta classe. Peça à direcção pedagógica que crie a turma.');
+      if (!podeCriar('anosLectivos.gerir')) throw proibido(recusa ?? 'A escola ainda não tem esta classe. Peça à direcção pedagógica que crie a turma.');
       const nova = await new CriarClasse({ repositorio: this.repositorio }).executar(u, { codigo, ramo: curso.ramo });
       classe = await this.consultas.classe(nova.id);
       criado.classe = true;
@@ -138,7 +143,7 @@ export class PrepararTurmaDoCatalogo extends CasoDeUsoEstrutura {
     if (!(curso.com_curso && !cursoId) && await temPlano()) return { classe: classe.id, curso: cursoId, criado };
 
     if (!podeCriar('cursos.gerir')) {
-      throw proibido('A escola ainda não tem o plano curricular desta classe. Peça à direcção pedagógica que crie a turma.');
+      throw proibido(recusa ?? 'A escola ainda não tem o plano curricular desta classe. Peça à direcção pedagógica que crie a turma.');
     }
     const plano = await new GravarPlanoDoCatalogo({ repositorio: this.repositorio }).executar(u, {
       classe: classe.id, catalogoCurso,

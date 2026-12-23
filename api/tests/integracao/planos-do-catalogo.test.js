@@ -162,18 +162,33 @@ describe('Criar a turma só com o curso e a classe do catálogo', () => {
     expect(await ctx.um('SELECT codigo, ramo FROM classes WHERE id = $1', [r.body.classe])).toEqual({ codigo: '1', ramo: 'geral' });
   });
 
-  it('a secretaria também cria o plano que falta (só ao criar a turma); recusa classe sem grelha', async () => {
+  it('a secretaria só cria o plano que falta se o director a autorizar; os subdirectores sempre; recusa classe sem grelha', async () => {
     expect((await preparar(B.secretaria, { catalogoCurso: 'c045', classe: '12' })).status).toBe(200);
+    // Desligado por omissão: usa o que existe, mas não cria
+    const recusa = await preparar(B.secretaria, { catalogoCurso: 'c046', classe: '10' });
+    expect(recusa.status).toBe(403);
+    expect(recusa.body.mensagem).toMatch(/não autorizou a secretaria/);
+    // O director liga o interruptor (fica na auditoria) e a secretaria passa a criar
+    const liga = await ctx.como(B.director).put('/escola/autorizacao-turmas').send({ secretaria: true });
+    expect(liga.status).toBe(200);
+    expect(liga.body.secretaria).toBe(true);
+    const audit = await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'autorizar_turmas' ORDER BY id DESC LIMIT 1`);
+    expect(audit.depois.secretaria).toBe(true);
     const nova = await preparar(B.secretaria, { catalogoCurso: 'c046', classe: '10' });
     expect(nova.status, JSON.stringify(nova.body)).toBe(200);
     expect(nova.body.criado).toMatchObject({ curso: true, plano: true });
-    // Fora deste caminho continua sem gravar planos (teste acima) nem criar classes
+    // Fora deste caminho continua sem criar classes; e o interruptor volta a desligar
     expect((await ctx.como(B.secretaria).post('/classes').send({ codigo: '11', ramo: 'geral' })).status).toBe(403);
-    // O subdirector administrativo só usa o que já existe
+    expect((await ctx.como(B.secretaria).put('/escola/autorizacao-turmas').send({ secretaria: true })).status).toBe(403);
+    await ctx.como(B.director).put('/escola/autorizacao-turmas').send({ secretaria: false });
+    expect((await preparar(B.secretaria, { catalogoCurso: 'c047', classe: '10' })).status).toBe(403);
+    // Os subdirectores criam sempre
     const sub = await preparar(A.subAdministrativo, { catalogoCurso: 'c047', classe: '11' });
-    expect(sub.status, JSON.stringify(sub.body)).toBe(403);
+    expect(sub.status, JSON.stringify(sub.body)).toBe(200);
+    expect(sub.body.criado.plano).toBe(true);
     expect((await preparar(B.director, { catalogoCurso: 'c045', classe: '7' })).status).toBe(422);
     expect((await preparar(B.director, { catalogoCurso: 'c999', classe: '10' })).status).toBe(404);
     expect((await ctx.como(B.coordenador).post('/catalogo/preparar-turma').send({ catalogoCurso: 'c045', classe: '12' })).status).toBe(403);
   });
+
 });

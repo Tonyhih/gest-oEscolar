@@ -38,7 +38,7 @@ export class ConsultasEscola {
     return this.#um(`
       SELECT id, nome, codigo, provincia, municipio, natureza, ciclos, decreto_criacao, limite_aviso_faltas,
              propinas_no_portal_aluno, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento,
-             subpedagogico_cria_turmas, subadministrativo_cria_turmas, visto_nome, formula_cfc_tecnico, certificado_mostra_nascimento
+             subpedagogico_cria_turmas, subadministrativo_cria_turmas, secretaria_cria_planos, visto_nome, formula_cfc_tecnico, certificado_mostra_nascimento
       FROM escolas WHERE id = $1`, [escolaId]);
   }
 
@@ -59,13 +59,14 @@ export class ConsultasEscola {
     return this.#q(`UPDATE escolas SET ${coluna} = $2 WHERE id = $1`, [escolaId, valor]);
   }
 
-  /** Autoriza (ou não) cada subdirector a criar turmas; devolve como ficou. */
-  autorizarTurmas(escolaId, { pedagogico, administrativo }) {
+  /** Autoriza (ou não) cada subdirector a criar turmas e a secretaria a criar os planos do catálogo; devolve como ficou. */
+  autorizarTurmas(escolaId, { pedagogico, administrativo, secretaria }) {
     return this.#um(
       `UPDATE escolas SET subpedagogico_cria_turmas = coalesce($2, subpedagogico_cria_turmas),
-                          subadministrativo_cria_turmas = coalesce($3, subadministrativo_cria_turmas)
-       WHERE id = $1 RETURNING subpedagogico_cria_turmas, subadministrativo_cria_turmas`,
-      [escolaId, pedagogico ?? null, administrativo ?? null]);
+                          subadministrativo_cria_turmas = coalesce($3, subadministrativo_cria_turmas),
+                          secretaria_cria_planos = coalesce($4, secretaria_cria_planos)
+       WHERE id = $1 RETURNING subpedagogico_cria_turmas, subadministrativo_cria_turmas, secretaria_cria_planos`,
+      [escolaId, pedagogico ?? null, administrativo ?? null, secretaria ?? null]);
   }
 
   // ---------------------------------------------------------------------- Logótipo
