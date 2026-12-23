@@ -5,7 +5,6 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import '@fontsource-variable/inter/wght.css';
 import 'bootstrap/js/dist/collapse';
 import './estilos.css';
-import './estilos/cartoes.css';
 import App from './App.vue';
 import { criarRouter } from './router/index.js';
 import { useAutenticacao, ligarSessao, vigiarBloqueio } from './stores/autenticacao.js';

@@ -49,6 +49,7 @@ function problemas() {
   const excesso = document.documentElement.scrollWidth - largura;
   if (excesso > 1) lista.push(`${excesso}px mais larga do que o ecrã`);
   for (const caixa of document.querySelectorAll('.tabela-cartoes')) {
+    if ([...caixa.querySelectorAll('tbody td:not([colspan])')].some((c) => !c.hasAttribute('data-rotulo'))) lista.push('um cartão sem os nomes das colunas');
     for (const b of caixa.querySelectorAll('a, button, input, select')) {
       if (visivel(b) && b.getBoundingClientRect().right > largura) lista.push(`«${nome(b)}» fora do ecrã`);
     }

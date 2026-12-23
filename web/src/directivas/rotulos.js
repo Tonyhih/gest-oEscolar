@@ -2,6 +2,7 @@
 // nome da sua coluna. Os nomes vêm do cabeçalho da própria tabela, para não se repetirem em cada <td>.
 // Uso: <div v-rotulos class="table-responsive tabela-cartoes"><table>…  (v-rotulos="1" se o título do cartão for a
 // 2.ª coluna, por exemplo quando a 1.ª é o n.º da linha ou a caixa de escolha).
+import '@/estilos/cartoes.css';
 
 const texto = (th) => (th?.textContent ?? '').replace(/\s+/g, ' ').trim();
 /** Só escreve o que mudou: a directiva corre a cada actualização da página. */
