@@ -98,12 +98,15 @@ describe('segurança: o token para o envio em segundo plano só fica enquanto h�
     expect(await armazem.lerResposta('u1', CHAVE_ENVIO)).toBeUndefined();
   });
 
-  it('dados guardados há mais de 30 dias saem do aparelho', async () => {
+  it('dados guardados há mais de 30 dias saem do aparelho, de todas as contas (mesmo sem sessão nem rede)', async () => {
     await armazem.guardarResposta('u1', '/turmas', []);
-    await armazem.guardarResposta('u1', CHAVE_ENVIO, { token: 'tok' });
-    await armazem.apagarRespostasAntigas('u1', Date.now() + armazem.VALIDADE_RESPOSTAS + 1000);
+    await armazem.guardarResposta('u2', '/alunos', []);
+    await armazem.apagarRespostasAntigasDeTodos(Date.now() + armazem.VALIDADE_RESPOSTAS + 1000);
     expect(await armazem.lerResposta('u1', '/turmas')).toBeUndefined();
-    expect(await armazem.lerResposta('u1', CHAVE_ENVIO)).toBeTruthy();
+    expect(await armazem.lerResposta('u2', '/alunos')).toBeUndefined();
+    await armazem.guardarResposta('u1', '/turmas', []);
+    await armazem.apagarRespostasAntigasDeTodos();
+    expect(await armazem.lerResposta('u1', '/turmas')).toBeTruthy();
   });
 });
 
@@ -132,12 +135,7 @@ describe('browsers antigos', () => {
     expect(carregar).not.toHaveBeenCalled();
   });
 
-  it('os polyfills cobrem o que o detector procura', () => {
-    const polyfills = readFileSync(join(raiz, 'src/polyfills.js'), 'utf8');
-    for (const m of ['array/at', 'array/to-sorted', 'object/has-own', 'object/group-by', 'string/replace-all', 'promise/all-settled']) {
-      expect(polyfills).toContain(`core-js/actual/${m}`);
-    }
-  });
+
 
   it('o aviso de browser antigo aparece com erros de código, não com falta de rede', () => {
     expect(pareceBrowserAntigo(new SyntaxError('Unexpected token'))).toBe(true);

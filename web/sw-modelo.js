@@ -1,4 +1,5 @@
-/* Service worker do PJschool (gerado no build a partir de web/sw-modelo.js: não editar o dist/sw.js).
+/* Service worker do PJschool (gerado no build a partir de web/sw-modelo.js: não editar o dist/sw.js). O build converte-o
+ * para os browsers que a aplicação suporta (Chrome 64, iOS 12): sem isso, o «??» impedia-o de se instalar no iOS 12 e 13.
  * Guarda todos os ficheiros desta versão da aplicação para ela abrir sem internet. Os dados (alunos,
  * notas, pagamentos…) não passam por aqui: ficam no IndexedDB, por utilizador (src/offline/).
  * Uma versão nova instala-se em segundo plano e entra quando a aplicação é fechada e aberta de novo,
@@ -13,6 +14,8 @@
  *  - as versões antigas só se apagam quando a nova tem a página guardada. */
 const VERSAO = '__VERSAO__';
 const FICHEIROS = __FICHEIROS__;
+// Os polyfills (src/polyfills.js) só fazem falta aos browsers antigos: só esses os guardam ao instalar
+const FICHEIROS_ANTIGOS = __FICHEIROS_ANTIGOS__;
 const CACHE = `pjschool-app-${VERSAO}`;
 const PREFIXO = 'pjschool-app-';
 const BASE = new URL('./', self.location);
@@ -59,6 +62,14 @@ async function guardar(c, f) {
   await c.put(endereco, r);
 }
 
+// Que funções faltam a este motor (o mesmo da página): o código de src/util/funcoesEmFalta.js entra no lugar da linha seguinte.
+/* __FUNCOES_EM_FALTA__ */
+const PARA_GUARDAR = faltamFuncoes(self) ? FICHEIROS.concat(FICHEIROS_ANTIGOS) : FICHEIROS;
+
+/** Promise.allSettled (falta no iOS 12, onde este service worker também tem de se instalar). */
+const todosAcabados = (promessas) => Promise.all(promessas.map((p) => p.then(
+  (value) => ({ status: 'fulfilled', value }), (reason) => ({ status: 'rejected', reason }))));
+
 /** Guarda os ficheiros desta versão que faltam na cache (sem rede, falha em silêncio e tenta na próxima abertura). */
 let aCompletar = null;
 function completarCache() {
@@ -66,8 +77,8 @@ function completarCache() {
     aCompletar = (async () => {
       const c = await caches.open(CACHE);
       const faltam = [];
-      for (const f of FICHEIROS) if (!(await c.match(new URL(f, BASE).href, { ignoreVary: true }))) faltam.push(f);
-      await Promise.allSettled(faltam.map((f) => guardar(c, f)));
+      for (const f of PARA_GUARDAR) if (!(await c.match(new URL(f, BASE).href, { ignoreVary: true }))) faltam.push(f);
+      await todosAcabados(faltam.map((f) => guardar(c, f)));
     })().finally(() => { aCompletar = null; });
   }
   return aCompletar;
@@ -76,9 +87,9 @@ function completarCache() {
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    const resultados = await Promise.allSettled(FICHEIROS.map((f) => guardar(c, f)));
+    const resultados = await todosAcabados(PARA_GUARDAR.map((f) => guardar(c, f)));
     // Sem a página da aplicação não há nada para abrir: esta versão não se instala (fica a anterior)
-    if (resultados[FICHEIROS.indexOf('./')]?.status !== 'fulfilled') throw new Error('sw: a página da aplicação não ficou guardada');
+    if (resultados[PARA_GUARDAR.indexOf('./')]?.status !== 'fulfilled') throw new Error('sw: a página da aplicação não ficou guardada');
   })());
 });
 

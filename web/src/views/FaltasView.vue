@@ -12,6 +12,8 @@ import FiltroRecolhivel from '@/components/FiltroRecolhivel.vue';
 import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
 import { contarFila } from '@/offline/fila.js';
 import { faltasPorEnviar } from '@/offline/porEnviar.js';
+import { vigiarPorGravar } from '@/offline/estado.js';
+import { CONFLITO_VERSAO } from '@/util/versaoGrelha.js';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -38,6 +40,17 @@ const vermelhas = ref(new Map()); // matrícula → falta vermelha da aula
 /** As faltas desta aula foram gravadas sem internet e ainda estão no telemóvel (não voltar a marcar). */
 const aulaPorEnviar = ref(false);
 const carregandoDia = ref(false);
+// Versão das faltas da aula (como nas notas): a última alteração que se viu; se mudarem depois (noutro aparelho, ou
+// a lista mostrada é a guardada por a rede estar lenta), o servidor recusa e a pessoa decide
+const versaoAula = ref(null);
+// Sem nenhuma falta à vista, a versão é a «aula sem faltas» (o servidor recusa se entretanto alguém as marcou)
+const AULA_SEM_FALTAS = '1970-01-01T00:00:00.000Z';
+const maiorVersao = (linhas) => linhas.map((f) => f.versaoAula).filter(Boolean).sort().at(-1) ?? AULA_SEM_FALTAS;
+// O que está gravado (no servidor ou neste aparelho): o resto são alterações por gravar
+const chaveLista = (s) => [...s].sort().join(',');
+const gravadas = ref('');
+const porGravar = computed(() => Boolean(disciplina.value) && !carregandoDia.value && chaveLista(faltaram.value) !== gravadas.value);
+vigiarPorGravar(() => porGravar.value);
 async function carregarDia() {
   if (!disciplina.value) return;
   carregandoDia.value = true;
@@ -45,12 +58,14 @@ async function carregarDia() {
     const todas = await recursoFaltas.daTurma(props.id);
     const doDia = todas.filter((f) => f.disciplina === disciplina.value && f.data === dia.value);
     faltaram.value = new Set(doDia.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula));
+    versaoAula.value = maiorVersao(doDia);
     vermelhas.value = new Map(doDia.filter((f) => f.tipo === 'disciplinar').map((f) => [f.matricula, f]));
     // O que foi gravado sem internet nesta aula e ainda está no telemóvel fica por cima do que veio do servidor
     const fila = faltasPorEnviar(await contarFila().catch(() => []), props.id, disciplina.value, dia.value);
     aulaPorEnviar.value = Boolean(fila.faltaram || fila.vermelhas.length);
     if (fila.faltaram) faltaram.value = fila.faltaram;
     for (const v of fila.vermelhas) vermelhas.value.set(v.matricula, v);
+    gravadas.value = chaveLista(faltaram.value);
   } catch (e) {
     accao.erro.value = e;
   } finally {
@@ -63,13 +78,25 @@ function alternar(m) {
   s.has(m) ? s.delete(m) : s.add(m);
   faltaram.value = s;
 }
-async function gravarFaltas() {
+async function gravarFaltas(porCima = false) {
   const lista = [...faltaram.value].filter((m) => !vermelhas.value.has(m));
-  const r = await accao.correr(() => recursoFaltas.marcar(props.id, disciplina.value, lista, { data: dia.value }),
+  const query = { data: dia.value, versao: porCima ? undefined : versaoAula.value ?? undefined };
+  const r = await accao.correr(() => recursoFaltas.marcar(props.id, disciplina.value, lista, query),
     `Faltas de ${fData(dia.value)} gravadas.`);
-  if (r) { faltaram.value = new Set(r.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula)); if (verResumo.value) resumo.executar(); }
+  if (r) {
+    faltaram.value = new Set(r.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula));
+    versaoAula.value = maiorVersao(r);
+    if (verResumo.value) resumo.executar();
+  }
+  if (!r && accao.erro.value?.codigo === CONFLITO_VERSAO) {
+    if (confirm(`${accao.erro.value.message}\n\nOK: gravar a sua lista por cima.\nCancelar: ver as faltas actuais desta aula.`)) return gravarFaltas(true);
+    await carregarDia();
+    return undefined;
+  }
   // Sem internet (sem resposta e sem erro): ficou na fila do telemóvel
   aulaPorEnviar.value = r ? false : !accao.erro.value || aulaPorEnviar.value;
+  if (r || !accao.erro.value) gravadas.value = chaveLista(faltaram.value);
+  return r;
 }
 async function faltaVermelha(a) {
   const ocorrencia = prompt(`Falta vermelha (disciplinar) de ${a.nome} em ${fData(dia.value)}.\nDescreva a ocorrência (o encarregado é avisado no portal):`);
@@ -139,7 +166,7 @@ async function justificar(f) {
               <button v-else type="button" class="btn btn-sm btn-outline-danger" :aria-label="`Falta vermelha a ${a.nome}`" @click="faltaVermelha(a)">Falta vermelha</button>
             </li>
           </ol>
-          <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value" @click="gravarFaltas">
+          <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value" @click="gravarFaltas()">
             Gravar ({{ faltaram.size }} {{ faltaram.size === 1 ? 'falta' : 'faltas' }})
           </button>
           <span v-if="aulaPorEnviar" class="badge text-bg-info ms-2" data-aula-por-enviar>Faltas desta aula por enviar</span>

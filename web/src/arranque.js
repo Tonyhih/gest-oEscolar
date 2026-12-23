@@ -12,7 +12,7 @@ import { ligarSincronizacao } from './offline/fila.js';
 import { prepararSemRede } from './offline/preparar.js';
 import { pedirArmazenamentoPersistente } from './offline/persistente.js';
 import { esquecerRedeLenta, ligacao } from './offline/estado.js';
-import { apagarRespostasAntigas } from './offline/armazem.js';
+import { apagarRespostasAntigasDeTodos } from './offline/armazem.js';
 import { contarFila } from './offline/fila.js';
 import { ouvirEnvioEmSegundoPlano, pedirEnvioEmSegundoPlano } from './offline/segundoPlano.js';
 import { api, BASE_API, enviarSaidasPendentes } from './api/cliente.js';
@@ -55,11 +55,13 @@ export function iniciarAplicacao() {
       Promise.resolve(auth.renovar()).finally(emSegundoPlano);
       prepararSemRede(auth);
       // Dados com mais de 30 dias saem do telemóvel (a preparação guarda os actuais)
-      apagarRespostasAntigas(auth.uid).catch(() => {});
+      apagarRespostasAntigasDeTodos().catch(() => {});
       // Que o telemóvel não apague a cópia da aplicação nem os registos por enviar
       pedirArmazenamentoPersistente().catch(() => {});
     };
     comRede();
+    // Mesmo sem sessão nem rede: o que foi consultado há mais de 30 dias sai do aparelho
+    apagarRespostasAntigasDeTodos().catch(() => {});
     window.addEventListener('pjschool:sessao', () => setTimeout(comRede, 1500));
     window.addEventListener('online', comRede);
     // Um registo ficou guardado sem rede: é agora que mais importa que o telemóvel não o apague

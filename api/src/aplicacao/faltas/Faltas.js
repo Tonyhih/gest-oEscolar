@@ -1,6 +1,7 @@
 import { camel } from '../../util/sql.js';
 import { naoEncontrado, proibido, regra } from '../../middleware/erros.js';
 import { Falta } from '../../dominio/faltas/index.js';
+import { ConflitoDeVersao } from '../../dominio/partilhado/erros.js';
 import { CasoDeUsoFaltas } from './CasoDeUsoFaltas.js';
 import { DadosAlterados, FaltasMarcadas, FaltaDisciplinarMarcada } from '../../dominio/partilhado/eventos.js';
 
@@ -8,15 +9,20 @@ import { DadosAlterados, FaltasMarcadas, FaltaDisciplinarMarcada } from '../../d
  * RF35: regista as faltas de uma aula. `matriculas` são os alunos que faltaram; as faltas injustificadas de
  * outros alunos nessa aula passam a «anulada» (nunca se apagam). Os encarregados de quem passa do limite são avisados
  * pelo observador dos avisos (F4.3), que reage ao FaltasMarcadas na mesma transacção.
+ * Com `versao` (a última alteração das faltas da aula que a pessoa viu), recusa a gravação se mudaram depois: uma lista
+ * desactualizada (rede lenta, ou guardada sem rede) não desfaz o que foi gravado entretanto, noutro aparelho.
  */
 export class MarcarFaltas extends CasoDeUsoFaltas {
-  async executar(u, turmaId, disciplinaId, data, matriculas) {
+  async executar(u, turmaId, disciplinaId, data, matriculas, versao) {
     const { trimestre } = await this.aulaRegistavel(u, turmaId, disciplinaId, data);
     const unicas = [...new Set(matriculas)];
     if ((await this.consultas.contarMatriculasActivas(turmaId, unicas)) !== unicas.length) {
       throw regra('Há matrículas que não pertencem a esta turma ou não estão activas.');
     }
     await this.repositorio.emTransaccao(async (uow, eventos) => {
+      if (versao && await uow.aulaAlteradaDepois({ turmaId, disciplinaId, data, versao })) {
+        throw new ConflitoDeVersao('As faltas desta aula foram alteradas depois de as abrir (noutro aparelho ou por outra pessoa). Recarregue para ver o que mudou, ou grave por cima.');
+      }
       await uow.anularFaltasDosOutros(turmaId, disciplinaId, data, unicas);
       for (const m of unicas) {
         await uow.gravarFaltaPresenca({ escolaId: u.escolaId, matriculaId: m, disciplinaId, data, trimestre, registadaPor: u.id });

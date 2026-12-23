@@ -120,8 +120,18 @@ export class ComandoOffline {
   /** Um conflito (409): por omissão, recusado com o motivo (por exemplo, a turma ficou cheia). @returns {'mais_tarde'|'recusar'} */
   reagirAConflito(_erro) { return 'recusar'; }
 
-  /** A pessoa pode gravar por cima este registo recusado? Só a grelha de notas, depois de um conflito de versão. */
+  /** A pessoa pode gravar por cima este registo recusado? A grelha de notas e as faltas, depois de um conflito de versão. */
   get podeGravarPorCima() { return false; }
+
+  /**
+   * Este registo torna `outro` (ainda por enviar) desnecessário? Por omissão não. As faltas de uma aula substituem as
+   * da mesma aula gravadas antes sem rede (o servidor guarda a lista inteira): a anterior sai da fila, senão chegava
+   * primeiro e a mais recente era recusada por conflito de versão com o que a própria pessoa enviou.
+   */
+  substitui(_outro) { return false; }
+
+  get metodo() { return this.#metodo; }
+  get query() { return this.#query; }
 
   /** O servidor recusou o registo: fica marcado com o motivo (e o código), para a pessoa decidir. */
   recusar(erro) {

@@ -14,7 +14,15 @@ export class ComandoRegistarPagamento extends ComandoOffline { static DESCRICAO 
 export class ComandoImportarAlunos extends ComandoOffline { static DESCRICAO = 'Importação de uma lista de alunos'; }
 export class ComandoMatricularNovo extends ComandoOffline { static DESCRICAO = 'Matrícula de um aluno novo'; }
 export class ComandoMatricula extends ComandoOffline { static DESCRICAO = 'Matrícula'; }
-export class ComandoMarcarFaltas extends ComandoOffline { static DESCRICAO = 'Faltas'; }
+/** As faltas de uma aula: depois de um conflito de versão, a pessoa escolhe gravar por cima; a mais recente substitui a anterior. */
+export class ComandoMarcarFaltas extends ComandoOffline {
+  static DESCRICAO = 'Faltas';
+  get podeGravarPorCima() { return this.recusado && this.codigo === CONFLITO_VERSAO; }
+  substitui(outro) {
+    return this.metodo === 'PUT' && outro.metodo === 'PUT' && !outro.recusado && outro.caminho === this.caminho
+      && outro.query?.data === this.query?.data;
+  }
+}
 export class ComandoLancarExame extends ComandoOffline { static DESCRICAO = 'Notas de exame'; }
 
 /** A grelha de notas de um trimestre: depois de um conflito de versão, a pessoa escolhe gravar por cima. */

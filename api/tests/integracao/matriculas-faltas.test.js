@@ -79,6 +79,41 @@ describe('Faltas (RF35–RF37)', () => {
     expect(r3.body).toHaveLength(2);
   });
 
+  it('versão das faltas da aula: uma lista antiga não desfaz o que foi gravado entretanto (409)', async () => {
+    const dia = CAL.dia(48);
+    const r1 = await ctx.como(A.adao).put(caminho(dia)).send([isabel.matricula]);
+    const antiga = r1.body[0].versaoAula;
+    expect(antiga).toMatch(/Z$/);
+    // Com a versão que a resposta trouxe, a gravação seguinte é aceite (inclui a anulação: a versão conta as anuladas)
+    await new Promise((ok) => { setTimeout(ok, 5); });
+    const r2 = await ctx.como(A.adao).put(`${caminho(dia)}&versao=${antiga}`).send([joaquim.matricula]);
+    expect(r2.status).toBe(200);
+    expect(r2.body[0].versaoAula > antiga).toBe(true);
+    await new Promise((ok) => { setTimeout(ok, 5); });
+    expect((await ctx.como(A.adao).put(`${caminho(dia)}&versao=${r2.body[0].versaoAula}`).send([isabel.matricula, joaquim.matricula])).status).toBe(200);
+    // A lista antiga (por exemplo, guardada sem rede noutro aparelho) é recusada em vez de desfazer o que mudou
+    const r4 = await ctx.como(A.adao).put(`${caminho(dia)}&versao=${antiga}`).send([isabel.matricula]);
+    expect(r4.status).toBe(409);
+    expect(r4.body.codigo).toBe('CONFLITO_VERSAO');
+    const linhas = await ctx.todos(`SELECT estado FROM faltas WHERE data = '${dia}' AND estado <> 'anulada'`);
+    expect(linhas).toHaveLength(2);
+    // A lista da turma traz a versão de cada aula; com ela (depois de recarregar), ou sem versão («gravar por cima»), grava
+    const lista = await ctx.como(A.adao).get(`/turmas/${turmaA7}/faltas`);
+    const nova = lista.body.find((f) => f.data === dia && f.disciplina === mat).versaoAula;
+    expect((await ctx.como(A.adao).put(`${caminho(dia)}&versao=${nova}`).send([joaquim.matricula])).status).toBe(200);
+    expect((await ctx.como(A.adao).put(caminho(dia)).send([])).status).toBe(200);
+  });
+
+  it('aula sem faltas à vista (versão de 1970): recusa se entretanto alguém marcou; só anuladas não contam', async () => {
+    const dia = CAL.dia(47);
+    const VAZIA = '1970-01-01T00:00:00.000Z';
+    expect((await ctx.como(A.adao).put(`${caminho(dia)}&versao=${VAZIA}`).send([isabel.matricula])).status).toBe(200);
+    const r = await ctx.como(A.adao).put(`${caminho(dia)}&versao=${VAZIA}`).send([joaquim.matricula]);
+    expect(r.status).toBe(409);
+    expect((await ctx.como(A.adao).put(caminho(dia)).send([])).status).toBe(200);
+    expect((await ctx.como(A.adao).put(`${caminho(dia)}&versao=${VAZIA}`).send([])).status).toBe(200);
+  });
+
   it('datas fora dos trimestres ou no futuro → 422', async () => {
     expect((await ctx.como(A.adao).put(caminho(CAL.dia(-17))).send([isabel.matricula])).status).toBe(422);
     expect((await ctx.como(A.adao).put(caminho('2099-10-20')).send([isabel.matricula])).status).toBe(422);

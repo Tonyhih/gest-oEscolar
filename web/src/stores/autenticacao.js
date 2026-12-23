@@ -253,8 +253,13 @@ export const useAutenticacao = defineStore('autenticacao', {
       terminarSessao(token).catch(() => {});
     },
 
-    /** Sessão expirada ou inválida: o que está guardado fica, para enviar quando a pessoa voltar a entrar. */
+    /**
+     * Sessão expirada ou inválida: os dados consultados saem do aparelho (num telemóvel perdido não ficam notas nem
+     * propinas à vista); os registos por enviar ficam, para seguirem quando a pessoa voltar a entrar.
+     */
     limpar() {
+      const uid = utilizadorDoToken(this.token);
+      if (uid) armazem.apagarRespostasDe(uid).catch(() => {});
       this.acessoMestre = false;
       gravarMestre(false);
       apagarMotivo();

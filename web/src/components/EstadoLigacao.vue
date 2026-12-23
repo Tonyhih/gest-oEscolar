@@ -1,7 +1,7 @@
 <script setup>
 // Aviso do modo sem internet: dados guardados, registos por enviar (e os recusados pelo servidor).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { ligacao } from '@/offline/estado.js';
+import { ligacao, refazerPagina } from '@/offline/estado.js';
 import { contarFila, descartar, gravarPorCima, sincronizar, tentarDeNovo } from '@/offline/fila.js';
 import { CONFLITO_VERSAO } from '@/util/versaoGrelha.js';
 
@@ -20,8 +20,8 @@ const quando = (ms) => new Date(ms).toLocaleString('pt-PT', { day: '2-digit', mo
 const dadosDe = computed(() => (ligacao.dadosDe ? quando(ligacao.dadosDe) : ''));
 const porEnviar = computed(() => ligacao.pendentes - ligacao.comErro);
 
-// Volta a abrir a página: com a rede lenta, a resposta que entretanto chegou já está guardada
-const recarregar = () => window.location.reload();
+// Refaz a página (sem recarregar a aplicação): com a rede lenta, a resposta que entretanto chegou já está guardada
+const recarregar = () => refazerPagina();
 async function actualizar() { itens.value = await contarFila().catch(() => []); }
 async function alternar() { aberto.value = !aberto.value; if (aberto.value) await actualizar(); }
 async function enviar() { await sincronizar().catch(() => {}); await actualizar(); }

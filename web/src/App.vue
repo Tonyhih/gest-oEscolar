@@ -14,6 +14,7 @@ import ContactosRodape from '@/components/ContactosRodape.vue';
 import MenuLateral from '@/components/MenuLateral.vue';
 import CartaoUtilizador from '@/components/CartaoUtilizador.vue';
 import { contarFila } from '@/offline/fila.js';
+import { ligacao } from '@/offline/estado.js';
 import { gruposMenu } from '@/util/menu.js';
 import { usePortal } from '@/stores/portal.js';
 import { pedidosAcesso as recursoPedidosAcesso } from '@/api/recursos/acessos.js';
@@ -119,7 +120,8 @@ async function sair() {
         <!-- Transição suave entre páginas: o ecrã é refeito quando muda o caminho (outra turma ou disciplina), não a query -->
         <RouterView v-slot="{ Component, route: r }">
           <Transition name="pagina" mode="out-in">
-            <div :key="chaveEcra(r)"><component :is="Component" /></div>
+            <!-- «Actualizar» no aviso da rede lenta refaz o ecrã (ligacao.refazer) sem recarregar a aplicação -->
+            <div :key="`${chaveEcra(r)}#${ligacao.refazer}`"><component :is="Component" /></div>
           </Transition>
         </RouterView>
       </main>

@@ -238,7 +238,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
     </div>
   </section>
 
-  <div class="d-flex gap-2 align-items-center mb-2">
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
     <label for="f-perfil" class="small">Perfil</label>
     <select id="f-perfil" v-model="filtro" class="form-select form-select-sm w-auto mw-100" @change="executar()">
       <option value="">Todos</option>

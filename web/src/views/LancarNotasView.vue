@@ -1,4 +1,5 @@
 <script setup>
+import { vigiarPorGravar } from '@/offline/estado.js';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { anosLectivos } from '@/api/recursos/estrutura.js';
@@ -207,6 +208,7 @@ const semPF = (ed) => ed.filter((_, k) => k !== iPF.value).join('|');
 const notasAlteradas = computed(() => alteradas.value.filter((l) => semPF(l.ed) !== semPF(l.original.split('|'))));
 const pfAlteradas = computed(() => (iPF.value < 0 ? [] : alteradas.value.filter((l) => l.ed[iPF.value] !== l.original.split('|')[iPF.value])));
 const porGravar = computed(() => (podeEditar.value || podePF.value) && alteradas.value.length > 0);
+vigiarPorGravar(() => porGravar.value);
 const temErros = computed(() => linhas.value.some((l) => l.ed.some(erroCelula)));
 const completos = computed(() => linhas.value.filter((l) => mt(l) !== null).length);
 
