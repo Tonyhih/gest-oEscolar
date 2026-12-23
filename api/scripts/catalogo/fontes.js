@@ -27,7 +27,7 @@ export const FONTES = [
   { codigo: 'eftsb-analises', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_analises_clinicas.pdf',
     titulo: 'Folheto do curso de Análises Clínicas (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
   { codigo: 'eftsb-enfermagem', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_enfermagem.pdf',
-    titulo: 'Folheto do curso de Enfermagem (escola de técnicos de saúde)', nota: 'Só a componente técnica; a 12.ª e a 13.ª sem horas.' },
+    titulo: 'Folheto do curso de Enfermagem (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
   { codigo: 'eftsb-estomatologia', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_estomatologia.pdf',
     titulo: 'Folheto do curso de Estomatologia (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
   { codigo: 'eftsb-fisioterapia', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_fisioterapia.pdf',
@@ -48,6 +48,37 @@ export const NOTAS_DOS_PLANOS = {
   'C010|12': { totalFonte: 32, texto: 'As disciplinas somam 33 tempos e a fonte diz 32.' },
   'C039|11': { totalFonte: 28, texto: 'As disciplinas somam 29 tempos e a fonte diz 28.' },
 };
+
+// Grelhas cuja soma sai dos limites da página por causa da própria fonte (o aviso explica porquê)
+const POS_LABORAL = 'Regime pós-laboral (noite): a fonte dá menos tempos por semana do que o regime de dia.';
+const ESTAGIO = (t) => `A soma inclui o Estágio Curricular Supervisionado (${t} tempos), como na fonte.`;
+const SAUDE = 'Junta a componente técnica do folheto do curso e as componentes sociocultural e científica da proposta '
+  + 'de currículo dos ITS, por isso a soma pode passar o limite.';
+const SAUDE_ESTAGIO = `${SAUDE} Inclui o Estágio Parcelar (15 tempos).`;
+for (const curso of ['C002', 'C004', 'C006']) {
+  for (const classe of ['10', '11', '12']) NOTAS_DOS_PLANOS[`${curso}|${classe}`] = { texto: POS_LABORAL };
+  NOTAS_DOS_PLANOS[`${curso}|13`] = { texto: ESTAGIO(20) };
+}
+for (const curso of ['C007', 'C008', 'C009']) NOTAS_DOS_PLANOS[`${curso}|9`] = { texto: ESTAGIO(10) };
+for (const curso of ['C015', 'C024']) NOTAS_DOS_PLANOS[`${curso}|13`] = { texto: ESTAGIO(20) };
+// Geologia de Petróleo: totais conferidos com a linha TOTAL da fonte (40, 42, 38 e 36)
+[['10', 40], ['11', 42], ['12', 38], ['13', 36]].forEach(([classe, total]) => {
+  NOTAS_DOS_PLANOS[`C022|${classe}`] = { totalFonte: total, texto: `A fonte dá ${total} tempos nesta classe, acima do limite habitual.` };
+});
+for (const classe of ['10', '11', '12', '13']) {
+  NOTAS_DOS_PLANOS[`C023|${classe}`] = { texto: 'Tempos como na fonte; a soma passa o limite habitual.' };
+}
+Object.assign(NOTAS_DOS_PLANOS, {
+  'C044|10': { texto: SAUDE },
+  'C045|10': { texto: SAUDE },
+  'C045|11': { texto: SAUDE_ESTAGIO },
+  'C045|12': { texto: `Só a componente técnica do folheto do curso. Inclui o Estágio Parcelar (15 tempos).` },
+  'C046|10': { texto: SAUDE },
+  'C046|12': { texto: 'Só a componente técnica do folheto do curso, por isso a soma fica abaixo do limite.' },
+  'C047|10': { texto: SAUDE },
+  'C047|11': { texto: SAUDE_ESTAGIO },
+  'C047|12': { texto: `Só a componente técnica do folheto do curso. Inclui o Estágio Parcelar (15 tempos).` },
+});
 
 // Formação de Professores do I Ciclo (C050 a C057): a fonte dá os tempos por semestre. Cada disciplina fica com os
 // tempos do semestre em que é dada (o maior, quando mudam), por isso a soma da classe passa a de um semestre.

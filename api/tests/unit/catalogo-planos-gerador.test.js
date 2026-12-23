@@ -16,8 +16,8 @@ describe('Leitor de CSV do catálogo', () => {
 });
 
 describe('Gerador da migração dos dados do catálogo', () => {
-  it('a migração mais recente dos dados (053) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
-    const migracao = readFileSync(new URL('../../migrations/053_catalogo_iniciacao_formacao_professores.sql', import.meta.url), 'utf8');
+  it('a migração mais recente dos dados (054) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
+    const migracao = readFileSync(new URL('../../migrations/054_catalogo_enfermagem_notas.sql', import.meta.url), 'utf8');
     expect(migracao).toBe(gerarSql(dados()));
   });
   it('uma grelha com componentes de fontes diferentes fica com a fonte da componente técnica', () => {
@@ -41,7 +41,9 @@ describe('Gerador da migração dos dados do catálogo', () => {
   it('deixa a agregação pedagógica de fora e marca incompleta a grelha com tempos em falta', () => {
     const { cursos, grelhas } = lerCatalogo(dados());
     expect(cursos.some((c) => /Agregação/.test(c.nome))).toBe(false);
-    expect(grelhas.find((g) => g.curso === 'C045' && g.classe === '12').completo).toBe(false);
+    expect(grelhas.every((g) => g.completo)).toBe(true);
+    const [primeira] = lerCatalogo(mudarPrimeira({ tempos_semanais: '' })).grelhas;
+    expect(primeira.completo).toBe(false);
     expect(new Set(cursos.map((c) => c.sigla)).size).toBe(cursos.length);
   });
   it('aceita a Iniciação e põe a nota dos semestres nas grelhas da Formação de Professores', () => {

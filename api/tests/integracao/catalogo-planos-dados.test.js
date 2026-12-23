@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 053)
+// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 054)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -47,17 +47,31 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
                      WHERE p.curso = 'c001' AND p.classe_codigo = '10'`)).toEqual({ oficial: false });
     expect(await um(`SELECT f.oficial FROM catalogo_planos p JOIN catalogo_fontes f ON f.codigo = p.fonte
                      WHERE p.curso = 'c032' AND p.classe_codigo = '7'`)).toEqual({ oficial: true });
-    // Saúde: as disciplinas dos folhetos contam como válidas; só ficam incompletas as grelhas sem tempos
+    // Saúde: as disciplinas dos folhetos contam como válidas e já todas têm tempos
     expect((await todos(`SELECT curso || '|' || classe_codigo AS g FROM catalogo_planos
                           WHERE curso IN ('c044', 'c045', 'c046', 'c047') AND NOT completo ORDER BY 1`)).map((r) => r.g))
-      .toEqual(['c045|12', 'c045|13']);
-    // Enfermagem: os tempos da 12.ª e da Gestão na 13.ª vêm da proposta dos ITS
+      .toEqual([]);
+    // Enfermagem: a componente técnica segue o folheto (12.ª com 12 disciplinas e Estágio Parcelar; 13.ª só PT e estágio)
     const enf12 = await todos(`SELECT d.nome, pd.carga_horaria_semanal AS t FROM catalogo_plano_disciplinas pd
-      JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina WHERE pd.curso = 'c045' AND pd.classe_codigo = '12' AND pd.carga_horaria_semanal IS NOT NULL`);
-    expect(enf12.length).toBe(8);
-    expect(enf12.find((r) => r.nome === 'Farmacologia').t).toBe(3);
-    expect(await total('c045', '12')).toBe(22);
-    expect(await total('c045', '13')).toBe(28);
+      JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina WHERE pd.curso = 'c045' AND pd.classe_codigo = '12'`);
+    expect(enf12.length).toBe(12);
+    expect(enf12.find((r) => r.nome === 'Farmacologia').t).toBe(2);
+    expect(enf12.find((r) => r.nome === 'Técnicas de Enfermagem').t).toBe(4);
+    const enf10 = (await todos(`SELECT d.nome FROM catalogo_plano_disciplinas pd JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina
+      WHERE pd.curso = 'c045' AND pd.classe_codigo = '10' AND pd.componente = 'tecnica'`)).map((r) => r.nome).sort();
+    expect(enf10).toEqual(['Anatomia e Fisiologia Humana', 'Enfermagem em Saúde Colectiva', 'Informação, Educação e Comunicação',
+      'Ética e Deontologia']);
+    expect([await total('c045', '10'), await total('c045', '11'), await total('c045', '12'), await total('c045', '13')])
+      .toEqual([36, 48, 45, 24]);
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_plano_disciplinas WHERE curso = 'c045' AND classe_codigo = '13'`))
+      .toEqual({ n: 2 });
+    // Totais fora dos limites explicados na nota da grelha
+    expect(await um(`SELECT total_fonte, nota FROM catalogo_planos WHERE curso = 'c022' AND classe_codigo = '11'`))
+      .toEqual({ total_fonte: 42, nota: 'A fonte dá 42 tempos nesta classe, acima do limite habitual.' });
+    expect(await um(`SELECT nota FROM catalogo_planos WHERE curso = 'c007' AND classe_codigo = '9'`))
+      .toEqual({ nota: 'A soma inclui o Estágio Curricular Supervisionado (10 tempos), como na fonte.' });
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_planos WHERE curso IN ('c002', 'c004', 'c006') AND nota IS NOT NULL`))
+      .toEqual({ n: 12 });
     expect(await um(`SELECT total_fonte, nota IS NOT NULL AS tem_nota FROM catalogo_planos WHERE curso = 'c010' AND classe_codigo = '12'`))
       .toEqual({ total_fonte: 32, tem_nota: true });
   });

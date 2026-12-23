@@ -127,6 +127,12 @@ export function gerarSql(linhasCsv) {
     + `${num(l.tempos_semanais)}, ${txt(l.componente)}, ${txt(l.nome_na_fonte)}, ${i + 1})`)).join(',\n'));
   out.push('ON CONFLICT (curso, classe_codigo, disciplina) DO UPDATE SET carga_horaria_semanal = EXCLUDED.carga_horaria_semanal,');
   out.push('  componente = EXCLUDED.componente, nome_original = EXCLUDED.nome_original, ordem = EXCLUDED.ordem;', '');
+
+  // Tira de cada grelha as disciplinas que saíram do CSV (os INSERT acima só acrescentam ou actualizam)
+  out.push('DELETE FROM catalogo_plano_disciplinas pd USING (VALUES');
+  out.push(grelhas.map((g) => `  (${txt(codigo(g.curso))}, ${txt(g.classe)}, ${arr(g.linhas.map((l) => codigo(l.disciplina_id)))})`).join(',\n'));
+  out.push(') AS g (curso, classe_codigo, disciplinas)');
+  out.push('WHERE pd.curso = g.curso AND pd.classe_codigo = g.classe_codigo AND pd.disciplina <> ALL (g.disciplinas);', '');
   return out.join('\n');
 }
 
