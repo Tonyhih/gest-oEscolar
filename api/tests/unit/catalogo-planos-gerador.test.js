@@ -16,8 +16,8 @@ describe('Leitor de CSV do catálogo', () => {
 });
 
 describe('Gerador da migração dos dados do catálogo', () => {
-  it('a migração mais recente dos dados (054) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
-    const migracao = readFileSync(new URL('../../migrations/054_catalogo_enfermagem_notas.sql', import.meta.url), 'utf8');
+  it('a migração mais recente dos dados (055) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
+    const migracao = readFileSync(new URL('../../migrations/055_catalogo_magisterio_primario.sql', import.meta.url), 'utf8');
     expect(migracao).toBe(gerarSql(dados()));
   });
   it('uma grelha com componentes de fontes diferentes fica com a fonte da componente técnica', () => {
@@ -53,7 +53,7 @@ describe('Gerador da migração dos dados do catálogo', () => {
       ['Comunicação Linguística', 5], ['Representação Matemática', 4], ['Meio Físico e Social', 3],
       ['Expressão Plástica', 2], ['Expressão Musical', 2], ['Expressão Motora', 1]]);
     const fp = cursos.filter((c) => c.area === 'Formação de Professores');
-    expect(fp.map((c) => c.sigla)).toEqual(['POR', 'FRA', 'ING', 'MF', 'HG', 'BQ', 'EVP', 'EF2']);
+    expect(fp.map((c) => c.sigla)).toEqual(['POR', 'FRA', 'ING', 'MF', 'HG', 'BQ', 'EVP', 'EF2', 'PE', 'EP2']);
     expect(grelhas.filter((g) => /^C05[0-7]$/.test(g.curso)).length).toBe(32);
     const sql = gerarSql(dados());
     expect(sql).toContain("('c050', '13', 'inide-formacao-professores-i-ciclo', true, NULL, 'Plano por semestres: 28 tempos no 1.º semestre e 25 no 2.º.");

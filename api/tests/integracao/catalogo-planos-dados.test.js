@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 054)
+// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 055)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -16,10 +16,10 @@ beforeAll(async () => {
 
 describe('Catálogo dos planos curriculares, com os dados', () => {
   it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 56 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 199 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 292 });
-    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 47 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 58 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 207 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 307 });
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 49 });
   });
 
   it('o técnico médio segue os tempos do DP 167/23 (32, 32, 32 e 28)', async () => {
@@ -110,7 +110,7 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
 
   it('a Formação de Professores do I Ciclo tem oito especialidades da 10.ª à 13.ª, com a nota dos semestres', async () => {
     const fp = await todos(`SELECT codigo FROM catalogo_cursos WHERE area = 'Formação de Professores' ORDER BY 1`);
-    expect(fp.map((r) => r.codigo)).toEqual(['c050', 'c051', 'c052', 'c053', 'c054', 'c055', 'c056', 'c057']);
+    expect(fp.map((r) => r.codigo)).toEqual(['c050', 'c051', 'c052', 'c053', 'c054', 'c055', 'c056', 'c057', 'c058', 'c059']);
     expect(await um(`SELECT count(*)::int AS n FROM catalogo_planos WHERE curso LIKE 'c05_' AND curso <> 'c050' AND nota LIKE 'Plano por semestres%'`))
       .toEqual({ n: 28 });
     // Português, 10.ª: Psicologia do Desenvolvimento e da Aprendizagem na componente científica, Português com 9 tempos
@@ -119,6 +119,20 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
     expect(pt10.find((r) => r.nome === 'Língua Portuguesa')).toEqual({ nome: 'Língua Portuguesa', t: 9, componente: 'tecnica' });
     expect(pt10.find((r) => r.nome === 'Psicologia do Desenvolvimento e da Aprendizagem').componente).toBe('cientifica');
     expect(await total('c057', '13')).toBe(28);
+  });
+
+  it('o Magistério Primário tem as opções Pré-Escolar e Ensino Primário, da 10.ª à 13.ª', async () => {
+    const totais = async (curso) => Promise.all(['10', '11', '12', '13'].map((c) => total(curso, c)));
+    expect(await totais('c058')).toEqual([30, 29, 30, 30]);
+    expect(await totais('c059')).toEqual([30, 30, 30, 30]);
+    const nomes = (await todos(`SELECT d.nome FROM catalogo_plano_disciplinas pd JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina
+      WHERE pd.curso = 'c058' AND pd.classe_codigo = '11' AND pd.componente = 'tecnica' ORDER BY pd.ordem`)).map((r) => r.nome);
+    expect(nomes).toEqual(['Metodologia de Ensino da Literatura Infantil', 'Metodologia de Ensino do Estudo do Meio',
+      'Metodologia de Ensino das Línguas Nacionais', 'Prática Pedagógica e Seminários']);
+    expect(await um(`SELECT nota FROM catalogo_planos WHERE curso = 'c059' AND classe_codigo = '13'`))
+      .toEqual({ nota: 'A 13.ª tem 30 tempos: Estágios e Seminários contam 20 + 5.' });
+    expect(await um(`SELECT url, oficial FROM catalogo_fontes WHERE codigo = 'inide-ensino-secundario-pedagogico-2019'`))
+      .toEqual({ url: null, oficial: true });
   });
 
   it('os nomes unificados guardam os nomes como estão nas fontes', async () => {

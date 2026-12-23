@@ -37,6 +37,9 @@ export const FONTES = [
   { codigo: 'inide-formacao-professores-i-ciclo', oficial: false, url: 'https://www.scribd.com/document/452639593/Curriculo-de-formacao-de-professor-1º-Ciclo',
     titulo: 'Currículo de Formação de Professores do 1.º Ciclo do Ensino Secundário (INIDE)',
     nota: 'Cópia no Scribd, sem data. Plano por semestres (16 semanas cada).' },
+  // Enviado pelo utilizador (PDF, sem endereço público): por isso sem url
+  { codigo: 'inide-ensino-secundario-pedagogico-2019', oficial: true, url: '',
+    titulo: 'Plano Curricular do Ensino Secundário Pedagógico (MED/INIDE, 2019)', nota: null },
 ];
 
 // Fica fora do catálogo a agregação pedagógica (C048): é formação de professores (1.º e 2.º ano) e não cabe
@@ -67,6 +70,9 @@ for (const curso of ['C015', 'C024']) NOTAS_DOS_PLANOS[`${curso}|13`] = { texto:
 });
 for (const classe of ['10', '11', '12', '13']) {
   NOTAS_DOS_PLANOS[`C023|${classe}`] = { texto: 'Tempos como na fonte; a soma passa o limite habitual.' };
+}
+for (const curso of ['C058', 'C059']) {
+  NOTAS_DOS_PLANOS[`${curso}|13`] = { texto: 'A 13.ª tem 30 tempos: Estágios e Seminários contam 20 + 5.' };
 }
 Object.assign(NOTAS_DOS_PLANOS, {
   'C044|10': { texto: SAUDE },
