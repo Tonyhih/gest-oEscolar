@@ -4,6 +4,8 @@ import { fileURLToPath, URL } from 'node:url';
 import { existsSync, readdirSync } from 'node:fs';
 import { politicaSeguranca } from './csp.js';
 import { servicoSemInternet } from './sw-plugin.js';
+import { bootstrapSoOUsado } from './css-usado.js';
+import { gapFlexPostcss } from './gap-flex.js';
 
 // Browsers onde a aplicação corre (docs/07-funcionalidades.md, «Aparelhos»): telemóveis Android com o Chrome 64 ou
 // mais recente (Android 5 em diante), iPhone e iPad com iOS 12 ou mais recente, e computadores com o Chrome, o Edge,
@@ -24,11 +26,14 @@ const paginasFuncionalidades = Object.fromEntries(
 export default defineConfig({
   plugins: [
     vue(),
+    bootstrapSoOUsado(),
     politicaSeguranca(process.env.VITE_API_URL ?? 'http://localhost:3000/api/v1'),
     servicoSemInternet({ alvos: ALVOS }),
   ],
   // A aplicação fica na raiz do domínio; VITE_BASE só é preciso para a servir numa subpasta
   base: process.env.VITE_BASE ?? '/',
+  // Chrome 64–83 e iOS 12 a 14.0: margens no lugar do «gap» em flex (gap-flex.js)
+  css: { postcss: { plugins: [gapFlexPostcss()] } },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     target: ALVOS,

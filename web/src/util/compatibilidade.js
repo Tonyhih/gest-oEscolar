@@ -1,10 +1,18 @@
 // Compatibilidade com browsers antigos (Chrome 64 e iOS 12 em diante: ver vite.config.js).
-import { faltamFuncoes } from '@/util/funcoesEmFalta.js';
+import { faltamFuncoes, funcoesEmFalta } from '@/util/funcoesEmFalta.js';
 
 export { faltamFuncoes };
 
+/** As funções que faltavam a este browser ao abrir, antes dos polyfills (para «Este aparelho»). */
+export const polyfillsCarregados = [];
+
 /** Carrega os polyfills só se fizerem falta (os browsers actuais não descarregam nada). */
-export const prepararBrowser = (carregar = () => import('@/polyfills.js')) => (faltamFuncoes(globalThis) ? carregar() : Promise.resolve());
+export function prepararBrowser(carregar = () => import('@/polyfills.js')) {
+  const faltam = funcoesEmFalta(globalThis);
+  if (!faltam.length) return Promise.resolve();
+  polyfillsCarregados.splice(0, polyfillsCarregados.length, ...faltam);
+  return carregar();
+}
 
 /**
  * O arranque falhou porque o browser não percebe o código (sintaxe ou função em falta), e não por falta de rede?

@@ -2,6 +2,12 @@ import { apanharInstalacao } from './util/instalacao.js';
 import { esperarPelaAplicacao } from './paginaInicial.js';
 import { ligarBotaoInstalar } from './publico/botaoInstalar.js';
 import { pareceBrowserAntigo, prepararBrowser } from './util/compatibilidade.js';
+import { ligarTextoSemGap, marcarFaltaDeGapFlex } from './util/gapFlex.js';
+
+// Chrome 64–83 e iOS 12 a 14.0: margens no lugar do «gap» em flex (util/gapFlex.js)
+marcarFaltaDeGapFlex();
+// Para o e2e (e2e/aparelhos.cjs): liga as margens num browser que tem gap, depois de o desligar à mão
+window.pjschoolSemGapFlex = () => { document.documentElement.classList.add('sem-gap-flex'); ligarTextoSemGap(); };
 
 // O pedido «Instalar como aplicação» chega cedo, muitas vezes ainda na página inicial pública
 apanharInstalacao();

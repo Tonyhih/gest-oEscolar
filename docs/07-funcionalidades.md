@@ -181,6 +181,9 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - Nos browsers mais antigos desta lista, o PJschool descarrega sozinho as funções que lhes faltam. Os browsers actuais não descarregam nada a mais.
 - Um browser ainda mais antigo mostra um aviso a pedir para actualizar o browser, em vez de uma página em branco.
 - Num browser antigo, a aplicação também abre sem internet depois de uma actualização: o telemóvel guarda as funções que lhe faltam com o resto da aplicação.
+- Nos browsers que não sabem pôr espaço entre botões e etiquetas (Chrome 64 a 83 e iPhone com iOS 12 a 14.0), o PJschool põe esse espaço de outra maneira: nada fica colado.
+- **Mais leve:** a aplicação só leva o CSS do Bootstrap que usa. O primeiro carregamento ficou com cerca de 20 KB de CSS em vez de 36 KB (comprimido).
+- **«Este aparelho»** (na página «Disponível sem internet»): o browser e o sistema, o ecrã, se abre sem internet, se guarda dados e se a aplicação teve de acrescentar o que falta ao browser. «Copiar para o suporte» copia estes dados para enviar numa mensagem, sem nada da pessoa.
 
 ### Sem internet
 
