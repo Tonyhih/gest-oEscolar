@@ -1267,14 +1267,16 @@ let processoKiala = '';
     ok('uma disciplina usada nos planos não se apaga: a mensagem diz porquê e o que fazer');
     await turmasDoDirector(p);
     await p.getByRole('button', { name: 'Nova turma' }).click();
-    await p.locator('#t-classe').selectOption(await p.locator('#t-classe option', { hasText: /^7\.ª/ }).first().getAttribute('value'));
+    // A turma nasce do catálogo: só o curso (ou nível) e a classe; a escola já tem a 7.ª e o plano, que ficam como estão
+    await p.locator('#t-cat-curso').selectOption('c040');
+    await p.locator('#t-cat-classe').selectOption('7');
     await p.locator('#t-nome').fill('Z');
     await p.getByRole('button', { name: 'Criar turma' }).click();
-    await p.getByText('Turma criada.').waitFor();
+    await p.getByText(/^Turma criada/).first().waitFor();
     await p.getByRole('button', { name: /^Apagar a turma 7\.ª Z/ }).click();
     await p.getByText(/^Turma 7\.ª Z.* apagada\.$/).waitFor();
     if (await p.getByRole('button', { name: /^Apagar a turma 7\.ª A/ }).count()) throw new Error('A 7.ª A tem alunos e não devia mostrar «Apagar»');
-    ok('turmas: uma turma vazia apaga-se; as que têm alunos não mostram «Apagar»');
+    ok('turmas: nova turma só com o nível e a classe do catálogo; uma turma vazia apaga-se; as que têm alunos não mostram «Apagar»');
     await p.close();
 
     // XSS guardado (revisão de segurança, etapa 27): nomes com código ficam texto em todo o lado
