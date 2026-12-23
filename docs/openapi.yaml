@@ -1335,7 +1335,7 @@ paths:
     post:
       tags: [Estrutura de ensino]
       summary: Preparar uma turma a partir do catálogo nacional – DE, SP, SA, SE
-      description: 'Antes de criar a turma só com o curso (ou nível) do catálogo e a classe: garante que a escola tem a classe, o curso e o plano curricular dessa classe, criando o que faltar com todas as disciplinas da grelha do catálogo. O que a escola já tem fica como está. Criar a classe pede anosLectivos.gerir e criar o curso ou o plano pede cursos.gerir (403 sem elas). Devolve os ids para POST /turmas.'
+      description: 'Antes de criar a turma só com o curso (ou nível) do catálogo e a classe: garante que a escola tem a classe, o curso e o plano curricular dessa classe, criando o que faltar com todas as disciplinas da grelha do catálogo. O que a escola já tem fica como está. Criar a classe pede anosLectivos.gerir e criar o curso ou o plano pede cursos.gerir (403 sem elas); a secretaria também cria o que falta, só por este pedido. Devolve os ids para POST /turmas.'
       requestBody:
         required: true
         content:

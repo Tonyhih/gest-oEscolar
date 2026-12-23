@@ -162,9 +162,16 @@ describe('Criar a turma só com o curso e a classe do catálogo', () => {
     expect(await ctx.um('SELECT codigo, ramo FROM classes WHERE id = $1', [r.body.classe])).toEqual({ codigo: '1', ramo: 'geral' });
   });
 
-  it('a secretaria usa o que já existe, mas não cria classes nem planos; recusa classe sem grelha', async () => {
+  it('a secretaria também cria o plano que falta (só ao criar a turma); recusa classe sem grelha', async () => {
     expect((await preparar(B.secretaria, { catalogoCurso: 'c045', classe: '12' })).status).toBe(200);
-    expect((await preparar(B.secretaria, { catalogoCurso: 'c046', classe: '10' })).status).toBe(403);
+    const nova = await preparar(B.secretaria, { catalogoCurso: 'c046', classe: '10' });
+    expect(nova.status, JSON.stringify(nova.body)).toBe(200);
+    expect(nova.body.criado).toMatchObject({ curso: true, plano: true });
+    // Fora deste caminho continua sem gravar planos (teste acima) nem criar classes
+    expect((await ctx.como(B.secretaria).post('/classes').send({ codigo: '11', ramo: 'geral' })).status).toBe(403);
+    // O subdirector administrativo só usa o que já existe
+    const sub = await preparar(A.subAdministrativo, { catalogoCurso: 'c047', classe: '11' });
+    expect(sub.status, JSON.stringify(sub.body)).toBe(403);
     expect((await preparar(B.director, { catalogoCurso: 'c045', classe: '7' })).status).toBe(422);
     expect((await preparar(B.director, { catalogoCurso: 'c999', classe: '10' })).status).toBe(404);
     expect((await ctx.como(B.coordenador).post('/catalogo/preparar-turma').send({ catalogoCurso: 'c045', classe: '12' })).status).toBe(403);
