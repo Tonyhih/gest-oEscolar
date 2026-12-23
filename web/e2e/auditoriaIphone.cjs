@@ -16,14 +16,15 @@ async function entrar(p, perfil, conta) {
   await p.goto(`${URL}#/entrar?perfil=${perfil}`);
   await p.locator('#email').fill(conta);
   await p.getByLabel('Palavra-passe').fill(PW);
-  await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await p.locator('#palavra-passe').press('Enter');
   const t = p.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' });
   await Promise.race([t.waitFor({ timeout: 15000 }), p.locator('.disposicao h1').first().waitFor({ timeout: 15000 })]);
   if (await t.isVisible().catch(() => false)) {
     await p.locator('#pin-novo').fill(PIN); await p.locator('#pin-confirmar').fill(PIN);
-    await p.getByRole('button', { name: 'Guardar o PIN' }).click();
+    await p.locator('#pin-confirmar').press('Enter');
     const n = p.getByRole('button', { name: 'Agora não, só o PIN' });
-    if (await n.isVisible().catch(() => false)) await n.click();
+    await Promise.race([n.waitFor({ timeout: 15000 }), t.waitFor({ state: 'hidden', timeout: 15000 })]).catch(() => {});
+    if (await n.isVisible().catch(() => false)) await n.click({ timeout: 15000 });
   }
   await p.waitForTimeout(500);
 }
@@ -83,6 +84,7 @@ function desenho(max) {
   return o;
 }
 let nDes = 0;
+let vez = Promise.resolve();
 const vistos = new Set();
 async function registar(p, id) {
   await p.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
@@ -108,7 +110,7 @@ async function percorrer(browser, [nome, perfil, conta]) {
   p.setDefaultTimeout(4000);
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   const erros = []; p.on('pageerror', (e) => erros.push(e.message));
-  if (perfil === 'token') { await p.goto(`${URL}#/entrar`); await p.evaluate((t) => localStorage.setItem('gestao-escolar.token', t), conta); } else await entrar(p, perfil, conta);
+  if (perfil === 'token') { await p.goto(`${URL}#/entrar`); await p.evaluate((t) => localStorage.setItem('gestao-escolar.token', t), conta); } else { const antes = vez; let livre; vez = new Promise((r) => { livre = r; }); await antes; try { await entrar(p, perfil, conta); } catch (e) { console.log(`@@T ${nome} ${JSON.stringify((await p.locator('body').innerText()).slice(0, 600))}`); throw e; } finally { livre(); } }
   await registar(p, `${nome} INICIO`);
   const b = p.getByRole('button', { name: 'Abrir o menu' });
   if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(400); await registar(p, `${nome} MENU`); }
@@ -150,6 +152,6 @@ async function publicas(browser) {
 (async () => {
   const browser = await webkit.launch();
   const alunos = require('fs').existsSync('/tmp/contas.json') ? JSON.parse(require('fs').readFileSync('/tmp/contas.json')) : [];
-  await Promise.all([publicas(browser), ...[...CONTAS, ...alunos].map((c) => percorrer(browser, c).catch((e) => console.log(`@@X ${c[0]} ${e.message.split('\n')[0]}`)))]);
+  await Promise.all([publicas(browser), ...[...CONTAS, ...alunos].map((c) => percorrer(browser, c).catch((e) => console.log(`@@X ${c[0]} ${e.message.slice(0, 500).replace(/\n/g, ' / ')}`)))]);
   await browser.close();
 })();
