@@ -50,7 +50,8 @@ const comLocalOficial = (esquema) => esquema.transform((d, ctx) => {
   return { ...d, provincia, municipio };
 });
 export const escola = comLocalOficial(z.object({
-  nome: texto(3), codigo: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, 'Código com letras, números e hífen.'),
+  // Sem código: gera-se ao gravar, pela província (HLA-01). Um código enviado por um cliente antigo é ignorado.
+  nome: texto(3),
   provincia: texto(2, 60), municipio: texto(2, 60), natureza: z.enum(['publica', 'privada', 'comparticipada']),
   ciclos: z.array(z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico'])).min(1),
 }));

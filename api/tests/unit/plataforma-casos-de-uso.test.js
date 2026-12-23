@@ -16,10 +16,11 @@ const DIRECTOR = { id: 'd1', nome: 'Dir', email: 'dir@x.ao', perfil: 'director',
 const PDF = `data:application/pdf;base64,${Buffer.from('%PDF-1.4 teste').toString('base64')}`;
 
 function plataformaFalsa(consultas = {}, extra = {}) {
-  const registo = { inseridos: [], promovidos: [], desactivados: [], perfis: [], fichas: [], redefinidos: [], pedidos: [], limpas: [], auditoria: [] };
+  const registo = { siglas: [], inseridos: [], promovidos: [], desactivados: [], perfis: [], fichas: [], redefinidos: [], pedidos: [], limpas: [], auditoria: [] };
   const uow = {
     cliente: 'cliente-da-transaccao',
     inserirEscola: async (d) => ({ id: 'e9', ...d }),
+    proximoNumeroEscola: async (sigla) => { registo.siglas.push(sigla); return 4; },
     escola: async (id) => (id === 'e0' ? null : { id, nome: 'Escola' }),
     mudarEstadoEscola: async (id, estado) => (id === 'e0' ? null : { id, estado }),
     directoresActivos: async () => [{ ...DIRECTOR }],
@@ -69,9 +70,12 @@ describe('Direcção (domínio)', () => {
 });
 
 describe('Escolas', () => {
-  it('cria a escola e regista', async () => {
+  it('cria a escola com o código da província e regista', async () => {
     const { deps, registo } = plataformaFalsa();
-    expect(await new CriarEscola(deps).executar(admin, { nome: 'Nova', codigoEscola: 'X' })).toMatchObject({ id: 'e9', nome: 'Nova' });
+    // O código não vem do pedido: é a sigla da província e o número seguinte que o repositório reservou
+    expect(await new CriarEscola(deps).executar(admin, { nome: 'Nova', provincia: 'Huíla', codigo: 'X-9' }))
+      .toMatchObject({ id: 'e9', nome: 'Nova', codigo: 'HLA-04' });
+    expect(registo.siglas).toEqual(['HLA']);
     expect(registo.auditoria[0]).toMatchObject({ executor: 'cliente-da-transaccao', accao: 'criar' });
   });
 

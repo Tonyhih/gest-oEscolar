@@ -2,17 +2,20 @@ import { camel } from '../../util/sql.js';
 import { naoEncontrado } from '../../middleware/erros.js';
 import { CasoDeUsoPlataforma } from './CasoDeUsoPlataforma.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
+import { CodigoEscola } from '../../dominio/plataforma/index.js';
 
 /** RF01, RF04: escolas com totais agregados (sem dados pessoais). */
 export class ListarEscolas extends CasoDeUsoPlataforma {
   executar(filtros) { return this.consultas.escolas(filtros); }
 }
 
-/** RF01 */
+/** RF01. O código não vem do formulário: é a sigla da província e o número seguinte dela (HLA-01). */
 export class CriarEscola extends CasoDeUsoPlataforma {
   async executar(u, dados) {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
-      const escola = await uow.inserirEscola(dados);
+      const sigla = CodigoEscola.siglaDe(dados.provincia);
+      const codigo = new CodigoEscola(sigla, await uow.proximoNumeroEscola(sigla)).valor;
+      const escola = await uow.inserirEscola({ ...dados, codigo });
       eventos.registar(new DadosAlterados(u, { entidade: 'escola', entidadeId: escola.id, accao: 'criar', depois: escola }));
       return camel(escola);
     });

@@ -66,7 +66,9 @@ describe('Registo da escola: local só da lista', () => {
   it('grava o nome oficial', () => {
     const r = escola.safeParse({ ...base, provincia: 'HUILA', municipio: 'lubango' });
     expect(r.success).toBe(true);
-    expect(r.data).toMatchObject({ provincia: 'Huíla', municipio: 'Lubango', codigo: 'HL-01' });
+    expect(r.data).toMatchObject({ provincia: 'Huíla', municipio: 'Lubango' });
+    // O código gera-se ao gravar (sigla da província e número): o que vier no pedido não passa
+    expect(r.data).not.toHaveProperty('codigo');
   });
 
   it('recusa uma província fora da lista ou um município de outra província', () => {
