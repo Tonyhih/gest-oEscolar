@@ -150,8 +150,6 @@ describe('Sessão e bloqueio (store)', () => {
   it('logo depois de entrar, sem PIN neste aparelho, pede para o criar', async () => {
     const auth = await store({ pin: false, actividadeHa: 10_000 });
     expect(auth.ecraBloqueio).toBe('criar');
-    auth.utilizador.trocarPalavraPasse = true;
-    expect(auth.ecraBloqueio).toBe(null); // primeiro troca a palavra-passe
   });
 
   it('«Sair» mantém o PIN do aparelho: ao voltar a entrar com a palavra-passe, não o pede outra vez', async () => {

@@ -13,7 +13,7 @@ const actual = ref('');
 const nova = ref('');
 const confirmar = ref('');
 const { ocupado, erro, sucesso, correr } = useAccao();
-// Aluno e encarregado: ao trocarem a palavra-passe provisória da escola, recebem o código de recuperação
+// Aluno e encarregado: ao mudarem a palavra-passe que a escola deu, recebem o código de recuperação
 const recuperacao = ref(null);
 const tu = computed(() => auth.utilizador?.perfil === 'aluno');
 
@@ -25,12 +25,10 @@ const problema = computed(() => {
 });
 
 async function gravar() {
-  const obrigatoria = auth.trocaPendente;
   let codigo = null;
   await correr(async () => { codigo = await auth.alterarPalavraPasse(actual.value, nova.value); }, 'Palavra-passe alterada.');
   if (erro.value) return;
-  if (codigo) { recuperacao.value = codigo; return; } // mostra-o primeiro; «Continuar» leva ao início
-  if (obrigatoria) router.push({ name: 'inicio' });
+  if (codigo) recuperacao.value = codigo; // «Continuar» leva ao início
 }
 </script>
 
@@ -43,15 +41,7 @@ async function gravar() {
         <button type="button" class="btn btn-primary btn-lg" @click="router.push({ name: 'inicio' })">Continuar</button>
       </div>
       <template v-else>
-      <div v-if="auth.trocaPendente" class="alert alert-info" role="status">
-        {{ tu ? 'Estás a usar a palavra-passe que a escola te deu. Escolhe uma palavra-passe só tua para continuar.'
-          : 'Está a usar uma palavra-passe provisória. Escolha uma palavra-passe nova para continuar.' }}
-      </div>
-      <div v-if="auth.senhaGerida" class="alert alert-secondary" role="status">
-        A sua palavra-passe foi gerada pelo sistema e é gerida pelo director da escola: não pode ser alterada aqui.
-        Se precisar de uma nova, peça-a ao director.
-      </div>
-      <div v-else class="card shadow-sm">
+      <div class="card shadow-sm">
         <form class="card-body" novalidate @submit.prevent="gravar">
           <div class="mb-3">
             <label for="actual" class="form-label">Palavra-passe actual</label>

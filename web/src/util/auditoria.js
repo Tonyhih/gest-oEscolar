@@ -15,7 +15,7 @@ export const nomeEntidade = (e) => ENTIDADES[e] ?? ENTIDADES_PLATAFORMA[e] ?? OU
 
 export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', lancar_director: 'Alteração pelo acesso mestre',
   lancar_exame_director: 'Exame pelo acesso mestre', lancar_descritivas_director: 'Descritiva pelo acesso mestre',
-  exportar_credenciais: 'Lista de acessos (PDF)', repor_palavra_passe: 'Nova palavra-passe', mudar_director: 'Mudança de director',
+  exportar_credenciais: 'Lista de acessos (PDF)', repor_palavra_passe: 'Nova palavra-passe', primeira_entrada: 'Primeira entrada', mudar_director: 'Mudança de director',
   utilizador_portal: 'Utilizador do portal (sem telemóvel)',
   redefinir_palavra_passe_director: 'Palavra-passe do director redefinida', publicar: 'Publicação', criar: 'Criação', anular: 'Anulação',
   mudar_turma: 'Mudança de turma', desistir: 'Desistência', abrir: 'Abertura', fechar: 'Fecho', reabrir: 'Reabertura', votar: 'Votos',

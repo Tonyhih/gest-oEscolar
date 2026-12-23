@@ -25,7 +25,7 @@ function tokensFalsos() {
 }
 
 function autenticacaoFalsa(contas = [], extra = {}) {
-  const registo = { auditoria: [], gravados: [], terminadas: [], todas: [], limpas: 0, falhas: 0 };
+  const registo = { auditoria: [], gravados: [], entradas: [], terminadas: [], todas: [], limpas: 0, falhas: 0 };
   const tokens = tokensFalsos();
   const utilizadores = {
     u1: { id: 'u1', nome: 'Ana', perfil: 'professor', escola: { id: 'e1', nome: 'Escola' }, sessaoVersao: 3 },
@@ -41,6 +41,7 @@ function autenticacaoFalsa(contas = [], extra = {}) {
     utilizador: async (id) => utilizadores[id],
     hashDaPalavraPasse: async () => 'hash:certa',
     gravarPalavraPasse: async (id, h) => registo.gravados.push([id, h]),
+    marcarPrimeiraEntrada: async (id) => registo.entradas.push(id),
     terminarSessao: async (...a) => registo.terminadas.push(a),
     limparSessoesExpiradas: async () => { registo.limpas += 1; },
     terminarTodasAsSessoes: async (id) => registo.todas.push(id),
@@ -119,6 +120,18 @@ describe('Entrar', () => {
     expect(registo.chave).toBe('processo:12345');
   });
 
+  it('a primeira entrada com a palavra-passe da escola não obriga a trocá-la: marca a conta e audita, só uma vez', async () => {
+    const aluno = { id: 'u2', nome: 'Rui', perfil: 'aluno', escola: null, sessaoVersao: 0 };
+    const primeira = autenticacaoFalsa([conta], { utilizador: async () => ({ ...aluno, trocarPalavraPasse: true }) });
+    const r = await new Entrar(primeira.deps).executar({ email: '12345', palavraPasse: 'QBM4-WFQZ', perfil: 'aluno' });
+    expect(r.utilizador).toMatchObject({ trocarPalavraPasse: false, senhaGerida: false });
+    expect(primeira.registo.entradas).toEqual(['u2']);
+    expect(primeira.registo.auditoria).toMatchObject([{ entidade: 'utilizador', entidadeId: 'u2', accao: 'primeira_entrada' }]);
+    const segunda = autenticacaoFalsa([{ ...conta, trocar_palavra_passe: false, senha_gerida: true }], { utilizador: async () => ({ ...aluno, senhaGerida: true }) });
+    await new Entrar(segunda.deps).executar({ email: '12345', palavraPasse: 'qbm4wfqz', perfil: 'aluno' });
+    expect([segunda.registo.entradas, segunda.registo.auditoria]).toEqual([[], []]);
+  });
+
   it('conta inexistente gasta o mesmo tempo e dá a mensagem da forma escrita; a falha conta para o bloqueio', async () => {
     const { deps, registo } = autenticacaoFalsa([]);
     const e = await erro(new Entrar(deps).executar({ email: 'x@y.ao', palavraPasse: 'abc' }));
@@ -156,16 +169,18 @@ describe('Entrar', () => {
 });
 
 describe('Palavra-passe e sair', () => {
-  it('alterar: não com senha gerida nem com a actual errada; grava, audita e dá token novo', async () => {
+  it('alterar: também com a palavra-passe gerada pelo sistema, mas não com a actual errada; grava, audita e dá token novo', async () => {
     const { deps, registo } = autenticacaoFalsa();
     const u = { id: 'u1', perfil: 'professor' };
-    expect((await erro(new AlterarPalavraPasse(deps).executar({ ...u, senhaGerida: true }, { actual: 'certa', nova: 'Nova12345' }))).message).toMatch(/gerida/);
     expect((await erro(new AlterarPalavraPasse(deps).executar(u, { actual: 'errada', nova: 'Nova12345' }))).message).toMatch(/incorrecta/);
     expect((await erro(new AlterarPalavraPasse(deps).executar(u, { actual: 'certa', nova: 'certa' }))).message).toMatch(/diferente/);
     const r = await new AlterarPalavraPasse(deps).executar(u, { actual: 'certa', nova: 'Nova12345' });
     expect(registo.gravados).toEqual([['u1', 'hash:Nova12345']]);
     expect(registo.auditoria).toEqual([{ executor: 'cliente-da-transaccao', entidade: 'utilizador', entidadeId: 'u1', accao: 'alterar_palavra_passe', antes: null, depois: null, justificacao: null }]);
     expect(r.token).toBeTruthy();
+    const gerada = autenticacaoFalsa([], { hashDaPalavraPasse: async () => 'hash:QBM4-WFQZ' });
+    await new AlterarPalavraPasse(gerada.deps).executar({ ...u, senhaGerida: true }, { actual: 'qbm4wfqz', nova: 'Nova12345' });
+    expect(gerada.registo.gravados).toEqual([['u1', 'hash:Nova12345']]);
   });
 
   it('sair com jti termina só este token; sem jti, todas as sessões da conta', async () => {

@@ -32,7 +32,7 @@ export const rotas = [
   { path: '/pedir-acesso', name: 'pedir-acesso', component: () => import('@/views/PedirAcessoView.vue'),
     meta: { publica: true, ecraCheio: true, titulo: 'Pedir acesso' } },
   { path: '/trocar-palavra-passe', name: 'trocar-palavra-passe', component: () => import('@/views/TrocarPalavraPasseView.vue'),
-    meta: { titulo: 'Alterar palavra-passe', permiteTroca: true } },
+    meta: { titulo: 'Alterar palavra-passe', portal: true } },
   { path: '/privacidade', name: 'privacidade', component: () => import('@/views/PrivacidadeView.vue'),
     meta: { publica: true, sempre: true, titulo: 'Privacidade' } },
   { path: '/', name: 'inicio', component: () => import('@/views/InicioView.vue'), meta: { titulo: 'Início' } },
@@ -81,7 +81,7 @@ export const rotas = [
   { path: '/mapa-geral', name: 'mapa-geral', component: () => import('@/views/MapaGeralView.vue'),
     meta: { restrita: true, titulo: 'Mapa geral' } },
   { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'),
-    meta: { restrita: true, titulo: 'O meu perfil' } },
+    meta: { restrita: true, portal: true, titulo: 'O meu perfil' } },
   // Todos os perfis com sessão (também o portal): o que está guardado neste aparelho para usar sem rede
   { path: '/sem-internet', name: 'sem-internet', component: () => import('@/views/SemInternetView.vue'),
     meta: { portal: true, titulo: 'Disponível sem internet' } },
@@ -136,9 +136,8 @@ export function guarda(auth) {
     if (para.meta.sempre) return true;
     if (para.meta.publica) return auth.autenticado ? { name: 'inicio' } : true;
     if (!auth.autenticado) return { name: 'entrar', query: { r: para.fullPath } };
-    if (auth.trocaPendente && !para.meta.permiteTroca) return { name: 'trocar-palavra-passe' };
-    // O encarregado e o aluno só têm as páginas do portal
-    if (auth.painel.vista === 'portal') return para.meta.portal || para.meta.permiteTroca ? true : { name: 'portal' };
+    // O encarregado e o aluno só têm as páginas do portal, o perfil e a palavra-passe
+    if (auth.painel.vista === 'portal') return para.meta.portal ? true : { name: 'portal' };
     if (para.meta.restrita && !auth.podeVer(para.name)) return { name: 'inicio' };
     return true;
   };

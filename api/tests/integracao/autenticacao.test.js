@@ -94,9 +94,9 @@ describe('Escola inactiva (RF03)', () => {
   });
 });
 
-describe('Primeiro acesso e palavra-passe provisória (RF02, RF06, RF07)', () => {
-  it('obriga a trocar a palavra-passe antes de usar o sistema', async () => {
-    // O director de uma escola nova, criado pela administração da plataforma, recebe uma provisória
+describe('Primeiro acesso com a palavra-passe gerada (RF02, RF06, RF07)', () => {
+  it('entra directamente, sem ser obrigado a trocar a palavra-passe, e muda-a quando quer', async () => {
+    // O director de uma escola nova, criado pela administração da plataforma, recebe uma palavra-passe gerada
     const escola = await ctx.como(ADMIN).post('/plataforma/escolas')
       .send({ nome: 'Escola Nova de Teste', codigo: 'ENT-900', provincia: 'Luanda', municipio: 'Belas', natureza: 'publica', ciclos: ['i_ciclo'] });
     expect(escola.status).toBe(201);
@@ -108,10 +108,12 @@ describe('Primeiro acesso e palavra-passe provisória (RF02, RF06, RF07)', () =>
     const token = (await login('nova@ent900.test', provisoria)).body.token;
     const comToken = (req) => req.set('Authorization', `Bearer ${token}`);
 
-    const bloqueado = await comToken(ctx.anonimo().get('/api/v1/alunos'));
-    expect(bloqueado.status).toBe(403);
-    expect(bloqueado.body.codigo).toBe('TROCAR_PALAVRA_PASSE');
-    expect((await comToken(ctx.anonimo().get('/api/v1/auth/eu'))).body.trocarPalavraPasse).toBe(true);
+    expect((await comToken(ctx.anonimo().get('/api/v1/alunos'))).status).toBe(200);
+    expect((await comToken(ctx.anonimo().get('/api/v1/auth/eu'))).body.trocarPalavraPasse).toBe(false);
+    // Uma sessão aberta antes desta versão, ainda com a troca pendente, também passa
+    await ctx.um(`UPDATE utilizadores SET trocar_palavra_passe = true, senha_gerida = false WHERE email = 'nova@ent900.test'`);
+    expect((await comToken(ctx.anonimo().get('/api/v1/alunos'))).status).toBe(200);
+    expect((await comToken(ctx.anonimo().get('/api/v1/auth/eu'))).body.trocarPalavraPasse).toBe(false);
 
     const curta = await comToken(ctx.anonimo().post('/api/v1/auth/palavra-passe')).send({ actual: provisoria, nova: '123' });
     expect(curta.status).toBe(400);

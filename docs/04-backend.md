@@ -52,7 +52,7 @@ helmet → cors → express.json (100 kb) → req.bd
   → tratarErros (formato único { mensagem, codigo, detalhes? })
 ```
 
-- **`exigirAutenticacao`:** verifica o JWT e lê o utilizador **da base de dados** em cada pedido. Daí vêm o perfil, a escola, o estado da conta e da escola, a ficha de professor e as turmas que dirige. Se a conta tiver uma troca de palavra-passe pendente, só `/auth/eu` e `/auth/palavra-passe` funcionam (`403 TROCAR_PALAVRA_PASSE`).
+- **`exigirAutenticacao`:** verifica o JWT e lê o utilizador **da base de dados** em cada pedido. Daí vêm o perfil, a escola, o estado da conta e da escola, a ficha de professor e as turmas que dirige. Ninguém é obrigado a trocar a palavra-passe: na primeira entrada com a gerada, `trocar_palavra_passe` (ainda não entrou) passa a `senha_gerida` (usa a gerada) e fica na auditoria (`primeira_entrada`).
 - **Envios repetidos (`Idempotency-Key`):** nos pedidos que gravam (POST, PUT, PATCH), o cliente manda uma chave única. A primeira vez o pedido é tratado e a resposta 2xx fica guardada em `pedidos_idempotentes`; um reenvio com a mesma chave recebe a mesma resposta (cabeçalho `Idempotent-Replayed: true`) sem gravar outra vez. Um erro liberta a chave. A chave é de cada utilizador e só vale para o mesmo método e caminho (`422` noutro pedido, `409 EM_CURSO` se o primeiro ainda estiver a correr). É o que garante que um pagamento feito sem internet não fica em duplicado quando a rede volta.
 - **`POST /auth/renovar`:** troca um token ainda válido por um novo (7 dias, `JWT_EXPIRA`). A aplicação chama-o de hora a hora enquanto há rede, para a sessão guardada no telemóvel não expirar a meio do uso.
 - **`exigirPerfil`:** primeira barreira, por perfil.

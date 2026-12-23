@@ -52,12 +52,12 @@ describe('Encarregado sem telemóvel', () => {
     expect(rosa).toMatchObject({ acessoPortal: true, estadoAcesso: 'codigo' }); // activa, ainda por estrear
   });
 
-  it('entra com o utilizador (em minúsculas também) e tem de trocar a palavra-passe; depois vê a Graça', async () => {
+  it('entra com o utilizador (em minúsculas também) e vê logo a Graça; muda a palavra-passe quando quer', async () => {
     expect((await entrar('LDA-101-0007-01', 'Errada#2026')).body.mensagem).toBe('Utilizador ou palavra-passe incorrectos.');
     const r = await entrar('lda-101-0007-01', palavraPasse);
     expect(r.status).toBe(200);
-    expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', nome: 'Rosa Lukeny', trocarPalavraPasse: true });
-    expect((await comToken(r.body.token).get('/portal/educandos')).status).toBe(403);
+    expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', nome: 'Rosa Lukeny', trocarPalavraPasse: false });
+    expect((await comToken(r.body.token).get('/portal/educandos')).body.map((a) => a.nome)).toEqual(['Graça Lukeny']);
     // A actual também se aceita como foi copiada do papel (minúsculas, sem hífenes)
     const troca = await comToken(r.body.token).post('/auth/palavra-passe', { actual: palavraPasse.toLowerCase().replace(/-/g, ''), nova: 'Avozinha#2026' });
     expect(troca.status).toBe(200);
@@ -83,10 +83,13 @@ describe('Encarregado sem telemóvel', () => {
   });
 
   it('o director de turma dá o acesso até ela entrar, mas não repõe depois; outro professor e outra escola não', async () => {
+    // Ela já entrou com a palavra-passe da escola: o director de turma não a substitui
+    expect((await ctx.como(A.adao).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(422);
+    // A secretaria dá-lhe outra; enquanto ela não a usa, o director de turma ainda pode gerar uma nova
+    expect((await ctx.como(A.secretaria).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(201);
     const r = await ctx.como(A.adao).post(`/encarregados/${avo.id}/utilizador-portal`).send({});
     expect(r.status).toBe(201);
-    const login = await entrar('LDA-101-0007-01', r.body.palavraPasse);
-    expect((await comToken(login.body.token).post('/auth/palavra-passe', { actual: r.body.palavraPasse, nova: 'Avozinha#2027' })).status).toBe(200);
+    expect((await entrar('LDA-101-0007-01', r.body.palavraPasse)).status).toBe(200);
     expect((await ctx.como(A.adao).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(422);
     expect((await ctx.como(A.lurdes).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(404);
     expect((await ctx.como(B.secretaria).post(`/encarregados/${avo.id}/utilizador-portal`).send({})).status).toBe(404);

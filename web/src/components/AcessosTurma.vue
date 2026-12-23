@@ -35,7 +35,7 @@ async function imprimirFolhas() {
   estado.executar();
 }
 
-// Alunos: uma folha com o n.º de processo e a palavra-passe provisória para cada aluno que ainda não entrou
+// Alunos: uma folha com o n.º de processo e a palavra-passe para cada aluno que ainda não entrou
 const resumoAlunos = ref('');
 async function imprimirFolhasAlunos() {
   resumoAlunos.value = '';

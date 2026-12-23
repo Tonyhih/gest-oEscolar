@@ -57,11 +57,12 @@ describe('Credenciais do aluno: a conta fica logo activa', () => {
     expect((await entrar('LDA-101-0007', anterior, 'aluno')).status).toBe(401);
   });
 
-  it('entra logo com o n.º de processo e o código; escolhe a palavra-passe e recebe o código de recuperação', async () => {
+  it('entra logo com o n.º de processo e o código; ao mudar a palavra-passe recebe o código de recuperação', async () => {
     expect((await entrar('LDA-101-0009', codigo, 'aluno')).status).toBe(401);
     let r = await entrar('lda-101-0007', codigo.toLowerCase(), 'aluno');
     expect(r.status).toBe(200);
-    expect(r.body.utilizador).toMatchObject({ perfil: 'aluno', nome: 'Graça Lukeny', trocarPalavraPasse: true });
+    expect(r.body.utilizador).toMatchObject({ perfil: 'aluno', nome: 'Graça Lukeny', trocarPalavraPasse: false });
+    expect((await anonimo().get('/api/v1/portal/educandos').set('Authorization', `Bearer ${r.body.token}`)).status).toBe(200);
     r = await anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${r.body.token}`)
       .send({ actual: codigo, nova: 'Graca#2026' });
     expect(r.status).toBe(200);
@@ -93,6 +94,11 @@ describe('Credenciais do aluno: a conta fica logo activa', () => {
     const f = r.body.folhas[0];
     expect(f.aluno.contaActiva).toBe(true);
     expect((await entrar(f.aluno.numeroProcesso, f.codigo, 'aluno')).status).toBe(200);
+    // Folhas novas para a turma: não substituem a palavra-passe de quem já entrou com a da folha, sem a mudar
+    const outra = await ctx.como(A.adao).post(`/turmas/${turmaA7}/acessos-alunos`);
+    expect(outra.body.folhas.map((x) => x.aluno.id)).not.toContain(f.aluno.id);
+    expect(outra.body.jaActivos).toBe(3);
+    expect((await entrar(f.aluno.numeroProcesso, f.codigo.toLowerCase(), 'aluno')).status).toBe(200);
     expect((await ctx.como(A.lurdes).post(`/turmas/${turmaA7}/acessos-alunos`)).status).toBe(403);
   });
 });

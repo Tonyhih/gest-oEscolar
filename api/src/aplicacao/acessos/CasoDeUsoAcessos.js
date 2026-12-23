@@ -5,9 +5,9 @@ import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
 // Acesso dos encarregados de educação e dos alunos ao portal, sem email (Fase 3: casos de uso):
 //  1. a escola gera as credenciais (na matrícula, na ficha do aluno, para a turma toda ou ao aprovar um pedido)
-//     e a conta fica logo activa: o telemóvel (ou o n.º de processo) e um código, que é a palavra-passe provisória;
-//  2. a pessoa entra no ecrã de entrada com o telemóvel (ou o n.º de processo) e o código e escolhe a sua palavra-passe;
-//  3. recebe então um código de recuperação para repor a palavra-passe sozinha, quando a esquecer.
+//     e a conta fica logo activa: o telemóvel (ou o n.º de processo) e um código, que é a palavra-passe;
+//  2. a pessoa entra no ecrã de entrada com o telemóvel (ou o n.º de processo) e o código, sem ser obrigada a trocá-lo;
+//  3. se mudar a palavra-passe (no menu ou no perfil), recebe então um código de recuperação para repor a palavra-passe sozinha, quando a esquecer.
 // Os códigos de activação dados antes disto (tabela codigos_acesso) continuam a servir até caducarem.
 // Na mesma escola, o mesmo número de telemóvel é a mesma pessoa: uma conta vê todos os educandos.
 
@@ -22,7 +22,7 @@ export const SEM_TELEFONE = 'Este encarregado não tem telemóvel na ficha. Use 
 const baseUtilizador = (numeroProcesso) => String(numeroProcesso).toUpperCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 44);
 
-/** O aluno já entrou no portal e escolheu a sua palavra-passe? */
+/** O aluno já entrou no portal (com a palavra-passe da escola ou com a sua)? */
 export const jaEntrou = (a) => Boolean(a.utilizador_id) && a.conta_estado === 'activo' && !a.conta_provisoria;
 
 /**
@@ -83,7 +83,7 @@ export class CasoDeUsoAcessos {
   // ---------------------------------------------------------------------- Contas
 
   /**
-   * O código passa a ser a palavra-passe provisória da conta: a pessoa entra com ele e escolhe logo outra.
+   * O código passa a ser a palavra-passe provisória da conta: a pessoa entra com ele e pode mudá-lo depois.
    * As sessões abertas noutros aparelhos terminam. Uma conta desactivada não é reactivada por isto.
    */
   async porPalavraPasseProvisoria(uow, id, hash, quem) {

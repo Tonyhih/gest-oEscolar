@@ -58,7 +58,7 @@ Oito páginas em HTML simples, uma por funcionalidade, para o Google mostrar o P
 - **Confirmação de matrícula** no ano seguinte, **mudança de turma** e **anulação** com motivo. O histórico fica guardado.
 - **Ficha do aluno** em separadores (Dados · Matrículas · Documentos · Pagamentos), com filiação, B.I., naturalidade, encarregados e todas as matrículas; no cabeçalho, o processo, a turma actual, a idade e o telefone do encarregado principal; o separador «Pagamentos» avisa quando há dívida.
 - **Pesquisa rápida:** em qualquer página, a caixa no topo do menu encontra o aluno pelo nome (sem acentos) ou pelo n.º de processo e abre a ficha (atalho «/»).
-- **Acesso do encarregado ao portal, por telemóvel e código** (ver a secção «Contas dos encarregados»). O acesso do aluno continua a ser dado na ficha, com email e palavra-passe provisória.
+- **Acesso do encarregado ao portal, por telemóvel e código** (ver a secção «Contas dos encarregados»). O acesso do aluno continua a ser dado na ficha, com email e palavra-passe gerada.
 - **Histórico escolar:** notas finais de classes feitas antes de a escola usar o sistema, ou noutra escola, para os certificados saírem completos.
 
 ### Notas e avaliação (os cálculos são feitos pelo sistema)
@@ -230,7 +230,7 @@ Uma turma de cada vez (se dirige só uma, abre logo), com separadores. O trimest
 
 ### Contas dos encarregados
 
-O encarregado entra com o **número de telemóvel** e uma palavra-passe que escolhe ele próprio. Não precisa de email nem de ir à escola para trocar uma palavra-passe provisória.
+O encarregado entra com o **número de telemóvel** e a palavra-passe que a escola lhe dá, que pode mudar no perfil quando quiser. Não precisa de email.
 
 - **A conta nasce com a matrícula.** Na «Nova matrícula», a opção «Criar o acesso do encarregado ao portal» vem ligada. Ao matricular, aparece logo o **código de activação** (por exemplo `K7QM-4XPA`), com três saídas:
   - **Enviar por WhatsApp**: abre o WhatsApp com a mensagem pronta para o número do encarregado (ligação, código e validade);
@@ -277,7 +277,7 @@ Capturas: `docs/capturas/certificados/`.
 - **Separação entre escolas:** cada escola só vê os seus dados. Esta separação é garantida três vezes: pelo perfil, por cada recurso pedido e pela própria base de dados.
 - **Contas e sessões:**
   - palavras-passe guardadas de forma irreversível (bcrypt);
-  - palavra-passe provisória com troca obrigatória no primeiro acesso;
+  - palavra-passe gerada pelo sistema, mostrada uma só vez; a pessoa pode mudá-la no Perfil (não é obrigada);
   - bloqueio ao fim de 10 tentativas falhadas com o mesmo email, telemóvel ou n.º de processo (15 minutos), além de um limite por rede;
   - palavras-passe óbvias recusadas (sequências como 12345678 e as mais usadas);
   - mudar a palavra-passe termina as sessões abertas noutros aparelhos;

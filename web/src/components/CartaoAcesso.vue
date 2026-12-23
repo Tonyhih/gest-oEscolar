@@ -5,7 +5,7 @@ import FolhasAcesso from '@/components/FolhasAcesso.vue';
 import { imagemQr } from '@/util/qr.js';
 
 // Credenciais acabadas de criar: a conta do encarregado já está activa. O utilizador é o telemóvel e a
-// palavra-passe provisória é o código; a secretaria envia-os por WhatsApp ou imprime a folha com o QR.
+// palavra-passe é o código; a secretaria envia-os por WhatsApp ou imprime a folha com o QR.
 // O código não volta a ser mostrado (na base de dados só fica o hash).
 const props = defineProps({ acesso: { type: Object, required: true } });
 defineEmits(['fechar']);
@@ -43,7 +43,7 @@ const folhas = ref(null);
         <dt class="small text-body-secondary">Palavra-passe</dt><dd class="codigo">{{ acesso.palavraPasse }}</dd>
       </dl>
       <button type="button" class="btn btn-primary btn-sm" @click="folhas.imprimir([acesso])">Imprimir folha</button>
-      <p class="small text-body-secondary mt-2 mb-0">No primeiro acesso, o encarregado escolhe uma palavra-passe só sua. Esta não volta a aparecer.</p>
+      <p class="small text-body-secondary mt-2 mb-0">O encarregado pode mudar a palavra-passe depois, no perfil. Esta não volta a aparecer.</p>
       <FolhasAcesso ref="folhas" />
     </template>
     <template v-else-if="acesso.codigo">
@@ -57,14 +57,14 @@ const folhas = ref(null);
       <div class="corpo">
         <div class="flex-grow-1">
           <div class="small">Utilizador (telemóvel): <strong>{{ telefoneLegivel(acesso.encarregado.telefoneNormalizado) }}</strong></div>
-          <div class="small text-body-secondary mt-1">Palavra-passe provisória</div>
+          <div class="small text-body-secondary mt-1">Palavra-passe</div>
           <div class="codigo" data-codigo>{{ acesso.codigo }}</div>
           <div class="d-flex flex-wrap gap-2 mt-3">
             <a class="btn btn-success btn-sm" :href="whatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
             <button type="button" class="btn btn-outline-primary btn-sm" @click="folhas.imprimir([acesso])">Imprimir folha com QR</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" @click="copiar">{{ copiado ? 'Copiado' : 'Copiar mensagem' }}</button>
           </div>
-          <p class="small text-body-secondary mt-2 mb-0">No primeiro acesso, o encarregado escolhe uma palavra-passe só sua. Esta não volta a aparecer: se se perder, gere outra.</p>
+          <p class="small text-body-secondary mt-2 mb-0">O encarregado pode mudar a palavra-passe depois, no perfil. Esta não volta a aparecer: se se perder, gere outra.</p>
         </div>
                 <div v-if="qr" class="qr" title="O encarregado pode apontar a câmara a este código"><img :src="qr" alt="Código QR para abrir a entrada do encarregado"></div>
       </div>

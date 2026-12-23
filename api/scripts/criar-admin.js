@@ -24,7 +24,7 @@ try {
   console.log('Administrador da plataforma criado.');
   console.log(`  Email: ${email}`);
   console.log(`  Palavra-passe provisória: ${palavraPasse}`);
-  console.log('Anote-a agora: não volta a ser mostrada e tem de ser trocada no primeiro acesso.');
+  console.log('Anote-a agora: não volta a ser mostrada e deve ser mudada no perfil logo na primeira entrada.');
 } catch (erro) {
   console.error(erro.message);
   process.exitCode = 1;

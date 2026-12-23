@@ -76,8 +76,8 @@ async function mudarObrigatorio(evento) {
 
         <div v-if="credenciais" class="alert alert-warning" role="alert">
           <strong>Palavra-passe redefinida: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
-          No primeiro acesso, o director escolhe uma palavra-passe só dele. A palavra-passe antiga deixou de servir e as sessões abertas terminaram.
-          <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
+          O director pode mudar a palavra-passe depois, no Perfil. A palavra-passe antiga deixou de servir e as sessões abertas terminaram.
+          <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br />Email: {{ credenciais.email ?? '—' }}<br />Palavra-passe: {{ credenciais.palavraPasse }}</div>
           <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null">Já anotei</button>
         </div>
 

@@ -73,8 +73,14 @@ export class ConsultasAutenticacao {
     return (await this.#q('SELECT palavra_passe_hash FROM utilizadores WHERE id = $1', [id]))[0]?.palavra_passe_hash;
   }
 
+  /** Palavra-passe escolhida pela pessoa: deixa de ser a gerada pelo sistema. */
   async gravarPalavraPasse(id, hash) {
-    await this.#q('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false WHERE id = $1', [id, hash]);
+    await this.#q('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false, senha_gerida = false WHERE id = $1', [id, hash]);
+  }
+
+  /** Primeira entrada com a palavra-passe gerada pelo sistema: fica em uso até a pessoa a mudar no perfil. */
+  async marcarPrimeiraEntrada(id) {
+    await this.#q('UPDATE utilizadores SET trocar_palavra_passe = false, senha_gerida = true WHERE id = $1 AND trocar_palavra_passe', [id]);
   }
 
   async sessaoTerminada(jti) {

@@ -60,11 +60,9 @@ describe('Cartão do utilizador (F5.6)', () => {
     expect(w.findAllComponents(RouterLinkStub)[0].props('to')).toEqual({ name: 'perfil' });
   });
 
-  it('o botão «Palavra-passe» só aparece quando a palavra-passe não é gerida pela escola', () => {
+  it('o botão «Palavra-passe» aparece a todos', () => {
     const comBotao = mount(CartaoUtilizador, { props: { nome: 'Rui' }, global });
     expect(comBotao.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toContainEqual({ name: 'trocar-palavra-passe' });
-    const semBotao = mount(CartaoUtilizador, { props: { nome: 'Rui', senhaGerida: true }, global });
-    expect(semBotao.findAllComponents(RouterLinkStub)).toHaveLength(1);
   });
 
   it('«Sair» só avisa App.vue, que é quem sai', async () => {

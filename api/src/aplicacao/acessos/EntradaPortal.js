@@ -155,7 +155,7 @@ export class RecuperarContaAluno extends RecuperarConta {
 /**
  * Os códigos de activação dados antes de as contas passarem a ser criadas logo (ainda por usar e dentro do
  * prazo) servem no ecrã de entrada, com o n.º de processo ou o telemóvel: a conta é criada nesse momento,
- * com o código como palavra-passe provisória, e a pessoa escolhe logo a sua. Devolve o id da conta, ou null.
+ * com o código como palavra-passe. Devolve o id da conta, ou null.
  * Quem tem o código já o podia usar na activação, por isso isto não abre nada que ele não abrisse.
  */
 export class EntrarComCodigoAntigo extends CasoDeUsoAcessos {
@@ -201,7 +201,7 @@ export class EntrarComCodigoAntigo extends CasoDeUsoAcessos {
 }
 
 /**
- * Na primeira troca da palavra-passe provisória (a do código da escola): o código de recuperação, mostrado
+ * Quando a pessoa muda a palavra-passe que a escola lhe deu (a do código): o código de recuperação, mostrado
  * uma só vez. Só o aluno e o encarregado com telemóvel podem repor a palavra-passe sozinhos.
  */
 export class RecuperacaoNaPrimeiraEntrada extends CasoDeUsoAcessos {

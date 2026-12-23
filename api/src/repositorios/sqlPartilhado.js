@@ -7,7 +7,7 @@ export const SQL_DESIGNACAO_TURMA = `
 /** Estado do acesso de um encarregado ao portal: activo, código entregue (ainda válido) ou sem acesso. */
 export const SQL_ESTADO_ACESSO = (e) => `
   CASE WHEN ${e}.utilizador_id IS NOT NULL THEN
-         -- Conta activa; «codigo» enquanto a pessoa ainda não entrou (tem a palavra-passe provisória da escola)
+         -- Conta activa; «codigo» enquanto a pessoa ainda não entrou (a palavra-passe da escola está por usar)
          CASE WHEN EXISTS (SELECT 1 FROM utilizadores uc WHERE uc.id = ${e}.utilizador_id AND uc.trocar_palavra_passe)
            THEN 'codigo' ELSE 'activo' END
        WHEN EXISTS (SELECT 1 FROM codigos_acesso ca WHERE ca.encarregado_id = ${e}.id AND ca.usado_em IS NULL AND ca.expira_em > now())

@@ -5,7 +5,7 @@ import FolhasAcesso from '@/components/FolhasAcesso.vue';
 import { imagemQr } from '@/util/qr.js';
 
 // Credenciais do aluno acabadas de criar: a conta já está activa. O aluno entra com o n.º de processo e o
-// código (palavra-passe provisória) e escolhe logo a sua. A secretaria (ou o director de turma) imprime a
+// código (a palavra-passe) e pode mudá-la depois. A secretaria (ou o director de turma) imprime a
 // folha com o QR ou envia a mensagem. O código não volta a ser mostrado.
 const props = defineProps({ acesso: { type: Object, required: true } });
 defineEmits(['fechar']);
@@ -31,7 +31,7 @@ const folhas = ref(null);
       <div>
         <strong>Conta do portal activa: {{ acesso.aluno.nome }}</strong>
         <div class="small text-body-secondary">
-          O aluno entra com a opção «Aluno», o n.º de processo e esta palavra-passe, e escolhe logo a sua.
+          O aluno entra com a opção «Aluno», o n.º de processo e esta palavra-passe, que pode mudar depois no perfil.
         </div>
       </div>
       <button type="button" class="btn-close" aria-label="Fechar" @click="$emit('fechar')"></button>
@@ -39,7 +39,7 @@ const folhas = ref(null);
     <div class="corpo">
       <div class="flex-grow-1">
         <div class="small">Utilizador (n.º de processo): <strong>{{ acesso.aluno.numeroProcesso }}</strong></div>
-        <div class="small text-body-secondary mt-1">Palavra-passe provisória</div>
+        <div class="small text-body-secondary mt-1">Palavra-passe</div>
         <div class="codigo" data-codigo>{{ acesso.codigo }}</div>
         <div class="d-flex flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-primary btn-sm" @click="folhas.imprimir([acesso])">Imprimir folha com QR</button>

@@ -27,7 +27,7 @@ const router = useRouter();
 // Menu conforme o perfil, definido num só sítio (util/menu.js); a API volta a verificar as permissões
 // No portal, o menu acompanha o educando escolhido: sem Propinas se a escola não as mostra, e o nome das notas
 const portal = usePortal();
-const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
+const grupos = computed(() => (!auth.autenticado ? []
   : gruposMenu(auth.perfil, {
     ehDirectorTurma: auth.ehDirectorTurma,
     painel: auth.painel,
@@ -38,7 +38,7 @@ const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
 const itemMenuActivo = computed(() => itemActivo(grupos.value, { name: route.name, query: route.query }));
 
 // Pedidos de acesso ao portal por tratar: o número aparece no menu (conta-se ao entrar e ao sair da página dos pedidos)
-const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente && auth.podeVer('acessos-portal'));
+const verPedidos = computed(() => auth.autenticado && auth.podeVer('acessos-portal'));
 const pedidosAcesso = ref(0);
 async function contarPedidosAcesso() {
   if (!verPedidos.value) { pedidosAcesso.value = 0; return; }
@@ -48,8 +48,7 @@ watch(verPedidos, contarPedidosAcesso, { immediate: true });
 watch(() => route.name, (novo, antigo) => { if (antigo === 'acessos-portal' || novo === 'inicio') contarPedidosAcesso(); });
 
 // Pesquisa rápida de alunos: para quem trabalha com as fichas (o professor não pesquisa a escola toda)
-const pesquisaAlunos = computed(() => !auth.trocaPendente
-  && ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador'].includes(auth.perfil));
+const pesquisaAlunos = computed(() => ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador'].includes(auth.perfil));
 const pesquisa = ref(null);
 // No telemóvel, a lupa da barra de cima abre o menu já com a caixa de pesquisa pronta a escrever
 async function abrirPesquisa() {
@@ -111,7 +110,7 @@ async function sair() {
         <MenuLateral :grupos="grupos" :mestre="auth.mestre" :pedidos-acesso="pedidosAcesso" :avisos-por-ler="portal.naoLidos"
                      :activo="itemMenuActivo" />
 
-        <CartaoUtilizador :nome="auth.utilizador.nome" :perfil="NOMES_PERFIL[auth.perfil]" :senha-gerida="auth.senhaGerida" @sair="sair" />
+        <CartaoUtilizador :nome="auth.utilizador.nome" :perfil="NOMES_PERFIL[auth.perfil]" @sair="sair" />
       </div>
     </aside>
 

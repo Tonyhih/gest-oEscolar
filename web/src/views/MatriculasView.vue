@@ -195,7 +195,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
             <div class="form-check">
               <input id="m-acesso" v-model="ficha.acessoPortal" class="form-check-input" type="checkbox" />
               <label class="form-check-label" for="m-acesso">Criar o acesso do encarregado ao portal</label>
-              <div v-if="ficha.encarregado.telefone.trim()" class="form-text mt-0">A conta fica logo activa: sai uma palavra-passe para entregar em papel (com QR) ou enviar por WhatsApp. No primeiro acesso, o encarregado escolhe a sua.</div>
+              <div v-if="ficha.encarregado.telefone.trim()" class="form-text mt-0">A conta fica logo activa: sai uma palavra-passe para entregar em papel (com QR) ou enviar por WhatsApp. O encarregado pode mudá-la depois, no perfil.</div>
               <div v-else class="form-text mt-0" data-sem-telefone>Sem telemóvel: o sistema cria o utilizador (n.º de processo do aluno e dois algarismos) e uma palavra-passe para entregar em papel.</div>
             </div>
           </div>

@@ -52,7 +52,6 @@ import { FinancasController } from '../controladores/FinancasController.js';
 export function criarRotas(config) {
   const r = Router();
   const auth = exigirAutenticacao(config);
-  const auth2 = exigirAutenticacao(config, { permitirTrocaPendente: true });
   const pode = exigirPermissao;
   const v = validar;
   // Apagar o que se criou nos painéis da direcção: um handler por tipo, usado nas rotas de cada módulo
@@ -70,7 +69,7 @@ export function criarRotas(config) {
   // no login não ganha mais tentativas por mudar de ecrã. Por identificador, ver aplicacao/tentativas.
   const limiteEntrada = limitarLogin(config.limiteLogin);
   // Entrar, sessão, sair e trocar a palavra-passe: routes/autenticacao.js
-  rotasAutenticacao(r, { config, auth, auth2, limiteEntrada });
+  rotasAutenticacao(r, { config, auth, limiteEntrada });
   // Acessos ao portal (activar, recuperar e pedir o acesso; credenciais; pedidos): routes/acessos.js
   rotasAcessos(r, { config, auth, limiteEntrada });
 

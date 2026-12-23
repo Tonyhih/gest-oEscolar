@@ -119,7 +119,7 @@ sequenceDiagram
 | Conteúdo do token | `sub` (id do utilizador) e `sv` (versão da sessão). O perfil e a escola são lidos da BD em cada pedido; se a versão não coincidir, a sessão termina |
 | Bloqueio do aparelho | A sessão guardada não basta para usar a aplicação: na primeira entrada em cada aparelho define-se um **PIN de 6 algarismos**, um por conta (fica no aparelho depois de «Sair»: sem sessão não abre nada; só se apaga com o PIN esquecido ou 5 erros) (os PIN de 8, escolhidos enquanto o PIN teve 8, desbloqueiam uma última vez e a aplicação pede logo um de 6) (e, se o aparelho tiver, a impressão digital ou o rosto, por WebAuthn). O PIN é pedido ao abrir e depois de **5 minutos sem uso**; o ecrã de bloqueio cobre tudo e a página por baixo fica `inert` (não perde o que se escrevia). Ao fim de **5 PIN errados** a sessão termina (também no servidor) e é preciso a palavra-passe. O PIN não fica guardado: só um verificador PBKDF2-SHA256 com sal (`web/src/util/bloqueio.js`). É um bloqueio do ecrã: protege de quem pega no aparelho desbloqueado, não de quem já controla o aparelho |
 | Guardar no browser | `localStorage` (sessão até 7 dias desde a palavra-passe, para abrir sem internet; «Sair» apaga-a; o PIN fica), IndexedDB (dados consultados e registos por enviar, por utilizador) e store Pinia. Um service worker guarda os ficheiros da aplicação e, no Android, envia a fila com a aplicação fechada (Background Sync). O site publicado tem uma política de segurança de conteúdo (CSP): só corre os seus scripts e só fala com a API |
-| Palavra-passe | bcrypt, custo 12, mínimo de 8 caracteres, sem sequências nem as mais usadas; troca obrigatória no primeiro acesso. Mudar a palavra-passe (troca, reposição, activação, recuperação) muda a versão da sessão: as sessões abertas noutros aparelhos terminam |
+| Palavra-passe | bcrypt, custo 12, mínimo de 8 caracteres, sem sequências nem as mais usadas; a gerada pelo sistema não obriga a troca, muda-se no Perfil. Mudar a palavra-passe (troca, reposição, activação, recuperação) muda a versão da sessão: as sessões abertas noutros aparelhos terminam |
 | Login | 20 tentativas falhadas por 15 min por IP, num só contador para login, activação e recuperação (escolas e redes móveis partilham IPs); 10 falhas com o mesmo email, telemóvel ou n.º de processo bloqueiam esse identificador 15 min, exista ou não a conta; mensagem genérica "Email ou palavra-passe incorrectos." |
 
 ### Matriz de permissões (resumo)
@@ -331,7 +331,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 ### Portal do encarregado e do aluno
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
-| POST | `/encarregados/:id/acesso-portal`, `/alunos/:id/acesso-portal` (email e palavra-passe provisória) | SE, DE | RF50 | 201, 409 |
+| POST | `/encarregados/:id/acesso-portal`, `/alunos/:id/acesso-portal` (email e palavra-passe gerada) | SE, DE | RF50 | 201, 409 |
 | POST | `/encarregados/:id/codigo-acesso` (código de activação) | SE, DI, SA, DT⁵ | RF50, RF74 | 201, 404 |
 | GET | `/encarregados/por-telefone?telefone=` | SE | RF16 | 200 |
 | GET, POST | `/turmas/:id/acessos-encarregados` (estado; folhas com códigos novos) | SE, DI, SA, DT | RF50 | 200/201, 403, 404 |

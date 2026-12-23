@@ -79,7 +79,7 @@ async function codigoAluno() {
 }
 const accao = useAccao();
 
-// Acesso do encarregado: a conta fica logo activa (telemóvel e palavra-passe provisória, em papel ou por WhatsApp)
+// Acesso do encarregado: a conta fica logo activa (telemóvel e palavra-passe, em papel ou por WhatsApp)
 const cartao = ref(null);
 async function codigoAcesso(e) {
   if (e.acessoPortal && !confirm(NOVA_PALAVRA_PASSE(e.nome))) return;
@@ -259,7 +259,7 @@ async function confirmar() {
                 <span v-else class="small text-body-secondary" data-sem-telefone>sem telemóvel</span>
                 <span v-if="ESTADOS_ACESSO[e.encarregado.estadoAcesso]" class="badge ms-2" :class="ESTADOS_ACESSO[e.encarregado.estadoAcesso].classe"
                       data-estado-acesso>{{ ESTADOS_ACESSO[e.encarregado.estadoAcesso].texto }}</span>
-                <!-- Duas formas de dar acesso (a conta fica logo activa): com telemóvel (o número e uma palavra-passe provisória) ou sem telemóvel (utilizador gerado) -->
+                <!-- Duas formas de dar acesso (a conta fica logo activa): com telemóvel (o número e uma palavra-passe) ou sem telemóvel (utilizador gerado) -->
                 <template v-if="podeDarAcesso && e.encarregado.telefone">
                   <button v-if="e.encarregado.estadoAcesso === 'activo'" type="button" class="btn btn-sm btn-link p-0 ms-2 small"
                           @click="codigoAcesso(e.encarregado)">Nova palavra-passe</button>

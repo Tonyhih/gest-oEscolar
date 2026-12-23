@@ -414,7 +414,7 @@ const largura = (d) => `${percentagem(d.comMedia, d.alunos) ?? 0}%`;
                           <div v-if="codigos[e.id]?.tipo === 'utilizador'" class="codigo-novo w-100" role="status" data-utilizador-encarregado>
                             Utilizador <strong class="font-monospace">{{ codigos[e.id].utilizador }}</strong>,
                             palavra-passe <strong class="font-monospace">{{ codigos[e.id].palavraPasse }}</strong>.
-                            Entregue em papel: no primeiro acesso, escolhe uma palavra-passe só sua.
+                            Entregue em papel: pode mudar a palavra-passe depois, no perfil.
                           </div>
                           <div v-else-if="codigos[e.id]" class="codigo-novo w-100" role="status">
                             Conta activa: entra com o telemóvel e a palavra-passe <strong class="font-monospace">{{ codigos[e.id].codigo }}</strong>.

@@ -27,7 +27,7 @@ async function carregar(escolaId) {
 
 export function useLogotipo() {
   const auth = useAutenticacao();
-  watch(() => (auth.autenticado && !auth.trocaPendente ? auth.utilizador?.escola?.id ?? null : null), carregar, { immediate: true });
+  watch(() => (auth.autenticado ? auth.utilizador?.escola?.id ?? null : null), carregar, { immediate: true });
   /** Depois de enviar ou retirar o logótipo da própria escola. */
   function definir(nova) {
     imagem.value = nova ?? null;

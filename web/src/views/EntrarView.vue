@@ -114,7 +114,6 @@ async function entrar() {
   await correr(() => auth.entrar(email.value, palavraPasse.value, perfil.value));
   if (erro.value) return;
   lembrarPerfil(perfil.value); // da próxima vez, o formulário abre já com este perfil
-  if (auth.trocaPendente) return router.push({ name: 'trocar-palavra-passe' });
   router.push(destino);
 }
 

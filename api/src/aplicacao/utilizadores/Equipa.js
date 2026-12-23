@@ -25,9 +25,8 @@ export class CasoDeUsoEquipa {
   get consultas() { return this.repositorio.consultas; }
 
   /**
-   * Nova palavra-passe provisória, gerada pelo sistema: a pessoa entra com ela e escolhe logo uma só sua (a troca é
-   * obrigatória no primeiro acesso). Guardada só em hash e devolvida uma única vez, para o director a entregar.
-   * Se se perder, gera-se outra (volta a ser provisória).
+   * Nova palavra-passe, gerada pelo sistema: a pessoa entra com ela e pode mudá-la depois no perfil. Guardada só em hash e devolvida uma única vez, para o director a entregar.
+   * Se se perder, gera-se outra (a anterior deixa de servir).
    */
   async senhaProvisoria() {
     const palavraPasse = this.credenciais.gerarSenha();
@@ -112,7 +111,7 @@ export class ActualizarUtilizador extends CasoDeUsoEquipa {
   }
 }
 
-/** RF08: palavra-passe provisória nova para uma conta da equipa (troca no primeiro acesso); as sessões abertas dessa conta terminam. */
+/** RF08: palavra-passe nova para uma conta da equipa; as sessões abertas dessa conta terminam. */
 export class ReporPalavraPasse extends CasoDeUsoEquipa {
   async executar(u, id) {
     Equipa.exigirOutraConta(u, id);

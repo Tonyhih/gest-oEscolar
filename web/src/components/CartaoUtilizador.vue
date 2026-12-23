@@ -9,8 +9,6 @@ const props = defineProps({
   nome: { type: String, default: '' },
   /** O nome do perfil para ler (Director, Professor...). */
   perfil: { type: String, default: '' },
-  /** Palavra-passe gerida pela escola (aluno, encarregado): sem o botão «Palavra-passe». */
-  senhaGerida: { type: Boolean, default: false },
 });
 defineEmits(['sair']);
 
@@ -29,7 +27,7 @@ const iniciais = computed(() => (props.nome ?? '')
       </span>
     </RouterLink>
     <div class="d-flex gap-2">
-      <RouterLink v-if="!senhaGerida" v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+      <RouterLink v-onda class="btn btn-sm btn-outline-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
                   :to="{ name: 'trocar-palavra-passe' }"><IconeMenu nome="chave" :tamanho="15" />Palavra-passe</RouterLink>
       <button v-onda type="button" class="btn btn-sm btn-light flex-fill d-inline-flex align-items-center justify-content-center gap-1"
               @click="$emit('sair')"><IconeMenu nome="sair" :tamanho="15" />Sair</button>

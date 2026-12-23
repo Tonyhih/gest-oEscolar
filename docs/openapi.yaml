@@ -381,7 +381,7 @@ paths:
           application/json:
             schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
       responses:
-        '201': { description: 'Conta criada; a palavra-passe provisória só aparece nesta resposta' }
+        '201': { description: 'Conta criada; a palavra-passe só aparece nesta resposta' }
         '409': { $ref: '#/components/responses/Conflito' }
   /encarregados/{id}/acesso-portal:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -394,7 +394,7 @@ paths:
           application/json:
             schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
       responses:
-        '201': { description: 'Conta criada; a palavra-passe provisória só aparece nesta resposta' }
+        '201': { description: 'Conta criada; a palavra-passe só aparece nesta resposta' }
         '409': { $ref: '#/components/responses/Conflito' }
   /portal/educandos:
     get:
@@ -883,7 +883,7 @@ paths:
                 telefone: { type: string, example: '923 456 789', description: 'Opcional; o director entra com ele ou com o utilizador. 409 se já estiver noutra conta da equipa. Também em novo.telefone de /director/mudar' }
       responses:
         '201':
-          description: Director criado; a palavra-passe provisória é devolvida uma única vez
+          description: Director criado; a palavra-passe é devolvida uma única vez
           content:
             application/json:
               schema:
@@ -2803,8 +2803,8 @@ components:
             id: { $ref: '#/components/schemas/Uuid' }
             nome: { type: string }
         nomeUtilizador: { type: [string, 'null'], description: 'Utilizador gerado (4 números), equipa da escola' }
-        senhaGerida: { type: boolean, description: "Palavra-passe gerada pelo sistema e fixa (contas da equipa criadas antes de a palavra-passe passar a ser provisória; não se troca)" }
-        trocarPalavraPasse: { type: boolean, description: Primeiro acesso ou palavra-passe reposta }
+        senhaGerida: { type: boolean, description: "Sempre false; mantém-se para as versões antigas da app (todos podem mudar a palavra-passe)" }
+        trocarPalavraPasse: { type: boolean, description: Sempre false; mantém-se para as versões antigas da app (a troca deixou de ser obrigatória) }
         turmasDirigidas: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
     Utilizador:
       type: object
@@ -2814,8 +2814,8 @@ components:
         email: { type: [string, 'null'] }
         telefone: { type: [string, 'null'], example: '244923456789', description: Normalizado; serve para entrar }
         nomeUtilizador: { type: [string, 'null'], example: '4827' }
-        senhaGerida: { type: boolean, description: Só na listagem }
-        trocarPalavraPasse: { type: boolean, description: "Só na listagem: palavra-passe provisória, ainda por trocar pela pessoa" }
+        senhaGerida: { type: boolean, description: "Só na listagem: a pessoa entra com a palavra-passe que o sistema gerou" }
+        trocarPalavraPasse: { type: boolean, description: "Só na listagem: palavra-passe gerada, a pessoa ainda não entrou com ela" }
         perfil: { $ref: '#/components/schemas/Perfil' }
         estado: { $ref: '#/components/schemas/Estado' }
 

@@ -82,15 +82,12 @@ export const useAutenticacao = defineStore('autenticacao', {
   getters: {
     autenticado: (s) => Boolean(s.token && s.utilizador),
     perfil: (s) => s.utilizador?.perfil ?? null,
-    trocaPendente: (s) => Boolean(s.utilizador?.trocarPalavraPasse),
     /** Direcção pedagógica: director e subdirector pedagógico (notas, pautas, turmas, plano de estudos) */
     pedagogica: (s) => ['director', 'subdirector_pedagogico'].includes(s.utilizador?.perfil),
     /** Direcção administrativa: director e subdirector administrativo (matrículas, propinas, documentos) */
     administrativa: (s) => ['director', 'subdirector_administrativo'].includes(s.utilizador?.perfil),
     /** Acesso mestre activo: o director altera as notas de qualquer turma e disciplina */
     mestre: (s) => s.utilizador?.perfil === 'director' && s.acessoMestre,
-    /** Palavra-passe gerada pelo sistema e gerida pelo director (o próprio não a troca) */
-    senhaGerida: (s) => Boolean(s.utilizador?.senhaGerida),
     uid: (s) => utilizadorDoToken(s.token),
     /**
      * O ecrã por cima da aplicação: 'desbloquear' (pede o PIN ou a digital), 'criar' (logo depois de entrar,
@@ -99,7 +96,7 @@ export const useAutenticacao = defineStore('autenticacao', {
     ecraBloqueio: (s) => {
       if (!s.token || !s.utilizador) return null;
       if (s.bloqueado && s.comPin) return 'desbloquear';
-      if ((!s.comPin || s.pinAntigo) && !s.utilizador.trocarPalavraPasse) return 'criar';
+      if (!s.comPin || s.pinAntigo) return 'criar';
       return null;
     },
     /** Professor que dirige pelo menos uma turma */
@@ -180,7 +177,7 @@ export const useAutenticacao = defineStore('autenticacao', {
     },
 
     /** Trocar a palavra-passe termina as outras sessões; a API devolve um token novo para esta. */
-    /** Devolve o código de recuperação, quando o aluno ou o encarregado troca a palavra-passe provisória da escola. */
+    /** Devolve o código de recuperação, quando o aluno ou o encarregado muda a palavra-passe que a escola lhe deu. */
     async alterarPalavraPasse(actual, nova) {
       const r = await api.post('/auth/palavra-passe', { actual, nova });
       this.iniciarSessao(r);
@@ -305,12 +302,7 @@ export function vigiarBloqueio(store, router) {
 export function ligarSessao(store, router) {
   configurarCliente({
     token: () => store.token,
-    sessaoInvalida: (erro) => {
-      if (erro.codigo === 'TROCAR_PALAVRA_PASSE') {
-        if (store.utilizador) store.utilizador.trocarPalavraPasse = true;
-        router.push({ name: 'trocar-palavra-passe' });
-        return;
-      }
+    sessaoInvalida: () => {
       if (!store.token) return; // falha do próprio login: o formulário mostra a mensagem
       store.limpar();
       router.push({ name: 'entrar', query: { expirou: '1', r: router.currentRoute.value.fullPath } });

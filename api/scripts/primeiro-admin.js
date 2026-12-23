@@ -26,7 +26,7 @@ try {
     console.log('Administrador da plataforma criado.');
     console.log(`  Email: ${email}`);
     console.log(`  Palavra-passe provisória: ${palavraPasse}`);
-    console.log('Entre na aplicação e troque-a. Esta mensagem não volta a aparecer.');
+    console.log('Entre na aplicação e mude-a no perfil. Esta mensagem não volta a aparecer.');
     console.log('=================================================================');
   }
 } finally {

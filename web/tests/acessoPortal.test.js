@@ -26,10 +26,11 @@ describe('acesso do encarregado ao portal', () => {
     expect(m).not.toContain('ABCD-2345&');
   });
 
-  it('a mensagem do aluno leva o n.º de processo e a palavra-passe provisória', () => {
+  it('a mensagem do aluno leva o n.º de processo e a palavra-passe, sem obrigar a trocá-la', () => {
     const m = mensagemAcessoAluno({ codigo: 'WXYZ-6789', aluno: { nome: 'Ana Paulo', numeroProcesso: 'LDA-101-0008' }, escola: folha.escola });
     expect(m).toMatch(/^Olá, Ana\./);
     expect(m).toContain('n.º de processo (LDA-101-0008) e a palavra-passe WXYZ-6789');
+    expect(m).toContain('Se quiseres, muda depois a palavra-passe no teu perfil.');
   });
 
   it('o WhatsApp abre para o número normalizado, com a mensagem codificada', () => {

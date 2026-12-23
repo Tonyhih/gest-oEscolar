@@ -63,16 +63,17 @@ describe('Credenciais e conta do encarregado', () => {
     expect(outroNumero.body.mensagem).toBe(outroCodigo.body.mensagem);
   });
 
-  it('entra no ecrã de entrada com o telemóvel e o código (em minúsculas ou sem o hífen) e escolhe a palavra-passe', async () => {
+  it('entra no ecrã de entrada com o telemóvel e o código (em minúsculas ou sem o hífen), vê logo o portal e muda a palavra-passe quando quer', { timeout: 30000 }, async () => {
     for (const escrito of [codigo.toLowerCase(), codigo.replace('-', ''), codigo.replace('-', ' ')]) {
       const r = await entrar(telJoana, escrito);
       expect(r.status).toBe(200);
-      expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', telefone: joana.telefone_normalizado, trocarPalavraPasse: true });
+      expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', telefone: joana.telefone_normalizado, trocarPalavraPasse: false });
     }
     const r = await entrar(telJoana, codigo);
-    // Antes de escolher a palavra-passe, o portal ainda não abre
-    expect((await comToken(r.body.token).get('/portal/educandos')).status).toBe(403);
-    // Escolhe a sua palavra-passe: recebe o código de recuperação (uma só vez)
+    // O portal abre logo, com a palavra-passe da escola, e a ficha mostra que ela já entrou
+    expect((await comToken(r.body.token).get('/portal/educandos')).status).toBe(200);
+    expect((await ctx.como(A.secretaria).get(`/alunos/${graca.id}`)).body.encarregados[0].encarregado).toMatchObject({ estadoAcesso: 'activo' });
+    // Quando muda a palavra-passe, recebe o código de recuperação (uma só vez)
     const t = await comToken(r.body.token).post('/auth/palavra-passe', { actual: codigo, nova: 'Familia#2026' });
     expect(t.status).toBe(200);
     const educandos = await comToken(t.body.token).get('/portal/educandos');
@@ -130,8 +131,8 @@ describe('Credenciais e conta do encarregado', () => {
     expect((await entrar(e.telefone_normalizado, 'MMMM-3333', 'aluno')).status).toBe(401); // de outro perfil
     const r = await entrar(e.telefone_normalizado, 'mmmm3333');
     expect(r.status).toBe(200);
-    expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', trocarPalavraPasse: true });
-    // Entra outra vez com o mesmo código até escolher a palavra-passe
+    expect(r.body.utilizador).toMatchObject({ perfil: 'encarregado', trocarPalavraPasse: false });
+    // Entra outra vez com o mesmo código, enquanto não mudar a palavra-passe
     expect((await entrar(e.telefone_normalizado, 'MMMM-3333')).status).toBe(200);
     expect(await ctx.um('SELECT count(*)::int AS n FROM codigos_acesso WHERE encarregado_id = $1 AND usado_em IS NULL', [e.id]))
       .toEqual({ n: 0 });

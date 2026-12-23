@@ -77,8 +77,8 @@ Abra https://github.com/Tonyhih/gest-oEscolar/pull/1, confirme que os testes est
 3. Quando terminar, abra **https://tonyhih.github.io/gest-oEscolar/**.
 
 ### Passo 5: Primeiro uso
-1. Entre com o `ADMIN_EMAIL` e a palavra-passe provisória dos Logs, e troque-a.
-2. Em **Escolas**, registe a escola e crie a conta do director. Entregue-lhe a palavra-passe provisória.
+1. Entre com o `ADMIN_EMAIL` e a palavra-passe dos Logs, e mude-a logo no Perfil (o sistema não obriga).
+2. Em **Escolas**, registe a escola e crie a conta do director. Entregue-lhe a palavra-passe.
 3. O director entra, troca a palavra-passe e configura a escola, por esta ordem:
    1. ano lectivo e trimestres;
    2. classes;
@@ -101,7 +101,7 @@ Abra https://github.com/Tonyhih/gest-oEscolar/pull/1, confirme que os testes est
 | 3 | Login errado | Entrar com uma palavra-passe errada | "Email ou palavra-passe incorrectos." |
 | 4 | Limite de tentativas | 6 tentativas erradas seguidas | À 6.ª: "Demasiadas tentativas" (429) |
 | 5 | CORS | Na consola de outro site: `fetch('https://…onrender.com/api/v1/saude')` | Bloqueado pelo browser |
-| 6 | Troca obrigatória | Primeiro acesso com uma palavra-passe provisória | Vai directo para "Alterar palavra-passe" |
+| 6 | Primeiro acesso | Entrar com a palavra-passe gerada pelo sistema | Entra directamente; a palavra-passe muda-se no Perfil |
 | 7 | Recarregar a página | F5 em `…/gest-oEscolar/#/turmas` | Abre a mesma página (sem 404) |
 | 8 | Telemóvel | Abrir no telemóvel e lançar notas | A grelha cabe no ecrã |
 | 9 | Arranque a frio | Abrir depois de 15 min sem uso | Primeiro pedido lento (até ~1 min), depois normal |
