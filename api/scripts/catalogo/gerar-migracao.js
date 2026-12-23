@@ -21,7 +21,7 @@ const arr = (lista) => (lista.length ? `ARRAY[${lista.map(txt).join(', ')}]::tex
 const codigo = (id) => id.toLowerCase();
 
 const COMPONENTES = new Set(['geral', 'especifica', 'opcao', 'sociocultural', 'cientifica', 'tecnica']);
-const CLASSES = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+const CLASSES = new Set(['INI', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
 const CICLOS = new Set(['primario', 'i_ciclo', 'ii_ciclo']);
 const RAMOS = new Set(['geral', 'tecnico_profissional']);
 const PALAVRAS_VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'a', 'o', 'na', 'no', 'tecnico', 'tecnica']); // sem acentos

@@ -32,6 +32,11 @@ export const FONTES = [
     titulo: 'Folheto do curso de Estomatologia (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
   { codigo: 'eftsb-fisioterapia', oficial: false, url: 'https://www.rets.epsjv.fiocruz.br/sites/default/files/panfleto_fisioterapia.pdf',
     titulo: 'Folheto do curso de Fisioterapia (escola de técnicos de saúde)', nota: 'Só a componente técnica.' },
+  { codigo: 'med-iniciacao-2021', oficial: false, url: 'https://www.scribd.com/document/853470536/Programa-Classe-Iniciacao-2021-Final-15-10-2021-1',
+    titulo: 'Programa da Iniciação – Educação Pré-Escolar (MED, 2021)', nota: 'Cópia no Scribd da 1.ª edição. Actividades de 25 a 30 minutos.' },
+  { codigo: 'inide-formacao-professores-i-ciclo', oficial: false, url: 'https://www.scribd.com/document/452639593/Curriculo-de-formacao-de-professor-1º-Ciclo',
+    titulo: 'Currículo de Formação de Professores do 1.º Ciclo do Ensino Secundário (INIDE)',
+    nota: 'Cópia no Scribd, sem data. Plano por semestres (16 semanas cada).' },
 ];
 
 // Fica fora do catálogo a agregação pedagógica (C048): é formação de professores (1.º e 2.º ano) e não cabe
@@ -43,3 +48,20 @@ export const NOTAS_DOS_PLANOS = {
   'C010|12': { totalFonte: 32, texto: 'As disciplinas somam 33 tempos e a fonte diz 32.' },
   'C039|11': { totalFonte: 28, texto: 'As disciplinas somam 29 tempos e a fonte diz 28.' },
 };
+
+// Formação de Professores do I Ciclo (C050 a C057): a fonte dá os tempos por semestre. Cada disciplina fica com os
+// tempos do semestre em que é dada (o maior, quando mudam), por isso a soma da classe passa a de um semestre.
+// Totais da fonte por semestre (1.º e 2.º de cada classe), conferidos com as linhas do CSV no teste.
+export const SEMESTRES_FORMACAO_PROFESSORES = {
+  C050: [29, 30, 30, 29, 25, 29, 28, 25], C051: [29, 30, 29, 28, 27, 27, 26, 25], C052: [29, 30, 29, 28, 27, 27, 26, 25],
+  C053: [30, 30, 30, 30, 29, 29, 29, 25], C054: [30, 30, 30, 30, 29, 29, 26, 25], C055: [30, 29, 30, 30, 30, 29, 26, 25],
+  C056: [29, 28, 28, 29, 30, 30, 30, 25], C057: [29, 28, 29, 29, 28, 28, 23, 23],
+};
+for (const [curso, s] of Object.entries(SEMESTRES_FORMACAO_PROFESSORES)) {
+  ['10', '11', '12', '13'].forEach((classe, i) => {
+    NOTAS_DOS_PLANOS[`${curso}|${classe}`] = {
+      texto: `Plano por semestres: ${s[2 * i]} tempos no 1.º semestre e ${s[2 * i + 1]} no 2.º. Cada disciplina tem os tempos `
+        + 'do semestre em que é dada (o maior, se mudam), por isso a soma é maior. Ajuste o horário de cada semestre.',
+    };
+  });
+}
