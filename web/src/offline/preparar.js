@@ -5,6 +5,7 @@
 //    trimestre aberto, para lançar notas e marcar faltas na sala sem rede.
 // «Actualizar tudo agora» (página «Disponível sem internet») volta a correr tudo, com o progresso à vista.
 import { reactive } from 'vue';
+import { ligacao } from '@/offline/estado.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { professores } from '@/api/recursos/academico.js';
 import { anosLectivos } from '@/api/recursos/estrutura.js';
@@ -68,21 +69,32 @@ async function pedidosDe(perfil) {
   return [];
 }
 
+/** Pedidos ao mesmo tempo: mais depressa numa rede boa, sem entupir uma rede fraca. */
+export const EM_PARALELO = 3;
+
 async function correr(perfil) {
   Object.assign(preparacao, { aCorrer: true, feitos: 0, total: 0, falhas: 0 });
+  // Estes pedidos esperam pela rede: não servem os dados guardados quando a rede está lenta (api/cliente.js)
+  ligacao.aPreparar = true;
   try {
     const lista = await pedidosDe(perfil);
     preparacao.total = lista.length;
-    for (const pedir of lista) {
-      if (navigator.onLine === false) throw new Error('Sem rede');
-      // Uma página que falha (por exemplo, sem permissão) não impede as outras
-      await pedir().catch((e) => { if (e?.codigo === 'SEM_LIGACAO') throw e; preparacao.falhas += 1; });
-      preparacao.feitos += 1;
-    }
+    let proximo = 0;
+    const trabalhador = async () => {
+      while (proximo < lista.length) {
+        const pedir = lista[proximo++];
+        if (navigator.onLine === false) throw new Error('Sem rede');
+        // Uma página que falha (por exemplo, sem permissão) não impede as outras
+        await pedir().catch((e) => { if (e?.codigo === 'SEM_LIGACAO') throw e; preparacao.falhas += 1; });
+        preparacao.feitos += 1;
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(EM_PARALELO, lista.length) }, trabalhador));
     preparacao.em = Date.now();
     return true;
   } finally {
     preparacao.aCorrer = false;
+    ligacao.aPreparar = false;
   }
 }
 
