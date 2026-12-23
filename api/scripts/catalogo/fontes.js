@@ -86,19 +86,30 @@ Object.assign(NOTAS_DOS_PLANOS, {
   'C047|12': { texto: `Só a componente técnica do folheto do curso. Inclui o Estágio Parcelar (15 tempos).` },
 });
 
-// Formação de Professores do I Ciclo (C050 a C057): a fonte dá os tempos por semestre. Cada disciplina fica com os
-// tempos do semestre em que é dada (o maior, quando mudam), por isso a soma da classe passa a de um semestre.
-// Totais da fonte por semestre (1.º e 2.º de cada classe), conferidos com as linhas do CSV no teste.
-export const SEMESTRES_FORMACAO_PROFESSORES = {
-  C050: [29, 30, 30, 29, 25, 29, 28, 25], C051: [29, 30, 29, 28, 27, 27, 26, 25], C052: [29, 30, 29, 28, 27, 27, 26, 25],
-  C053: [30, 30, 30, 30, 29, 29, 29, 25], C054: [30, 30, 30, 30, 29, 29, 26, 25], C055: [30, 29, 30, 30, 30, 29, 26, 25],
-  C056: [29, 28, 28, 29, 30, 30, 30, 25], C057: [29, 28, 29, 29, 28, 28, 23, 23],
+// Formação de Professores do I Ciclo (C050 a C057), pelo Plano Curricular do Ensino Secundário Pedagógico (2019).
+// Na 11.ª duas disciplinas alternam por semana (semana A e semana B) com os mesmos 3 tempos, e ficam as duas na grelha;
+// a fonte também tem Necessidades Educativas Especiais na 10.ª fora do total. Por isso a soma pode diferir da fonte.
+// soma: o que as disciplinas da grelha somam; fonte: o «N.º Total de Horas/ Semana» da fonte (conferidos no teste).
+export const TOTAIS_FORMACAO_PROFESSORES = {
+  C050: { soma: [34, 34, 29, 26], fonte: [32, 31, 29, 26], alternam: ['Metodologia de Ensino do Português', 'Metodologia de Ensino da Educação Moral e Cívica'] },
+  C051: { soma: [32, 32, 29, 26], fonte: [30, 29, 29, 26], alternam: ['Metodologia de Ensino do Francês', 'Metodologia de Ensino da Educação Moral e Cívica'] },
+  C052: { soma: [32, 32, 29, 26], fonte: [30, 29, 29, 26], alternam: ['Metodologia de Ensino do Inglês', 'Metodologia de Ensino da Educação Moral e Cívica'] },
+  C053: { soma: [31, 33, 28, 26], fonte: [29, 31, 28, 26], alternam: ['Metodologia de Ensino da Física', 'Metodologia de Ensino da Matemática'] },
+  C054: { soma: [30, 34, 28, 26], fonte: [28, 31, 28, 26], alternam: ['Metodologia de Ensino da História', 'Metodologia de Ensino da Geografia'] },
+  C055: { soma: [30, 34, 28, 26], fonte: [30, 31, 28, 26], alternam: ['Metodologia de Ensino da Química', 'Metodologia de Ensino da Biologia'] },
+  C056: { soma: [32, 29, 28, 22], fonte: [30, 31, 28, 22], alternam: null },
+  C057: { soma: [31, 32, 28, 27], fonte: [33, 29, 28, 27], alternam: ['Metodologia da Educação Física', 'Prática Pedagógica'] },
 };
-for (const [curso, s] of Object.entries(SEMESTRES_FORMACAO_PROFESSORES)) {
+for (const [curso, { soma, fonte, alternam }] of Object.entries(TOTAIS_FORMACAO_PROFESSORES)) {
   ['10', '11', '12', '13'].forEach((classe, i) => {
-    NOTAS_DOS_PLANOS[`${curso}|${classe}`] = {
-      texto: `Plano por semestres: ${s[2 * i]} tempos no 1.º semestre e ${s[2 * i + 1]} no 2.º. Cada disciplina tem os tempos `
-        + 'do semestre em que é dada (o maior, se mudam), por isso a soma é maior. Ajuste o horário de cada semestre.',
-    };
+    const partes = [];
+    if (classe === '10' && curso === 'C057') partes.push('A fonte tem mais 2 tempos de Formação Facultativa na 10.ª, sem dizer a disciplina.');
+    else if (classe === '10' && soma[i] !== fonte[i]) {
+      partes.push('A fonte põe Necessidades Educativas Especiais (2 tempos) na 10.ª sem as contar no total.');
+    }
+    if (classe === '11' && alternam) partes.push(`Na 11.ª, ${alternam[0]} e ${alternam[1]} alternam por semana (semana A e semana B), com 3 tempos.`);
+    if (classe === '13') partes.push('Metodologia de Ensino de Empreendedorismo é formação facultativa (2 tempos).');
+    if (soma[i] !== fonte[i]) partes.push(`As disciplinas somam ${soma[i]} tempos e a fonte diz ${fonte[i]}.`);
+    if (partes.length) NOTAS_DOS_PLANOS[`${curso}|${classe}`] = { totalFonte: soma[i] !== fonte[i] ? fonte[i] : undefined, texto: partes.join(' ') };
   });
 }
