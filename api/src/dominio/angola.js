@@ -29,6 +29,16 @@ const LEI = {
   'Cuando': ['Cuito Cuanavale', 'Dima', 'Dirico', 'Luengue', 'Luiana', 'Mavinga', 'Mucusso', 'Rivungo', 'Xipundo'],
 };
 
+// Sigla de 3 letras de cada província, para o código das escolas (HLA-01, LDA-02…). Segue as abreviaturas
+// já usadas em Angola (LDA, HBO, HLA…). Não se muda uma sigla depois de haver escolas com ela: os códigos e
+// os n.º de processo dos alunos começam pelo código da escola.
+const SIGLAS = {
+  'Bengo': 'BGO', 'Benguela': 'BGL', 'Bié': 'BIE', 'Cabinda': 'CAB', 'Cuando': 'CDO', 'Cubango': 'CBG',
+  'Cuanza-Norte': 'CNO', 'Cuanza-Sul': 'CSU', 'Cunene': 'CNN', 'Huambo': 'HBO', 'Huíla': 'HLA', 'Icolo e Bengo': 'ICB',
+  'Luanda': 'LDA', 'Lunda-Norte': 'LNO', 'Lunda-Sul': 'LSU', 'Malanje': 'MLJ', 'Moxico': 'MXC', 'Moxico Leste': 'MXL',
+  'Namibe': 'NMB', 'Uíge': 'UIG', 'Zaire': 'ZAI',
+};
+
 /** Chave para comparar nomes escritos de maneiras diferentes: sem acentos, minúsculas, só letras e números. */
 export function chaveLocal(texto) {
   return String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -57,6 +67,11 @@ const OUTROS_MUNICIPIOS = {
 const PROVINCIA_POR_CHAVE = new Map(PROVINCIAS.map((p) => [chaveLocal(p), p]));
 const MUNICIPIO_POR_CHAVE = new Map();
 for (const [p, ms] of Object.entries(LEI)) for (const m of ms) MUNICIPIO_POR_CHAVE.set(chaveLocal(m), { provincia: p, municipio: m });
+
+/** Sigla de 3 letras da província (nome oficial: «Huíla» → «HLA»); null se não for uma das 21. */
+export function siglaDaProvincia(provincia) {
+  return SIGLAS[provincia] ?? null;
+}
 
 /** A província e o município já estão gravados com os nomes oficiais (e o município é da província)? */
 export function localNaLista(provincia, municipio) {

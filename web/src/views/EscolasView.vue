@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -7,7 +7,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import { FUNCOES, OPCOES_ANTERIOR, corpoMudanca, podeMudar, textoConfirmacao } from '@/util/mudarDirector.js';
 import EscolherLocal from '@/components/EscolherLocal.vue';
 import LogotipoEscola from '@/components/LogotipoEscola.vue';
-import { localNaLista } from '@/util/angola.js';
+import { localNaLista, siglaDaProvincia } from '@/util/angola.js';
 import { telefoneLegivel } from '@/util/acessoPortal.js';
 import { FORMATOS_LOGOTIPO, reduzirLogotipo } from '@/util/logotipo.js';
 
@@ -15,7 +15,9 @@ const { dados, carregando, erro, executar } = usePedido(() => recursoPlataforma.
 const accao = useAccao();
 const CICLOS = { primario: 'Primário', i_ciclo: 'I Ciclo', ii_ciclo_geral: 'II Ciclo – Geral', ii_ciclo_tecnico: 'II Ciclo – Técnico-Profissional' };
 
-const nova = reactive({ nome: '', codigo: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
+const nova = reactive({ nome: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
+// O código gera-se ao gravar: a sigla da província e o número seguinte dela (HLA-01)
+const codigoPrevisto = computed(() => (siglaDaProvincia(nova.provincia) ? `${siglaDaProvincia(nova.provincia)}-…` : ''));
 const mostrarForm = ref(false);
 // Logótipo escolhido no registo: vai depois de a escola existir
 const logotipoNovo = ref(null);
@@ -28,13 +30,18 @@ async function escolherLogotipo(evento) {
 }
 async function criar() {
   let criada = null;
+  const comLogotipo = Boolean(logotipoNovo.value);
   await accao.correr(async () => {
     criada = await recursoPlataforma.criarEscola(nova);
     if (logotipoNovo.value) await recursoPlataforma.gravarLogotipo(criada.id, { imagem: logotipoNovo.value }, undefined, { fila: false });
-  }, logotipoNovo.value ? 'Escola registada, com o logótipo.' : 'Escola registada.');
+  }, comLogotipo ? 'Escola registada, com o logótipo.' : 'Escola registada.');
+  // O código foi gerado pela API: mostra-se para o administrador o anotar
+  if (criada?.codigo && !accao.erro.value) {
+    accao.sucesso.value = `Escola registada com o código ${criada.codigo}${comLogotipo ? ', com o logótipo' : ''}.`;
+  }
   // Se só o logótipo falhar, a escola já ficou registada: junta-se depois em «Editar»
   if (criada?.id) {
-    Object.assign(nova, { nome: '', codigo: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
+    Object.assign(nova, { nome: '', provincia: '', municipio: '', natureza: 'publica', ciclos: [] });
     logotipoNovo.value = null;
     mostrarForm.value = false;
     executar();
@@ -129,7 +136,11 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   <form v-if="mostrarForm" class="card card-body shadow-sm mb-3" @submit.prevent="criar">
     <div class="row g-2">
       <div class="col-md-8"><label class="form-label" for="e-nome">Nome</label><input id="e-nome" v-model="nova.nome" class="form-control" required /></div>
-      <div class="col-md-4"><label class="form-label" for="e-cod">Código</label><input id="e-cod" v-model="nova.codigo" class="form-control" placeholder="LDA-101" required /></div>
+      <div class="col-md-4">
+        <label class="form-label" for="e-cod">Código</label>
+        <input id="e-cod" :value="codigoPrevisto" class="form-control" placeholder="Escolha a província" readonly aria-describedby="e-cod-ajuda" />
+        <div id="e-cod-ajuda" class="form-text">Gerado automaticamente ao gravar: sigla da província e número seguinte.</div>
+      </div>
       <EscolherLocal id="e-local" v-model:provincia="nova.provincia" v-model:municipio="nova.municipio" obrigatorio coluna="col-md-4" />
       <div class="col-md-4">
         <label class="form-label" for="e-nat">Natureza</label>

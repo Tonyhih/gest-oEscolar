@@ -42,6 +42,21 @@ export class ConsultasPlataforma {
   }
 
   inserirEscola(dados) { return inserir(this.#executor, 'escolas', colunas(dados)); }
+
+  /**
+   * O número seguinte das escolas de uma província (sigla), já reservado: o contador fica bloqueado até ao fim
+   * da transacção, por isso duas escolas criadas ao mesmo tempo nunca recebem o mesmo número. Nunca fica
+   * abaixo de um código já gravado com a mesma sigla (por exemplo, escrito à mão antes do código automático).
+   */
+  async proximoNumeroEscola(sigla) {
+    const maiorGravado = `(SELECT coalesce(max(substring(codigo FROM '-([0-9]{1,6})$')::int), 0) FROM escolas
+                           WHERE codigo ~ ('^' || $1 || '-[0-9]{1,6}$'))`;
+    const r = await this.#um(`
+      INSERT INTO codigos_escola_provincia AS c (sigla, ultimo) VALUES ($1, ${maiorGravado} + 1)
+      ON CONFLICT (sigla) DO UPDATE SET ultimo = greatest(c.ultimo, ${maiorGravado}) + 1, actualizado_em = now()
+      RETURNING ultimo`, [sigla]);
+    return Number(r.ultimo);
+  }
   escola(id, { bloquear = false } = {}) { return this.#um(`SELECT id, nome FROM escolas WHERE id = $1${bloquear ? ' FOR UPDATE' : ''}`, [id]); }
   mudarEstadoEscola(id, estado) { return this.#um('UPDATE escolas SET estado = $2 WHERE id = $1 RETURNING *', [id, estado]); }
   nomeDaEscola(id) { return this.#um('SELECT nome FROM escolas WHERE id = $1', [id]); }
