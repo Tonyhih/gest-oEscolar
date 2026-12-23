@@ -41,4 +41,5 @@ export class EstruturaController {
   disciplinasDoCatalogo = this.#acao((c, u) => c.disciplinasDoCatalogo.executar(u));
   grelhaDoCatalogo = this.#acao((c, u, d) => c.grelhaDoCatalogo.executar(u, d.params));
   gravarPlanoDoCatalogo = this.#acao((c, u, d) => c.gravarPlanoDoCatalogo.executar(u, d.body));
+  prepararTurmaDoCatalogo = this.#acao((c, u, d) => c.prepararTurmaDoCatalogo.executar(u, d.body));
 }

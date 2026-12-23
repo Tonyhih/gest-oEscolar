@@ -1331,6 +1331,37 @@ paths:
               schema: { $ref: '#/components/schemas/PlanoCurricular' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
+  /catalogo/preparar-turma:
+    post:
+      tags: [Estrutura de ensino]
+      summary: Preparar uma turma a partir do catálogo nacional – DE, SP, SA, SE
+      description: 'Antes de criar a turma só com o curso (ou nível) do catálogo e a classe: garante que a escola tem a classe, o curso e o plano curricular dessa classe, criando o que faltar com todas as disciplinas da grelha do catálogo. O que a escola já tem fica como está. Criar a classe pede anosLectivos.gerir e criar o curso ou o plano pede cursos.gerir (403 sem elas). Devolve os ids para POST /turmas.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [catalogoCurso, classe]
+              properties:
+                catalogoCurso: { type: string, example: c045 }
+                classe: { type: string, enum: [INI, '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'] }
+      responses:
+        '200':
+          description: Classe e curso da escola para a turma
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classe: { $ref: '#/components/schemas/Uuid' }
+                  curso: { allOf: [{ $ref: '#/components/schemas/Uuid' }], nullable: true }
+                  criado:
+                    type: object
+                    properties: { classe: { type: boolean }, curso: { type: boolean }, plano: { type: boolean } }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /catalogo/cursos:
     get:
       tags: [Estrutura de ensino]

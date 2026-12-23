@@ -118,3 +118,55 @@ describe('Catálogo nacional na API', () => {
     expect(r.status).toBe(403);
   });
 });
+
+describe('Criar a turma só com o curso e a classe do catálogo', () => {
+  const preparar = (email, corpo) => ctx.como(email).post('/catalogo/preparar-turma').send(corpo);
+
+  it('cria a classe, o curso e o plano que faltam, com todas as disciplinas da grelha, e a turma fica com eles', async () => {
+    // Escola B ainda não tem Enfermagem (c045) nem a 12.ª técnico-profissional com esse curso
+    const r = await preparar(B.director, { catalogoCurso: 'c045', classe: '12' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.criado).toMatchObject({ curso: true, plano: true });
+    const classe = await ctx.um('SELECT codigo, ramo FROM classes WHERE id = $1', [r.body.classe]);
+    expect(classe).toEqual({ codigo: '12', ramo: 'tecnico_profissional' });
+    const curso = await ctx.um('SELECT nome, catalogo_curso FROM cursos WHERE id = $1', [r.body.curso]);
+    expect(curso).toEqual({ nome: 'Técnico de Enfermagem', catalogo_curso: 'c045' });
+    const grelha = (await ctx.como(B.director).get('/catalogo/cursos/c045/classes/12')).body;
+    const plano = await ctx.todos(`SELECT pd.carga_horaria_semanal AS t FROM planos_curriculares p
+      JOIN plano_disciplinas pd ON pd.plano_id = p.id WHERE p.classe_id = $1 AND p.curso_id = $2`, [r.body.classe, r.body.curso]);
+    expect(plano).toHaveLength(grelha.disciplinas.length);
+    expect(plano.reduce((t, x) => t + x.t, 0)).toBe(45);
+
+    const ano = await ctx.um(`SELECT a.id FROM anos_lectivos a JOIN escolas e ON e.id = a.escola_id WHERE e.codigo = 'HBO-201' AND a.activo`);
+    const turma = await ctx.como(B.director).post('/turmas')
+      .send({ anoLectivo: ano.id, classe: r.body.classe, curso: r.body.curso, nome: 'ENF', turno: 'manha', capacidade: 40 });
+    expect(turma.status, JSON.stringify(turma.body)).toBe(201);
+  });
+
+  it('da segunda vez usa o que a escola já tem e não mexe no plano gravado', async () => {
+    const primeira = await preparar(B.director, { catalogoCurso: 'c045', classe: '12' });
+    const planoAntes = await ctx.todos(`SELECT pd.disciplina_id FROM planos_curriculares p JOIN plano_disciplinas pd ON pd.plano_id = p.id
+      WHERE p.classe_id = $1 AND p.curso_id = $2 ORDER BY 1`, [primeira.body.classe, primeira.body.curso]);
+    const r = await preparar(B.director, { catalogoCurso: 'c045', classe: '12' });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ classe: primeira.body.classe, curso: primeira.body.curso, criado: { classe: false, curso: false, plano: false } });
+    const planoDepois = await ctx.todos(`SELECT pd.disciplina_id FROM planos_curriculares p JOIN plano_disciplinas pd ON pd.plano_id = p.id
+      WHERE p.classe_id = $1 AND p.curso_id = $2 ORDER BY 1`, [primeira.body.classe, primeira.body.curso]);
+    expect(planoDepois).toEqual(planoAntes);
+  });
+
+  it('no Primário fica sem curso e cria a classe que falta', async () => {
+    const r = await preparar(B.director, { catalogoCurso: 'c041', classe: '1' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.curso).toBeNull();
+    expect(await ctx.um('SELECT codigo, ramo FROM classes WHERE id = $1', [r.body.classe])).toEqual({ codigo: '1', ramo: 'geral' });
+  });
+
+  it('a secretaria usa o que já existe, mas não cria classes nem planos; recusa classe sem grelha', async () => {
+    expect((await preparar(B.secretaria, { catalogoCurso: 'c045', classe: '12' })).status).toBe(200);
+    expect((await preparar(B.secretaria, { catalogoCurso: 'c046', classe: '10' })).status).toBe(403);
+    expect((await preparar(B.director, { catalogoCurso: 'c045', classe: '7' })).status).toBe(422);
+    expect((await preparar(B.director, { catalogoCurso: 'c999', classe: '10' })).status).toBe(404);
+    expect((await ctx.como(B.coordenador).post('/catalogo/preparar-turma').send({ catalogoCurso: 'c045', classe: '12' })).status).toBe(403);
+  });
+});

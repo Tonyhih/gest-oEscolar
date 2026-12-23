@@ -199,6 +199,7 @@ const linhaDoCatalogo = z.object({
   componente: z.enum(['geral', 'especifica', 'opcao', 'sociocultural', 'cientifica', 'tecnica']).nullable().optional(),
 }).refine((l) => Boolean(l.catalogo) !== Boolean(l.disciplina), { message: 'Indique a disciplina do catálogo ou a da escola.' });
 export const planoDoCatalogo = z.object({ classe: uuid, catalogoCurso: codigoCatalogo, disciplinas: z.array(linhaDoCatalogo).min(1).max(40) });
+export const prepararTurmaDoCatalogo = z.object({ catalogoCurso: codigoCatalogo, classe: codigoClasse });
 
 // ---------------------------------------------------------------- Pessoas
 export const aluno = z.object({

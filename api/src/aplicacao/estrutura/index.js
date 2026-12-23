@@ -7,14 +7,14 @@ import { ListarAnos, CriarAno, ActualizarAno, ActivarAno, ListarProlongamentos, 
 import { CatalogoClasses, ListarClasses, CriarClasse, ActualizarClasse } from './Classes.js';
 import { ListarCursos, CriarCurso, ActualizarCurso, ListarDisciplinas, CriarDisciplina, ActualizarDisciplina } from './CursosDisciplinas.js';
 import { ListarPlanos, CriarPlano, SubstituirPlano } from './Planos.js';
-import { ListarCursosDoCatalogo, ListarDisciplinasDoCatalogo, GrelhaDoCatalogo, GravarPlanoDoCatalogo } from './PlanosDoCatalogo.js';
+import { ListarCursosDoCatalogo, ListarDisciplinasDoCatalogo, GrelhaDoCatalogo, GravarPlanoDoCatalogo, PrepararTurmaDoCatalogo } from './PlanosDoCatalogo.js';
 
 export {
   ListarAnos, CriarAno, ActualizarAno, ActivarAno, ListarProlongamentos, ProlongarTrimestreTurma,
   CatalogoClasses, ListarClasses, CriarClasse, ActualizarClasse,
   ListarCursos, CriarCurso, ActualizarCurso, ListarDisciplinas, CriarDisciplina, ActualizarDisciplina,
   ListarPlanos, CriarPlano, SubstituirPlano,
-  ListarCursosDoCatalogo, ListarDisciplinasDoCatalogo, GrelhaDoCatalogo, GravarPlanoDoCatalogo,
+  ListarCursosDoCatalogo, ListarDisciplinasDoCatalogo, GrelhaDoCatalogo, GravarPlanoDoCatalogo, PrepararTurmaDoCatalogo,
 };
 export { anoActivo, verificarCoordenacao } from './partilhado.js';
 
@@ -54,5 +54,6 @@ export function casosDeUsoEstrutura(ligacao) {
     get disciplinasDoCatalogo() { return novo(ListarDisciplinasDoCatalogo); },
     get grelhaDoCatalogo() { return novo(GrelhaDoCatalogo); },
     get gravarPlanoDoCatalogo() { return novo(GravarPlanoDoCatalogo); },
+    get prepararTurmaDoCatalogo() { return novo(PrepararTurmaDoCatalogo); },
   };
 }
