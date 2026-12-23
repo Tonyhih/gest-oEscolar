@@ -196,14 +196,20 @@ No front-end, as mesmas listas de perfis estão repetidas em `meta.perfis` de `w
 - **Ficheiros da aplicação:** o *service worker* (`web/sw-modelo.js`) guarda todos os ficheiros da versão em cache; a versão nova entra ao reabrir ou ao tocar em "Actualizar". A API nunca passa pelo *service worker*.
 - **Dados lidos:** `web/src/api/cliente.js` guarda a última resposta de cada `GET` no IndexedDB, por utilizador (`web/src/offline/armazem.js`, loja `respostas`). Sem rede, devolve a resposta guardada.
 - **Rede lenta (`ESPERA` em `cliente.js`):**
-  - Se uma consulta com resposta guardada demora mais de 5 s, devolve a guardada (`ligacao.lenta`, aviso «Rede lenta») e guarda a da rede quando chegar (`ligacao.novosDados`).
+  - Se uma consulta com resposta guardada demora mais de 5 s, devolve a guardada (`ligacao.lenta`, aviso «Rede lenta») e guarda a da rede quando chegar (`ligacao.novosDados`). Com `ligacao.lenta` já marcada na página, as consultas seguintes com resposta guardada devolvem-na logo.
+  - «Actualizar» (`refazerPagina` em `offline/estado.js`) sobe `ligacao.refazer`, que entra na `key` do ecrã em `App.vue`: a página monta-se de novo sem recarregar a aplicação, e durante 10 s as respostas guardadas desde que a rede ficou lenta servem sem esperar. As páginas com alterações por gravar registam-se com `vigiarPorGravar` e «Actualizar» pergunta antes.
+  - `SEMPRE_ACTUAIS` (`/financas/*`, `/alunos/:id/financas`) não usa os dados guardados com a rede lenta, só sem rede.
   - Sem nada guardado, espera até 30 s.
-  - Um registo espera 60 s e depois vai para a fila com a mesma `Idempotency-Key` do primeiro envio.
+  - Um registo espera 60 s e depois vai para a fila com a mesma `Idempotency-Key` do primeiro envio. Um corpo acima de `LIMITE_FILA` (200 KB) não vai para a fila e espera até 180 s.
+  - A fila automática espaça as tentativas depois de cada falha (`esperaDepoisDe`: 30 s a 15 min); `online` e o regresso da ligação recomeçam do início.
   - A preparação do aparelho (`ligacao.aPreparar`) espera sempre pela rede e faz 3 pedidos ao mesmo tempo.
-  - As respostas com mais de 30 dias são apagadas quando há rede (`apagarRespostasAntigas`).
+  - As respostas com mais de 30 dias são apagadas ao abrir e quando há rede, de todas as contas (`apagarRespostasAntigasDeTodos`). `limpar()` da sessão (expirada, inválida, PIN esquecido) apaga as respostas do utilizador (`apagarRespostasDe`) e mantém a fila.
+- **Faltas com versão:** cada falta da lista traz `versaoAula` (a última alteração das faltas de presença da aula, anuladas incluídas). O `PUT` das faltas aceita `?versao=`; se as faltas da aula mudaram depois (por qualquer pessoa, a própria incluída: só o professor da disciplina as marca), responde 409 `CONFLITO_VERSAO`. A aula sem faltas à vista envia `1970-01-01T00:00:00.000Z`, que dá conflito se entretanto alguém marcou faltas. Na fila, `ComandoMarcarFaltas.substitui` tira a lista anterior da mesma aula, e um conflito deixa «Gravar por cima».
 - **Browsers antigos:**
   - `vite.config.js` converte o código para Chrome 64, Safari/iOS 12, Firefox 67 e Edge 79.
-  - `src/util/compatibilidade.js` detecta as funções em falta e só então carrega `src/polyfills.js` (core-js). Os polyfills não entram na lista do service worker.
+  - `src/util/funcoesEmFalta.js` lista as funções recentes (uma por polyfill de `src/polyfills.js`; um teste confirma que coincidem) e `src/util/compatibilidade.js` só carrega os polyfills quando falta alguma.
+  - O `sw.js` é convertido no build para os mesmos alvos (`sw-plugin.js`, esbuild): antes, o `??` impedia-o de se instalar no iOS 12 e 13. O service worker corre a mesma detecção e guarda os polyfills (`FICHEIROS_ANTIGOS`) só nos browsers que precisam deles.
+  - `tests/swAparelhosAntigos.test.js` falha se o código usar funções recentes sem polyfill (por exemplo `structuredClone` ou `crypto.randomUUID` sem `?.`).
   - Os scripts em linha do `index.html` são ES5 (testado com acorn).
   - Se o arranque falhar por sintaxe ou por uma função em falta, ou se o browser não tiver módulos (`<script nomodule>`), aparece o aviso `#browser-antigo`.
 - **Escritas sem rede:** `POST/PUT/PATCH` vão para a loja `fila` com uma assinatura para não repetir o mesmo registo; `DELETE`, `/auth/*` e PDFs nunca ficam na fila (`cliente.js`, linhas 207 e 257).

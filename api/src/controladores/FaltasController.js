@@ -14,7 +14,7 @@ export class FaltasController {
 
   marcar = async (req, res) => {
     const { params, query, body } = req.dados;
-    res.json(await this.#casos(req.bd).marcar.executar(req.utilizador, params.id, params.disciplinaId, query.data, body));
+    res.json(await this.#casos(req.bd).marcar.executar(req.utilizador, params.id, params.disciplinaId, query.data, body, query.versao));
   };
 
   listar = async (req, res) => { res.json(await this.#casos(req.bd).listar.executar(req.utilizador, req.dados.params.id, req.dados.query)); };

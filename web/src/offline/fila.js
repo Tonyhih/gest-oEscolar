@@ -77,12 +77,29 @@ export async function descartar(item) {
   await esquecerEnvioEmSegundoPlano(item.uid);
 }
 
-/** Liga o envio automático: quando a rede volta, ao abrir a aplicação e de 30 em 30 segundos. */
+/**
+ * Quanto esperar antes da próxima tentativa automática, depois de `falhas` tentativas seguidas sem enviar tudo: 30 s,
+ * 1 min, 2 min, 4 min… até 15 min. Com rede fraca, não se gasta o saldo a enviar o mesmo de 30 em 30 segundos.
+ */
+export const esperaDepoisDe = (falhas) => Math.min(30_000 * 2 ** Math.max(0, falhas - 1), 15 * 60_000);
+
+/**
+ * Liga o envio automático: ao abrir a aplicação, quando a rede volta (logo, sem esperar) e depois de cada falha a
+ * intervalos cada vez maiores (esperaDepoisDe). «Enviar agora» no aviso envia sempre.
+ */
 export function ligarSincronizacao() {
-  const tentar = () => { if (navigator.onLine !== false) sincronizar().catch(() => {}); };
-  window.addEventListener('online', tentar);
-  window.addEventListener('pjschool:ligacao', tentar);
+  let falhas = 0;
+  let proxima = 0;
+  const tentar = async () => {
+    if (navigator.onLine === false) return;
+    await sincronizar().catch(() => {});
+    if (ligacao.pendentes > ligacao.comErro) { falhas += 1; proxima = Date.now() + esperaDepoisDe(falhas); }
+    else { falhas = 0; proxima = 0; }
+  };
+  const recomecar = () => { falhas = 0; tentar(); };
+  window.addEventListener('online', recomecar);
+  window.addEventListener('pjschool:ligacao', recomecar);
   window.addEventListener('pjschool:fila', () => contarFila().catch(() => {}));
-  setInterval(() => { if (ligacao.pendentes > ligacao.comErro) tentar(); }, 30_000);
+  setInterval(() => { if (ligacao.pendentes > ligacao.comErro && Date.now() >= proxima) tentar(); }, 30_000);
   tentar();
 }

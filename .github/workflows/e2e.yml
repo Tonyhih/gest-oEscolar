@@ -58,6 +58,11 @@ jobs:
           npx playwright install --with-deps webkit
           node e2e/semInternetSafari.cjs
 
+      - name: Aparelhos (ecrãs de 320 a 1440 px, browser antigo, rede lenta)
+        if: always()
+        working-directory: web
+        run: node e2e/aparelhos.cjs
+
       - name: Fluxos no browser
         if: always()
         working-directory: web

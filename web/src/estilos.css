@@ -334,3 +334,7 @@ html.menu-aberto, html.menu-aberto body { overflow: hidden; }
   .atalho { transition: none; }
   .atalho:hover { transform: none; }
 }
+
+/* Um nome que encolhe com «…» numa linha flexível dentro de uma grelha (por exemplo, a lista dos devedores no
+   Início): sem min-width: 0, nem o nome nem a linha encolhem, e o valor e o botão saíam do ecrã de um telemóvel */
+.d-flex > .text-truncate, .d-grid > * { min-width: 0; }

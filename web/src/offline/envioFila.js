@@ -48,6 +48,7 @@ export async function enviarFilaGuardada(bd, pedirHttp) {
   let enviados = 0;
   let maisTarde = false;
   for (const { uid, dados: { token, base } } of envios) {
+    let estaFicaParaDepois = false; // só esta conta (outra conta do aparelho pode ter enviado tudo)
     const fila = (await ler('fila', (s) => s.index('uid').getAll(uid)))
       .filter((i) => i.estado !== 'erro').sort((a, b) => a.criadoEm - b.criadoEm);
     for (const item of fila) {
@@ -68,8 +69,13 @@ export async function enviarFilaGuardada(bd, pedirHttp) {
       if (estado >= 200 && estado < 300) {
         await escrever('fila', (s) => s.delete(item.id));
         enviados += 1;
+      } else if (estado === 401) {
+        // A sessão acabou: o token já não serve e não volta a ser tentado (nem fica no aparelho). Os registos ficam
+        // e seguem pela página quando a pessoa voltar a entrar, que guarda o token novo.
+        break;
       } else if (tentarMaisTarde(estado, corpo.codigo)) {
         maisTarde = true;
+        estaFicaParaDepois = true;
         break;
       } else {
         // Recusado (por exemplo, a turma ficou cheia): fica com o motivo, para a pessoa decidir na aplicação
@@ -77,7 +83,7 @@ export async function enviarFilaGuardada(bd, pedirHttp) {
       }
     }
     // Tudo enviado (ou recusado): o token desta conta já não é preciso aqui
-    if (!maisTarde) await escrever('respostas', (s) => s.delete(`${uid}|${CHAVE_ENVIO}`));
+    if (!estaFicaParaDepois) await escrever('respostas', (s) => s.delete(`${uid}|${CHAVE_ENVIO}`));
   }
   if (maisTarde) throw new Error('Ficaram registos por enviar: o browser volta a tentar.');
   return enviados;

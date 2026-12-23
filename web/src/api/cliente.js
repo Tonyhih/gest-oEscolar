@@ -58,7 +58,20 @@ const semRede = () => new ErroApi('Sem ligação ao servidor. Verifique a intern
  * vez. Sem nada guardado, espera-se até `consulta`. Um registo que não tem resposta em `registo` fica na fila, com a
  * mesma chave de envio: se afinal chegou ao servidor, o reenvio não o grava outra vez.
  */
-export const ESPERA = { guardado: 5000, consulta: 30000, registo: 60000 };
+export const ESPERA = { guardado: 5000, consulta: 30000, registo: 60000, grande: 180000 };
+
+/**
+ * Um registo maior do que isto (a lista de utilizadores em Excel, o logótipo) não fica na fila sem rede: enviado de novo
+ * a cada tentativa gastava o saldo da pessoa. Tem mais tempo para chegar e, sem rede, a pessoa é avisada logo.
+ */
+export const LIMITE_FILA = 200 * 1024;
+
+/**
+ * Dinheiro: com a rede só lenta, estas consultas esperam pela resposta em vez de mostrarem os dados guardados (uma
+ * propina já paga não pode aparecer como em dívida a quem está a receber um pagamento). Sem rede nenhuma, continuam a
+ * mostrar o que está guardado, com o aviso «Sem internet» e a data desses dados.
+ */
+export const SEMPRE_ACTUAIS = [/^\/financas(\/|$)/, /^\/alunos\/[^/]+\/financas$/];
 
 /** fetch com limite de tempo (o AbortController falta no Chrome < 66 e no iOS < 12.1: aí só se deixa de esperar). */
 async function comLimite(url, opcoes, limite) {
@@ -81,12 +94,11 @@ async function enviar(caminho, { metodo = 'GET', corpo, query, chaveEnvio } = {}
   if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
   if (chaveEnvio) cabecalhos['Idempotency-Key'] = chaveEnvio;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw semRede();
+  const texto = corpo === undefined ? undefined : JSON.stringify(corpo);
+  let limite = ESPERA.consulta;
+  if (metodo !== 'GET') limite = texto && texto.length > LIMITE_FILA ? ESPERA.grande : ESPERA.registo;
   try {
-    const r = await comLimite(montarUrl(caminho, query), {
-      method: metodo,
-      headers: cabecalhos,
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
-    }, metodo === 'GET' ? ESPERA.consulta : ESPERA.registo);
+    const r = await comLimite(montarUrl(caminho, query), { method: metodo, headers: cabecalhos, body: texto }, limite);
     marcarComLigacao();
     return r;
   } catch {
@@ -201,7 +213,22 @@ export async function pedido(caminho, opcoes = {}) {
       throw e;
     };
     // Rede lenta: com dados guardados, a página não fica à espera (a preparação do aparelho espera sempre)
-    if (!uid || ligacao.aPreparar) return rede.catch(semRedeOuGuardada);
+    if (!uid || ligacao.aPreparar || SEMPRE_ACTUAIS.some((re) => re.test(caminho))) return rede.catch(semRedeOuGuardada);
+    // Acabou de tocar em «Actualizar»: a resposta que chegou entretanto já está guardada e serve sem esperar
+    if (ligacao.recentesAte > Date.now()) {
+      const recente = await lerGuardada(uid, caminho, opcoes.query);
+      if (recente && recente.em >= ligacao.recentesDesde) { rede.catch(() => {}); return recente.dados; }
+    }
+    // A rede já se mostrou lenta nesta página: os pedidos seguintes (por exemplo, as turmas depois dos anos lectivos)
+    // não voltam a esperar 5 segundos cada um
+    if (ligacao.lenta) {
+      const ja = await lerGuardada(uid, caminho, opcoes.query);
+      if (ja) {
+        marcarRedeLenta(ja.em);
+        rede.then(() => { if (ligacao.lenta) ligacao.novosDados = true; }, () => {});
+        return ja.dados;
+      }
+    }
     let temporizador;
     const LENTA = Symbol('lenta');
     const primeiro = await Promise.race([
@@ -224,6 +251,9 @@ export async function pedido(caminho, opcoes = {}) {
     resposta = await enviar(caminho, { ...opcoes, chaveEnvio });
   } catch (e) {
     if (e.codigo !== 'SEM_LIGACAO' || !uid || opcoes.fila === false || caminho.startsWith('/auth/')) throw e;
+    if (opcoes.corpo !== undefined && JSON.stringify(opcoes.corpo).length > LIMITE_FILA) {
+      throw new ErroApi('Este envio é grande e precisa de uma ligação estável: não ficou guardado para depois. Tente de novo com boa rede.', 0, 'SEM_LIGACAO');
+    }
     // A mesma chave: se o pedido chegou ao servidor e só a resposta se perdeu, o reenvio não o grava outra vez
     await porNaFila(uid, { id: chaveEnvio, metodo, caminho, query: opcoes.query, corpo: opcoes.corpo });
     throw new ErroPendente();
@@ -242,7 +272,11 @@ async function porNaFila(uid, { id, metodo, caminho, query: q, corpo: c }) {
   const criadoEm = Math.max(Date.now(), ultimoCriadoEm + 1);
   ultimoCriadoEm = criadoEm;
   const comando = ComandoOffline.novo({ id: id ?? novaChave(), uid, metodo, caminho, query: q, corpo: c, criadoEm });
-  const fila = await armazem.filaDe(uid).catch(() => []);
+  const fila = [];
+  for (const antigo of await armazem.filaDe(uid).catch(() => [])) {
+    if (antigo.id !== comando.chave && comando.substitui(ComandoOffline.doRegisto(antigo))) await armazem.tirarDaFila(antigo.id).catch(() => {});
+    else fila.push(antigo);
+  }
   if (!fila.some((i) => i.assinatura === comando.assinatura && i.estado !== 'erro')) {
     await armazem.porNaFila(comando.paraRegisto())
       .catch(() => { throw new ErroApi('Sem internet e não foi possível guardar no telemóvel. Tente de novo com ligação.', 0, 'SEM_LIGACAO'); });

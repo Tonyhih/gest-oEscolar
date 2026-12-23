@@ -340,7 +340,10 @@ export const certificado = z.object({
 });
 
 // ---------------------------------------------------------------- Faltas
-export const queryData = z.object({ data });
+// versao (opcional): como nas notas, a última alteração das faltas da aula que a pessoa conhece (versaoAula das linhas);
+// se mudaram depois disso, o servidor responde 409 CONFLITO_VERSAO. Sem versao, grava como antes. A aula sem faltas à vista
+// tem a versão 1970-01-01T00:00:00.000Z: muda se entretanto alguém marcou faltas.
+export const queryData = z.object({ data, versao: z.iso.datetime({ offset: true }).optional() });
 export const faltaDisciplinar = z.object({ matricula: uuid, data, ocorrencia: texto(3, 300) });
 export const lembrarProfessores = z.object({ trimestre: trimestre.optional() });
 export const lerAvisos = z.object({ avisos: z.array(uuid).max(100).optional() });

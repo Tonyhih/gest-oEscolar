@@ -78,6 +78,19 @@ describe('Marcar faltas', () => {
     expect(r).toEqual([{ id: 'f1', matricula: 'm1' }]);
   });
 
+  it('com versão: recusa se as faltas da aula mudaram depois (409 CONFLITO_VERSAO); sem versão, grava', async () => {
+    const perguntas = [];
+    const alterada = { aulaAlteradaDepois: async (q) => { perguntas.push(q); return true; } };
+    const { deps, registo } = faltasFalsas(alterada);
+    const e = await erro(new MarcarFaltas(deps).executar(professor, 't1', 'd1', '2026-12-10', ['m1'], '2026-12-10T08:00:00.000Z'));
+    expect(e.codigo).toBe('CONFLITO_VERSAO');
+    expect(perguntas[0]).toEqual({ turmaId: 't1', disciplinaId: 'd1', data: '2026-12-10', versao: '2026-12-10T08:00:00.000Z' });
+    expect(registo.anuladas).toEqual([]);
+    const semVersao = faltasFalsas(alterada);
+    await new MarcarFaltas(semVersao.deps).executar(professor, 't1', 'd1', '2026-12-10', ['m1']);
+    expect(semVersao.registo.presencas).toEqual(['m1']);
+  });
+
   it('recusa data futura, data fora dos trimestres e matrículas de outra turma', async () => {
     expect((await erro(new MarcarFaltas(faltasFalsas().deps).executar(professor, 't1', 'd1', '2027-01-10', ['m1']))).message).toMatch(/futura/);
     expect((await erro(new MarcarFaltas(faltasFalsas({ trimestreDaData: async () => null }).deps).executar(professor, 't1', 'd1', '2026-12-10', ['m1']))).message)

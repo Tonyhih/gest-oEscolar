@@ -1,4 +1,5 @@
 <script setup>
+import { vigiarPorGravar } from '@/offline/estado.js';
 import { computed, ref, watch } from 'vue';
 import { classes as recursoClasses, cursos as recursoCursos, disciplinas as recursoDisciplinas, planosCurriculares } from '@/api/recursos/estrutura.js';
 import { cursosDoCatalogo, disciplinasDoCatalogo, grelhaDoCatalogo, gravarPlanoDoCatalogo } from '@/api/recursos/catalogo.js';
@@ -85,6 +86,7 @@ watch(escolha, carregar);
 const noPlano = computed(() => linhas.value.filter((l) => l.incluida));
 const grupos = computed(() => gruposPorComponente(noPlano.value));
 const porGravar = computed(() => pronto.value && !carregando.value && estadoDasLinhas(linhas.value) !== inicial.value);
+vigiarPorGravar(() => porGravar.value);
 const total = computed(() => totalSemanal(linhas.value));
 const avisos = computed(() => avisosDoPlano({ linhas: linhas.value, classe: classe.value, grelha: grelha.value }));
 const nomeDoGrupo = (c) => (c === 'sem' ? (componentes.value.length ? 'Sem componente' : 'Disciplinas') : `Componente ${COMPONENTES[c]}`);

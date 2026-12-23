@@ -2,7 +2,10 @@ import { RepositorioBase } from './RepositorioBase.js';
 
 const SQL_FALTA = `
   SELECT f.id, f.matricula_id AS matricula, f.disciplina_id AS disciplina, d.sigla, f.data, f.trimestre, f.estado, f.motivo,
-         f.tipo, f.ocorrencia,
+         f.tipo, f.ocorrencia, f.actualizado_em,
+         -- A versão das faltas da aula (conflito de versão, como nas notas): a última alteração, anuladas incluídas
+         (SELECT date_trunc('milliseconds', max(g.actualizado_em)) FROM faltas g JOIN matriculas mg ON mg.id = g.matricula_id
+          WHERE mg.turma_id = m.turma_id AND g.disciplina_id = f.disciplina_id AND g.data = f.data AND g.tipo = 'presenca') AS versao_aula,
          json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome) AS aluno
   FROM faltas f
   JOIN matriculas m ON m.id = f.matricula_id
@@ -58,13 +61,16 @@ export class ConsultasFaltas {
         AND NOT (matricula_id = ANY($4::uuid[]))`, [turmaId, disciplinaId, data, matriculas]);
   }
 
-  /** Falta de presença (uma anulada volta a injustificada). */
+  /**
+   * Falta de presença (uma anulada volta a injustificada). Uma falta que já está marcada não muda (nem a data da
+   * última alteração, que é a versão das faltas da aula).
+   */
   gravarFaltaPresenca({ escolaId, matriculaId, disciplinaId, data, trimestre, registadaPor }) {
     return this.#q(`
       INSERT INTO faltas (escola_id, matricula_id, disciplina_id, data, trimestre, registada_por, ano)
       VALUES ($1, $2, $3, $4, $5, $6, (SELECT ano FROM matriculas WHERE id = $2))
       ON CONFLICT (matricula_id, disciplina_id, data, ano)
-      DO UPDATE SET estado = CASE WHEN faltas.estado = 'anulada' THEN 'injustificada' ELSE faltas.estado END`,
+      DO UPDATE SET estado = 'injustificada' WHERE faltas.estado = 'anulada'`,
     [escolaId, matriculaId, disciplinaId, data, trimestre, registadaPor]);
   }
 
@@ -102,6 +108,24 @@ export class ConsultasFaltas {
 
   mudarEstado(faltaId, { estado, motivo }) {
     return this.#q('UPDATE faltas SET estado = $3, motivo = $2 WHERE id = $1', [faltaId, motivo, estado]);
+  }
+
+  /**
+   * As faltas desta aula mudaram depois de `versao` (ao milissegundo, como nas notas)? Ao contrário das notas, contam
+   * também as da própria pessoa: só o professor da disciplina marca as faltas da aula, e o que importa é não gravar uma
+   * lista antiga (guardada sem rede, ou mostrada com a rede lenta) por cima do que ele gravou noutro aparelho.
+   */
+  async aulaAlteradaDepois({ turmaId, disciplinaId, data, versao }) {
+    // A versão «aula sem faltas» (AULA_SEM_FALTAS, o início de 1970): a pessoa não viu nenhuma; mudou se agora há
+    const vazia = new Date(versao).getTime() === 0;
+    const [r] = await this.#q(`
+      SELECT EXISTS (
+        SELECT 1 FROM faltas f JOIN matriculas m ON m.id = f.matricula_id
+        WHERE m.turma_id = $1 AND f.disciplina_id = $2 AND f.data = $3 AND f.tipo = 'presenca'
+          AND (CASE WHEN $5 THEN f.estado <> 'anulada'
+                    ELSE date_trunc('milliseconds', f.actualizado_em) > $4::timestamptz END)) AS alterada`,
+    [turmaId, disciplinaId, data, versao, vazia]);
+    return r.alterada;
   }
 
   // ---------------------------------------------------------------------- Leituras

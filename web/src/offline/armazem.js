@@ -93,8 +93,18 @@ export async function apagarUtilizador(uid) {
 
 /** Dados guardados há mais de 30 dias deixam o aparelho (com rede: a preparação volta a guardar os actuais). */
 export const VALIDADE_RESPOSTAS = 30 * 24 * 60 * 60 * 1000;
-export async function apagarRespostasAntigas(uid, agora = Date.now()) {
-  await apagarDe('respostas', (v) => v.uid === uid && v.url !== '__envio__' && v.em < agora - VALIDADE_RESPOSTAS);
+
+/**
+ * Sessão expirada, inválida ou terminada sem «Sair»: os dados consultados (e o token do envio com a aplicação fechada)
+ * deixam o aparelho; os registos por enviar ficam, para seguirem quando a pessoa voltar a entrar.
+ */
+export async function apagarRespostasDe(uid) {
+  await apagarDe('respostas', (v) => v.uid === uid);
+}
+
+/** Ao abrir a aplicação, com ou sem sessão e com ou sem rede: nada consultado há mais de 30 dias fica no aparelho. */
+export async function apagarRespostasAntigasDeTodos(agora = Date.now()) {
+  await apagarDe('respostas', (v) => !(v.em >= agora - VALIDADE_RESPOSTAS));
 }
 
 /** Entrou outra pessoa neste aparelho: os dados consultados pelas outras contas deixam de ficar guardados. */

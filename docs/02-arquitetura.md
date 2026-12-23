@@ -287,7 +287,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 ### Assiduidade
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
-| PUT | `/turmas/:id/disciplinas/:disciplinaId/faltas?data=` | PR³ | RF35 | 200, 403, 422 |
+| PUT | `/turmas/:id/disciplinas/:disciplinaId/faltas?data=&versao=` | PR³ | RF35 | 200, 403, 409, 422 |
 | GET | `/turmas/:id/faltas?aluno=&trimestre=` | DT², DE, PR³ | RF37 | 200 |
 | POST | `/faltas/:id/justificar` | DT² | RF36 | 200, 404, 422 |
 | GET | `/turmas/:id/faltas/resumo?trimestre=` | DT², DE | RF37 | 200 |
