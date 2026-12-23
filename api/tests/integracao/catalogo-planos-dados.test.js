@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 055)
+// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 056)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -18,7 +18,7 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
   it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
     expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 58 });
     expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 207 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 307 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 314 });
     expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 49 });
   });
 
@@ -108,17 +108,24 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
     expect(await total('c049', 'INI')).toBe(17);
   });
 
-  it('a Formação de Professores do I Ciclo tem oito especialidades da 10.ª à 13.ª, com a nota dos semestres', async () => {
+  it('a Formação de Professores do I Ciclo segue o plano de 2019, com oito especialidades da 10.ª à 13.ª', async () => {
     const fp = await todos(`SELECT codigo FROM catalogo_cursos WHERE area = 'Formação de Professores' ORDER BY 1`);
     expect(fp.map((r) => r.codigo)).toEqual(['c050', 'c051', 'c052', 'c053', 'c054', 'c055', 'c056', 'c057', 'c058', 'c059']);
-    expect(await um(`SELECT count(*)::int AS n FROM catalogo_planos WHERE curso LIKE 'c05_' AND curso <> 'c050' AND nota LIKE 'Plano por semestres%'`))
-      .toEqual({ n: 28 });
-    // Português, 10.ª: Psicologia do Desenvolvimento e da Aprendizagem na componente científica, Português com 9 tempos
+    expect(await um(`SELECT nome FROM catalogo_cursos WHERE codigo = 'c050'`))
+      .toEqual({ nome: 'Formação de Professores do I Ciclo / Português e Educação Moral e Cívica' });
+    // Já não há notas de semestres e as disciplinas do plano antigo saíram das grelhas
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_planos WHERE nota LIKE 'Plano por semestres%'`)).toEqual({ n: 0 });
     const pt10 = await todos(`SELECT d.nome, pd.carga_horaria_semanal AS t, pd.componente FROM catalogo_plano_disciplinas pd
       JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina WHERE pd.curso = 'c050' AND pd.classe_codigo = '10' ORDER BY pd.ordem`);
-    expect(pt10.find((r) => r.nome === 'Língua Portuguesa')).toEqual({ nome: 'Língua Portuguesa', t: 9, componente: 'tecnica' });
-    expect(pt10.find((r) => r.nome === 'Psicologia do Desenvolvimento e da Aprendizagem').componente).toBe('cientifica');
-    expect(await total('c057', '13')).toBe(28);
+    expect(pt10.find((r) => r.nome === 'Língua Portuguesa')).toEqual({ nome: 'Língua Portuguesa', t: 6, componente: 'tecnica' });
+    expect(pt10.map((r) => r.nome)).not.toContain('Geografia');
+    expect(pt10.find((r) => r.nome === 'Psicologia do Desenvolvimento e da Aprendizagem')).toMatchObject({ t: 4, componente: 'cientifica' });
+    const totais = async (curso) => Promise.all(['10', '11', '12', '13'].map((c) => total(curso, c)));
+    expect(await totais('c054')).toEqual([30, 34, 28, 26]);
+    expect(await totais('c057')).toEqual([31, 32, 28, 27]);
+    expect(await um(`SELECT total_fonte FROM catalogo_planos WHERE curso = 'c054' AND classe_codigo = '11'`)).toEqual({ total_fonte: 31 });
+    expect((await um(`SELECT nota FROM catalogo_planos WHERE curso = 'c051' AND classe_codigo = '11'`)).nota)
+      .toMatch(/^Na 11\.ª, Metodologia de Ensino do Francês e Metodologia de Ensino da Educação Moral e Cívica alternam por semana/);
   });
 
   it('o Magistério Primário tem as opções Pré-Escolar e Ensino Primário, da 10.ª à 13.ª', async () => {
