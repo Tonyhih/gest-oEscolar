@@ -1,0 +1,27 @@
+name: Auditoria iPhone (temporária)
+on: { push: { branches: ['claude/auditoria-iphone'] } }
+permissions: { contents: read }
+concurrency: { group: auditoria-iphone, cancel-in-progress: true }
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: "api/package-lock.json\nweb/package-lock.json" }
+      - run: |
+          (cd api && npm ci >/dev/null && (nohup npm run dev:memoria > ../api.log 2>&1 &)) &
+          (cd web && npm ci >/dev/null && npm run build | tail -3 && npm install --no-save playwright@1.66.1 >/dev/null) &
+          wait
+          cd web
+          (nohup npm run preview -- --port 4173 --strictPort > ../web.log 2>&1 &)
+          npx playwright install --with-deps chromium webkit > /tmp/pw.log 2>&1 || (tail -20 /tmp/pw.log; exit 1)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude && curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+      - name: Fluxos (enchem os dados)
+        working-directory: web
+        continue-on-error: true
+        run: npm run e2e 2>&1 | tail -3
+      - name: Medir
+        working-directory: web
+        run: node e2e/auditoriaIphone.cjs
