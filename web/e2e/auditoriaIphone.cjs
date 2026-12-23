@@ -117,7 +117,7 @@ async function percorrer(browser, [nome, perfil, conta]) {
   const fila = await p.evaluate(() => [...document.querySelectorAll('a[href^="#/"]')].map((a) => a.getAttribute('href')));
   const feitos = new Set();
   const inicio = Date.now();
-  while (fila.length && Date.now() - inicio < 240000) {
+  while (fila.length && Date.now() - inicio < 200000) {
     const h = fila.shift(); const k = padrao(h);
     if (feitos.has(k) || /entrar|privacidade/.test(h)) continue;
     feitos.add(k);
@@ -128,7 +128,7 @@ async function percorrer(browser, [nome, perfil, conta]) {
     const rot = await p.evaluate(() => [...new Set([...document.querySelectorAll('main button, main summary, main [role=tab]')].filter((x) => x.offsetParent && !x.disabled).map((x) => (x.innerText || x.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()))]
       .filter((t) => t && !/sair|apagar|remover|eliminar|gravar|guardar|imprimir|pdf|excel|descarregar|copiar|próxim|anterior/i.test(t)).slice(0, 14));
     for (const t of rot) {
-      if (Date.now() - inicio > 240000) break;
+      if (Date.now() - inicio > 200000) break;
       const id = `${k} > ${t}`; if (feitos.has(id)) continue; feitos.add(id);
       try {
         await p.locator('main').locator('button, summary, [role=tab]').filter({ hasText: t }).first().click({ timeout: 1500 });

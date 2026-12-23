@@ -5,23 +5,36 @@ concurrency: { group: auditoria-iphone, cancel-in-progress: true }
 jobs:
   medir:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ref: main, l: 414, a: 808, so: 'admin,director,subped,subadm' }
+          - { ref: main, l: 414, a: 808, so: 'secretaria,professor,aluno,profdem,dirdem' }
     steps:
       - uses: actions/checkout@v7
+        with: { path: auditoria }
+      - uses: actions/checkout@v7
+        with: { ref: '${{ matrix.ref }}', path: app }
       - uses: actions/setup-node@v7
-        with: { node-version: 24, cache: npm, cache-dependency-path: "api/package-lock.json\nweb/package-lock.json" }
-      - run: |
-          (cd api && npm ci >/dev/null && (nohup npm run dev:memoria > ../api.log 2>&1 &)) &
-          (cd web && npm ci >/dev/null && npm run build | tail -3 && npm install --no-save playwright@1.66.1 >/dev/null) &
-          wait
-          cd web
-          (nohup npm run preview -- --port 4173 --strictPort > ../web.log 2>&1 &)
-          npx playwright install --with-deps chromium webkit > /tmp/pw.log 2>&1 || (tail -20 /tmp/pw.log; exit 1)
+        with: { node-version: 24, cache: npm, cache-dependency-path: "app/api/package-lock.json\napp/web/package-lock.json" }
+      - name: Dependências
+        timeout-minutes: 4
+        run: |
+          (cd app/api && npm ci --no-audit --no-fund) & a=$!
+          (cd app/web && npm ci --no-audit --no-fund && npm run build | tail -2 && npm install --no-save --no-audit --no-fund playwright@1.66.1) & b=$!
+          wait $a; wait $b
+      - name: Browsers
+        timeout-minutes: 4
+        run: cd app/web && npx playwright install --with-deps chromium webkit | tail -3
+      - name: Servidores
+        run: |
+          cd app/api && nohup npm run dev:memoria > ../../api.log 2>&1 &
+          cd app/web && nohup npm run preview -- --port 4173 --strictPort > ../../web.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude && curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
       - name: Fluxos (enchem os dados)
-        working-directory: web
         continue-on-error: true
-        run: npm run e2e 2>&1 | tail -3
+        run: cd app/web && timeout 170 npm run e2e 2>&1 | tail -2
       - name: Medir
-        working-directory: web
-        run: node e2e/auditoriaIphone.cjs
+        run: cp auditoria/web/e2e/auditoriaIphone.cjs app/web/e2e/ && cd app/web && LARGURA=${{ matrix.l }} ALTURA=${{ matrix.a }} SO=${{ matrix.so }} node e2e/auditoriaIphone.cjs
