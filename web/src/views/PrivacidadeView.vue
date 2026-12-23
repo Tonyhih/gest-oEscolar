@@ -13,6 +13,7 @@
         <li><strong>Alunos:</strong> nome, número de processo, data de nascimento, sexo, documento de identificação (opcional), naturalidade, morada e telefone, matrículas, notas, faltas e, na 13.ª classe, estágio e TFC. Servem para a gestão académica: matrículas, avaliação, assiduidade e emissão de pautas.</li>
         <li><strong>Encarregados de educação:</strong> nome, telefone e, opcionalmente, email, documento e profissão. Servem para o contacto da escola com a família.</li>
         <li><strong>Funcionários:</strong> nome, email e perfil. Servem para o acesso ao sistema e para registar quem fez cada alteração.</li>
+        <li><strong>Aparelhos (anónimo):</strong> uma vez por dia, a aplicação conta o nome e a versão do browser e do sistema (por exemplo «Chrome 109, Android 10»), sem utilizador, escola nem endereço IP. Serve para saber até que telemóveis antigos manter o PJschool a funcionar.</li>
       </ul>
       <p>Não recolhemos dados de saúde, religião, origem étnica nem dados biométricos. Não usamos os dados para publicidade nem os vendemos.</p>
 

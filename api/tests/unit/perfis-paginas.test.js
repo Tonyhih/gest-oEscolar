@@ -10,6 +10,7 @@ const PAGINAS = [
   ['escolas', ['admin_plataforma']],
   ['cobranca', ['admin_plataforma']],
   ['acesso-restrito', ['admin_plataforma']],
+  ['aparelhos', ['admin_plataforma']],
   ['utilizadores', ['director']],
   ['configuracao', ['coordenador', 'director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['alunos', ['coordenador', 'director', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],

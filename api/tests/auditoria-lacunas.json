@@ -15,5 +15,6 @@
   "POST /cursos": "possível falha: services/estrutura.js criarCurso não chama registar()",
   "PATCH /cursos/:id": "possível falha: services/estrutura.js actualizarCurso não chama registar()",
   "POST /disciplinas": "possível falha: services/estrutura.js criarDisciplina não chama registar()",
-  "POST /encarregados": "possível falha: services/pessoas.js criarEncarregado não chama registar()"
+  "POST /encarregados": "possível falha: services/pessoas.js criarEncarregado não chama registar()",
+  "POST /estatistica/aparelho": "esperado: contador anónimo dos aparelhos (estatistica_aparelhos), sem utilizador nem escola; um registo na auditoria guardaria a hora de cada aparelho"
 }

@@ -21,6 +21,8 @@ const CAMINHOS = {
   escolas: ['M22 10 12 5 2 10l10 5 10-5Z', 'M6 12v5c3 2 9 2 12 0v-5'],
   cobranca: ['M6 3h12v18l-3-2-3 2-3-2-3 2Z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
   'acesso-restrito': ['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4', 'M12 15v2'],
+  // Telemóvel e computador
+  aparelhos: ['M3 5h12v9H3z', 'M1 17h16', 'M17 9h5v11h-5z', 'M19 17h1'],
   portal: ['M3 3h7v9H3z', 'M14 3h7v5h-7z', 'M14 12h7v9h-7z', 'M3 16h7v5H3z'],
   // Páginas do portal do encarregado e do aluno
   'portal-notas': ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],

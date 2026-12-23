@@ -37,6 +37,7 @@ const TABELA = [
   ['GET', '/plataforma/notas-cobranca/:id/pdf', 'plataforma.gerir', ['admin_plataforma']],
   ['PATCH', '/plataforma/notas-cobranca/:id/pagamento', 'plataforma.gerir', ['admin_plataforma']],
   ['GET', '/plataforma/auditoria', 'plataforma.gerir', ['admin_plataforma']],
+  ['GET', '/plataforma/estatistica/aparelhos', 'plataforma.gerir', ['admin_plataforma']],
   ['GET', '/utilizadores', 'utilizadores.gerir', ['director']],
   ['GET', '/utilizadores/credenciais/pdf', 'utilizadores.gerir', ['director']],
   ['POST', '/utilizadores', 'utilizadores.gerir', ['director']],
