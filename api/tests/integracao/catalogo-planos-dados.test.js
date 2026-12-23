@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { aplicarMigracoes } from '../../src/bd/migracoes.js';
 
-// Dados do catálogo nacional dos planos curriculares (migrações 041, 050, 051 e 052)
+// Dados do catálogo nacional dos planos curriculares (migrações 041 e 050 a 053)
 let bd;
 const um = async (sql, p) => (await bd.query(sql, p)).rows[0];
 const todos = async (sql, p) => (await bd.query(sql, p)).rows;
@@ -16,10 +16,10 @@ beforeAll(async () => {
 
 describe('Catálogo dos planos curriculares, com os dados', () => {
   it('tem os cursos, as disciplinas e as grelhas esperados', async () => {
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 47 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 166 });
-    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 255 });
-    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 39 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_cursos')).toEqual({ n: 56 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_planos')).toEqual({ n: 199 });
+    expect(await um('SELECT count(*)::int AS n FROM catalogo_disciplinas')).toEqual({ n: 292 });
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_cursos WHERE ramo = 'tecnico_profissional'`)).toEqual({ n: 47 });
   });
 
   it('o técnico médio segue os tempos do DP 167/23 (32, 32, 32 e 28)', async () => {
@@ -83,9 +83,28 @@ describe('Catálogo dos planos curriculares, com os dados', () => {
 
   it('o Primário e o I Ciclo geral ficam sem curso; os pós-laborais são cursos à parte', async () => {
     expect((await todos('SELECT codigo FROM catalogo_cursos WHERE NOT com_curso ORDER BY 1')).map((r) => r.codigo))
-      .toEqual(['c040', 'c041', 'c042', 'c043']);
+      .toEqual(['c040', 'c041', 'c042', 'c043', 'c049']);
     expect((await todos('SELECT codigo FROM catalogo_cursos WHERE pos_laboral ORDER BY 1')).map((r) => r.codigo))
       .toEqual(['c002', 'c004', 'c006']);
+  });
+
+  it('a Iniciação tem as seis áreas do programa do MED (17 tempos)', async () => {
+    expect(await um(`SELECT ciclo, ramo, com_curso FROM catalogo_cursos WHERE codigo = 'c049'`))
+      .toEqual({ ciclo: 'primario', ramo: 'geral', com_curso: false });
+    expect(await total('c049', 'INI')).toBe(17);
+  });
+
+  it('a Formação de Professores do I Ciclo tem oito especialidades da 10.ª à 13.ª, com a nota dos semestres', async () => {
+    const fp = await todos(`SELECT codigo FROM catalogo_cursos WHERE area = 'Formação de Professores' ORDER BY 1`);
+    expect(fp.map((r) => r.codigo)).toEqual(['c050', 'c051', 'c052', 'c053', 'c054', 'c055', 'c056', 'c057']);
+    expect(await um(`SELECT count(*)::int AS n FROM catalogo_planos WHERE curso LIKE 'c05_' AND curso <> 'c050' AND nota LIKE 'Plano por semestres%'`))
+      .toEqual({ n: 28 });
+    // Português, 10.ª: Psicologia do Desenvolvimento e da Aprendizagem na componente científica, Português com 9 tempos
+    const pt10 = await todos(`SELECT d.nome, pd.carga_horaria_semanal AS t, pd.componente FROM catalogo_plano_disciplinas pd
+      JOIN catalogo_disciplinas d ON d.codigo = pd.disciplina WHERE pd.curso = 'c050' AND pd.classe_codigo = '10' ORDER BY pd.ordem`);
+    expect(pt10.find((r) => r.nome === 'Língua Portuguesa')).toEqual({ nome: 'Língua Portuguesa', t: 9, componente: 'tecnica' });
+    expect(pt10.find((r) => r.nome === 'Psicologia do Desenvolvimento e da Aprendizagem').componente).toBe('cientifica');
+    expect(await total('c057', '13')).toBe(28);
   });
 
   it('os nomes unificados guardam os nomes como estão nas fontes', async () => {

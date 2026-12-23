@@ -20,7 +20,7 @@ describe('Catálogo nacional na API', () => {
   it('lista os cursos do catálogo, com as classes de cada um e se a fonte é oficial', async () => {
     const r = await ctx.como(B.director).get('/catalogo/cursos');
     expect(r.status).toBe(200);
-    expect(r.body).toHaveLength(47);
+    expect(r.body).toHaveLength(56);
     const informatica = r.body.find((c) => c.codigo === 'c018');
     expect(informatica).toMatchObject({ nome: 'Técnico de Informática', ramo: 'tecnico_profissional', comCurso: true, cursoDaEscola: null });
     expect(informatica.classes.map((c) => c.classe)).toEqual(['10', '11', '12', '13']);

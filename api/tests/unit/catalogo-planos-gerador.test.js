@@ -16,8 +16,8 @@ describe('Leitor de CSV do catálogo', () => {
 });
 
 describe('Gerador da migração dos dados do catálogo', () => {
-  it('a migração mais recente dos dados (052) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
-    const migracao = readFileSync(new URL('../../migrations/052_catalogo_enfermagem_tempos.sql', import.meta.url), 'utf8');
+  it('a migração mais recente dos dados (053) é exactamente o que o gerador produz com os CSV (não foi editada à mão)', () => {
+    const migracao = readFileSync(new URL('../../migrations/053_catalogo_iniciacao_formacao_professores.sql', import.meta.url), 'utf8');
     expect(migracao).toBe(gerarSql(dados()));
   });
   it('uma grelha com componentes de fontes diferentes fica com a fonte da componente técnica', () => {
@@ -43,6 +43,19 @@ describe('Gerador da migração dos dados do catálogo', () => {
     expect(cursos.some((c) => /Agregação/.test(c.nome))).toBe(false);
     expect(grelhas.find((g) => g.curso === 'C045' && g.classe === '12').completo).toBe(false);
     expect(new Set(cursos.map((c) => c.sigla)).size).toBe(cursos.length);
+  });
+  it('aceita a Iniciação e põe a nota dos semestres nas grelhas da Formação de Professores', () => {
+    const { cursos, grelhas } = lerCatalogo(dados());
+    const ini = grelhas.find((g) => g.curso === 'C049' && g.classe === 'INI');
+    expect(ini.linhas.map((l) => [l.disciplina, Number(l.tempos_semanais)])).toEqual([
+      ['Comunicação Linguística', 5], ['Representação Matemática', 4], ['Meio Físico e Social', 3],
+      ['Expressão Plástica', 2], ['Expressão Musical', 2], ['Expressão Motora', 1]]);
+    const fp = cursos.filter((c) => c.area === 'Formação de Professores');
+    expect(fp.map((c) => c.sigla)).toEqual(['POR', 'FRA', 'ING', 'MF', 'HG', 'BQ', 'EVP', 'EF2']);
+    expect(grelhas.filter((g) => /^C05[0-7]$/.test(g.curso)).length).toBe(32);
+    const sql = gerarSql(dados());
+    expect(sql).toContain("('c050', '13', 'inide-formacao-professores-i-ciclo', true, NULL, 'Plano por semestres: 28 tempos no 1.º semestre e 25 no 2.º.");
+    expect(sql).toContain("('c049', 'INI', 'med-iniciacao-2021', true, NULL, NULL)");
   });
   it('sugere as siglas dos cursos', () => {
     expect(siglaDoCurso('Técnico de Contabilidade')).toBe('CON');
