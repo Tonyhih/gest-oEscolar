@@ -97,10 +97,18 @@ describe('guarda de rotas', () => {
     sessao('secretaria');
     expect(await guarda(auth)(rota({ publica: true }))).toEqual({ name: 'inicio' });
   });
-  it('palavra-passe provisória → obrigado a trocar', async () => {
+  it('ninguém é obrigado a trocar a palavra-passe ao entrar, nem com uma sessão guardada que ainda o peça', async () => {
     sessao('professor', { trocarPalavraPasse: true });
-    expect(await guarda(auth)(rota({}))).toEqual({ name: 'trocar-palavra-passe' });
-    expect(await guarda(auth)(rota({ permiteTroca: true }))).toBe(true);
+    expect(await guarda(auth)(rota({}))).toBe(true);
+  });
+  it('todos os perfis abrem o perfil e a página da palavra-passe', async () => {
+    const comRota = (nome) => { const r = rotas.find((x) => x.name === nome); return { name: nome, meta: r.meta, fullPath: r.path }; };
+    for (const perfil of ['admin_plataforma', 'director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria',
+      'coordenador', 'professor', 'encarregado', 'aluno']) {
+      sessao(perfil);
+      expect(await guarda(auth)(comRota('perfil')), perfil).toBe(true);
+      expect(await guarda(auth)(comRota('trocar-palavra-passe')), perfil).toBe(true);
+    }
   });
   it('a política de privacidade abre com ou sem sessão', async () => {
     expect(await guarda(auth)(rota({ publica: true, sempre: true }))).toBe(true);
@@ -114,7 +122,6 @@ describe('guarda de rotas', () => {
     expect(await guarda(auth)({ name: 'portal', meta: portal, fullPath: '/portal' })).toBe(true);
     expect(await guarda(auth)({ name: 'portal-notas', meta: { ...portal, titulo: 'Notas' }, fullPath: '/portal/notas' })).toBe(true);
     expect(await guarda(auth)({ name: 'turmas', meta: { restrita: true }, fullPath: '/turmas' })).toEqual({ name: 'portal' });
-    expect(await guarda(auth)({ name: 'trocar-palavra-passe', meta: { permiteTroca: true }, fullPath: '/t' })).toBe(true);
   });
   it('as ligações antigas com ?separador= abrem a página nova do portal', () => {
     expect(separadorAntigo({ query: { separador: 'propinas', aluno: 'a1' } })).toEqual({ name: 'portal-propinas', query: { aluno: 'a1' } });

@@ -4,7 +4,7 @@ import { casosDeUsoAcessos } from '../aplicacao/acessos/index.js';
 /**
  * Controller da autenticação (Fase 3): lê o pedido validado, chama o caso de uso e responde com o mesmo JSON
  * de antes. Sem regras nem SQL (responsabilidade única). Junta os dois módulos só onde o pedido o exige: a
- * entrada com um código antigo e o código de recuperação na primeira troca de palavra-passe.
+ * entrada com um código antigo e o código de recuperação na primeira mudança da palavra-passe.
  */
 export class AutenticacaoController {
   #config;
@@ -34,7 +34,7 @@ export class AutenticacaoController {
       return await c.entrar.executar(d.body);
     } catch (erro) {
       // Um código de activação antigo (dado antes de as contas serem criadas logo): cria a conta agora,
-      // com o código como palavra-passe provisória, e a pessoa escolhe a sua a seguir
+      // com o código como palavra-passe
       if (erro.estado === 401 && req.chaveCodigos && ['aluno', 'encarregado', undefined].includes(d.body.perfil)) {
         const id = await this.#acessos(req.bd, { chave: req.chaveCodigos })
           .entrarComCodigoAntigo.executar(d.body.email, d.body.palavraPasse, d.body.perfil);
@@ -52,8 +52,8 @@ export class AutenticacaoController {
 
   alterarPalavraPasse = this.#acao(async (c, req, d, u) => {
     const sessao = await c.alterarPalavraPasse.executar(u, d.body);
-    // Aluno e encarregado: ao trocar a palavra-passe provisória da escola recebem o código de recuperação
-    const codigoRecuperacao = u.trocarPalavraPasse && req.chaveCodigos
+    // Aluno e encarregado: ao mudar a palavra-passe que a escola deu recebem o código de recuperação
+    const codigoRecuperacao = (u.trocarPalavraPasse || u.senhaGerida) && req.chaveCodigos
       ? await this.#acessos(req.bd, { chave: req.chaveCodigos }).recuperacaoNaPrimeiraEntrada.executar(u) : null;
     return codigoRecuperacao ? { ...sessao, codigoRecuperacao } : sessao;
   });

@@ -95,7 +95,7 @@ export class ConsultasPlataforma {
       [utilizadorId, escolaId, perfis]);
   }
 
-  /** Passa a director, com palavra-passe provisória (a gerada deixa de ser gerida). */
+  /** Passa a director, com uma palavra-passe nova, ainda por usar. */
   promoverADirector(utilizadorId, hash) {
     return this.#um(`UPDATE utilizadores SET perfil = 'director', palavra_passe_hash = $2, trocar_palavra_passe = true, senha_gerida = false
                      WHERE id = $1 RETURNING *`, [utilizadorId, hash]);
@@ -129,7 +129,7 @@ export class ConsultasPlataforma {
       VALUES ($1, $2, $3, decode($4, 'base64'), $5, $6) RETURNING id, anexado_em`, [escolaId, directorId, tipo, base64, nome, anexadoPor]);
   }
 
-  /** Palavra-passe provisória nova (a pessoa troca-a ao entrar; as sessões abertas terminam com o hash). */
+  /** Palavra-passe nova, ainda por usar (as sessões abertas terminam com o hash). */
   redefinirPalavraPasse(utilizadorId, hash) {
     return this.#um(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = true, senha_gerida = false
                      WHERE id = $1 RETURNING *`, [utilizadorId, hash]);

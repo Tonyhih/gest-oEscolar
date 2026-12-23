@@ -8,7 +8,7 @@ import { FORMATOS_PEDIDO, lerPedidoAssinado } from '@/util/pedidoPalavraPasse.js
 
 // Redefinir a palavra-passe do director, quando ele a pede: a nota de pedido é gerada aqui, o director assina e
 // carimba, e o pedido assinado (PDF ou fotografia) é anexado antes de redefinir (opcional ou obrigatório,
-// conforme a definição da plataforma). A palavra-passe provisória vai para a página, que a mostra uma só vez.
+// conforme a definição da plataforma). A palavra-passe nova vai para a página, que a mostra uma só vez.
 // Só funciona com o acesso restrito aberto (página «Acesso restrito»).
 const props = defineProps({
   escola: { type: Object, required: true }, // { id, nome, directorNome }
@@ -84,7 +84,7 @@ const dataHora = (iso) => new Date(iso).toLocaleString('pt-PT', { dateStyle: 'sh
         <div v-if="senha.pedido" class="text-success mt-1">Pedido pronto a anexar: {{ senha.pedido.nome }}</div>
       </li>
       <li>
-        Redefina a palavra-passe. É gerada uma palavra-passe provisória, mostrada uma só vez, para entregar ao director.
+        Redefina a palavra-passe. É gerada uma palavra-passe nova, mostrada uma só vez, para entregar ao director.
       </li>
     </ol>
     <div class="d-flex gap-2 mb-3">

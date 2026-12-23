@@ -2,7 +2,7 @@ import { gerarHash, gerarPalavraPasseProvisoria } from '../infra/seguranca/crede
 
 /**
  * Cria o administrador da plataforma (o primeiro utilizador em produção, onde não há seed).
- * A palavra-passe é provisória: tem de ser trocada no primeiro acesso.
+ * A palavra-passe é gerada e fica nos Logs: deve ser mudada no perfil logo na primeira entrada.
  * @returns {{ email: string, palavraPasse: string }}
  */
 export async function criarAdministrador(cliente, { nome, email }) {
@@ -17,11 +17,11 @@ export async function criarAdministrador(cliente, { nome, email }) {
 
 /**
  * Revisão de segurança, etapa 20: quantos administradores da plataforma (activos) ainda têm a palavra-passe
- * provisória, a que foi escrita nos Logs do Render no primeiro arranque. Enquanto não for trocada, quem vir
+ * gerada, a que foi escrita nos Logs do Render no primeiro arranque. Enquanto não for trocada, quem vir
  * os Logs consegue entrar como administrador.
  */
 export async function administradoresPorTrocar(cliente) {
   const { rows } = await cliente.query(`SELECT count(*)::int AS n FROM utilizadores
-    WHERE perfil = 'admin_plataforma' AND estado = 'activo' AND trocar_palavra_passe`);
+    WHERE perfil = 'admin_plataforma' AND estado = 'activo' AND (trocar_palavra_passe OR senha_gerida)`);
   return rows[0].n;
 }

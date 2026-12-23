@@ -77,7 +77,7 @@ async function alternar(escola) {
   executar();
 }
 
-// Director: criar o primeiro ou mudar de director. A palavra-passe provisória só é mostrada uma vez.
+// Director: criar o primeiro ou mudar de director. A palavra-passe só é mostrada uma vez.
 const director = reactive({ escolaId: null, modo: 'equipa', utilizadorId: '', nome: '', email: '', telefone: '', anterior: 'desactivar' });
 const equipa = ref(null);
 const erroEquipa = ref(null);
@@ -132,8 +132,8 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
 
   <div v-if="credenciais" id="escola-credenciais" class="alert alert-warning" role="alert">
     <strong>Conta do director pronta: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
-    No primeiro acesso, o director escolhe uma palavra-passe só dele.
-    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br /><template v-if="credenciais.telefone">Ou o telemóvel: {{ credenciais.telefone }}<br /></template>Ou o email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
+    O director pode mudar a palavra-passe depois, no Perfil.
+    <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br /><template v-if="credenciais.telefone">Ou o telemóvel: {{ credenciais.telefone }}<br /></template>Ou o email: {{ credenciais.email ?? '—' }}<br />Palavra-passe: {{ credenciais.palavraPasse }}</div>
     <div v-if="anteriores.length" class="mt-2 small">Director anterior: {{ anteriores.map(textoAnterior).join('; ') }}. As sessões abertas terminaram.</div>
     <button type="button" class="btn btn-sm btn-outline-dark mt-2" @click="credenciais = null; anteriores = []">Já anotei</button>
   </div>
@@ -272,7 +272,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
         </select>
       </div>
 
-      <p class="small text-body-secondary">O novo director recebe uma palavra-passe provisória e escolhe outra no primeiro acesso. A troca fica na auditoria da escola.</p>
+      <p class="small text-body-secondary">O novo director recebe uma palavra-passe, que pode mudar depois no Perfil. A troca fica na auditoria da escola.</p>
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !podeMudar(director)">
           {{ equipa.directores.length ? 'Mudar de director' : 'Criar director' }}

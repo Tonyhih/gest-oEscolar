@@ -16,8 +16,8 @@ import { vRotulos } from '@/directivas/rotulos.js';
 // O número como as pessoas o escrevem para entrar, sem o +244 («923 456 789»)
 const telemovel = (t) => telefoneLegivel(t).replace(/^\+244 /, '');
 
-// Contas da equipa da escola: o sistema gera o utilizador (4 números) e uma palavra-passe provisória,
-// que a pessoa troca por uma só sua no primeiro acesso. A palavra-passe só aparece uma vez (o sistema guarda apenas o hash): entrega-se ou imprime-se
+// Contas da equipa da escola: o sistema gera o utilizador (4 números) e uma palavra-passe,
+// que a pessoa pode mudar depois no perfil. A palavra-passe só aparece uma vez (o sistema guarda apenas o hash): entrega-se ou imprime-se
 // nesse momento; se se perder, gera-se uma nova.
 const auth = useAutenticacao();
 const filtro = ref('');
@@ -137,8 +137,8 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
   <div v-if="credenciais" class="alert alert-success" role="alert">
     <strong>Acesso de {{ credenciais.nome }}</strong>. Entregue estes dados à pessoa ou imprima a folha agora:
-    <strong>a palavra-passe só aparece esta vez</strong> (o sistema não a guarda de forma legível). É provisória: no primeiro
-    acesso, a pessoa escolhe uma só sua. Se se perder, gere uma nova.
+    <strong>a palavra-passe só aparece esta vez</strong> (o sistema não a guarda de forma legível). A pessoa pode
+    mudá-la depois, no Perfil. Se se perder, gere uma nova.
     <dl class="credenciais mt-2 mb-2">
       <dt>Utilizador</dt><dd id="novo-utilizador" class="font-monospace">{{ credenciais.utilizador }}</dd>
       <dt>Palavra-passe</dt><dd id="nova-palavra-passe" class="font-monospace">{{ credenciais.palavraPasse }}</dd>
@@ -261,8 +261,8 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
             </td>
             <td class="small">{{ u.email ?? '—' }}</td><td>{{ NOMES_PERFIL[u.perfil] }}</td>
             <td class="small">
-              <span v-if="u.trocarPalavraPasse" class="badge text-bg-warning-subtle text-warning-emphasis" title="Gerada pelo sistema: a pessoa escolhe a sua no primeiro acesso">Provisória</span>
-              <span v-else-if="u.senhaGerida" class="badge text-bg-primary-subtle text-primary-emphasis" title="Gerada pelo sistema e entregue à pessoa">Gerada</span>
+              <span v-if="u.trocarPalavraPasse" class="badge text-bg-warning-subtle text-warning-emphasis" title="Gerada pelo sistema: a pessoa ainda não entrou com ela">Por usar</span>
+              <span v-else-if="u.senhaGerida" class="badge text-bg-primary-subtle text-primary-emphasis" title="A pessoa entra com a palavra-passe que o sistema gerou">Gerada</span>
               <span v-else class="text-body-secondary" title="Escolhida pelo próprio">Própria</span>
             </td>
             <td><span class="badge" :class="u.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ u.estado }}</span></td>

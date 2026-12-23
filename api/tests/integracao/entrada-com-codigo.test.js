@@ -24,11 +24,11 @@ beforeAll(async () => {
 });
 
 describe('Código de activação antigo no ecrã de entrada', () => {
-  it('aluno: entra com o n.º de processo e o código, a conta é criada, e escolhe a palavra-passe', async () => {
+  it('aluno: entra com o n.º de processo e o código, a conta é criada, e pode mudar a palavra-passe', async () => {
     await codigoAntigo(graca.id, 'QBM4-WFQZ');
     const r = await entrar('lda 101 0007', 'qbm4-wfqz', 'aluno');
     expect(r.status).toBe(200);
-    expect(r.body.utilizador).toMatchObject({ perfil: 'aluno', nome: 'Graça Lukeny', trocarPalavraPasse: true });
+    expect(r.body.utilizador).toMatchObject({ perfil: 'aluno', nome: 'Graça Lukeny', trocarPalavraPasse: false });
     const t = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${r.body.token}`)
       .send({ actual: 'QBM4-WFQZ', nova: 'Graca#2026' });
     expect(t.status).toBe(200);

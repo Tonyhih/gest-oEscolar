@@ -122,7 +122,7 @@ describe('Equipa da escola', () => {
     expect(await new ListaDeAcessosPdf(deps).executar(director)).toBe('PDF');
     expect(registo.pdfs[0].linhas).toEqual([
       { nome: 'Sec', perfil: 'Secretaria', utilizador: 'PJ1', telefone: null, email: null, senha: 'Gerada', gerida: true, activo: true },
-      { nome: 'Prof', perfil: 'Professor(a)', utilizador: '4827', telefone: null, email: null, senha: 'Provisória', gerida: true, activo: true },
+      { nome: 'Prof', perfil: 'Professor(a)', utilizador: '4827', telefone: null, email: null, senha: 'Por usar', gerida: true, activo: true },
     ]);
     expect(registo.auditoria[0]).toMatchObject({ executor: 'transaccao-propria', accao: 'exportar_credenciais', depois: { contas: 2 } });
   });

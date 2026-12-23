@@ -48,7 +48,7 @@ export function pedidoPalavraPasseDirector(d) {
   doc.moveDown(1);
   doc.text(
     'Tomei conhecimento de que a palavra-passe actual deixa de servir, de que as sessões abertas da minha conta '
-    + 'terminam e de que recebo uma palavra-passe provisória, que tenho de trocar no primeiro acesso.',
+    + 'terminam e de que recebo uma palavra-passe nova, que posso mudar no Perfil.',
     x, doc.y, { width: larg, align: 'justify', lineGap: 4 });
   doc.moveDown(1);
   doc.text(`${d.escola.municipio ?? '__________'}, aos ____ de ____________________ de ________.`, x, doc.y, { width: larg });
@@ -66,6 +66,6 @@ export function pedidoPalavraPasseDirector(d) {
   doc.fillColor('#000');
 
   rodape(doc, `Nota gerada pelo sistema PJschool em ${dataCurta(d.hoje)}. `
-    + 'Válida só com a assinatura do(a) Director(a) e o carimbo da escola. A palavra-passe provisória é entregue só ao próprio Director(a).');
+    + 'Válida só com a assinatura do(a) Director(a) e o carimbo da escola. A palavra-passe nova é entregue só ao próprio Director(a).');
   return paraBuffer(doc);
 }

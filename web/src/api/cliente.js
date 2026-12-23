@@ -35,7 +35,7 @@ export class ErroPendente extends ErroApi {
 let obterToken = () => null;
 let aoFalharSessao = () => {};
 
-/** A store de autenticação regista aqui como obter o token e o que fazer com 401/403 de sessão. */
+/** A store de autenticação regista aqui como obter o token e o que fazer com um 401 de sessão. */
 export function configurarCliente({ token, sessaoInvalida }) {
   obterToken = token;
   aoFalharSessao = sessaoInvalida;
@@ -192,7 +192,7 @@ async function verificar(resposta) {
   if (resposta.ok) return resposta;
   const dados = await resposta.json().catch(() => ({}));
   const erro = new ErroApi(dados.mensagem ?? 'Erro inesperado.', resposta.status, dados.codigo, dados.detalhes);
-  if (resposta.status === 401 || erro.codigo === 'TROCAR_PALAVRA_PASSE') aoFalharSessao(erro);
+  if (resposta.status === 401) aoFalharSessao(erro);
   throw erro;
 }
 

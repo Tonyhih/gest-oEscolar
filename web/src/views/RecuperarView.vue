@@ -10,7 +10,7 @@ import PaginaPublica from '@/components/PaginaPublica.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import CodigoRecuperacao from '@/components/CodigoRecuperacao.vue';
 
-// Recuperação automática: o encarregado usa o código de recuperação que guardou no primeiro acesso.
+// Recuperação automática: o encarregado usa o código de recuperação que recebeu quando mudou a palavra-passe.
 // Recebe um código de recuperação novo (o anterior deixa de valer). O aluno usa o n.º de processo (?quem=aluno).
 const route = useRoute();
 const router = useRouter();
@@ -73,7 +73,7 @@ function entrar() {
         <input id="codigo" v-model.trim="codigo" type="text" class="form-control form-control-lg codigo" autocapitalize="characters"
                spellcheck="false" placeholder="ABCD-EFGH-2345" aria-describedby="ajuda-codigo" required
                @input="codigo = codigo.toUpperCase()" />
-        <div id="ajuda-codigo" class="form-text">{{ aluno ? 'Foi-te mostrado quando activaste a conta.' : 'Foi-lhe mostrado quando activou a conta.' }}</div>
+        <div id="ajuda-codigo" class="form-text">{{ aluno ? 'Foi-te mostrado quando mudaste a palavra-passe.' : 'Foi-lhe mostrado quando mudou a palavra-passe.' }}</div>
       </div>
       <div class="mb-3">
         <label for="palavra-passe" class="form-label">Nova palavra-passe</label>

@@ -82,9 +82,9 @@ export class Equipa {
   }
 
   /** A conta do próprio director não é gerida: ele muda a sua em «Palavra-passe». */
-  /** «Provisória», «Gerada» ou «Própria» (ver linhaDeAcesso). */
+  /** «Por usar», «Gerada» ou «Própria» (ver linhaDeAcesso). */
   static estadoSenha(r) {
-    if (r.trocar_palavra_passe) return 'Provisória';
+    if (r.trocar_palavra_passe) return 'Por usar';
     return r.senha_gerida ? 'Gerada' : 'Própria';
   }
 
@@ -97,8 +97,8 @@ export class Equipa {
   }
 
   /**
-   * Uma linha da lista de acessos, sem palavras-passe: «Provisória» (gerada pelo sistema, ainda por trocar),
-   * «Gerada» (contas antigas, fixa) ou «Própria» (escolhida pela pessoa).
+   * Uma linha da lista de acessos, sem palavras-passe: «Por usar» (gerada pelo sistema, a pessoa ainda não entrou),
+   * «Gerada» (a pessoa entra com a que o sistema gerou) ou «Própria» (escolhida pela pessoa).
    */
   static linhaDeAcesso(r) {
     return {

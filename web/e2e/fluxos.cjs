@@ -443,10 +443,10 @@ let processoKiala = '';
     telJoana = (await liJoana.locator('a[href^="tel:"]').innerText()).trim();
     await liJoana.getByRole('button', { name: 'Dar acesso com o telemóvel' }).click();
     const codigo = (await p.locator('.cartao-acesso [data-codigo]').innerText()).trim();
-    if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigo)) throw new Error(`Palavra-passe provisória inesperada: ${codigo}`);
+    if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigo)) throw new Error(`Palavra-passe inesperada: ${codigo}`);
     await liJoana.getByText('activo, ainda não entrou').waitFor();
     await p.screenshot({ path: `${OUT}/15a-codigo-acesso.png`, fullPage: true });
-    ok('secretaria dá acesso à encarregada: a conta fica logo activa (telemóvel e palavra-passe provisória)');
+    ok('secretaria dá acesso à encarregada: a conta fica logo activa (telemóvel e palavra-passe)');
     await p.getByRole('button', { name: 'Sair' }).click();
     await p.waitForURL(/#\/entrar/);
     await p.getByText('Como secretária').waitFor(); // o formulário lembra o último perfil
@@ -458,7 +458,10 @@ let processoKiala = '';
     if ((await p.locator('#email').inputValue()) !== telJoana) throw new Error('O telemóvel da ligação não foi preenchido');
     await p.locator('#palavra-passe').fill(codigo.toLowerCase());
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await p.waitForURL(/#\/trocar-palavra-passe/);
+    // Entra directamente no portal; a palavra-passe muda-se no perfil, quando a pessoa quiser
+    await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
+    await p.goto(p.url().replace(/#.*$/, '#/perfil'));
+    await p.getByRole('link', { name: 'Alterar palavra-passe' }).click();
     await p.getByLabel('Palavra-passe actual').fill(codigo);
     await p.getByLabel('Nova palavra-passe', { exact: true }).fill('Familia#2025');
     await p.getByLabel('Repita a nova palavra-passe').fill('Familia#2025');
@@ -466,7 +469,7 @@ let processoKiala = '';
     await p.getByRole('button', { name: 'Gravar' }).click();
     const recuperacao = (await p.locator('[data-codigo-recuperacao]').innerText()).trim();
     await p.screenshot({ path: `${OUT}/15c-conta-activada.png`, fullPage: true });
-    ok('encarregada entra com o telemóvel e a palavra-passe da folha, escolhe a sua e recebe o código de recuperação');
+    ok('encarregada entra com o telemóvel e a palavra-passe da folha, muda-a no perfil e recebe o código de recuperação');
     await p.getByRole('button', { name: 'Continuar' }).click();
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     await p.locator('[data-grafico-media]').waitFor();
@@ -555,7 +558,9 @@ let processoKiala = '';
     if ((await p.locator('#email').inputValue()) !== 'LDA-101-0007') throw new Error('O n.º de processo da ligação não foi preenchido');
     await p.locator('#palavra-passe').fill(codigoAluno);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await p.waitForURL(/#\/trocar-palavra-passe/);
+    await p.getByRole('heading', { name: 'O meu portal' }).waitFor();
+    await p.goto(p.url().replace(/#.*$/, '#/perfil'));
+    await p.getByRole('link', { name: 'Alterar palavra-passe' }).click();
     await p.getByLabel('Palavra-passe actual').fill(codigoAluno);
     await p.getByLabel('Nova palavra-passe', { exact: true }).fill('Graca#2026');
     await p.getByLabel('Repita a nova palavra-passe').fill('Graca#2026');
@@ -565,7 +570,7 @@ let processoKiala = '';
     await p.getByRole('heading', { name: 'O meu portal' }).waitFor();
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
     await p.locator('[data-quanto-preciso]').getByText('Quanto preciso?').waitFor();
-    ok('aluna entra com o n.º de processo e a palavra-passe da folha, escolhe a sua e entra no seu portal');
+    ok('aluna entra com o n.º de processo e a palavra-passe da folha, vê logo o portal e muda-a no perfil');
     await p.close();
 
     p = await novaPagina(browser);
@@ -1112,19 +1117,21 @@ let processoKiala = '';
     ok('turmas: sem autorização do director, o subdirector pedagógico não cria turmas; o director volta a autorizar');
     await p.close();
 
-    // A professora criada entra com o utilizador numérico (em minúsculas também) e a palavra-passe provisória,
-    // escolhe a sua e, daí em diante, entra com ela; a provisória deixa de servir
+    // A professora criada entra com o utilizador numérico (em minúsculas também) e a palavra-passe que o
+    // director lhe deu, sem ter de a trocar; muda-a no perfil e, daí em diante, entra com a sua
     p = await novaPagina(browser);
     await p.goto(`${URL}#/entrar?perfil=professor`);
     await p.getByLabel('Utilizador, telemóvel ou email').fill(pj.toLowerCase());
     await p.getByLabel('Palavra-passe').fill(senhaGerada);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await p.waitForURL(/#\/trocar-palavra-passe/);
+    await p.getByRole('heading', { name: /Olá/ }).waitFor();
+    await p.goto(p.url().replace(/#.*$/, '#/perfil'));
+    await p.getByRole('link', { name: 'Alterar palavra-passe' }).click();
     await p.getByLabel('Palavra-passe actual').fill(senhaGerada);
     await p.getByLabel('Nova palavra-passe', { exact: true }).fill('Professora#2026');
     await p.getByLabel('Repita a nova palavra-passe').fill('Professora#2026');
     await p.getByRole('button', { name: 'Gravar' }).click();
-    await p.getByRole('heading', { name: /Olá/ }).waitFor();
+    await p.getByText('Palavra-passe alterada.').waitFor();
     await p.close();
     p = await novaPagina(browser);
     await p.goto(`${URL}#/entrar?perfil=professor`);
@@ -1135,7 +1142,7 @@ let processoKiala = '';
     await p.getByLabel('Palavra-passe').fill('Professora#2026');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
-    ok('a conta criada pelo director entra com a provisória, escolhe a sua e passa a entrar com ela (a provisória deixa de servir)');
+    ok('a conta criada pelo director entra sem trocar a palavra-passe, muda-a no perfil e passa a entrar com a sua (a antiga deixa de servir)');
     await p.close();
 
     // 7. Telemóvel (360 px): professora a lançar notas

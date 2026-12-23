@@ -153,9 +153,10 @@ export class ConsultasAcessos {
     return !(await this.#q('SELECT 1 FROM utilizadores WHERE nome_utilizador = $1', [nome])).length;
   }
 
-  /** Palavra-passe provisória (o código): a pessoa escolhe outra ao entrar; as sessões abertas terminam. */
+  /** O código passa a ser a palavra-passe da conta, ainda por usar; as sessões abertas terminam. */
   porPalavraPasseProvisoria(id, hash) {
-    return this.#q(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = true, sessao_versao = sessao_versao + 1
+    return this.#q(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = true, senha_gerida = false,
+      sessao_versao = sessao_versao + 1
       WHERE id = $1`, [id, hash]);
   }
 
@@ -167,11 +168,11 @@ export class ConsultasAcessos {
 
   /** Palavra-passe escolhida pela pessoa (activação e recuperação). */
   definirPalavraPasse(id, hash) {
-    return this.#q('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false WHERE id = $1', [id, hash]);
+    return this.#q('UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false, senha_gerida = false WHERE id = $1', [id, hash]);
   }
 
   definirPalavraPasseETelefone(id, hash, telefoneNormalizado) {
-    return this.#q(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false,
+    return this.#q(`UPDATE utilizadores SET palavra_passe_hash = $2, trocar_palavra_passe = false, senha_gerida = false,
       telefone = coalesce(telefone, $3) WHERE id = $1`, [id, hash, telefoneNormalizado]);
   }
 

@@ -44,6 +44,6 @@ export function eventoDoErro(req, erro) {
   if (codigo === 'BLOQUEADO') return registarEvento(req, 'entrada_recusada_bloqueado', entrada);
   if (codigo === 'LIMITE_DOCUMENTOS') return registarEvento(req, 'limite_documentos');
   if (estado === 401) return registarEvento(req, 'sessao_invalida');
-  if (estado === 403 && codigo !== 'TROCAR_PALAVRA_PASSE') return registarEvento(req, 'acesso_recusado');
+  if (estado === 403) return registarEvento(req, 'acesso_recusado');
   return undefined;
 }

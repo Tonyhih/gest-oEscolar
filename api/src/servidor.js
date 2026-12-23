@@ -21,9 +21,9 @@ quemSouEu(bd).then(({ utilizador, dono }) => {
   else if (utilizador) console.log(`Base de dados: a API está ligada como ${utilizador}, só com permissões sobre os dados.`);
 }).catch(() => {});
 
-// A palavra-passe provisória do administrador ficou nos Logs: avisa enquanto não for trocada (sem a mostrar)
+// A palavra-passe gerada para o administrador ficou nos Logs: avisa enquanto não for mudada (sem a mostrar)
 comContexto(bd, ContextoEscola.sistema(), administradoresPorTrocar).then((n) => {
-  if (n) console.warn('Segurança: o administrador da plataforma ainda usa a palavra-passe provisória escrita nos Logs. Entre e troque-a já.');
+  if (n) console.warn('Segurança: o administrador da plataforma ainda usa a palavra-passe escrita nos Logs. Entre e mude-a já no perfil.');
 }).catch(() => {});
 
 // Encerramento limpo (o Docker envia SIGTERM ao reiniciar): acaba os pedidos, os PDFs e a base de dados

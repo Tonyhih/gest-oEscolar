@@ -32,7 +32,7 @@ export class ConsultasPortal {
   encarregadoParaAlterar(id, escolaId) { return this.#um('SELECT * FROM encarregados WHERE id = $1 AND escola_id = $2 FOR UPDATE', [id, escolaId]); }
   alunoParaAlterar(id, escolaId) { return this.#um('SELECT * FROM alunos WHERE id = $1 AND escola_id = $2 FOR UPDATE', [id, escolaId]); }
 
-  /** Conta do portal com palavra-passe provisória (a pessoa troca-a ao entrar). */
+  /** Conta do portal com a palavra-passe gerada, ainda por usar. */
   inserirConta({ escolaId, nome, email, perfil, hash }) {
     return this.#um(`
       INSERT INTO utilizadores (escola_id, nome, email, perfil, palavra_passe_hash, trocar_palavra_passe)

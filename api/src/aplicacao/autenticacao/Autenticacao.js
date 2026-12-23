@@ -23,6 +23,21 @@ export class CasoDeUsoAutenticacao {
   }
 
   get consultas() { return this.repositorio.consultas; }
+
+  /**
+   * Inicia a sessão de quem acabou de entrar. Ninguém é obrigado a trocar a palavra-passe que recebeu; na primeira
+   * entrada com ela, a conta passa de «ainda não entrou» (trocar_palavra_passe) a «palavra-passe gerada, já em uso»
+   * (senha_gerida). Assim, as folhas novas da turma não substituem a palavra-passe de quem já a usa, e ela continua
+   * a aceitar-se como foi copiada do papel.
+   */
+  async sessaoDaEntrada(u) {
+    if (!u.trocarPalavraPasse) return this.sessoes.iniciar(u);
+    await this.repositorio.emTransaccao(async (uow, eventos) => {
+      await uow.marcarPrimeiraEntrada(u.id);
+      eventos.registar(new DadosAlterados(u, { entidade: 'utilizador', entidadeId: u.id, accao: 'primeira_entrada' }));
+    });
+    return this.sessoes.iniciar({ ...u, trocarPalavraPasse: false, senhaGerida: true });
+  }
 }
 
 /**
@@ -41,7 +56,7 @@ export class Entrar extends CasoDeUsoAutenticacao {
       () => this.#verificarCredenciais(identificador, palavraPasse, forma, perfil));
     const perfilErrado = Entrada.perfilErrado(perfil, utilizador.perfil);
     if (perfilErrado) throw new ErroAplicacao(perfilErrado, 403, 'PERFIL_DIFERENTE');
-    return this.sessoes.iniciar(utilizador);
+    return this.sessaoDaEntrada(utilizador);
   }
 
   /**
@@ -98,7 +113,7 @@ export class RenovarSessao extends CasoDeUsoAutenticacao {
 
 /** Inicia a sessão de uma conta pelo id (entrada com um código de activação antigo). */
 export class IniciarSessaoDaConta extends CasoDeUsoAutenticacao {
-  async executar(id) { return this.sessoes.iniciar(await this.consultas.utilizador(id)); }
+  async executar(id) { return this.sessaoDaEntrada(await this.consultas.utilizador(id)); }
 }
 
 /**
@@ -107,11 +122,9 @@ export class IniciarSessaoDaConta extends CasoDeUsoAutenticacao {
  */
 export class AlterarPalavraPasse extends CasoDeUsoAutenticacao {
   async executar(u, { actual, nova }) {
-    // A palavra-passe gerada pelo sistema é fixa: só o director a repõe (lista em PDF do director)
-    if (u.senhaGerida) throw regra('A sua palavra-passe é gerida pelo director da escola. Para a mudar, peça-lhe que a reponha.');
     const hashActual = await this.consultas.hashDaPalavraPasse(u.id);
-    // A provisória (código ou palavra-passe gerada) aceita-se como foi copiada, tal como na entrada
-    const copiada = u.trocarPalavraPasse ? (this.credenciais.codigoProvisorio(actual) ?? this.credenciais.senhaGerada(actual)) : null;
+    // A que o sistema gerou (código ou palavra-passe) aceita-se como foi copiada, tal como na entrada
+    const copiada = u.trocarPalavraPasse || u.senhaGerida ? (this.credenciais.codigoProvisorio(actual) ?? this.credenciais.senhaGerada(actual)) : null;
     if (!(await this.credenciais.comparar(actual, hashActual))
       && !(copiada && copiada !== actual && await this.credenciais.comparar(copiada, hashActual))) {
       throw regra('A palavra-passe actual está incorrecta.');

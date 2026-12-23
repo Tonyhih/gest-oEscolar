@@ -1,6 +1,6 @@
 // Acesso dos encarregados e dos alunos ao portal: ligação de entrada, mensagem de WhatsApp e estados.
 // A conta fica activa quando a escola gera as credenciais: o telemóvel (ou o n.º de processo) e um código,
-// que é a palavra-passe provisória. No primeiro acesso, a pessoa escolhe a sua palavra-passe.
+// que é a palavra-passe. A pessoa entra logo com ela e pode mudá-la depois, no perfil.
 
 /** Endereço do PJschool (o mesmo onde a escola está a trabalhar). */
 export const enderecoBase = () => `${window.location.origin}${window.location.pathname}`;
@@ -22,7 +22,7 @@ export function mensagemAcesso(f) {
     '',
     `1. Abra: ${ligacaoEntrada('encarregado', telefoneLegivel(f.encarregado.telefoneNormalizado))}`,
     `2. Entre com o seu número de telemóvel e a palavra-passe ${f.codigo}`,
-    '3. Escolha a sua palavra-passe nova.',
+    'Se quiser, mude depois a palavra-passe no seu perfil.',
   ].join('\n');
 }
 
@@ -54,8 +54,6 @@ export function mensagemAcessoAluno(f) {
     '',
     `1. Abre: ${ligacaoEntrada('aluno', f.aluno.numeroProcesso)}`,
     `2. Entra com o teu n.º de processo (${f.aluno.numeroProcesso}) e a palavra-passe ${f.codigo}`,
-    '3. Escolhe a tua palavra-passe nova.',
-    '',
-    'Depois entras sempre com o n.º de processo e a palavra-passe que escolheste.',
+    'Se quiseres, muda depois a palavra-passe no teu perfil.',
   ].join('\n');
 }

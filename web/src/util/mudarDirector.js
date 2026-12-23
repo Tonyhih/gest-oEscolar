@@ -30,7 +30,7 @@ export function podeMudar(form) {
 
 /** Texto da confirmação antes de trocar (o administrador lê exactamente o que vai acontecer). */
 export function textoConfirmacao({ escola, actuais = [], novoNome, anterior }) {
-  const linhas = [`Mudar o director de "${escola}"?`, '', `Novo director: ${novoNome}. Recebe uma palavra-passe provisória e tem de a trocar no primeiro acesso.`];
+  const linhas = [`Mudar o director de "${escola}"?`, '', `Novo director: ${novoNome}. Recebe uma palavra-passe nova, que pode mudar depois no Perfil.`];
   if (actuais.length) {
     const nomes = actuais.map((a) => a.nome).join(', ');
     linhas.push(anterior === 'desactivar' || !anterior
@@ -47,7 +47,7 @@ export function textoConfirmacaoPalavraPasse({ escola, director, comPedido = fal
     `Redefinir a palavra-passe de ${director}, director de "${escola}"?`,
     '',
     'A palavra-passe actual deixa de servir e as sessões abertas terminam.',
-    'É gerada uma palavra-passe provisória, mostrada uma só vez, que o director troca no primeiro acesso.',
+    'É gerada uma palavra-passe nova, mostrada uma só vez, que o director pode mudar depois no Perfil.',
     comPedido ? 'O pedido assinado e carimbado que anexou fica guardado com a redefinição, que fica na auditoria da escola.'
       : 'Sem pedido assinado anexado. A redefinição fica na auditoria da escola.',
   ].join('\n');

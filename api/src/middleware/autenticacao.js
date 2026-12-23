@@ -6,9 +6,8 @@ import { ETAPAS, naEtapa } from './cadeia.js';
 
 /**
  * Exige um token válido e carrega req.utilizador da base de dados.
- * Com trocarPalavraPasse pendente, só as rotas marcadas com permitirTrocaPendente funcionam.
  */
-export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {}) => naEtapa(ETAPAS.AUTENTICACAO, async (req, res, next) => {
+export const exigirAutenticacao = (config) => naEtapa(ETAPAS.AUTENTICACAO, async (req, res, next) => {
   const [tipo, token] = (req.get('authorization') ?? '').split(' ');
   if (tipo !== 'Bearer' || !token) throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
 
@@ -23,9 +22,6 @@ export const exigirAutenticacao = (config, { permitirTrocaPendente = false } = {
   }
   // Sessão terminada com «Sair» (o token pode ter sido copiado antes)
   if (await sessaoTerminada(req.bd, sessao.jti)) throw new ErroAplicacao('Sessão inválida ou expirada.', 401);
-  if (u.trocarPalavraPasse && !permitirTrocaPendente) {
-    throw new ErroAplicacao('Tem de alterar a palavra-passe antes de continuar.', 403, 'TROCAR_PALAVRA_PASSE');
-  }
   req.utilizador = u;
   req.sessao = sessao;
   req.contexto = ContextoEscola.doUtilizador(u);

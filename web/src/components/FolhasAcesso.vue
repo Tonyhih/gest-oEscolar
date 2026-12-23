@@ -45,7 +45,7 @@ defineExpose({ imprimir });
             <ol>
               <li>Aponta a câmara ao código QR (ou abre <strong>{{ enderecoBase() }}</strong> e carrega em «Aluno»).</li>
               <li>Entra com o teu n.º de processo e a palavra-passe abaixo.</li>
-              <li>Escolhe a tua palavra-passe. Depois entras sempre com o n.º de processo e essa palavra-passe.</li>
+              <li>Se quiseres, muda a palavra-passe no teu perfil.</li>
             </ol>
             <p class="sem-qr">N.º de processo</p>
             <p class="codigo">{{ f.aluno.numeroProcesso }}</p>
@@ -59,7 +59,7 @@ defineExpose({ imprimir });
             <ol>
               <li>Abra <strong>{{ enderecoBase() }}</strong> e carregue em «Encarregado».</li>
               <li>Escreva o utilizador e a palavra-passe abaixo.</li>
-              <li>No primeiro acesso, escolha uma palavra-passe só sua.</li>
+              <li>Se quiser, mude a palavra-passe no seu perfil.</li>
             </ol>
             <p class="sem-qr">Utilizador</p>
             <p class="codigo">{{ f.utilizador }}</p>
@@ -73,7 +73,7 @@ defineExpose({ imprimir });
             <ol>
               <li>Aponte a câmara ao código QR (ou abra <strong>{{ enderecoBase() }}</strong> e carregue em «Encarregado»).</li>
               <li>Entre com o seu número de telemóvel e a palavra-passe abaixo.</li>
-              <li>Escolha a sua palavra-passe. Pronto!</li>
+              <li>Pronto! Se quiser, mude a palavra-passe no seu perfil.</li>
             </ol>
             <p class="sem-qr">Telemóvel</p>
             <p class="codigo">{{ telefoneLegivel(f.encarregado.telefoneNormalizado) }}</p>

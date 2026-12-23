@@ -68,22 +68,13 @@ describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
     expect(inexistente.body.mensagem).toBe(errada.body.mensagem);
   });
 
-  it('o director cria uma conta sem email: o sistema gera o utilizador e uma palavra-passe provisória', async () => {
+  it('o director cria uma conta sem email: o sistema gera o utilizador e uma palavra-passe, que não obriga a trocar', async () => {
     const r = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Professora Sem Email', perfil: 'professor' });
     expect(r.status).toBe(201);
     expect(r.body.utilizador).toMatchObject({ email: null, perfil: 'professor', nomeUtilizador: expect.stringMatching(PJ) });
     const { palavraPasse } = r.body;
     const pj = r.body.utilizador.nomeUtilizador;
     expect(problemaPalavraPasse(palavraPasse)).toBeNull();
-
-    // Entra com a provisória, mas tem de escolher a sua antes de usar o sistema
-    const s = await login(pj, palavraPasse, 'professor');
-    expect(s.status).toBe(200);
-    expect(s.body.utilizador).toMatchObject({ trocarPalavraPasse: true, senhaGerida: false });
-    const auth = (req) => req.set('Authorization', `Bearer ${s.body.token}`);
-    const bloqueado = await auth(ctx.anonimo().get('/api/v1/professores/eu'));
-    expect(bloqueado.status).toBe(403);
-    expect(bloqueado.body.codigo).toBe('TROCAR_PALAVRA_PASSE');
 
     // Só o hash fica guardado: ninguém, nem o director, a pode ler depois (revisão de segurança, etapa 05)
     const linha = await ctx.um('SELECT * FROM utilizadores WHERE id = $1', [r.body.utilizador.id]);
@@ -92,13 +83,22 @@ describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
     expect(linha).not.toHaveProperty('senha_cifrada');
     expect(JSON.stringify(linha)).not.toContain(palavraPasse);
 
-    // Escolhe a sua (a provisória aceita-se como foi copiada do papel)
+    // Entra com a que o director lhe deu e usa logo o sistema; a primeira entrada fica na auditoria
+    const s = await login(pj, palavraPasse, 'professor');
+    expect(s.status).toBe(200);
+    expect(s.body.utilizador).toMatchObject({ trocarPalavraPasse: false, senhaGerida: false });
+    const auth = (req) => req.set('Authorization', `Bearer ${s.body.token}`);
+    expect((await auth(ctx.anonimo().get('/api/v1/professores/eu'))).status).toBe(200);
+    expect((await login(pj, palavraPasse, 'professor')).status).toBe(200);
+    expect(await ctx.um(`SELECT count(*)::int AS n FROM auditoria WHERE accao = 'primeira_entrada' AND entidade_id = $1`, [r.body.utilizador.id])).toEqual({ n: 1 });
+
+    // Quando quiser, muda-a no perfil (a actual aceita-se como foi copiada do papel)
     const troca = await auth(ctx.anonimo().post('/api/v1/auth/palavra-passe')).send({ actual: palavraPasse.toLowerCase(), nova: 'MinhaSenha#77' });
     expect(troca.status).toBe(200);
     expect(troca.body.utilizador).toMatchObject({ trocarPalavraPasse: false, senhaGerida: false });
     expect((await ctx.anonimo().get('/api/v1/professores/eu').set('Authorization', `Bearer ${troca.body.token}`)).status).toBe(200);
 
-    // Daí em diante entra com a definitiva (pelo utilizador) e a provisória deixa de servir
+    // Daí em diante entra com a sua (pelo utilizador) e a que o director lhe deu deixa de servir
     expect((await login(pj, 'MinhaSenha#77', 'professor')).status).toBe(200);
     expect((await login(pj, palavraPasse, 'professor')).status).toBe(401);
     expect((await login(pj, palavraPasse.toLowerCase(), 'professor')).status).toBe(401);
@@ -136,7 +136,7 @@ describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
     expect((await ctx.como(A.director).post('/utilizadores').send({ nome: 'Secretária Três', email: 'nao-e-email', perfil: 'secretaria' })).status).toBe(400);
   });
 
-  it('repor gera uma palavra-passe provisória nova (a antiga deixa de entrar); a pessoa volta a escolher a sua', async () => {
+  it('repor gera uma palavra-passe nova (a antiga deixa de entrar); a pessoa pode voltar a mudá-la', async () => {
     const { id, nome_utilizador: pj } = await ctx.um('SELECT id, nome_utilizador FROM utilizadores WHERE email = $1', [A.adao]);
     const r = await ctx.como(A.director).post(`/utilizadores/${id}/repor-palavra-passe`);
     expect(r.status).toBe(200);
@@ -144,7 +144,7 @@ describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
     expect((await login(A.adao, PALAVRA_PASSE)).status).toBe(401);
     const novo = await login(pj, r.body.palavraPasse);
     expect(novo.status).toBe(200);
-    expect(novo.body.utilizador).toMatchObject({ trocarPalavraPasse: true, senhaGerida: false });
+    expect(novo.body.utilizador).toMatchObject({ trocarPalavraPasse: false, senhaGerida: false });
     const troca = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${novo.body.token}`)
       .send({ actual: r.body.palavraPasse, nova: 'AdaoNova#2026' });
     expect(troca.status).toBe(200);
@@ -173,13 +173,13 @@ describe('Utilizadores gerados (4 algarismos)', { timeout: 60000 }, () => {
     expect(a.n).toBe(2); // director da escola A e da escola B (cada um a sua)
   });
 
-  it('a lista de acessos não tem palavras-passe: diz só se é provisória, gerada ou própria, e só da escola do director', async () => {
+  it('a lista de acessos não tem palavras-passe: diz só se está por usar, gerada ou própria, e só da escola do director', async () => {
     const { credenciais } = await import('../../src/aplicacao/utilizadores/index.js');
     const criada = await ctx.como(A.director).post('/utilizadores').send({ nome: 'Coordenadora Lista', perfil: 'coordenador' });
     const dir = await ctx.um('SELECT id, escola_id FROM utilizadores WHERE email = $1', [A.director]);
     const linhas = await credenciais(ctx.bd, { id: dir.id, escolaId: dir.escola_id, perfil: 'director' });
     expect(linhas.find((l) => l.utilizador === criada.body.utilizador.nomeUtilizador))
-      .toMatchObject({ nome: 'Coordenadora Lista', perfil: 'Coordenador(a)', senha: 'Provisória', gerida: true });
+      .toMatchObject({ nome: 'Coordenadora Lista', perfil: 'Coordenador(a)', senha: 'Por usar', gerida: true });
     expect(JSON.stringify(linhas)).not.toContain(criada.body.palavraPasse);
     expect(linhas.find((l) => l.email === A.lurdes)).toMatchObject({ senha: 'Própria', gerida: false });
     expect(linhas.some((l) => l.email === A.director || l.email === B.director)).toBe(false);
