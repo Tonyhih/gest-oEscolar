@@ -123,6 +123,13 @@ async function enviarConfirmacao() {
         </div>
       </section>
       <BloqueioAparelho />
+      <section class="card shadow-sm mb-3">
+        <div class="card-header">Usar sem internet</div>
+        <div class="card-body">
+          <p class="small text-body-secondary">Veja o que está guardado neste telemóvel para abrir sem rede e actualize tudo de uma vez.</p>
+          <RouterLink class="btn btn-outline-primary btn-sm" :to="{ name: 'sem-internet' }">Disponível sem internet</RouterLink>
+        </div>
+      </section>
       <div class="nota small text-body-secondary">
         Os seus dados são geridos pela direcção da escola. Se algo estiver errado (nome, email, n.º de agente ou disciplinas),
         peça a correcção à direcção.

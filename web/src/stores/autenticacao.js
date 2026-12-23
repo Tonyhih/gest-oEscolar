@@ -18,6 +18,25 @@ function tokenExpirado(token) {
   } catch { return false; }
 }
 
+/** Quando o token deixa de valer (exp, em ms), ou null se não se souber. */
+function expiraEm(token) {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return Number.isInteger(exp) ? exp * 1000 : null;
+  } catch { return null; }
+}
+
+/**
+ * Quando acaba a sessão guardada neste aparelho: o que vier primeiro entre o fim do token (7 dias desde a
+ * palavra-passe, na API) e 7 dias desde a última renovação (sem rede). Depois disso é preciso entrar de novo
+ * com a palavra-passe, com internet. Null sem sessão guardada.
+ */
+export function fimDaSessao(guardada = lerGuardada()) {
+  if (!guardada?.token) return null;
+  const limites = [guardada.em + DURACAO_SESSAO, expiraEm(guardada.token)].filter((x) => Number.isFinite(x));
+  return limites.length ? Math.min(...limites) : null;
+}
+
 // localStorage: { token, em } — «em» é quando foi guardada ou renovada (decisão em 02-arquitetura.md)
 function lerGuardada() {
   try {

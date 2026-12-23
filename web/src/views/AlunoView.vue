@@ -9,6 +9,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, kz } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
 import DocumentosAluno from '@/components/DocumentosAluno.vue';
 import HistoricoAluno from '@/components/HistoricoAluno.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
@@ -175,6 +176,8 @@ async function confirmar() {
         <button v-if="ehSecretaria && !edicao" type="button" class="btn btn-outline-primary ms-auto" @click="editar">Editar dados</button>
       </header>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+      <!-- A ficha, os pagamentos e as matrículas deste aluno feitos sem internet -->
+      <RegistosPorEnviar :caminhos="[`/alunos/${id}`, '/matriculas']" :filtro="(i) => i.caminho.startsWith(`/alunos/${id}`) || i.corpo?.aluno === id" />
       <CartaoAcessoAluno v-if="cartaoAluno" :acesso="cartaoAluno" class="mb-3" @fechar="cartaoAluno = null" />
       <CartaoAcesso v-if="cartao" :acesso="cartao" class="mb-3" @fechar="cartao = null" />
 

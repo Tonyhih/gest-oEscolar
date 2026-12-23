@@ -8,6 +8,7 @@ import { vOnda } from '@/directivas/onda.js';
 import Notificacoes from '@/components/Notificacoes.vue';
 import PesquisaRapida from '@/components/PesquisaRapida.vue';
 import EstadoLigacao from '@/components/EstadoLigacao.vue';
+import AvisoSessao from '@/components/AvisoSessao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
 import MenuLateral from '@/components/MenuLateral.vue';
@@ -114,6 +115,7 @@ async function sair() {
     <div class="area" :inert="menuAberto || undefined">
       <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
         <EstadoLigacao />
+        <AvisoSessao />
         <!-- Transição suave entre páginas: o ecrã é refeito quando muda o caminho (outra turma ou disciplina), não a query -->
         <RouterView v-slot="{ Component, route: r }">
           <Transition name="pagina" mode="out-in">

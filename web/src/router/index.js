@@ -79,6 +79,9 @@ export const rotas = [
     meta: { restrita: true, titulo: 'Mapa geral' } },
   { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'),
     meta: { restrita: true, titulo: 'O meu perfil' } },
+  // Todos os perfis com sessão (também o portal): o que está guardado neste aparelho para usar sem rede
+  { path: '/sem-internet', name: 'sem-internet', component: () => import('@/views/SemInternetView.vue'),
+    meta: { portal: true, titulo: 'Disponível sem internet' } },
   { path: '/direccao-turma', name: 'direccao-turma', component: () => import('@/views/DireccaoTurmaView.vue'),
     meta: { restrita: true, titulo: 'Direcção de turma' } },
   { path: '/quadro-honra-especial', name: 'quadro-honra-especial', component: () => import('@/views/QuadroHonraEspecialView.vue'),

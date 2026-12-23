@@ -36,10 +36,14 @@ export function servicoSemInternet() {
       if (!doBuild.includes('index.html')) throw new Error('sw: o index.html não está no build');
       const lista = ['./', ...new Set([...doBuild, ...publicos])].filter((f) => f !== 'sw.js');
       const modelo = readFileSync(join(raiz, 'sw-modelo.js'), 'utf8');
+      // O envio da fila com a aplicação fechada: o mesmo código que os testes usam, sem os «export»
+      const envio = readFileSync(join(raiz, 'src', 'offline', 'envioFila.js'), 'utf8').replace(/^export /gm, '');
+      if (/^import /m.test(envio)) throw new Error('sw: envioFila.js não pode importar nada');
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: modelo.replace('__VERSAO__', hash.digest('hex').slice(0, 16)).replace('__FICHEIROS__', JSON.stringify(lista)),
+        source: modelo.replace('__VERSAO__', hash.digest('hex').slice(0, 16)).replace('__FICHEIROS__', JSON.stringify(lista))
+          .replace('/* __ENVIO_FILA__ */', () => envio),
       });
     },
   };

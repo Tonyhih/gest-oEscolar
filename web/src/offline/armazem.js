@@ -52,7 +52,8 @@ export async function lerResposta(uid, url) {
   return operar('respostas', 'readonly', (s) => s.get(`${uid}|${url}`));
 }
 
-export const respostasDe = (uid) => doUtilizador('respostas', uid);
+// O registo com o que o service worker precisa para enviar a fila (offline/segundoPlano.js) não é uma resposta
+export const respostasDe = async (uid) => (await doUtilizador('respostas', uid)).filter((r) => r.url !== '__envio__');
 
 // ---------------------------------------------------------------- Fila de envios
 

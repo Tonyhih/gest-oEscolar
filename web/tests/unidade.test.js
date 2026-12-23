@@ -145,7 +145,8 @@ describe('guarda de rotas', () => {
     expect(await guarda(auth)({ name: 'inicio', meta: {}, fullPath: '/' })).toEqual({ name: 'portal' });
   });
   it('todas as rotas com sessão e sem página livre (início, trocar palavra-passe) são restritas', () => {
-    const livres = ['inicio', 'trocar-palavra-passe', 'painel'];
+    // «Disponível sem internet» é sobre o aparelho: serve a todas as contas com sessão, também às do portal
+    const livres = ['inicio', 'trocar-palavra-passe', 'painel', 'sem-internet'];
     for (const r of rotas.filter((x) => x.name && !x.meta?.publica && !livres.includes(x.name))) {
       expect(r.meta?.restrita, r.name).toBe(true);
     }

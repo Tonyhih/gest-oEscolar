@@ -7,6 +7,8 @@ import { procurarAlunosGuardados } from '@/offline/alternativas.js';
 import { ComandoOffline } from '@/offline/comandos.js';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1').replace(/\/+$/, '');
+/** O endereço da API (relativo na VPS): o service worker precisa dele para enviar a fila com a aplicação fechada. */
+export const BASE_API = BASE;
 
 export class ErroApi extends Error {
   /**

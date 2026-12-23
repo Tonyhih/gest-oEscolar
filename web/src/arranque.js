@@ -10,8 +10,11 @@ import { criarRouter } from './router/index.js';
 import { useAutenticacao, ligarSessao, vigiarBloqueio } from './stores/autenticacao.js';
 import { ligarSincronizacao } from './offline/fila.js';
 import { prepararSemRede } from './offline/preparar.js';
+import { pedirArmazenamentoPersistente } from './offline/persistente.js';
 import { ligacao } from './offline/estado.js';
-import { api, enviarSaidasPendentes } from './api/cliente.js';
+import { contarFila } from './offline/fila.js';
+import { ouvirEnvioEmSegundoPlano, pedirEnvioEmSegundoPlano } from './offline/segundoPlano.js';
+import { api, BASE_API, enviarSaidasPendentes } from './api/cliente.js';
 
 /** Aplicação (Vue): carregada pelo main.js só quando é precisa (ver paginaInicial.js). */
 export function iniciarAplicacao() {
@@ -30,16 +33,32 @@ export function iniciarAplicacao() {
     app.mount('#app');
     // Modo sem internet: envia o que ficou por enviar, guarda as listas e renova a sessão quando há rede
     ligarSincronizacao();
+    // Android: com registos por enviar, o service worker envia-os quando a rede voltar, mesmo com a aplicação fechada
+    const emSegundoPlano = () => {
+      if (auth.token) pedirEnvioEmSegundoPlano({ uid: auth.uid, token: auth.token, base: BASE_API }).catch(() => {});
+    };
+    ouvirEnvioEmSegundoPlano(async (enviados) => {
+      await contarFila().catch(() => {});
+      if (enviados) {
+        ligacao.enviados = enviados;
+        window.dispatchEvent(new CustomEvent('pjschool:sincronizado', { detail: { enviados } }));
+      }
+    });
     const comRede = () => {
       enviarSaidasPendentes().catch(() => {});
       if (!auth.token) return;
       if (ligacao.semLigacao) api.get('/auth/eu').catch(() => {}); // tira o aviso «Sem internet» se a rede voltou
-      auth.renovar();
+      // Com a sessão renovada, o service worker passa a usar o token novo
+      Promise.resolve(auth.renovar()).finally(emSegundoPlano);
       prepararSemRede(auth);
+      // Que o telemóvel não apague a cópia da aplicação nem os registos por enviar
+      pedirArmazenamentoPersistente().catch(() => {});
     };
     comRede();
     window.addEventListener('pjschool:sessao', () => setTimeout(comRede, 1500));
     window.addEventListener('online', comRede);
+    // Um registo ficou guardado sem rede: é agora que mais importa que o telemóvel não o apague
+    window.addEventListener('pjschool:fila', () => { pedirArmazenamentoPersistente().catch(() => {}); emSegundoPlano(); });
     setInterval(comRede, 30 * 60 * 1000);
   });
 }

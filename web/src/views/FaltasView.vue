@@ -9,6 +9,9 @@ import { data as fData, hoje } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import FiltroRecolhivel from '@/components/FiltroRecolhivel.vue';
+import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
+import { contarFila } from '@/offline/fila.js';
+import { faltasPorEnviar } from '@/offline/porEnviar.js';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
@@ -32,6 +35,8 @@ const siglaDisciplina = computed(() => minhas.value.find((a) => a.disciplina ===
 const resumoFiltro = computed(() => [siglaDisciplina.value, fData(dia.value)].filter(Boolean).join(' · '));
 const faltaram = ref(new Set());
 const vermelhas = ref(new Map()); // matrícula → falta vermelha da aula
+/** As faltas desta aula foram gravadas sem internet e ainda estão no telemóvel (não voltar a marcar). */
+const aulaPorEnviar = ref(false);
 const carregandoDia = ref(false);
 async function carregarDia() {
   if (!disciplina.value) return;
@@ -41,6 +46,11 @@ async function carregarDia() {
     const doDia = todas.filter((f) => f.disciplina === disciplina.value && f.data === dia.value);
     faltaram.value = new Set(doDia.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula));
     vermelhas.value = new Map(doDia.filter((f) => f.tipo === 'disciplinar').map((f) => [f.matricula, f]));
+    // O que foi gravado sem internet nesta aula e ainda está no telemóvel fica por cima do que veio do servidor
+    const fila = faltasPorEnviar(await contarFila().catch(() => []), props.id, disciplina.value, dia.value);
+    aulaPorEnviar.value = Boolean(fila.faltaram || fila.vermelhas.length);
+    if (fila.faltaram) faltaram.value = fila.faltaram;
+    for (const v of fila.vermelhas) vermelhas.value.set(v.matricula, v);
   } catch (e) {
     accao.erro.value = e;
   } finally {
@@ -58,6 +68,8 @@ async function gravarFaltas() {
   const r = await accao.correr(() => recursoFaltas.marcar(props.id, disciplina.value, lista, { data: dia.value }),
     `Faltas de ${fData(dia.value)} gravadas.`);
   if (r) { faltaram.value = new Set(r.filter((f) => f.tipo !== 'disciplinar').map((f) => f.matricula)); if (verResumo.value) resumo.executar(); }
+  // Sem internet (sem resposta e sem erro): ficou na fila do telemóvel
+  aulaPorEnviar.value = r ? false : !accao.erro.value || aulaPorEnviar.value;
 }
 async function faltaVermelha(a) {
   const ocorrencia = prompt(`Falta vermelha (disciplinar) de ${a.nome} em ${fData(dia.value)}.\nDescreva a ocorrência (o encarregado é avisado no portal):`);
@@ -65,6 +77,7 @@ async function faltaVermelha(a) {
   const f = await accao.correr(() => recursoFaltas.marcarDisciplinar(props.id, disciplina.value,
     { matricula: a.matricula, data: dia.value, ocorrencia: ocorrencia.trim() }), `Falta vermelha registada para ${a.nome}.`);
   if (f) { await carregarDia(); if (verResumo.value) { resumo.executar(); disciplinares.executar(); } }
+  else if (!accao.erro.value) await carregarDia(); // sem internet: aparece já como «por enviar»
 }
 
 // ---------------------------------------------------------------- Resumo e justificação (director de turma e director)
@@ -94,6 +107,7 @@ async function justificar(f) {
   <RouterLink :to="{ name: 'turma', params: { id } }" class="small">&larr; Turma</RouterLink>
   <h1 class="h4 my-2">Faltas<template v-if="turma.dados.value"> · {{ turma.dados.value.designacao }}</template></h1>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+  <RegistosPorEnviar :caminhos="[`/turmas/${id}`]" />
 
   <section v-if="minhas.length" class="card shadow-sm mb-3" aria-labelledby="t-registo">
     <div class="card-header"><h2 id="t-registo" class="h6 mb-0">Registar faltas de uma aula</h2></div>
@@ -121,13 +135,14 @@ async function justificar(f) {
                      :checked="faltaram.has(a.matricula) || vermelhas.has(a.matricula)" @change="alternar(a.matricula)" />
               <label class="presenca-nome" :for="`fa-${a.matricula}`"><span class="numero" aria-hidden="true">{{ i + 1 }}</span>{{ a.nome }}</label>
               <span class="presenca-estado" aria-hidden="true">{{ faltaram.has(a.matricula) || vermelhas.has(a.matricula) ? 'Faltou' : 'Presente' }}</span>
-              <span v-if="vermelhas.has(a.matricula)" class="badge text-bg-danger" :title="vermelhas.get(a.matricula).ocorrencia">Falta vermelha</span>
+              <span v-if="vermelhas.has(a.matricula)" class="badge text-bg-danger" :title="vermelhas.get(a.matricula).ocorrencia">Falta vermelha<template v-if="vermelhas.get(a.matricula).porEnviar"> · por enviar</template></span>
               <button v-else type="button" class="btn btn-sm btn-outline-danger" :aria-label="`Falta vermelha a ${a.nome}`" @click="faltaVermelha(a)">Falta vermelha</button>
             </li>
           </ol>
           <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value" @click="gravarFaltas">
             Gravar ({{ faltaram.size }} {{ faltaram.size === 1 ? 'falta' : 'faltas' }})
           </button>
+          <span v-if="aulaPorEnviar" class="badge text-bg-info ms-2" data-aula-por-enviar>Faltas desta aula por enviar</span>
         </template>
       </EstadoPedido>
     </div>
