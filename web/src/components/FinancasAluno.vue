@@ -10,6 +10,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import ReciboProvisorio from '@/components/ReciboProvisorio.vue';
 import { usePorEnviar } from '@/offline/porEnviar.js';
 import { cobrancasPorEnviar, codigoProvisorio, dadosReciboProvisorio } from '@/util/reciboProvisorio.js';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 // Ficha financeira de um aluno: propinas e emolumentos, registo de pagamentos e recibos
 const props = defineProps({ alunoId: { type: String, required: true } });
@@ -109,7 +110,7 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
           <h3 class="h6">Por pagar</h3>
           <p v-if="!pendentes.length" class="small text-body-secondary">Nada por pagar.</p>
           <form v-else @submit.prevent="pagar">
-            <div class="table-responsive">
+            <div v-rotulos="1" class="table-responsive tabela-cartoes">
               <table class="table table-sm align-middle small mb-2">
                 <thead><tr><th scope="col"><span class="visually-hidden">Escolher</span></th><th>Descrição</th><th>Vencimento</th><th class="text-end">Valor</th><th class="text-end">Multa</th><th v-if="ehDirector"></th></tr></thead>
                 <tbody>

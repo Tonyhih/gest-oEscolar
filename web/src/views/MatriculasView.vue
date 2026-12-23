@@ -11,6 +11,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
 import CartaoAcesso from '@/components/CartaoAcesso.vue';
+import { vRotulos } from '@/directivas/rotulos.js';
 
 const auth = useAutenticacao();
 const ehSecretaria = computed(() => auth.temPerfil('secretaria', 'subdirector_administrativo'));
@@ -266,7 +267,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
         </details>
 
         <template v-if="linhas.length">
-          <div class="table-responsive mt-3">
+          <div v-rotulos="1" class="table-responsive tabela-cartoes mt-3">
             <table class="table table-sm align-middle mb-0">
               <caption class="small">{{ linhas.length }} {{ linhas.length === 1 ? 'aluno' : 'alunos' }} na lista<template v-if="comErros.length"> · {{ comErros.length }} com erros</template></caption>
               <thead><tr><th>Linha</th><th>Nome</th><th>Nascimento</th><th>Sexo</th><th>Encarregado</th><th class="d-none d-md-table-cell"></th></tr></thead>
@@ -314,7 +315,7 @@ const ESTADOS = { activa: 'text-bg-success', anulada: 'text-bg-secondary', trans
     <EstadoPedido v-else :carregando="lista.carregando.value" :erro="lista.erro.value" :vazio="filtradas.length === 0"
                   :texto-vazio="pesquisa ? 'Nenhum aluno desta turma corresponde à pesquisa.' : (filtroTurma === TODAS ? 'Não há matrículas no ano lectivo activo.' : 'Esta turma ainda não tem alunos matriculados.')"
                   @repetir="lista.executar()">
-      <div class="table-responsive card shadow-sm">
+      <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
         <table class="table table-sm table-hover mb-0 align-middle">
           <caption class="small px-2">{{ filtradas.length }} matrículas</caption>
           <thead><tr><th>Aluno</th><th>Processo</th><th>Turma</th><th>Tipo</th><th>Estado</th><th>Data</th></tr></thead>

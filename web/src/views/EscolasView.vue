@@ -10,6 +10,8 @@ import LogotipoEscola from '@/components/LogotipoEscola.vue';
 import { localNaLista, siglaDaProvincia } from '@/util/angola.js';
 import { telefoneLegivel } from '@/util/acessoPortal.js';
 import { FORMATOS_LOGOTIPO, reduzirLogotipo } from '@/util/logotipo.js';
+import { vRotulos } from '@/directivas/rotulos.js';
+import { mostrarNoEcra } from '@/util/ecra.js';
 
 const { dados, carregando, erro, executar } = usePedido(() => recursoPlataforma.escolas({ limite: 100 }), { inicial: { dados: [] } });
 const accao = useAccao();
@@ -53,6 +55,7 @@ const edicao = reactive({ escolaId: null, nome: '', novoNome: '', provincia: '',
 function abrirEdicao(escola) {
   fecharDirector();
   Object.assign(edicao, { escolaId: escola.id, nome: escola.nome, novoNome: escola.nome, provincia: escola.provincia, municipio: escola.municipio });
+  mostrarNoEcra('edicao-titulo');
 }
 async function gravarNome() {
   const nome = edicao.novoNome.trim().replace(/\s+/g, ' ');
@@ -86,6 +89,7 @@ async function abrirDirector(escola) {
   Object.assign(director, { escolaId: escola.id, utilizadorId: '', nome: '', email: '', telefone: '', anterior: 'desactivar' });
   equipa.value = null;
   erroEquipa.value = null;
+  mostrarNoEcra('dir-titulo');
   try {
     equipa.value = await recursoPlataforma.equipa(escola.id);
     director.modo = equipa.value.equipa.length ? 'equipa' : 'nova';
@@ -112,6 +116,7 @@ async function mudarDirector() {
     anteriores.value = r.anteriores ?? [];
     fecharDirector();
     executar();
+    mostrarNoEcra('escola-credenciais');
   }
 }
 
@@ -125,7 +130,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   </div>
   <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
 
-  <div v-if="credenciais" class="alert alert-warning" role="alert">
+  <div v-if="credenciais" id="escola-credenciais" class="alert alert-warning" role="alert">
     <strong>Conta do director pronta: {{ credenciais.nome }}.</strong> Entregue estes dados ao director; a palavra-passe não volta a ser mostrada.
     No primeiro acesso, o director escolhe uma palavra-passe só dele.
     <div class="mt-2 font-monospace">Utilizador: {{ credenciais.utilizador ?? '—' }}<br /><template v-if="credenciais.telefone">Ou o telemóvel: {{ credenciais.telefone }}<br /></template>Ou o email: {{ credenciais.email ?? '—' }}<br />Palavra-passe provisória: {{ credenciais.palavraPasse }}</div>
@@ -169,7 +174,7 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
   </form>
 
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0" @repetir="executar()">
-    <div class="table-responsive card shadow-sm">
+    <div v-rotulos class="table-responsive tabela-cartoes card shadow-sm">
       <table class="table table-hover mb-0 align-middle">
         <thead><tr><th>Escola</th><th>Director</th><th>Local</th><th>Níveis</th><th class="text-end">Alunos</th><th class="text-end">Turmas</th><th>Estado</th><th></th></tr></thead>
         <tbody>

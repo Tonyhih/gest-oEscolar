@@ -36,7 +36,7 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 </template>
 
 <style scoped>
-.pagina-publica { min-height: 100vh; background: var(--ge-moldura); }
+.pagina-publica { min-height: 100vh; min-height: 100dvh; background: var(--ge-moldura); }
 /* A barra fica alinhada com a borda do cartão azul por baixo, e a altura acompanha o logótipo */
 .pagina-publica { --logo: 104px; --margem: 0.75rem; --barra-y: 0.75rem; --barra-topo: 0.4rem; }
 .topo { display: flex; align-items: center; min-height: calc(var(--logo) + var(--barra-topo) + var(--barra-y)); padding: max(var(--barra-topo), env(safe-area-inset-top)) var(--margem) var(--barra-y); background: var(--ge-azul-fundo); }
@@ -45,7 +45,8 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
 .marca-school { color: var(--ge-amarelo); }
 .palco {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
-  min-height: calc(100vh - var(--logo) - var(--barra-topo) - var(--barra-y) - 2 * var(--margem)); margin: var(--margem); padding: 2rem 1rem; border-radius: 18px;
+  min-height: calc(100vh - var(--logo) - var(--barra-topo) - var(--barra-y) - 2 * var(--margem));
+  min-height: calc(100dvh - var(--logo) - var(--barra-topo) - var(--barra-y) - 2 * var(--margem)); margin: var(--margem); padding: 2rem 1rem; border-radius: 18px;
   background: radial-gradient(120% 90% at 85% 10%, #1565c0 0%, #0d47a1 60%, #0a3680 100%);
 }
 .cartao { width: 100%; max-width: 28rem; padding: 2rem; border-radius: 1.25rem; background: var(--bs-body-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); }
