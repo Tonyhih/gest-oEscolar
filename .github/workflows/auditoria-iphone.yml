@@ -10,8 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: main, l: 414, a: 808, so: 'admin,director,subped,subadm' }
-          - { ref: main, l: 414, a: 808, so: 'secretaria,professor,aluno,profdem,dirdem' }
+          - { ref: claude/ecra-iphone, l: 390, a: 844, so: 'admin,director,secretaria' }
+          - { ref: claude/ecra-iphone, l: 414, a: 896, so: 'dirdem,professor,aluno,subadm' }
+          - { ref: main, l: 390, a: 844, so: 'admin,director' }
     steps:
       - uses: actions/checkout@v7
         with: { path: auditoria }
@@ -27,12 +28,15 @@ jobs:
           wait $a; wait $b
       - name: Browsers
         timeout-minutes: 4
-        run: cd app/web && npx playwright install --with-deps chromium webkit | tail -3
+        run: cd app/web && for i in 1 2 3; do timeout 75 npx playwright install --with-deps chromium webkit | tail -1 && break; done
       - name: Servidores
         run: |
           cd app/api && nohup npm run dev:memoria > ../../api.log 2>&1 &
           cd app/web && nohup npm run preview -- --port 4173 --strictPort > ../../web.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude && curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+      - name: Teste do iPhone
+        continue-on-error: true
+        run: cp -n auditoria/web/e2e/iphone.cjs app/web/e2e/ 2>/dev/null; cd app/web && node e2e/iphone.cjs 2>&1 | head -60
       - name: Fluxos (enchem os dados)
         continue-on-error: true
         run: cd app/web && timeout 170 npm run e2e 2>&1 | tail -2
