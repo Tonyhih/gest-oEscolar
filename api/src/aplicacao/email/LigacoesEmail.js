@@ -3,8 +3,8 @@ import { ErroAplicacao, regra } from '../../middleware/erros.js';
 import { mensagemConfirmacao, mensagemRecuperacao } from './mensagens.js';
 import { Entrada } from '../../dominio/autenticacao/index.js';
 
-/** O utilizador (4 algarismos) com que a pessoa da equipa entra: o email já não abre a sessão dela. */
-const utilizadorDaEquipa = (conta) => (Entrada.entraComEmail(conta.perfil) ? null : conta.nome_utilizador ?? null);
+/** O utilizador (4 algarismos) da pessoa da equipa, que o email lembra (entra também com o telemóvel ou o email). */
+const utilizadorDaEquipa = (conta) => (Entrada.daEquipa(conta.perfil) ? conta.nome_utilizador ?? null : null);
 import { DadosAlterados, EventosDaOperacao } from '../../dominio/partilhado/eventos.js';
 
 // Prazos e limites das ligações enviadas por email

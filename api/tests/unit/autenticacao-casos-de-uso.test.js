@@ -125,15 +125,13 @@ describe('Entrar', () => {
     expect([e.estado, e.message, registo.gastou, registo.falhas]).toEqual([401, 'Email ou palavra-passe incorrectos.', true, 1]);
   });
 
-  it('a equipa não entra com o email: com a palavra-passe certa, a mensagem diz o utilizador', async () => {
+  it('a equipa entra também com o email; com a palavra-passe errada, a mensagem do email', async () => {
     const professora = { id: 'u1', perfil: 'professor', palavra_passe_hash: 'hash:Certa123', estado: 'activo' };
     const { deps } = autenticacaoFalsa([professora], { utilizador: async () => ({ id: 'u1', perfil: 'professor', nomeUtilizador: '4827' }) });
-    const e = await erro(new Entrar(deps).executar({ email: 'ana@escola.ao', palavraPasse: 'Certa123', perfil: 'professor' }));
-    expect([e.estado, e.codigo, e.message]).toEqual([403, 'ENTRAR_SEM_EMAIL',
-      'A equipa da escola já não entra com o email. Entre com o seu utilizador, 4827, ou com o seu número de telemóvel.']);
-    // Com a palavra-passe errada, a mensagem de sempre (não revela que o email é de alguém da equipa)
-    expect((await erro(new Entrar(deps).executar({ email: 'ana@escola.ao', palavraPasse: 'Errada1' }))).estado).toBe(401);
-    expect(Entrada.entraComEmail('admin_plataforma') && Entrada.entraComEmail('encarregado') && !Entrada.entraComEmail('director')).toBe(true);
+    await new Entrar(deps).executar({ email: 'ana@escola.ao', palavraPasse: 'Certa123', perfil: 'professor' });
+    const e = await erro(new Entrar(deps).executar({ email: 'ana@escola.ao', palavraPasse: 'Errada1' }));
+    expect([e.estado, e.message]).toEqual([401, 'Email ou palavra-passe incorrectos.']);
+    expect(Entrada.daEquipa('director') && !Entrada.daEquipa('admin_plataforma') && !Entrada.daEquipa('encarregado')).toBe(true);
   });
 
   it('o mesmo telemóvel na equipa e num encarregado: a opção escolhida vem primeiro e a palavra-passe decide', async () => {

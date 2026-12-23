@@ -63,7 +63,7 @@ paths:
               required: [email, palavraPasse]
               additionalProperties: false
               properties:
-                email: { type: string, description: 'Utilizador gerado (4 números) ou telemóvel sem o +244 (equipa da escola), telemóvel (encarregado), n.º de processo (aluno, RF83) ou email (plataforma, encarregado, aluno). A equipa da escola não entra com o email', example: '4827' }
+                email: { type: string, description: 'Utilizador gerado (4 números) ou telemóvel sem o +244 (equipa da escola), telemóvel (encarregado), n.º de processo (aluno, RF83) ou email (todas as contas que o tenham, incluindo a equipa da escola)', example: '4827' }
                 palavraPasse: { type: string, minLength: 1 }
                 perfil: { type: string, enum: [director, professor, secretaria, aluno, encarregado] }
       responses:
@@ -78,7 +78,7 @@ paths:
                   utilizador: { $ref: '#/components/schemas/UtilizadorSessao' }
         '400': { $ref: '#/components/responses/Invalido' }
         '401': { $ref: '#/components/responses/NaoAutenticado' }
-        '403': { description: 'Palavra-passe certa, mas PERFIL_DIFERENTE (a mensagem diz a opção certa) ou ENTRAR_SEM_EMAIL (equipa da escola com o email: a mensagem diz o utilizador com que entrar)' }
+        '403': { description: 'Palavra-passe certa, mas PERFIL_DIFERENTE (a mensagem diz a opção certa)' }
         '429': { $ref: '#/components/responses/Limite' }
   /auth/eu:
     get:

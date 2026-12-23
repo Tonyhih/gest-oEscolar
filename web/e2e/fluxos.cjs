@@ -42,7 +42,7 @@ function perfilDe(email) {
   if (email.endsWith('@familia.test')) return 'encarregado';
   return 'professor';
 }
-// A equipa da escola entra com o utilizador (ou o telemóvel), não com o email: os números fixos das contas de
+// A equipa da escola entra com o utilizador, o telemóvel ou o email; os testes usam os números fixos das contas de
 // teste (NUMEROS_DEMO em api/scripts/demonstracao/seed.js)
 const NUMEROS = {
   'director@lda101.test': '1011', 'subpedagogico@lda101.test': '1012', 'subadministrativo@lda101.test': '1013',
@@ -124,12 +124,12 @@ let processoKiala = '';
       site.close();
       ok(`dentro da moldura de outro site a aplicação ${recusada ? 'é recusada pelo browser' : saiuDaMoldura ? 'sai da moldura' : 'fica escondida'}`);
     }
-    await p.getByLabel('Utilizador ou telemóvel').fill('secretaria@lda101.test');
-    await p.getByLabel('Palavra-passe').fill(PW);
+    await p.getByLabel('Utilizador, telemóvel ou email').fill('secretaria@lda101.test');
+    await p.getByLabel('Palavra-passe').fill('errada');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await p.getByText('A equipa da escola já não entra com o email. Entre com o seu utilizador, 1014, ou com o seu número de telemóvel.').waitFor();
-    ok('com o email e a palavra-passe certa, a equipa vê o utilizador com que deve entrar');
-    await p.getByLabel('Utilizador ou telemóvel').fill('1014');
+    await p.getByText('Email ou palavra-passe incorrectos.').waitFor();
+    ok('com o email e a palavra-passe errada, a equipa vê a mensagem do email');
+    await p.getByLabel('Utilizador, telemóvel ou email').fill('1014');
     await p.getByLabel('Palavra-passe').fill('errada');
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByText('Utilizador ou palavra-passe incorrectos.').waitFor();
@@ -147,9 +147,12 @@ let processoKiala = '';
     ok('a conta da secretaria não entra pela opção «Professor»');
     await p.getByRole('button', { name: 'Escolher outro perfil' }).click();
     await p.getByRole('dialog', { name: 'Aceder à sua conta como:' }).getByRole('button', { name: /^Secretária/ }).click();
+    // A equipa entra também com o email (além do utilizador e do telemóvel)
+    await p.getByLabel('Utilizador, telemóvel ou email').fill('secretaria@lda101.test');
+    await p.getByLabel('Palavra-passe').fill(PW);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByRole('heading', { name: /Olá/ }).waitFor();
-    ok('secretaria entra');
+    ok('secretaria entra com o email');
 
     // Bloqueio do aparelho: 5 minutos sem uso (simulados) e a aplicação pede o PIN; o errado conta as tentativas
     await p.evaluate(() => localStorage.setItem('pjschool.actividade', String(Date.now() - 6 * 60 * 1000)));
@@ -1113,7 +1116,7 @@ let processoKiala = '';
     // escolhe a sua e, daí em diante, entra com ela; a provisória deixa de servir
     p = await novaPagina(browser);
     await p.goto(`${URL}#/entrar?perfil=professor`);
-    await p.getByLabel('Utilizador ou telemóvel').fill(pj.toLowerCase());
+    await p.getByLabel('Utilizador, telemóvel ou email').fill(pj.toLowerCase());
     await p.getByLabel('Palavra-passe').fill(senhaGerada);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.waitForURL(/#\/trocar-palavra-passe/);
@@ -1125,7 +1128,7 @@ let processoKiala = '';
     await p.close();
     p = await novaPagina(browser);
     await p.goto(`${URL}#/entrar?perfil=professor`);
-    await p.getByLabel('Utilizador ou telemóvel').fill(pj);
+    await p.getByLabel('Utilizador, telemóvel ou email').fill(pj);
     await p.getByLabel('Palavra-passe').fill(senhaGerada);
     await p.getByRole('button', { name: 'Entrar', exact: true }).click();
     await p.getByText('Utilizador ou palavra-passe incorrectos.').waitFor();

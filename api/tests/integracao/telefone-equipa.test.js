@@ -25,11 +25,13 @@ describe('Telemóvel da equipa', () => {
     expect((await entrar(r.body.utilizador.nomeUtilizador, r.body.palavraPasse, 'professor')).status).toBe(200);
   });
 
-  it('com o email e a palavra-passe certa, a equipa é mandada entrar com o utilizador; errada, a mensagem de sempre', async () => {
-    const certa = await entrar(A.secretaria, PALAVRA_PASSE, 'secretaria');
+  it('a equipa entra também com o email (maiúsculas e espaços também); errada, a mensagem de sempre', async () => {
     const numero = await ctx.numero(A.secretaria);
-    expect([certa.status, certa.body.codigo]).toEqual([403, 'ENTRAR_SEM_EMAIL']);
-    expect(certa.body.mensagem).toContain(`utilizador, ${numero},`);
+    for (const escrito of [A.secretaria, ` ${A.secretaria.toUpperCase()} `]) {
+      const certa = await entrar(escrito, PALAVRA_PASSE, 'secretaria');
+      expect(certa.status, escrito).toBe(200);
+      expect(certa.body.utilizador.nomeUtilizador).toBe(numero);
+    }
     const errada = await entrar(A.secretaria, 'Errada#2026', 'secretaria');
     expect([errada.status, errada.body.mensagem]).toEqual([401, 'Email ou palavra-passe incorrectos.']);
     // A administração da plataforma continua a entrar com o email

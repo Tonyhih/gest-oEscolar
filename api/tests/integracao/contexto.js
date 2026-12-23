@@ -63,8 +63,8 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
       return tokens.get(email);
     },
     /**
-     * A equipa da escola não entra com o email: os testes nomeiam a conta pelo email e entram com o número
-     * dela (4827). Outros identificadores (telemóvel, processo, email do encarregado ou da plataforma) ficam.
+     * Os testes nomeiam a conta da equipa pelo email e entram com o número dela (4827), a forma principal de
+     * entrar. Outros identificadores (telemóvel, processo, email do encarregado ou da plataforma) ficam.
      */
     async numero(email) {
       if (typeof email !== 'string' || !email.includes('@')) return email;

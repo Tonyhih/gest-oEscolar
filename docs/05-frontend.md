@@ -142,7 +142,7 @@ Utilizadores de teste (palavra-passe `Teste#2026`):
 | 2015 | marta@hbo201.test | Professora do técnico-profissional (MAT, TIC, PROG) |
 | utilizador aleatório | director@dem301.test, secretaria@dem301.test | Escola de demonstração (só na API em memória e no seed de desenvolvimento) |
 
-A equipa da escola entra com o utilizador (4 algarismos) ou o telemóvel, não com o email. Nas contas de teste acima o número é fixo (`NUMEROS_DEMO` em `api/scripts/demonstracao/seed.js`); nas outras é aleatório, gerado pela base de dados, e o director vê-o em Utilizadores e na lista de acessos em PDF. A API em memória escreve-os ao arrancar.
+A equipa da escola entra com o utilizador (4 algarismos), o telemóvel ou o email. Nas contas de teste acima o número é fixo (`NUMEROS_DEMO` em `api/scripts/demonstracao/seed.js`); nas outras é aleatório, gerado pela base de dados, e o director vê-o em Utilizadores e na lista de acessos em PDF. A API em memória escreve-os ao arrancar.
 | prof.lp@dem301.test, prof.mat@dem301.test, … (`prof.<sigla>@dem301.test`) | Os 12 professores da 7.ª A de demonstração (40 alunos, sem notas): LP, MAT, ING, BIO, FIS, QUI, GEO, HIS, EF, EMC, EVP e EL. O de LP é o director de turma. |
 
 ## 6. Publicação (GitHub Pages)
