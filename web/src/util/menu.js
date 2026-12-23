@@ -6,13 +6,32 @@ import { painelDe } from './paineisAntigos.js';
 /** Perfis cujas turmas ficam num separador da Configuração, e não no menu. */
 export const TURMAS_NA_CONFIGURACAO = ['director'];
 
+/** Perfis com o grupo «Criar uma turma» no menu: os seis passos para pôr uma turma a funcionar, por ordem. */
+export const PASSOS_TURMA_NO_MENU = ['director'];
+
+/**
+ * Os seis passos para pôr uma turma a funcionar, pela ordem em que se fazem. Os três primeiros abrem um separador
+ * da Configuração (por isso levam a query); o 6.º é a página das credenciais, que pede a turma.
+ */
+const PASSOS_TURMA = [
+  { id: 'passo-ano', nome: 'configuracao', query: { separador: 'anos' }, texto: 'Ano lectivo' },
+  { id: 'passo-turma', nome: 'configuracao', query: { separador: 'turmas' }, texto: 'Nova turma' },
+  { id: 'passo-dt', nome: 'configuracao', query: { separador: 'turmas', filtro: 'sem-dt' }, texto: 'Director de turma' },
+  { id: 'passo-distribuicao', nome: 'distribuicao', texto: 'Distribuição' },
+  { id: 'passo-matriculas', nome: 'matriculas', texto: 'Matrículas' },
+  { id: 'passo-credenciais', nome: 'credenciais', texto: 'Credenciais' },
+];
+
+/** Chave única de um item do menu: o id, quando há mais de um item para a mesma rota, ou o nome da rota. */
+export const chaveItem = (item) => item.id ?? item.nome;
+
 /**
  * Grupos do menu para um perfil.
  * @param {string} perfil
  * @param {{ ehDirectorTurma?: boolean, painel?: { vista: string | null, paginas: string[] },
  *   propinas?: boolean, avaliacao?: 'notas'|'descritiva'|'estagio' }} [opcoes]
  *   painel: o da sessão (sem ele, o do perfil); propinas e avaliacao só contam no portal (encarregado e aluno)
- * @returns {{ titulo: string | null, itens: { nome: string, texto: string }[] }[]}
+ * @returns {{ titulo: string | null, itens: { nome: string, texto: string, id?: string, query?: object, passo?: number }[] }[]}
  */
 export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesPortal } = {}) {
   if (!perfil) return [];
@@ -27,9 +46,17 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
   if (!vista) return [];
 
   const professor = vista === 'professor';
+  // O director tem os passos da turma num grupo próprio: Distribuição e Matrículas saem dos outros grupos
+  const comPassos = PASSOS_TURMA_NO_MENU.includes(perfil);
+  const foraDosPassos = (nome, texto) => (comPassos ? [] : item(nome, texto));
+  const passos = comPassos
+    ? PASSOS_TURMA.filter((p) => ve(p.nome)).map((p) => ({ ...p, passo: PASSOS_TURMA.indexOf(p) + 1 }))
+    : [];
   const grupos = [
     // O Início fica no topo (sem título de grupo); o Painel passou para dentro dele
     { titulo: null, itens: professor ? [] : [{ nome: 'inicio', texto: 'Início' }] },
+    // Logo a seguir ao Início: os passos para pôr uma turma a funcionar, numerados pela ordem em que se fazem
+    { titulo: 'Criar uma turma', itens: passos },
     {
       titulo: professor ? 'Turmas e avaliação' : 'Avaliação',
       itens: [
@@ -40,7 +67,7 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
         ...item('lancar-notas', 'Lançar notas'),
         ...item('mapa-geral', 'Mapa geral'),
         // Distribuição dos professores pelas disciplinas e turmas
-        ...item('distribuicao', 'Distribuição'),
+        ...foraDosPassos('distribuicao', 'Distribuição'),
         // Acesso mestre: o director liga-o para alterar as notas de qualquer turma
         ...item('mestre', 'Acesso mestre'),
       ],
@@ -51,7 +78,7 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
         ...item('alunos', 'Alunos'),
         // Pedidos de acesso ao portal dos encarregados (antes só se abriam pelo aviso do início)
         ...item('acessos-portal', 'Pedidos de acesso'),
-        ...item('matriculas', 'Matrículas'),
+        ...foraDosPassos('matriculas', 'Matrículas'),
         ...item('pagamentos', 'Pagamentos'),
         ...item('pedidos-documentos', 'Documentos'),
         ...item('estagios', 'Estágios'),
@@ -90,6 +117,25 @@ function gruposPortal(perfil, { propinas = true, avaliacao = 'notas' } = {}) {
     },
     { titulo: 'Escola', itens: [{ nome: 'portal-avisos', texto: 'Avisos' }, { nome: 'portal-escola', texto: 'Contactos' }] },
   ];
+}
+
+/**
+ * O item do menu activo na rota actual (a chave dele), ou null. Entre os itens da mesma rota ganha o que tem
+ * mais valores da query iguais aos do endereço (Configuração › Turmas com o filtro «sem director de turma» é o
+ * passo 3, sem o filtro é o passo 2); um item sem query só ganha se nenhum com query servir.
+ * @param {{ itens: object[] }[]} grupos
+ * @param {{ name?: string | symbol | null, query?: object }} rota
+ */
+export function itemActivo(grupos, rota) {
+  let melhor = null;
+  let pontos = -1;
+  for (const i of grupos.flatMap((g) => g.itens)) {
+    if (i.nome !== rota.name) continue;
+    const chaves = Object.keys(i.query ?? {});
+    if (!chaves.every((k) => (rota.query?.[k] ?? '') === i.query[k])) continue;
+    if (chaves.length > pontos) { melhor = chaveItem(i); pontos = chaves.length; }
+  }
+  return melhor;
 }
 
 /** Os itens do menu, sem grupos, pela ordem em que aparecem. */

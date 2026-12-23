@@ -15,7 +15,7 @@ import MenuLateral from '@/components/MenuLateral.vue';
 import CartaoUtilizador from '@/components/CartaoUtilizador.vue';
 import { contarFila } from '@/offline/fila.js';
 import { ligacao } from '@/offline/estado.js';
-import { gruposMenu } from '@/util/menu.js';
+import { gruposMenu, itemActivo } from '@/util/menu.js';
 import { usePortal } from '@/stores/portal.js';
 import { pedidosAcesso as recursoPedidosAcesso } from '@/api/recursos/acessos.js';
 import { chaveEcra } from '@/util/ecra.js';
@@ -34,6 +34,8 @@ const grupos = computed(() => (!auth.autenticado || auth.trocaPendente ? []
     propinas: !portal.resumo || portal.resumo.financas !== null,
     avaliacao: portal.resumo?.tipo,
   })));
+// O item activo do menu: só um, mesmo quando vários abrem a Configuração (os passos de «Criar uma turma»)
+const itemMenuActivo = computed(() => itemActivo(grupos.value, { name: route.name, query: route.query }));
 
 // Pedidos de acesso ao portal por tratar: o número aparece no menu (conta-se ao entrar e ao sair da página dos pedidos)
 const verPedidos = computed(() => auth.autenticado && !auth.trocaPendente && auth.podeVer('acessos-portal'));
@@ -106,7 +108,8 @@ async function sair() {
 
       <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
         <PesquisaRapida v-if="pesquisaAlunos" ref="pesquisa" />
-        <MenuLateral :grupos="grupos" :mestre="auth.mestre" :pedidos-acesso="pedidosAcesso" :avisos-por-ler="portal.naoLidos" />
+        <MenuLateral :grupos="grupos" :mestre="auth.mestre" :pedidos-acesso="pedidosAcesso" :avisos-por-ler="portal.naoLidos"
+                     :activo="itemMenuActivo" />
 
         <CartaoUtilizador :nome="auth.utilizador.nome" :perfil="NOMES_PERFIL[auth.perfil]" :senha-gerida="auth.senhaGerida" @sair="sair" />
       </div>

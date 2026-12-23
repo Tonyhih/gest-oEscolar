@@ -3,9 +3,10 @@
 // Quem decide os grupos e conta os números é App.vue (util/menu.js, os pedidos de acesso, os avisos do portal).
 import IconeMenu from '@/components/IconeMenu.vue';
 import { vOnda } from '@/directivas/onda.js';
+import { chaveItem } from '@/util/menu.js';
 
 defineProps({
-  /** [{ titulo?, itens: [{ nome, texto }] }], de util/menu.js. */
+  /** [{ titulo?, itens: [{ nome, texto, id?, query?, passo? }] }], de util/menu.js. */
   grupos: { type: Array, required: true },
   /** Acesso mestre activo: marca o item «mestre». */
   mestre: { type: Boolean, default: false },
@@ -13,24 +14,29 @@ defineProps({
   pedidosAcesso: { type: Number, default: 0 },
   /** Avisos do portal por ler. */
   avisosPorLer: { type: Number, default: 0 },
+  /** Chave do item activo (util/menu.js, itemActivo): só um, mesmo quando vários abrem a mesma página. */
+  activo: { type: String, default: null },
 });
 </script>
 
 <template>
   <nav aria-label="Menu principal">
     <div v-for="g in grupos" :key="g.titulo ?? 'menu'" class="menu-grupo">
-      <p v-if="g.titulo" :id="`grupo-${g.itens[0].nome}`" class="menu-grupo-titulo">{{ g.titulo }}</p>
-      <ul class="menu-lateral" :aria-labelledby="g.titulo ? `grupo-${g.itens[0].nome}` : undefined">
-        <li v-for="item in g.itens" :key="item.nome">
-          <!-- O Início do portal é a página-mãe das outras: fica activo só nele -->
-          <RouterLink v-onda class="menu-ligacao" :active-class="item.nome === 'portal' ? '' : 'activa'" exact-active-class="activa"
-                      :to="{ name: item.nome }">
-            <IconeMenu :nome="item.nome" />{{ item.texto }}
-            <span v-if="item.nome === 'mestre' && mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
-            <span v-if="item.nome === 'acessos-portal' && pedidosAcesso" class="badge rounded-pill text-bg-warning ms-auto"
-                  :aria-label="`${pedidosAcesso} por tratar`">{{ pedidosAcesso }}</span>
-            <span v-if="item.nome === 'portal-avisos' && avisosPorLer" class="badge rounded-pill text-bg-danger ms-auto"
-                  :aria-label="`${avisosPorLer} por ler`">{{ avisosPorLer }}</span>
+      <p v-if="g.titulo" :id="`grupo-${chaveItem(g.itens[0])}`" class="menu-grupo-titulo">{{ g.titulo }}</p>
+      <ul class="menu-lateral" :aria-labelledby="g.titulo ? `grupo-${chaveItem(g.itens[0])}` : undefined">
+        <li v-for="item in g.itens" :key="chaveItem(item)">
+          <RouterLink v-slot="{ href, navigate }" :to="{ name: item.nome, query: item.query }" custom>
+            <a v-onda :href="href" class="menu-ligacao" :class="{ activa: activo === chaveItem(item) }"
+               :aria-current="activo === chaveItem(item) ? 'page' : undefined" @click="navigate">
+              <!-- Os passos da turma levam o número do passo em vez do ícone (fora do nome acessível) -->
+              <span v-if="item.passo" class="menu-passo" aria-hidden="true">{{ item.passo }}</span>
+              <IconeMenu v-else :nome="item.nome" />{{ item.texto }}
+              <span v-if="item.nome === 'mestre' && mestre" class="badge rounded-pill text-bg-warning ms-auto">Activo</span>
+              <span v-if="item.nome === 'acessos-portal' && pedidosAcesso" class="badge rounded-pill text-bg-warning ms-auto"
+                    :aria-label="`${pedidosAcesso} por tratar`">{{ pedidosAcesso }}</span>
+              <span v-if="item.nome === 'portal-avisos' && avisosPorLer" class="badge rounded-pill text-bg-danger ms-auto"
+                    :aria-label="`${avisosPorLer} por ler`">{{ avisosPorLer }}</span>
+            </a>
           </RouterLink>
         </li>
       </ul>
@@ -51,6 +57,12 @@ defineProps({
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
 }
 .menu-ligacao svg { flex: none; transition: transform 0.2s ease; }
+/* Número do passo (grupo «Criar uma turma»): um círculo do tamanho do ícone */
+.menu-passo {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border-radius: 50%; border: 1.5px solid currentColor; font-size: 0.75rem; font-weight: 700; line-height: 1;
+}
+.menu-ligacao.activa .menu-passo { color: var(--ge-azul-marca); }
 .menu-ligacao:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
 .menu-ligacao:hover svg { transform: translateX(2px); }
 /* Ao carregar: o botão afunda ligeiramente */
