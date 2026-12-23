@@ -195,12 +195,23 @@ No front-end, as mesmas listas de perfis estão repetidas em `meta.perfis` de `w
 
 - **Ficheiros da aplicação:** o *service worker* (`web/sw-modelo.js`) guarda todos os ficheiros da versão em cache; a versão nova entra ao reabrir ou ao tocar em "Actualizar". A API nunca passa pelo *service worker*.
 - **Dados lidos:** `web/src/api/cliente.js` guarda a última resposta de cada `GET` no IndexedDB, por utilizador (`web/src/offline/armazem.js`, loja `respostas`). Sem rede, devolve a resposta guardada.
+- **Rede lenta (`ESPERA` em `cliente.js`):**
+  - Se uma consulta com resposta guardada demora mais de 5 s, devolve a guardada (`ligacao.lenta`, aviso «Rede lenta») e guarda a da rede quando chegar (`ligacao.novosDados`).
+  - Sem nada guardado, espera até 30 s.
+  - Um registo espera 60 s e depois vai para a fila com a mesma `Idempotency-Key` do primeiro envio.
+  - A preparação do aparelho (`ligacao.aPreparar`) espera sempre pela rede e faz 3 pedidos ao mesmo tempo.
+  - As respostas com mais de 30 dias são apagadas quando há rede (`apagarRespostasAntigas`).
+- **Browsers antigos:**
+  - `vite.config.js` converte o código para Chrome 64, Safari/iOS 12, Firefox 67 e Edge 79.
+  - `src/util/compatibilidade.js` detecta as funções em falta e só então carrega `src/polyfills.js` (core-js). Os polyfills não entram na lista do service worker.
+  - Os scripts em linha do `index.html` são ES5 (testado com acorn).
+  - Se o arranque falhar por sintaxe ou por uma função em falta, ou se o browser não tiver módulos (`<script nomodule>`), aparece o aviso `#browser-antigo`.
 - **Escritas sem rede:** `POST/PUT/PATCH` vão para a loja `fila` com uma assinatura para não repetir o mesmo registo; `DELETE`, `/auth/*` e PDFs nunca ficam na fila (`cliente.js`, linhas 207 e 257).
 - **Envio:** `web/src/offline/fila.js` envia por ordem de criação, com o cabeçalho `Idempotency-Key`. Pára sem rede, com 401, 429 ou 5xx; um registo recusado fica marcado com o motivo e os seguintes continuam.
 - **Preparar sem rede:** `web/src/offline/preparar.js` guarda, ao entrar com rede, as páginas de trabalho de cada perfil, com as mesmas chaves que as páginas usam (professor: área, turmas, atribuições, faltas e até 60 grelhas do trimestre aberto). «Actualizar tudo agora» em `SemInternetView.vue` volta a correr isto.
 - **O que está por enviar nas páginas:** `web/src/offline/porEnviar.js` junta a fila às respostas guardadas (faltas da aula, notas da grelha) e `RegistosPorEnviar.vue` lista os registos da página. Pagamentos por enviar têm recibo provisório (`util/reciboProvisorio.js`, `ReciboProvisorio.vue`).
 - **Armazenamento persistente:** `web/src/offline/persistente.js` pede `navigator.storage.persist()` ao entrar e quando um registo fica na fila.
-- **Envio com a aplicação fechada (Background Sync, Android):** com registos na fila, `web/src/offline/segundoPlano.js` guarda o token e o endereço da API na loja `respostas` (registo `__envio__` do utilizador, apagado por «Sair» como o resto) e regista a etiqueta `pjschool-fila`. O service worker corre `web/src/offline/envioFila.js` (juntado ao `sw.js` no build por `sw-plugin.js`) com as mesmas regras e a mesma `Idempotency-Key`, por isso a página e o service worker podem enviar ao mesmo tempo sem duplicar. Sem Background Sync (iPhone, Firefox), não faz nada. **Decisão:** o token fica no IndexedDB, como os dados que protege; é o mesmo token que já está no `localStorage`.
+- **Envio com a aplicação fechada (Background Sync, Android):** com registos na fila, `web/src/offline/segundoPlano.js` guarda o token e o endereço da API na loja `respostas` (registo `__envio__` do utilizador, apagado por «Sair» como o resto) e regista a etiqueta `pjschool-fila`. Com a fila vazia, a página e o service worker apagam esse registo. O service worker corre `web/src/offline/envioFila.js` (juntado ao `sw.js` no build por `sw-plugin.js`) com as mesmas regras e a mesma `Idempotency-Key`, por isso a página e o service worker podem enviar ao mesmo tempo sem duplicar. Sem Background Sync (iPhone, Firefox), não faz nada. **Decisão:** o token fica no IndexedDB, como os dados que protege; é o mesmo token que já está no `localStorage`.
 - **No servidor:** `api/src/middleware/idempotencia.js` guarda as respostas 2xx em `pedidos_idempotentes` durante 30 dias; um reenvio recebe a mesma resposta.
 - **"Sair"** apaga do aparelho as respostas e a fila do utilizador, depois de avisar se houver registos por enviar (`web/src/App.vue`, linhas 70–77).
 - **Conflitos:** não há detecção de conflitos. As notas gravam com `INSERT … ON CONFLICT DO UPDATE` (`repositorios/RepositorioNotas.js`, `gravarNotas`), sem versão nem data de modificação. **Dúvida:** uma grelha guardada sem rede e enviada mais tarde pode substituir uma correcção feita entretanto por outra pessoa (o trimestre publicado impede-o, `EstadoTrimestre.exigirLancavel`, mas antes da publicação nada o impede). Não encontrei um teste para este caso.

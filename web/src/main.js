@@ -1,6 +1,7 @@
 import { apanharInstalacao } from './util/instalacao.js';
 import { esperarPelaAplicacao } from './paginaInicial.js';
 import { ligarBotaoInstalar } from './publico/botaoInstalar.js';
+import { pareceBrowserAntigo, prepararBrowser } from './util/compatibilidade.js';
 
 // O pedido «Instalar como aplicação» chega cedo, muitas vezes ainda na página inicial pública
 apanharInstalacao();
@@ -9,7 +10,9 @@ ligarBotaoInstalar();
 
 // Página inicial pública ou aplicação: a aplicação (Vue, Bootstrap) só se descarrega quando é precisa,
 // para a página pública abrir depressa no telemóvel (ver paginaInicial.js).
-esperarPelaAplicacao(() => import('./arranque.js').then((m) => m.iniciarAplicacao()));
+// Num browser antigo, carrega primeiro as funções que lhe faltam (util/compatibilidade.js)
+esperarPelaAplicacao(() => prepararBrowser().then(() => import('./arranque.js')).then((m) => m.iniciarAplicacao())
+  .catch((e) => { if (pareceBrowserAntigo(e)) window.pjschoolBrowserAntigo?.(); else throw e; }));
 
 // A aplicação abre sem internet: o service worker guarda os ficheiros da aplicação (só na versão publicada)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -32,3 +35,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     if (window.pjschoolActualizar) window.location.reload();
   });
 }
+
+// O main.js correu: daqui em diante, um erro de JavaScript já não quer dizer que o browser é antigo demais (index.html)
+window.pjschoolArrancou = true;

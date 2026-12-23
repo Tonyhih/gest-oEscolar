@@ -26,7 +26,9 @@ export function servicoSemInternet() {
     generateBundle(_, bundle) {
       const hash = createHash('sha256');
       const doBuild = Object.values(bundle)
-        .filter((f) => !f.fileName.endsWith('.map') && !DISPENSAVEIS.test(f.fileName))
+        // Os polyfills só são pedidos pelos browsers antigos: ficam guardados quando um deles os pede (fetch), em
+        // vez de todos os aparelhos os descarregarem ao instalar
+        .filter((f) => !f.fileName.endsWith('.map') && !DISPENSAVEIS.test(f.fileName) && !/(^|\/)polyfills-/.test(f.fileName))
         .map((f) => { hash.update(f.fileName).update(f.type === 'chunk' ? f.code : f.source); return f.fileName; });
       const pastaPublica = join(raiz, 'public');
       const publicos = ficheirosDe(pastaPublica).map((c) => {

@@ -175,6 +175,12 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - O que só existe por causa do registo vai com ele: os professores e as datas de provas de uma turma; os trimestres de um ano; os planos de uma classe ou de um curso.
 - Cada eliminação fica na auditoria, com os dados que o registo tinha.
 
+### Aparelhos
+- Abre em telemóveis, tablets e computadores, de 320 px de largura (telemóveis pequenos) a ecrãs grandes, sem deslizar para o lado.
+- **Browsers:** Android 5 ou mais recente com o Chrome 64 ou mais recente (também o Samsung Internet), iPhone e iPad com iOS 12 ou mais recente, e o Chrome, o Edge, o Firefox ou o Safari dos últimos anos no computador.
+- Nos browsers mais antigos desta lista, o PJschool descarrega sozinho as funções que lhes faltam. Os browsers actuais não descarregam nada a mais.
+- Um browser ainda mais antigo mostra um aviso a pedir para actualizar o browser, em vez de uma página em branco.
+
 ### Sem internet
 
 - A aplicação abre sem rede (depois de ter sido usada uma vez com internet) e mostra os últimos dados vistos, com o aviso «Sem internet» e a data desses dados.
@@ -186,6 +192,9 @@ Na página da turma aparecem os 2 alunos com a melhor média do trimestre (médi
 - **Recibo provisório:** um pagamento feito sem rede tem logo um recibo provisório para imprimir ou mostrar, com um código «P-…», as cobranças e o total. O recibo oficial sai quando o pagamento chegar ao servidor. Uma propina por enviar não se pode pagar outra vez.
 - **Aviso antes de a sessão acabar:** nos últimos 2 dias, um aviso diz quando acaba («amanhã às 14:30»); com registos por enviar, pede para se ligar à internet antes disso.
 - **«Disponível sem internet»** (no aviso «Sem internet» e no Perfil): o estado do telemóvel (ligação, dados protegidos e espaço usado, fim da sessão, registos por enviar), o que está guardado por turma e por tipo, com a data, e **«Actualizar tudo agora»**.
+- **Rede lenta:** se a resposta demora mais de 5 segundos e a página já foi aberta neste telemóvel, aparecem logo os dados guardados, com o aviso «Rede lenta». Quando a resposta chegar, o aviso diz «Já chegaram os dados novos» e «Actualizar» mostra-os. Sem nada guardado, espera-se até 30 segundos.
+- **Um registo que fica sem resposta** (60 segundos) passa para a fila e é enviado depois. Leva a mesma chave do primeiro envio, por isso nunca fica gravado duas vezes, mesmo que o servidor o tenha recebido.
+- **Segurança:** o que fica guardado só serve a quem entrou neste aparelho, e «Sair» apaga tudo. Os dados guardados há mais de 30 dias saem do aparelho. A cópia do token para o envio com a aplicação fechada só existe enquanto há registos por enviar.
 - **Envio com a aplicação fechada (Android):** os registos por enviar seguem quando a rede volta, mesmo sem abrir a aplicação. No iPhone seguem quando a aplicação for aberta.
 - A sessão fica guardada 7 dias. «Sair» apaga a sessão e os dados da conta guardados no telemóvel; o PIN fica, e por isso só se cria uma vez em cada aparelho.
 - Precisam de internet: entrar pela primeira vez e os documentos em PDF (recibos oficiais, pautas, certificados).

@@ -11,7 +11,8 @@ import { useAutenticacao, ligarSessao, vigiarBloqueio } from './stores/autentica
 import { ligarSincronizacao } from './offline/fila.js';
 import { prepararSemRede } from './offline/preparar.js';
 import { pedirArmazenamentoPersistente } from './offline/persistente.js';
-import { ligacao } from './offline/estado.js';
+import { esquecerRedeLenta, ligacao } from './offline/estado.js';
+import { apagarRespostasAntigas } from './offline/armazem.js';
 import { contarFila } from './offline/fila.js';
 import { ouvirEnvioEmSegundoPlano, pedirEnvioEmSegundoPlano } from './offline/segundoPlano.js';
 import { api, BASE_API, enviarSaidasPendentes } from './api/cliente.js';
@@ -27,6 +28,8 @@ export function iniciarAplicacao() {
   ligarSessao(auth, router);
   vigiarBloqueio(auth, router);
   app.use(router);
+  // O aviso «rede lenta» é sobre a página que estava aberta
+  router.afterEach(() => esquecerRedeLenta());
 
   // O perfil é carregado antes de montar a aplicação (a guarda chama auth.iniciar()).
   router.isReady().then(() => {
@@ -51,6 +54,8 @@ export function iniciarAplicacao() {
       // Com a sessão renovada, o service worker passa a usar o token novo
       Promise.resolve(auth.renovar()).finally(emSegundoPlano);
       prepararSemRede(auth);
+      // Dados com mais de 30 dias saem do telemóvel (a preparação guarda os actuais)
+      apagarRespostasAntigas(auth.uid).catch(() => {});
       // Que o telemóvel não apague a cópia da aplicação nem os registos por enviar
       pedirArmazenamentoPersistente().catch(() => {});
     };

@@ -27,7 +27,7 @@
 
 /* A grelha desliza dentro do cartão: o cabeçalho e a barra de gravar ficam sempre visíveis */
 .mini-pauta.grelha-cartao { overflow: hidden; }
-.mini-pauta .grelha-rolar { max-height: calc(100dvh - 17rem); min-height: 16rem; overflow: auto; }
+.mini-pauta .grelha-rolar { max-height: calc(100vh - 17rem); max-height: calc(100dvh - 17rem); min-height: 16rem; overflow: auto; }
 .mini-pauta .grelha { font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 0; }
 .mini-pauta .grelha th, .mini-pauta .grelha td {
   text-align: center; vertical-align: middle; padding: 0.45rem 0.4rem; white-space: nowrap;
@@ -95,7 +95,7 @@
 .mini-pauta .progresso-trilho > span { display: block; height: 100%; background: linear-gradient(90deg, #42a5f5, var(--ge-azul-marca)); border-radius: 1rem; transition: width 0.2s ease; }
 /* Telemóvel: um cartão por aluno (nada de 10 colunas espremidas) */
 .mini-pauta .cartoes-notas {
-  max-height: calc(100dvh - 12rem); overflow: auto; padding: 0.6rem; display: grid; gap: 0.6rem; background: var(--ge-painel);
+  max-height: calc(100vh - 12rem); max-height: calc(100dvh - 12rem); overflow: auto; padding: 0.6rem; display: grid; gap: 0.6rem; background: var(--ge-painel);
 }
 .mini-pauta .cartao-aluno {
   padding: 0.8rem 0.9rem; border: 1px solid var(--mp-linha); border-radius: 0.85rem; background: var(--bs-body-bg);
