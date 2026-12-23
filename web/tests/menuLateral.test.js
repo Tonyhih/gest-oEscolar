@@ -33,6 +33,22 @@ describe('Menu lateral (F5.6)', () => {
     expect(marcas[1].attributes('aria-label')).toBe('3 por tratar');
     expect(marcas[2].attributes('aria-label')).toBe('2 por ler');
   });
+
+  it('passos numerados (o número fica fora do nome acessível) e só o item activo marcado', () => {
+    const grupos = [{ titulo: 'Criar uma turma', itens: [
+      { id: 'passo-ano', nome: 'configuracao', query: { separador: 'anos' }, texto: 'Ano lectivo', passo: 1 },
+      { id: 'passo-turma', nome: 'configuracao', query: { separador: 'turmas' }, texto: 'Turmas', passo: 2 },
+    ] }];
+    const w = mount(MenuLateral, { props: { grupos, activo: 'passo-turma' }, global });
+    expect(w.findAll('.menu-passo').map((n) => [n.text(), n.attributes('aria-hidden')])).toEqual([['1', 'true'], ['2', 'true']]);
+    expect(w.findAllComponents(RouterLinkStub).map((l) => l.props('to')))
+      .toEqual([{ name: 'configuracao', query: { separador: 'anos' } }, { name: 'configuracao', query: { separador: 'turmas' } }]);
+    const ligacoes = w.findAll('a.menu-ligacao');
+    expect(ligacoes.map((a) => a.classes('activa'))).toEqual([false, true]);
+    expect(ligacoes[1].attributes('aria-current')).toBe('page');
+    expect(ligacoes[0].attributes('aria-current')).toBeUndefined();
+    expect(w.find('#grupo-passo-ano').exists()).toBe(true);
+  });
 });
 
 describe('Cartão do utilizador (F5.6)', () => {

@@ -52,6 +52,8 @@ export class PerfilDirector extends PerfilEquipa {
       ...super.paginas(), 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal', 'matriculas',
       'distribuicao', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
       'acompanhamento', 'pedidos-documentos',
+      // Passo 6 de «Criar uma turma»: as folhas de acesso ao portal de uma turma (mesmas acções da página da turma)
+      'credenciais',
     ];
   }
 }

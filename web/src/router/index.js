@@ -58,6 +58,9 @@ export const rotas = [
     meta: { restrita: true, titulo: 'Pedidos de acesso' } },
   { path: '/matriculas', name: 'matriculas', component: () => import('@/views/MatriculasView.vue'),
     meta: { restrita: true, titulo: 'Matrículas' } },
+  // Passo 6 de «Criar uma turma»: as folhas de acesso ao portal de uma turma
+  { path: '/credenciais', name: 'credenciais', component: () => import('@/views/CredenciaisView.vue'),
+    meta: { restrita: true, titulo: 'Credenciais' } },
   { path: '/distribuicao', name: 'distribuicao', component: () => import('@/views/DistribuicaoView.vue'),
     meta: { restrita: true, titulo: 'Distribuição' } },
   { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { restrita: true, titulo: 'Turmas' } },

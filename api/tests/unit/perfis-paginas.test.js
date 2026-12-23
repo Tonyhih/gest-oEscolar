@@ -37,6 +37,8 @@ const PAGINAS = [
   ['pedidos-documentos', ['director', 'secretaria', 'subdirector_administrativo']],
   ['mapa-turma', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['auditoria', ['director']],
+  // Passo 6 de «Criar uma turma» (dez 2026): as folhas de acesso ao portal de uma turma
+  ['credenciais', ['director']],
   ['portal', ['aluno', 'encarregado']],
   ['portal-notas', ['aluno', 'encarregado']],
   ['portal-faltas', ['aluno', 'encarregado']],

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gruposMenu, itensMenu } from '@/util/menu.js';
+import { chaveItem, gruposMenu, itemActivo, itensMenu } from '@/util/menu.js';
 
 const nomes = (perfil, opcoes) => itensMenu(perfil, opcoes).map((i) => i.texto);
 
@@ -16,12 +16,12 @@ describe('menu lateral', () => {
 
   it('director: o Início no topo, o Perfil em «Conta» e, por baixo, «Escola» com contas e auditoria', () => {
     const grupos = gruposMenu('director');
-    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Avaliação', 'Secretaria', 'Conta', 'Escola']);
+    expect(grupos.map((g) => g.titulo)).toEqual([null, 'Criar uma turma', 'Avaliação', 'Secretaria', 'Conta', 'Escola']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
-    // As turmas do director estão em Configuração › Turmas
-    expect(grupos[1].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Distribuição', 'Acesso mestre']);
-    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Matrículas', 'Pagamentos', 'Documentos', 'Estágios']);
-    expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Perfil']);
+    // Distribuição e Matrículas passaram para «Criar uma turma»
+    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Acesso mestre']);
+    expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Pagamentos', 'Documentos', 'Estágios']);
+    expect(grupos[4].itens.map((i) => i.texto)).toEqual(['Perfil']);
     expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
     expect(nomes('director')).not.toContain('Painel');
   });
@@ -62,7 +62,7 @@ describe('menu lateral', () => {
 
   it('nenhum item aparece duas vezes', () => {
     for (const p of ['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']) {
-      const n = itensMenu(p, { ehDirectorTurma: true }).map((i) => i.nome);
+      const n = itensMenu(p, { ehDirectorTurma: true }).map(chaveItem);
       expect(new Set(n).size).toBe(n.length);
     }
   });
@@ -89,3 +89,46 @@ describe('«Conta» antes de «Escola»', () => {
   });
 });
 
+
+describe('«Criar uma turma» no menu do director', () => {
+  const passos = () => gruposMenu('director').find((g) => g.titulo === 'Criar uma turma').itens;
+
+  it('os seis passos, numerados pela ordem em que se fazem, logo a seguir ao Início', () => {
+    expect(passos().map((i) => [i.passo, i.texto])).toEqual([
+      [1, 'Ano lectivo'], [2, 'Nova turma'], [3, 'Director de turma'], [4, 'Distribuição'], [5, 'Matrículas'], [6, 'Credenciais'],
+    ]);
+    expect(passos().map((i) => [i.nome, i.query])).toEqual([
+      ['configuracao', { separador: 'anos' }], ['configuracao', { separador: 'turmas' }],
+      ['configuracao', { separador: 'turmas', filtro: 'sem-dt' }], ['distribuicao', undefined], ['matriculas', undefined],
+      ['credenciais', undefined],
+    ]);
+    // A Configuração continua no grupo «Escola», com os outros separadores
+    expect(nomes('director')).toContain('Configuração');
+  });
+
+  it('só o director tem o grupo; os outros perfis ficam como estavam', () => {
+    for (const p of ['subdirector_pedagogico', 'subdirector_administrativo', 'secretaria', 'coordenador', 'professor']) {
+      expect(gruposMenu(p).map((g) => g.titulo), p).not.toContain('Criar uma turma');
+    }
+    expect(nomes('secretaria')).toContain('Matrículas');
+    expect(nomes('subdirector_pedagogico')).toContain('Distribuição');
+  });
+
+  it('um passo cuja página o painel não tem fica de fora, sem mudar o número dos outros', () => {
+    const painel = { vista: 'escola', paginas: ['configuracao', 'matriculas'] };
+    const g = gruposMenu('director', { painel }).find((x) => x.titulo === 'Criar uma turma');
+    expect(g.itens.map((i) => i.passo)).toEqual([1, 2, 3, 5]);
+  });
+
+  it('só um item fica activo, mesmo com vários a abrir a Configuração', () => {
+    const g = gruposMenu('director');
+    expect(itemActivo(g, { name: 'configuracao', query: { separador: 'anos' } })).toBe('passo-ano');
+    expect(itemActivo(g, { name: 'configuracao', query: { separador: 'turmas' } })).toBe('passo-turma');
+    expect(itemActivo(g, { name: 'configuracao', query: { separador: 'turmas', filtro: 'cheias' } })).toBe('passo-turma');
+    expect(itemActivo(g, { name: 'configuracao', query: { separador: 'turmas', filtro: 'sem-dt' } })).toBe('passo-dt');
+    expect(itemActivo(g, { name: 'configuracao', query: { separador: 'planos' } })).toBe('configuracao');
+    expect(itemActivo(g, { name: 'configuracao', query: {} })).toBe('configuracao');
+    expect(itemActivo(g, { name: 'matriculas', query: {} })).toBe('passo-matriculas');
+    expect(itemActivo(g, { name: 'turma', query: {} })).toBeNull();
+  });
+});
