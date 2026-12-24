@@ -181,7 +181,10 @@ let processoKiala = '';
     await p.getByText('Manuel Chissola').click();
     await p.getByText('Encarregados de educação', { exact: true }).waitFor();
     await p.goBack();
-    await p.getByText('Manuel Chissola').waitFor();
+    // A ficha também tem o nome do aluno: espera pela página da lista antes de a conferir
+    await filtroTurma.waitFor();
+    await lista.filter({ hasText: 'Manuel Chissola' }).waitFor();
+    if (await filtroTurma.locator('option:checked').textContent() !== '9.ª A – Tarde') throw new Error('Ao voltar da ficha, a turma deixou de estar escolhida');
     if (await lista.filter({ hasNotText: '9.ª A' }).count()) throw new Error('Ao voltar da ficha, a lista perdeu a turma escolhida');
     await filtroTurma.selectOption({ label: 'Todas as turmas' });
     await p.getByText('Ana Domingos').waitFor();
