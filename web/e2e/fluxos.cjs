@@ -642,7 +642,7 @@ let processoKiala = '';
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
     await p.locator('[data-quanto-preciso] li', { hasText: 'Geografia' }).getByText('em perigo').waitFor();
     ok('aluno vê as próximas provas e «Quanto preciso?» nas páginas do menu');
-    await p.getByRole('heading', { name: /As minhas notas/ }).waitFor();
+    await p.getByRole('heading', { name: /Notas · mini pauta/ }).waitFor();
     await p.locator('[data-evolucao]').waitFor();
     const [boletim] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Boletim do .* \(PDF\)/ }).click()]);
     if (!(await ehPdf(boletim))) throw new Error('O boletim não é um PDF');

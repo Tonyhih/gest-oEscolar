@@ -11,6 +11,7 @@ import {
 // Notas (ou avaliação descritiva, ou estágio). No topo, a mini pauta: em cada trimestre publicado, a mesma grelha do
 // professor (AV1–AV5, MAC, as duas provas e a MT de cada disciplina), só de leitura; em «Ano», a MT dos três
 // trimestres e a nota final.
+// A mini pauta é a mesma para o aluno e para o encarregado, título incluído; só os textos por baixo mudam com quem lê.
 // Por baixo: a situação no fim do ano, «Quanto preciso?» e a evolução. Só os trimestres que a escola já publicou.
 const { r, ehAluno, leitor, negativa } = useDadosPortal();
 
@@ -52,7 +53,7 @@ const boletim = () => recursoPortal.boletimPdf(r.value.aluno.id,
     <!-- A mini pauta (as notas de cada trimestre) fica sempre no topo; o resto vem por baixo -->
     <section v-if="r.tipo === 'notas'" class="vstack gap-2" aria-labelledby="t-notas">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 id="t-notas" class="h6 mb-0">{{ ehAluno ? 'As minhas notas' : 'Notas' }}
+        <h2 id="t-notas" class="h6 mb-0">Notas
           <span class="small fw-normal text-body-secondary">· mini pauta · escala 0–{{ r.matricula.escalaMaxima }}</span></h2>
         <button v-if="r.trimestresPublicados.length" type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-boletim
                 @click="boletim">Boletim do {{ trimestreBoletim }}.º T (PDF)</button>
