@@ -9,10 +9,12 @@ import GraficoNotasDisciplinas from '@/components/portal/GraficoNotasDisciplinas
 import GraficoFaltasMes from '@/components/portal/GraficoFaltasMes.vue';
 import GraficoPropinas from '@/components/portal/GraficoPropinas.vue';
 import QuadroHonra from '@/components/QuadroHonra.vue';
+import SituacaoAluno from '@/components/portal/SituacaoAluno.vue';
 
 // Início do portal: só um dashboard. Quatro números (cada um abre a sua página), os gráficos
 // (média por trimestre, notas por disciplina, faltas por mês, propinas) e o ranking da turma:
-// a posição do próprio aluno, sem os colegas, e o quadro de honra já publicado.
+// a posição do próprio aluno, sem os colegas, e o quadro de honra já publicado. No fim do ano, com o 3.º trimestre
+// publicado, a situação do aluno (transitou ou não) vem em destaque antes de tudo.
 const { r, ehAluno, leitor, negativa } = useDadosPortal();
 
 const trimestres = computed(() => (r.value?.tipo === 'notas'
@@ -27,6 +29,7 @@ const alertaFaltas = computed(() => (r.value?.alertasFaltas ?? []).length > 0);
 </script>
 
 <template>
+  <SituacaoAluno v-if="r.situacao" :situacao="r.situacao" :eh-aluno="ehAluno" :nome="leitor.nome" :ano-lectivo="r.matricula.anoLectivo" />
   <div class="row g-2 g-md-3 mb-3 indicadores">
     <div v-if="r.tipo === 'notas'" class="col-6 col-lg-3">
       <RouterLink :to="{ name: 'portal-notas' }" class="indicador" data-indicador="notas">
@@ -76,7 +79,7 @@ const alertaFaltas = computed(() => (r.value?.alertasFaltas ?? []).length > 0);
                      titulo="Ranking da turma" />
       </div>
       <div class="col-lg-6">
-        <CartaoGrafico titulo="Notas por disciplina" :subtitulo="ultimo ? `${ultimo.trimestre}.º trimestre` : ''" :para="{ name: 'portal-notas' }" texto-para="Ver a tabela">
+        <CartaoGrafico titulo="Notas por disciplina" :subtitulo="ultimo ? `${ultimo.trimestre}.º trimestre` : ''" :para="{ name: 'portal-notas' }" texto-para="Ver a pauta">
           <GraficoNotasDisciplinas :disciplinas="r.disciplinas" :publicados="r.trimestresPublicados" :escala-maxima="r.matricula.escalaMaxima"
                                    :nota-minima="r.matricula.notaMinimaAprovacao" />
         </CartaoGrafico>
