@@ -1,0 +1,78 @@
+/* Browsers sem «gap» em flex (Chrome 64–83, iOS 12 a 14.0): margens equivalentes às classes gap-N do Bootstrap.
+   Só valem com a classe sem-gap-flex no <html> (util/gapFlex.js); o CSS próprio tem regras iguais, geradas no build
+   (gap-flex.js). Os elementos d-grid ficam de fora: o gap em grid funciona.
+   - Uma linha: os filhos a seguir ao primeiro levam a margem (à esquerda, ou por cima em vstack e flex-column).
+   - Várias linhas (flex-wrap): todos os filhos levam a margem à esquerda e por cima, compensada no próprio elemento
+     (margem negativa), para cada linha começar encostada à esquerda, como com o gap. --gap-pai e --gap-pai-topo
+     dizem a cada elemento a margem que recebeu do pai, para a compensação de um grupo dentro de outro a somar;
+     a regra do próprio elemento repete a classe, para vencer a do pai.
+   - Nos elementos com caixa visível (card-header, list-group-item…) não há compensação, para a caixa não se
+     deslocar: as linhas seguintes começam um pouco para dentro e o elemento fica um pouco mais alto. */
+.sem-gap-flex * { --gap-pai: 0px; --gap-pai-topo: 0px; --gap-flex-coluna: 0px; --gap-flex-linha: 0px; }
+/* O gap de cada grupo, para util/gapFlex.js tratar o texto solto */
+.sem-gap-flex .gap-1:not(.d-grid) { --gap-flex-coluna: .25rem; --gap-flex-linha: .25rem; }
+.sem-gap-flex .gap-2:not(.d-grid) { --gap-flex-coluna: .5rem; --gap-flex-linha: .5rem; }
+.sem-gap-flex .gap-3:not(.d-grid) { --gap-flex-coluna: 1rem; --gap-flex-linha: 1rem; }
+.sem-gap-flex .gap-4:not(.d-grid) { --gap-flex-coluna: 1.5rem; --gap-flex-linha: 1.5rem; }
+.sem-gap-flex .gap-5:not(.d-grid) { --gap-flex-coluna: 3rem; --gap-flex-linha: 3rem; }
+.sem-gap-flex .column-gap-1:not(.d-grid) { --gap-flex-coluna: .25rem; }
+.sem-gap-flex .column-gap-2:not(.d-grid) { --gap-flex-coluna: .5rem; }
+.sem-gap-flex .column-gap-3:not(.d-grid) { --gap-flex-coluna: 1rem; }
+.sem-gap-flex .column-gap-4:not(.d-grid) { --gap-flex-coluna: 1.5rem; }
+.sem-gap-flex .column-gap-5:not(.d-grid) { --gap-flex-coluna: 3rem; }
+.sem-gap-flex .gap-1:not(.d-grid) > * + *, .sem-gap-flex .column-gap-1:not(.d-grid) > * + * { margin-left: .25rem; --gap-pai: .25rem; }
+.sem-gap-flex .vstack.gap-1 > * + *, .sem-gap-flex .flex-column.gap-1 > * + * { margin-left: 0; --gap-pai: 0px; margin-top: .25rem; --gap-pai-topo: .25rem; }
+.sem-gap-flex .gap-2:not(.d-grid) > * + *, .sem-gap-flex .column-gap-2:not(.d-grid) > * + * { margin-left: .5rem; --gap-pai: .5rem; }
+.sem-gap-flex .vstack.gap-2 > * + *, .sem-gap-flex .flex-column.gap-2 > * + * { margin-left: 0; --gap-pai: 0px; margin-top: .5rem; --gap-pai-topo: .5rem; }
+.sem-gap-flex .gap-3:not(.d-grid) > * + *, .sem-gap-flex .column-gap-3:not(.d-grid) > * + * { margin-left: 1rem; --gap-pai: 1rem; }
+.sem-gap-flex .vstack.gap-3 > * + *, .sem-gap-flex .flex-column.gap-3 > * + * { margin-left: 0; --gap-pai: 0px; margin-top: 1rem; --gap-pai-topo: 1rem; }
+.sem-gap-flex .gap-4:not(.d-grid) > * + *, .sem-gap-flex .column-gap-4:not(.d-grid) > * + * { margin-left: 1.5rem; --gap-pai: 1.5rem; }
+.sem-gap-flex .vstack.gap-4 > * + *, .sem-gap-flex .flex-column.gap-4 > * + * { margin-left: 0; --gap-pai: 0px; margin-top: 1.5rem; --gap-pai-topo: 1.5rem; }
+.sem-gap-flex .gap-5:not(.d-grid) > * + *, .sem-gap-flex .column-gap-5:not(.d-grid) > * + * { margin-left: 3rem; --gap-pai: 3rem; }
+.sem-gap-flex .vstack.gap-5 > * + *, .sem-gap-flex .flex-column.gap-5 > * + * { margin-left: 0; --gap-pai: 0px; margin-top: 3rem; --gap-pai-topo: 3rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1 { margin-left: calc(var(--gap-pai, 0px) - .25rem); margin-top: calc(var(--gap-pai-topo, 0px) - .25rem); }
+.sem-gap-flex .flex-wrap.gap-1 > * { margin-left: .25rem; margin-top: .25rem; --gap-pai: .25rem; --gap-pai-topo: .25rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2 { margin-left: calc(var(--gap-pai, 0px) - .5rem); margin-top: calc(var(--gap-pai-topo, 0px) - .5rem); }
+.sem-gap-flex .flex-wrap.gap-2 > * { margin-left: .5rem; margin-top: .5rem; --gap-pai: .5rem; --gap-pai-topo: .5rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3 { margin-left: calc(var(--gap-pai, 0px) - 1rem); margin-top: calc(var(--gap-pai-topo, 0px) - 1rem); }
+.sem-gap-flex .flex-wrap.gap-3 > * { margin-left: 1rem; margin-top: 1rem; --gap-pai: 1rem; --gap-pai-topo: 1rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4 { margin-left: calc(var(--gap-pai, 0px) - 1.5rem); margin-top: calc(var(--gap-pai-topo, 0px) - 1.5rem); }
+.sem-gap-flex .flex-wrap.gap-4 > * { margin-left: 1.5rem; margin-top: 1.5rem; --gap-pai: 1.5rem; --gap-pai-topo: 1.5rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5 { margin-left: calc(var(--gap-pai, 0px) - 3rem); margin-top: calc(var(--gap-pai-topo, 0px) - 3rem); }
+.sem-gap-flex .flex-wrap.gap-5 > * { margin-left: 3rem; margin-top: 3rem; --gap-pai: 3rem; --gap-pai-topo: 3rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.column-gap-1 { margin-left: calc(var(--gap-pai, 0px) - .25rem); }
+.sem-gap-flex .flex-wrap.column-gap-1 > * { margin-left: .25rem; --gap-pai: .25rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.column-gap-2 { margin-left: calc(var(--gap-pai, 0px) - .5rem); }
+.sem-gap-flex .flex-wrap.column-gap-2 > * { margin-left: .5rem; --gap-pai: .5rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.column-gap-3 { margin-left: calc(var(--gap-pai, 0px) - 1rem); }
+.sem-gap-flex .flex-wrap.column-gap-3 > * { margin-left: 1rem; --gap-pai: 1rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.column-gap-4 { margin-left: calc(var(--gap-pai, 0px) - 1.5rem); }
+.sem-gap-flex .flex-wrap.column-gap-4 > * { margin-left: 1.5rem; --gap-pai: 1.5rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.column-gap-5 { margin-left: calc(var(--gap-pai, 0px) - 3rem); }
+.sem-gap-flex .flex-wrap.column-gap-5 > * { margin-left: 3rem; --gap-pai: 3rem; }
+/* Caixas visíveis: sem compensação */
+.sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.card-header, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.card-footer, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.list-group-item, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.alert, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.btn, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.badge, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.nav-link, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-1.dropdown-item { margin-left: var(--gap-pai, 0px); margin-top: var(--gap-pai-topo, 0px); }
+.sem-gap-flex .flex-wrap.gap-1.card-header > *, .sem-gap-flex .flex-wrap.gap-1.card-footer > *, .sem-gap-flex .flex-wrap.gap-1.list-group-item > *, .sem-gap-flex .flex-wrap.gap-1.alert > *, .sem-gap-flex .flex-wrap.gap-1.btn > *, .sem-gap-flex .flex-wrap.gap-1.badge > *, .sem-gap-flex .flex-wrap.gap-1.nav-link > *, .sem-gap-flex .flex-wrap.gap-1.dropdown-item > * { margin-left: 0; --gap-pai: 0px; }
+.sem-gap-flex .flex-wrap.gap-1.card-header > * + *, .sem-gap-flex .flex-wrap.gap-1.card-footer > * + *, .sem-gap-flex .flex-wrap.gap-1.list-group-item > * + *, .sem-gap-flex .flex-wrap.gap-1.alert > * + *, .sem-gap-flex .flex-wrap.gap-1.btn > * + *, .sem-gap-flex .flex-wrap.gap-1.badge > * + *, .sem-gap-flex .flex-wrap.gap-1.nav-link > * + *, .sem-gap-flex .flex-wrap.gap-1.dropdown-item > * + * { margin-left: .25rem; --gap-pai: .25rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.card-header, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.card-footer, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.list-group-item, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.alert, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.btn, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.badge, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.nav-link, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-2.dropdown-item { margin-left: var(--gap-pai, 0px); margin-top: var(--gap-pai-topo, 0px); }
+.sem-gap-flex .flex-wrap.gap-2.card-header > *, .sem-gap-flex .flex-wrap.gap-2.card-footer > *, .sem-gap-flex .flex-wrap.gap-2.list-group-item > *, .sem-gap-flex .flex-wrap.gap-2.alert > *, .sem-gap-flex .flex-wrap.gap-2.btn > *, .sem-gap-flex .flex-wrap.gap-2.badge > *, .sem-gap-flex .flex-wrap.gap-2.nav-link > *, .sem-gap-flex .flex-wrap.gap-2.dropdown-item > * { margin-left: 0; --gap-pai: 0px; }
+.sem-gap-flex .flex-wrap.gap-2.card-header > * + *, .sem-gap-flex .flex-wrap.gap-2.card-footer > * + *, .sem-gap-flex .flex-wrap.gap-2.list-group-item > * + *, .sem-gap-flex .flex-wrap.gap-2.alert > * + *, .sem-gap-flex .flex-wrap.gap-2.btn > * + *, .sem-gap-flex .flex-wrap.gap-2.badge > * + *, .sem-gap-flex .flex-wrap.gap-2.nav-link > * + *, .sem-gap-flex .flex-wrap.gap-2.dropdown-item > * + * { margin-left: .5rem; --gap-pai: .5rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.card-header, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.card-footer, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.list-group-item, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.alert, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.btn, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.badge, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.nav-link, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-3.dropdown-item { margin-left: var(--gap-pai, 0px); margin-top: var(--gap-pai-topo, 0px); }
+.sem-gap-flex .flex-wrap.gap-3.card-header > *, .sem-gap-flex .flex-wrap.gap-3.card-footer > *, .sem-gap-flex .flex-wrap.gap-3.list-group-item > *, .sem-gap-flex .flex-wrap.gap-3.alert > *, .sem-gap-flex .flex-wrap.gap-3.btn > *, .sem-gap-flex .flex-wrap.gap-3.badge > *, .sem-gap-flex .flex-wrap.gap-3.nav-link > *, .sem-gap-flex .flex-wrap.gap-3.dropdown-item > * { margin-left: 0; --gap-pai: 0px; }
+.sem-gap-flex .flex-wrap.gap-3.card-header > * + *, .sem-gap-flex .flex-wrap.gap-3.card-footer > * + *, .sem-gap-flex .flex-wrap.gap-3.list-group-item > * + *, .sem-gap-flex .flex-wrap.gap-3.alert > * + *, .sem-gap-flex .flex-wrap.gap-3.btn > * + *, .sem-gap-flex .flex-wrap.gap-3.badge > * + *, .sem-gap-flex .flex-wrap.gap-3.nav-link > * + *, .sem-gap-flex .flex-wrap.gap-3.dropdown-item > * + * { margin-left: 1rem; --gap-pai: 1rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.card-header, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.card-footer, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.list-group-item, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.alert, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.btn, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.badge, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.nav-link, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-4.dropdown-item { margin-left: var(--gap-pai, 0px); margin-top: var(--gap-pai-topo, 0px); }
+.sem-gap-flex .flex-wrap.gap-4.card-header > *, .sem-gap-flex .flex-wrap.gap-4.card-footer > *, .sem-gap-flex .flex-wrap.gap-4.list-group-item > *, .sem-gap-flex .flex-wrap.gap-4.alert > *, .sem-gap-flex .flex-wrap.gap-4.btn > *, .sem-gap-flex .flex-wrap.gap-4.badge > *, .sem-gap-flex .flex-wrap.gap-4.nav-link > *, .sem-gap-flex .flex-wrap.gap-4.dropdown-item > * { margin-left: 0; --gap-pai: 0px; }
+.sem-gap-flex .flex-wrap.gap-4.card-header > * + *, .sem-gap-flex .flex-wrap.gap-4.card-footer > * + *, .sem-gap-flex .flex-wrap.gap-4.list-group-item > * + *, .sem-gap-flex .flex-wrap.gap-4.alert > * + *, .sem-gap-flex .flex-wrap.gap-4.btn > * + *, .sem-gap-flex .flex-wrap.gap-4.badge > * + *, .sem-gap-flex .flex-wrap.gap-4.nav-link > * + *, .sem-gap-flex .flex-wrap.gap-4.dropdown-item > * + * { margin-left: 1.5rem; --gap-pai: 1.5rem; }
+.sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.card-header, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.card-footer, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.list-group-item, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.alert, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.btn, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.badge, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.nav-link, .sem-gap-flex.sem-gap-flex.sem-gap-flex.sem-gap-flex .flex-wrap.gap-5.dropdown-item { margin-left: var(--gap-pai, 0px); margin-top: var(--gap-pai-topo, 0px); }
+.sem-gap-flex .flex-wrap.gap-5.card-header > *, .sem-gap-flex .flex-wrap.gap-5.card-footer > *, .sem-gap-flex .flex-wrap.gap-5.list-group-item > *, .sem-gap-flex .flex-wrap.gap-5.alert > *, .sem-gap-flex .flex-wrap.gap-5.btn > *, .sem-gap-flex .flex-wrap.gap-5.badge > *, .sem-gap-flex .flex-wrap.gap-5.nav-link > *, .sem-gap-flex .flex-wrap.gap-5.dropdown-item > * { margin-left: 0; --gap-pai: 0px; }
+.sem-gap-flex .flex-wrap.gap-5.card-header > * + *, .sem-gap-flex .flex-wrap.gap-5.card-footer > * + *, .sem-gap-flex .flex-wrap.gap-5.list-group-item > * + *, .sem-gap-flex .flex-wrap.gap-5.alert > * + *, .sem-gap-flex .flex-wrap.gap-5.btn > * + *, .sem-gap-flex .flex-wrap.gap-5.badge > * + *, .sem-gap-flex .flex-wrap.gap-5.nav-link > * + *, .sem-gap-flex .flex-wrap.gap-5.dropdown-item > * + * { margin-left: 3rem; --gap-pai: 3rem; }
+
+/* Elementos empurrados com margem automática: a margem automática pode chegar a 0, o vizinho guarda a distância */
+/* A pesquisa (ms-auto) à direita da marca, no topo do menu do telemóvel */
+@media (max-width: 991.98px) { .sem-gap-flex .lateral-topo > .marca { margin-right: .75rem; } }
+/* No computador, o botão do menu (antes da marca) não aparece: a marca não leva a margem do gap */
+@media (min-width: 992px) { .sem-gap-flex.sem-gap-flex.sem-gap-flex .lateral-topo > .marca { margin-left: 0; --gap-pai: 0px; } }
+/* O cartão do utilizador (margin-top: auto) no fundo do menu */
+.sem-gap-flex .lateral-corpo > nav { margin-bottom: 1.5rem; }
+/* «Mudar»/«Fechar» (margin-left: auto) à direita do resumo do filtro, que ocupa o espaço que sobra */
+.sem-gap-flex .filtro-cabeca > .filtro-resumo { margin-right: .5rem; }

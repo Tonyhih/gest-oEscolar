@@ -26,9 +26,12 @@ export const FUNCOES_RECENTES = [
   ['string/trim-end', (g) => g.String.prototype.trimEnd],
 ];
 
-/** Falta a este browser (ou service worker) alguma das funções recentes? Então precisa de src/polyfills.js. */
-export function faltamFuncoes(g) {
-  return FUNCOES_RECENTES.some(([, existe]) => {
+/** As funções recentes que faltam a este browser (ou service worker), pelo nome do polyfill. */
+export function funcoesEmFalta(g) {
+  return FUNCOES_RECENTES.filter(([, existe]) => {
     try { return typeof existe(g) === 'undefined'; } catch (e) { return true; }
-  });
+  }).map(([nome]) => nome);
 }
+
+/** Falta a este browser (ou service worker) alguma das funções recentes? Então precisa de src/polyfills.js. */
+export const faltamFuncoes = (g) => funcoesEmFalta(g).length > 0;

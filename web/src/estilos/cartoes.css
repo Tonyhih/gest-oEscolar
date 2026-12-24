@@ -39,6 +39,9 @@
   .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo='']:not(:empty) { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.6rem; }
   .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo='']::before, .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo='']::after { content: none; }
   .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo=''] > * { margin: 0 !important; }
+  /* Sem gap em flex (Chrome 64–83, iOS 12 a 14.0: util/gapFlex.js), as margens fazem de gap; a compensação na célula
+     vem de gap-flex.js. !important, como a regra de cima. */
+  .sem-gap-flex .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo=''] > * { margin: 0.5rem 0 0 0.5rem !important; }
   .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo=''] > .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
   /* O caixote do lixo não ocupa a linha toda */
   .tabela-cartoes.table-responsive > .table > tbody > tr > [data-rotulo=''] > .btn[aria-label^='Apagar'] { flex: 0 0 auto; min-width: 44px; }

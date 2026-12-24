@@ -3,8 +3,8 @@ import { createPinia } from 'pinia';
 import 'bootstrap/dist/css/bootstrap.min.css';
 // Letras servidas pela própria aplicação (sem pedidos a terceiros)
 import '@fontsource-variable/inter/wght.css';
-import 'bootstrap/js/dist/collapse';
 import './estilos.css';
+import './gapFlex.css';
 import App from './App.vue';
 import { criarRouter } from './router/index.js';
 import { useAutenticacao, ligarSessao, vigiarBloqueio } from './stores/autenticacao.js';

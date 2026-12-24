@@ -1,7 +1,8 @@
 <script setup>
 // «Disponível sem internet»: o que está guardado neste telemóvel para usar sem rede, de quando, e o estado do
 // aparelho (armazenamento protegido, fim da sessão, registos por enviar). «Actualizar tudo agora» volta a guardar
-// as listas e as páginas de trabalho (as turmas do professor, a lista de alunos da secretaria…).
+// as listas e as páginas de trabalho (as turmas do professor, a lista de alunos da secretaria…). «Este aparelho» mostra o
+// browser e o que funciona nele, para o suporte perceber um problema num telemóvel antigo (util/aparelho.js).
 import { computed, onMounted, ref } from 'vue';
 import { useAutenticacao, fimDaSessao } from '@/stores/autenticacao.js';
 import * as armazem from '@/offline/armazem.js';
@@ -10,6 +11,7 @@ import { preparacao, prepararSemRede } from '@/offline/preparar.js';
 import { armazenamento, lerArmazenamento, pedirArmazenamentoPersistente } from '@/offline/persistente.js';
 import { resumirGuardados } from '@/util/guardados.js';
 import { quandoAcaba } from '@/util/avisoSessao.js';
+import { textoAparelho, verificarAparelho } from '@/util/aparelho.js';
 
 const auth = useAutenticacao();
 const resumo = ref(null);
@@ -19,7 +21,21 @@ async function ler() {
   const respostas = auth.uid ? await armazem.respostasDe(auth.uid).catch(() => []) : [];
   resumo.value = resumirGuardados(respostas);
 }
-onMounted(() => { ler(); lerArmazenamento().catch(() => {}); });
+const aparelho = ref(null);
+const copiado = ref('');
+onMounted(() => {
+  ler();
+  lerArmazenamento().catch(() => {});
+  verificarAparelho().then((a) => { aparelho.value = a; }).catch(() => {});
+});
+async function copiarAparelho() {
+  try {
+    await navigator.clipboard.writeText(textoAparelho(aparelho.value));
+    copiado.value = 'Copiado. Pode colar numa mensagem para o suporte.';
+  } catch (e) {
+    copiado.value = 'Este browser não deixa copiar: tire uma captura do ecrã.';
+  }
+}
 
 const semRede = computed(() => ligacao.semLigacao || (typeof navigator !== 'undefined' && navigator.onLine === false));
 const erroActualizar = ref('');
@@ -58,6 +74,30 @@ const progresso = computed(() => (preparacao.total ? Math.round((preparacao.feit
         <dt class="col-sm-4">Por enviar</dt>
         <dd class="col-sm-8">{{ ligacao.pendentes - ligacao.comErro }}<template v-if="ligacao.comErro"> · {{ ligacao.comErro }} recusados (veja o aviso no topo)</template></dd>
       </dl>
+    </div>
+  </section>
+
+  <section v-if="aparelho" class="card shadow-sm mb-3" aria-labelledby="t-browser" data-aparelho>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 id="t-browser" class="h6 mb-0">Este aparelho</h2>
+      <button type="button" class="btn btn-sm btn-outline-primary" @click="copiarAparelho">Copiar para o suporte</button>
+    </div>
+    <div class="card-body">
+      <dl class="row small mb-0">
+        <dt class="col-sm-4">Browser</dt>
+        <dd class="col-sm-8" data-browser>{{ aparelho.browser }} {{ aparelho.versao }} · {{ aparelho.sistema }} {{ aparelho.versaoSistema }}</dd>
+        <dt class="col-sm-4">Ecrã</dt>
+        <dd class="col-sm-8">{{ aparelho.ecra }}</dd>
+        <dt class="col-sm-4">Abrir sem internet</dt>
+        <dd class="col-sm-8">{{ { activo: 'Pronto', registado: 'A preparar (abra de novo com internet)', nao: 'Este browser não deixa' }[aparelho.serviceWorker] }}</dd>
+        <dt class="col-sm-4">Guardar dados</dt>
+        <dd class="col-sm-8">{{ aparelho.indexedDB ? 'Funciona' : 'Não funciona (no iPhone, saia da navegação privada)' }}</dd>
+        <dt class="col-sm-4">Compatibilidade</dt>
+        <dd class="col-sm-8" data-compatibilidade>{{ aparelho.polyfills.length || !aparelho.gapFlex ? 'Browser antigo: a aplicação acrescentou o que lhe falta.' : 'Browser actual.' }}
+          <template v-if="aparelho.polyfills.length"> {{ aparelho.polyfills.length }} funções adicionadas.</template>
+          <template v-if="!aparelho.gapFlex"> Espaços entre botões refeitos.</template></dd>
+      </dl>
+      <p v-if="copiado" class="small text-body-secondary mt-2 mb-0" role="status">{{ copiado }}</p>
     </div>
   </section>
 
