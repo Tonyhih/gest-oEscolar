@@ -8,8 +8,8 @@ beforeAll(async () => { ctx = await criarContexto(); });
 beforeEach(() => { caixaDeTeste().length = 0; });
 
 const ultimo = (para) => caixaDeTeste().filter((m) => m.para === para).at(-1);
-/** O código da ligação no email (o que vem depois de ?codigo=). */
-const codigoDe = (m) => decodeURIComponent(m.texto.match(/\?codigo=([^\s]+)/)[1]);
+/** O código da ligação no email (o que vem depois de ?codigo=, sem a conta que o segue na de recuperação). */
+const codigoDe = (m) => decodeURIComponent(m.texto.match(/\?codigo=([^\s&]+)/)[1]);
 const entrar = async (email, palavraPasse) => ctx.anonimo().post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
 
 describe('email: estado do envio', () => {
@@ -109,6 +109,8 @@ describe('email: recuperar a palavra-passe', () => {
     const m = ultimo(A.secretaria);
     expect(m.assunto).toBe('Recuperar a palavra-passe do PJschool');
     expect(m.texto).toContain('#/repor-palavra-passe?codigo=');
+    // A ligação leva o email da conta: o telemóvel guarda a palavra-passe nova na conta certa
+    expect(m.texto).toContain(`&conta=${encodeURIComponent(m.para)}`);
     expect(m.texto).toContain(`use o seu utilizador, ${await ctx.numero(A.secretaria)},`);
 
     const curta = await ctx.anonimo().post('/api/v1/auth/email/repor').send({ codigo: codigoDe(m), palavraPasse: 'curta' });

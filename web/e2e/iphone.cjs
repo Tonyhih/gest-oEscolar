@@ -4,6 +4,7 @@
 //  3. Todos os campos têm letra de 16 px ou mais (abaixo disso, o Safari do iPhone aproxima a página ao tocar).
 //  4. A barra de cima vai de ponta a ponta.
 //  5. «Editar» uma escola traz o formulário para o ecrã.
+//  6. O PIN fica tapado sem ser um campo de palavra-passe (o iPhone guardava-o por cima da palavra-passe da conta).
 // O WebKit do Playwright não é o iPhone: a barra de endereços, o teclado e o zoom ao tocar só se vêem num aparelho.
 // Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/iphone.cjs
 const { webkit } = require('playwright');
@@ -84,6 +85,43 @@ async function percorrer(browser, conta, falhas) {
   await ctx.close();
 }
 
+/** O que o Safari vê nos campos do PIN: tapados, mas nenhum do tipo «password». */
+async function pinTapado(p, ids, onde) {
+  for (const id of ids) {
+    const c = await p.locator(`#${id}`).evaluate((e) => ({ tipo: e.type, tapado: getComputedStyle(e).webkitTextSecurity }));
+    if (c.tipo !== 'text' || c.tapado !== 'disc') throw new Error(`PIN (${onde}): #${id} é «${c.tipo}», tapado: «${c.tapado}»`);
+  }
+}
+
+async function pinForaDasPalavrasPasse(browser) {
+  const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  await p.goto(`${URL}#/entrar?perfil=secretaria`);
+  await p.locator('#email').fill('1014');
+  await p.locator('#palavra-passe').fill(PW);
+  await p.locator('#palavra-passe').press('Enter');
+  await p.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' }).waitFor();
+  await pinTapado(p, ['pin-novo', 'pin-confirmar'], 'criar');
+  // Logo depois de entrar, quando o iPhone propõe guardar a palavra-passe, não há outro campo desses no ecrã
+  if (await p.locator('input[type=password]').count()) throw new Error('Há um campo de palavra-passe no ecrã do PIN');
+  await p.locator('#pin-novo').pressSequentially('47a0918999');
+  if (await p.locator('#pin-novo').inputValue() !== PIN) throw new Error('O campo do PIN só devia aceitar 6 algarismos');
+  await p.locator('#pin-confirmar').fill(PIN);
+  await p.locator('#pin-confirmar').press('Enter');
+  const agoraNao = p.getByRole('button', { name: 'Agora não, só o PIN' });
+  await Promise.race([agoraNao.waitFor(), p.locator('.disposicao h1').first().waitFor()]);
+  if (await agoraNao.isVisible().catch(() => false)) await agoraNao.click();
+  await p.locator('.ecra-bloqueio').waitFor({ state: 'detached' });
+  await p.goto(`${URL}#/perfil`);
+  await p.getByRole('button', { name: 'Mudar o PIN' }).click();
+  await pinTapado(p, ['pin-actual', 'pin-novo-perfil', 'pin-repetir-perfil'], 'Perfil');
+  // Mudar a palavra-passe: o formulário diz de que conta é, com o que se escreveu ao entrar
+  await p.goto(`${URL}#/trocar-palavra-passe`);
+  const conta = p.locator('input[autocomplete=username]');
+  if (await conta.inputValue() !== '1014') throw new Error(`Mudar a palavra-passe: conta «${await conta.inputValue()}», esperada «1014»`);
+  await ctx.close();
+}
+
 async function editarEscola(browser) {
   const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block' });
   const p = await ctx.newPage();
@@ -106,6 +144,8 @@ async function editarEscola(browser) {
     if (falhas.length) throw new Error(`No ecrã do iPhone:\n${falhas.join('\n')}`);
     const paginas = PUBLICAS.length + CONTAS.reduce((n, c) => n + c.paginas.length, 0);
     console.log(`OK  iPhone (WebKit, ${ECRAS.map((e) => e.width).join(' e ')} px): ${paginas} páginas cabem no ecrã, sem botões escondidos nem campos com letra pequena`);
+    await pinForaDasPalavrasPasse(browser);
+    console.log('OK  iPhone: o PIN fica tapado sem ser um campo de palavra-passe, e mudar a palavra-passe diz de que conta é');
     await editarEscola(browser);
     console.log('OK  iPhone: «Editar» uma escola traz o formulário para o ecrã, por baixo da barra');
   } finally {

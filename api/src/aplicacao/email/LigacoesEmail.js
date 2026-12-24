@@ -78,7 +78,9 @@ export class LigacoesEmail {
     return codigo;
   }
 
-  #endereco(pagina, codigo) { return `${this.urlApp}/#/${pagina}?codigo=${encodeURIComponent(codigo)}`; }
+  #endereco(pagina, codigo, conta) {
+    return `${this.urlApp}/#/${pagina}?codigo=${encodeURIComponent(codigo)}${conta ? `&conta=${encodeURIComponent(conta)}` : ''}`;
+  }
 
   /**
    * Envia a ligação de confirmação a uma conta com email por confirmar. Devolve o estado:
@@ -146,7 +148,8 @@ export class LigacoesEmail {
     if (conta && await this.#enviadasNaUltimaHora(conta.id, 'recuperar') < MAX_POR_HORA) {
       try {
         const codigo = await this.#novaLigacao(conta, 'recuperar', `${MINUTOS_RECUPERACAO} minutes`);
-        const m = mensagemRecuperacao({ nome: conta.nome, utilizador: utilizadorDaEquipa(conta), ligacao: this.#endereco('repor-palavra-passe', codigo), minutos: MINUTOS_RECUPERACAO });
+        // Com o email da conta na ligação, o telemóvel guarda a palavra-passe nova na conta certa
+        const m = mensagemRecuperacao({ nome: conta.nome, utilizador: utilizadorDaEquipa(conta), ligacao: this.#endereco('repor-palavra-passe', codigo, conta.email), minutos: MINUTOS_RECUPERACAO });
         await this.email.enviar({ para: conta.email, ...m });
       } catch (erro) {
         this.registo.error(`[email] recuperação não enviada: ${erro.message}`);

@@ -120,7 +120,9 @@ async function sair() {
         <EstadoLigacao />
         <AvisoSessao />
         <!-- Transição suave entre páginas: o ecrã é refeito quando muda o caminho (outra turma ou disciplina), não a query -->
-        <RouterView v-slot="{ Component, route: r }">
+        <!-- Acabado de entrar, a rota ainda é a da entrada: o formulário não se volta a montar aqui, vazio (o iPhone
+             decide que palavra-passe guardar quando ele sai do ecrã) -->
+        <RouterView v-if="!route.meta.publica || route.meta.sempre" v-slot="{ Component, route: r }">
           <Transition name="pagina" mode="out-in">
             <!-- «Actualizar» no aviso da rede lenta refaz o ecrã (ligacao.refazer) sem recarregar a aplicação -->
             <div :key="`${chaveEcra(r)}#${ligacao.refazer}`"><component :is="Component" /></div>

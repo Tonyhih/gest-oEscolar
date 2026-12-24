@@ -45,7 +45,7 @@ async function recuperar() {
 }
 
 function entrar() {
-  auth.iniciarSessao(resultado.value);
+  auth.iniciarSessao({ ...resultado.value, conta: telefone.value });
   lembrarPerfil(aluno.value ? 'aluno' : 'encarregado'); // ao sair, o ecrã de entrada abre já com este perfil
   router.push({ name: 'portal' });
 }
@@ -65,12 +65,12 @@ function entrar() {
       <div class="mb-3">
         <label for="telefone" class="form-label">{{ T.campo }}</label>
         <input id="telefone" v-model.trim="telefone" :type="aluno ? 'text' : 'tel'" :inputmode="aluno ? 'text' : 'tel'"
-               class="form-control form-control-lg" :autocomplete="aluno ? 'username' : 'tel'" :autocapitalize="aluno ? 'characters' : undefined"
+               class="form-control form-control-lg" autocomplete="username" :autocapitalize="aluno ? 'characters' : undefined"
                :placeholder="T.exemplo" required />
       </div>
       <div class="mb-3">
         <label for="codigo" class="form-label">Código de recuperação</label>
-        <input id="codigo" v-model.trim="codigo" type="text" class="form-control form-control-lg codigo" autocapitalize="characters"
+        <input id="codigo" v-model.trim="codigo" type="text" class="form-control form-control-lg codigo" autocomplete="one-time-code" autocapitalize="characters"
                spellcheck="false" placeholder="ABCD-EFGH-2345" aria-describedby="ajuda-codigo" required
                @input="codigo = codigo.toUpperCase()" />
         <div id="ajuda-codigo" class="form-text">{{ aluno ? 'Foi-te mostrado quando mudaste a palavra-passe.' : 'Foi-lhe mostrado quando mudou a palavra-passe.' }}</div>

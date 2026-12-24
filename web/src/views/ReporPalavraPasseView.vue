@@ -11,6 +11,8 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 // as outras sessões da conta terminam e a palavra-passe deixa de ser «gerada» pela direcção.
 const route = useRoute();
 const codigo = computed(() => String(route.query.codigo ?? ''));
+// O email da conta vem na ligação (&conta=): o telemóvel guarda a palavra-passe nova com ele, e não sem utilizador
+const conta = computed(() => (typeof route.query.conta === 'string' ? route.query.conta.slice(0, 120) : ''));
 const palavraPasse = ref('');
 const confirmar = ref('');
 const feito = ref(false);
@@ -45,6 +47,10 @@ async function gravar() {
     </div>
 
     <form v-else novalidate @submit.prevent="gravar">
+      <div v-if="conta" class="mb-3">
+        <label for="conta" class="form-label">Conta</label>
+        <input id="conta" :value="conta" type="text" class="form-control" autocomplete="username" readonly />
+      </div>
       <div class="mb-3">
         <label for="palavra-passe" class="form-label">Nova palavra-passe</label>
         <input id="palavra-passe" v-model="palavraPasse" type="password" class="form-control form-control-lg"

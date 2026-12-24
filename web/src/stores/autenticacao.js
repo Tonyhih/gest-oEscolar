@@ -37,7 +37,8 @@ export function fimDaSessao(guardada = lerGuardada()) {
   return limites.length ? Math.min(...limites) : null;
 }
 
-// localStorage: { token, em } — «em» é quando foi guardada ou renovada (decisão em 02-arquitetura.md)
+// localStorage: { token, em, conta } — «em» é quando foi guardada ou renovada (decisão em 02-arquitetura.md);
+// «conta» é o que a pessoa escreveu para entrar (utilizador, telemóvel, n.º de processo ou email)
 function lerGuardada() {
   try {
     sessionStorage.removeItem(CHAVE); // versões antigas guardavam só no separador
@@ -49,8 +50,9 @@ function lerGuardada() {
 }
 const ler = () => lerGuardada()?.token ?? null;
 const TOKEN_INICIAL = ler();
-const gravar = (t) => {
-  try { t ? localStorage.setItem(CHAVE, JSON.stringify({ token: t, em: Date.now() })) : localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
+const CONTA_INICIAL = lerGuardada()?.conta ?? null;
+const gravar = (t, conta) => {
+  try { t ? localStorage.setItem(CHAVE, JSON.stringify({ token: t, em: Date.now(), conta: conta ?? undefined })) : localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
 };
 // Acesso mestre do director (alterar todas as notas): ligado só nesta sessão do separador
 const CHAVE_MESTRE = 'gestao-escolar.mestre';
@@ -71,7 +73,7 @@ export const NOMES_PERFIL = {
 
 export const useAutenticacao = defineStore('autenticacao', {
   state: () => ({
-    token: TOKEN_INICIAL, utilizador: null, iniciado: false, acessoMestre: lerMestre(),
+    token: TOKEN_INICIAL, conta: CONTA_INICIAL, utilizador: null, iniciado: false, acessoMestre: lerMestre(),
     // Bloqueio do aparelho (util/bloqueio.js): com a sessão guardada e mais de 5 minutos sem uso, pede o PIN
     comPin: temPin(utilizadorDoToken(TOKEN_INICIAL)),
     // PIN de outro tamanho (os de 8): desbloqueia, e logo a seguir pede-se um PIN novo de 6
@@ -89,6 +91,12 @@ export const useAutenticacao = defineStore('autenticacao', {
     /** Acesso mestre activo: o director altera as notas de qualquer turma e disciplina */
     mestre: (s) => s.utilizador?.perfil === 'director' && s.acessoMestre,
     uid: (s) => utilizadorDoToken(s.token),
+    /**
+     * Com que esta pessoa entra, para os formulários que pedem a palavra-passe já com a sessão aberta: é por aqui que o
+     * telemóvel sabe de que conta é a palavra-passe que vai guardar. O que escreveu ao entrar; nas sessões abertas
+     * antes de isso ficar guardado, o utilizador, o telemóvel ou o email da conta.
+     */
+    contaDeEntrada: (s) => s.conta ?? s.utilizador?.nomeUtilizador ?? s.utilizador?.telefone ?? s.utilizador?.email ?? '',
     /**
      * O ecrã por cima da aplicação: 'desbloquear' (pede o PIN ou a digital), 'criar' (logo depois de entrar,
      * define o PIN deste aparelho) ou null.
@@ -147,21 +155,23 @@ export const useAutenticacao = defineStore('autenticacao', {
         if (utilizadorDoToken(r.token) !== utilizadorDoToken(this.token)) return;
         this.token = r.token;
         this.utilizador = r.utilizador;
-        gravar(r.token);
+        gravar(r.token, this.conta);
       } catch { /* sem rede: tenta mais tarde; sessão inválida: o cliente já trata */ }
     },
 
     /** @param {string} [perfil] opção escolhida no ecrã de entrada: a API recusa contas de outro perfil */
     async entrar(email, palavraPasse, perfil) {
       const { token, utilizador } = await api.post('/auth/login', { email, palavraPasse, perfil: perfil || undefined });
-      this.iniciarSessao({ token, utilizador });
+      this.iniciarSessao({ token, utilizador, conta: email });
     },
 
     /** Sessão já aberta pela API (activação da conta ou recuperação da palavra-passe do encarregado). */
-    iniciarSessao({ token, utilizador }) {
+    iniciarSessao({ token, utilizador, conta }) {
+      // Sem «conta» (mudança da palavra-passe), continua a da sessão aberta, se for da mesma pessoa
+      this.conta = conta || (utilizadorDoToken(token) === utilizadorDoToken(this.token) ? this.conta : null);
       this.token = token;
       this.utilizador = utilizador;
-      gravar(token);
+      gravar(token, this.conta);
       // Acabou de entrar com a palavra-passe (ou um código): desbloqueado; sem PIN neste aparelho, pede-o já
       marcarActividade();
       this.bloqueado = false;
@@ -261,6 +271,7 @@ export const useAutenticacao = defineStore('autenticacao', {
       gravarMestre(false);
       apagarMotivo();
       this.token = null;
+      this.conta = null;
       this.utilizador = null;
       this.bloqueado = false;
       this.comPin = false;
