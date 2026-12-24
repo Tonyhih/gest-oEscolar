@@ -6,7 +6,8 @@ import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 
 // A palavra-passe que o telemóvel guarda para entrar com o Face ID tem de ser a da conta. O Safari trata qualquer
-// campo do tipo «password» como a palavra-passe do site (ignora autocomplete="off"): o PIN do aparelho não pode ser um.
+// campo do tipo «password» como a palavra-passe do site (ignora autocomplete="off"), e também um campo de texto tapado
+// pelo CSS (-webkit-text-security): o PIN do aparelho não pode ser nenhum dos dois, nem ter os algarismos no campo.
 const rota = { query: {} };
 const push = vi.fn();
 vi.mock('vue-router', async (original) => ({ ...(await original()), useRoute: () => rota, useRouter: () => ({ push }) }));
@@ -41,9 +42,17 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.get.mockResolvedValue({ aberto: false });
   rota.query = {};
-  vi.stubGlobal('CSS', { supports: (propriedade) => propriedade === '-webkit-text-security' });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+/** O campo do PIN é de texto simples, sem tapar pelo CSS, e só tem pontos. */
+function campoSemPalavraPasse(c) {
+  expect(c.attributes('type')).toBe('text');
+  expect(c.attributes('inputmode')).toBe('numeric');
+  expect(c.attributes('class') ?? '').not.toMatch(/tapado/);
+  expect(c.attributes('style') ?? '').not.toMatch(/text-security/);
+  expect(c.element.value).toMatch(/^•*$/);
+}
 
 describe('O PIN não é uma palavra-passe para o telemóvel', () => {
   it('ao criar o PIN, logo depois de entrar, não há campos de palavra-passe no ecrã', async () => {
@@ -52,11 +61,7 @@ describe('O PIN não é uma palavra-passe para o telemóvel', () => {
     const w = montar(EcraBloqueio, { modo: 'criar' });
     await flushPromises();
     expect(w.findAll('input[type=password]')).toHaveLength(0);
-    for (const id of ['#pin-novo', '#pin-confirmar']) {
-      expect(w.find(id).attributes('type')).toBe('text');
-      expect(w.find(id).classes()).toContain('pin-tapado');
-      expect(w.find(id).attributes('inputmode')).toBe('numeric');
-    }
+    for (const id of ['#pin-novo', '#pin-confirmar']) campoSemPalavraPasse(w.find(id));
   });
 
   it('criar o PIN continua a funcionar', async () => {
@@ -65,8 +70,13 @@ describe('O PIN não é uma palavra-passe para o telemóvel', () => {
     await flushPromises();
     await w.find('#pin-novo').setValue('470918');
     await w.find('#pin-confirmar').setValue('470918');
+    // No ecrã, só pontos: os algarismos não estão em nenhum campo
+    expect([w.find('#pin-novo').element.value, w.find('#pin-confirmar').element.value]).toEqual(['••••••', '••••••']);
     await w.find('form').trigger('submit');
     await vi.waitFor(() => expect(temPin('u1')).toBe(true));
+    // O PIN guardado é o que se escreveu, não os pontos
+    const { verificarPin } = await import('@/util/bloqueio.js');
+    expect((await verificarPin('u1', '470918')).ok).toBe(true);
   });
 
   it('ao desbloquear e ao mudar o PIN no Perfil, também não', async () => {
@@ -74,12 +84,13 @@ describe('O PIN não é uma palavra-passe para o telemóvel', () => {
     await definirPin('u1', '470918');
     const w = montar(EcraBloqueio, { modo: 'desbloquear' });
     await flushPromises();
-    expect(w.find('#pin').attributes('type')).toBe('text');
+    campoSemPalavraPasse(w.find('#pin'));
     expect(w.findAll('input[type=password]')).toHaveLength(0);
     const p = montar(BloqueioAparelho);
     await p.findAll('button').find((b) => b.text().includes('Mudar o PIN')).trigger('click');
     expect(p.findAll('input')).toHaveLength(3);
     expect(p.findAll('input[type=password]')).toHaveLength(0);
+    for (const c of p.findAll('input')) campoSemPalavraPasse(c);
   });
 
   it('a etiqueta do campo não fala em palavra-passe (o Safari também decide por aí)', async () => {
@@ -89,18 +100,36 @@ describe('O PIN não é uma palavra-passe para o telemóvel', () => {
     for (const l of w.findAll('label')) expect(l.text().toLowerCase()).not.toMatch(/palavra-passe|senha|password/);
   });
 
-  it('só aceita algarismos, até ao tamanho do PIN', async () => {
+  it('só aceita algarismos, até ao tamanho do PIN, e mostra um ponto por algarismo', async () => {
     const w = mount(CampoPin, { props: { modelValue: '', tamanho: 6, 'onUpdate:modelValue': (v) => w.setProps({ modelValue: v }) } });
-    await w.find('input').setValue('47a0918999');
+    const campo = w.find('input');
+    await campo.setValue('47a0918999');
     expect(w.emitted('update:modelValue').at(-1)).toEqual(['470918']);
-    expect(w.find('input').element.value).toBe('470918');
-    await w.find('input').setValue('470918x');
-    expect(w.find('input').element.value).toBe('470918');
+    expect(campo.element.value).toBe('••••••');
+    await campo.setValue('••••••x');
+    expect(w.emitted('update:modelValue').at(-1)).toEqual(['470918']);
+    // Apagar o último e escrever outro; apagar tudo e escrever de novo
+    await campo.setValue('•••••');
+    await campo.setValue('•••••3');
+    expect(w.emitted('update:modelValue').at(-1)).toEqual(['470913']);
+    await campo.setValue('');
+    await campo.setValue('12');
+    expect([w.emitted('update:modelValue').at(-1), campo.element.value]).toEqual([['12'], '••']);
   });
 
-  it('num browser que não sabe tapar um campo de texto, o PIN não fica à vista', () => {
-    vi.stubGlobal('CSS', { supports: () => false });
-    expect(mount(CampoPin, { props: { modelValue: '', tamanho: 6 } }).find('input').attributes('type')).toBe('password');
+  it('o pai que limpa o PIN (PIN errado) limpa também os pontos', async () => {
+    const w = mount(CampoPin, { props: { modelValue: '470918', tamanho: 6 } });
+    expect(w.find('input').element.value).toBe('••••••');
+    await w.setProps({ modelValue: '' });
+    expect(w.find('input').element.value).toBe('');
+    await w.find('input').setValue('5');
+    expect(w.emitted('update:modelValue').at(-1)).toEqual(['5']);
+  });
+
+  it('nenhum campo de PIN da aplicação tapa os algarismos pelo CSS', () => {
+    const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
+    const ficheiros = readdirSync(raiz, { recursive: true }).filter((f) => /\.(vue|css)$/.test(f));
+    for (const f of ficheiros) expect(readFileSync(resolve(raiz, f), 'utf8'), f).not.toMatch(/text-security\s*:/);
   });
 });
 

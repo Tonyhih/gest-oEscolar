@@ -5,7 +5,8 @@
 //  4. A barra de cima vai de ponta a ponta.
 //  5. «Editar» uma escola traz o formulário para o ecrã.
 //  6. No fim do ano, a situação do aluno (transitou ou não) cabe no ecrã, no princípio do Início do portal.
-//  7. O PIN fica tapado sem ser um campo de palavra-passe (o iPhone guardava-o por cima da palavra-passe da conta).
+//  7. O PIN não é um campo de palavra-passe nem é tapado pelo CSS: mostra pontos (o iPhone guardava-o por cima da
+//     palavra-passe da conta).
 // O WebKit do Playwright não é o iPhone: a barra de endereços, o teclado e o zoom ao tocar só se vêem num aparelho.
 // Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/iphone.cjs
 const { webkit } = require('playwright');
@@ -86,11 +87,16 @@ async function percorrer(browser, conta, falhas) {
   await ctx.close();
 }
 
-/** O que o Safari vê nos campos do PIN: tapados, mas nenhum do tipo «password». */
+/**
+ * O que o Safari vê nos campos do PIN: texto simples, sem tapar pelo CSS (o Safari também guarda esses como a
+ * palavra-passe do site) e só com pontos (os algarismos não estão no campo).
+ */
 async function pinTapado(p, ids, onde) {
   for (const id of ids) {
-    const c = await p.locator(`#${id}`).evaluate((e) => ({ tipo: e.type, tapado: getComputedStyle(e).webkitTextSecurity }));
-    if (c.tipo !== 'text' || c.tapado !== 'disc') throw new Error(`PIN (${onde}): #${id} é «${c.tipo}», tapado: «${c.tapado}»`);
+    const c = await p.locator(`#${id}`).evaluate((e) => ({ tipo: e.type, tapado: getComputedStyle(e).webkitTextSecurity, valor: e.value }));
+    if (c.tipo !== 'text' || (c.tapado && c.tapado !== 'none') || !/^•*$/.test(c.valor)) {
+      throw new Error(`PIN (${onde}): #${id} é «${c.tipo}», tapado pelo CSS: «${c.tapado}», com «${c.valor}»`);
+    }
   }
 }
 
@@ -106,7 +112,8 @@ async function pinForaDasPalavrasPasse(browser) {
   // Logo depois de entrar, quando o iPhone propõe guardar a palavra-passe, não há outro campo desses no ecrã
   if (await p.locator('input[type=password]').count()) throw new Error('Há um campo de palavra-passe no ecrã do PIN');
   await p.locator('#pin-novo').pressSequentially('47a0918999');
-  if (await p.locator('#pin-novo').inputValue() !== PIN) throw new Error('O campo do PIN só devia aceitar 6 algarismos');
+  // Só aceita 6 algarismos, e no campo ficam só os pontos
+  if (await p.locator('#pin-novo').inputValue() !== '••••••') throw new Error('O campo do PIN devia ter 6 pontos, e nunca os algarismos');
   await p.locator('#pin-confirmar').fill(PIN);
   await p.locator('#pin-confirmar').press('Enter');
   const agoraNao = p.getByRole('button', { name: 'Agora não, só o PIN' });
