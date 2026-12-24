@@ -204,6 +204,16 @@ describe('RegraTransicao e Pauta', () => {
     expect(linhas[0]).toMatchObject({ situacao: 'nao_transita', negativas: 1, motivos: ['Negativa numa disciplina-chave.'], votos: {} });
     expect(linhas[1]).toMatchObject({ situacao: 'transita', negativas: 0, votos: { MAT: 1 }, notas: { MAT: 10, POR: 11 } });
   });
+  it('RN21: pauta final da Iniciação, transita com as avaliações dos três trimestres e fica pendente sem elas', () => {
+    const [m1, m2] = Pauta.finalDescritiva({ alunos, disciplinas, textos: [
+      ...[1, 2, 3].map((t) => ({ matricula_id: 'm1', trimestre: t, texto: `Texto ${t}` })),
+      { matricula_id: 'm2', trimestre: 1, texto: 'Suficiente' }, { matricula_id: 'm2', trimestre: 3, texto: '  ' }] });
+    expect(m1).toMatchObject({ avaliacoes: { 1: 'Texto 1', 2: 'Texto 2', 3: 'Texto 3' }, situacao: 'transita', negativas: 0, motivos: [] });
+    expect(m2).toMatchObject({ avaliacoes: { 1: 'Suficiente', 2: null }, situacao: 'pendente',
+      motivos: ['Falta a avaliação do 2.º trimestre.', 'Falta a avaliação do 3.º trimestre.'] });
+    // A app instalada (versões antigas) ainda lê as notas e os votos: continuam na resposta, vazios
+    expect(m1).toMatchObject({ notas: { MAT: null, POR: null }, votos: {} });
+  });
   it('Iniciação e 13.ª', () => {
     expect(Pauta.descritiva({ alunos, textos: [{ matricula_id: 'm2', texto: 'Muito bem' }] }).map((l) => l.descritiva)).toEqual([null, 'Muito bem']);
     const e = Pauta.estagio({ alunos, estagios: [{ matricula_id: 'm1', nota: 15, tfc_nota: 16, curso_concluido: true }] });

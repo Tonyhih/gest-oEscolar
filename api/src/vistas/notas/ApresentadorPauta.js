@@ -14,6 +14,8 @@ function celula(v) {
   return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
+const ficheiroCsv = (linhas) => `\uFEFF${linhas.map((l) => l.map(celula).join(';')).join('\r\n')}\r\n`;
+
 /** Vistas das pautas: JSON da API e CSV (o PDF está em src/pdf). */
 export const ApresentadorPauta = {
   /** @param {{ turma: object, disciplinas: object[], trimestre: number|null, publicada?: boolean, linhas: object[] }} pauta */
@@ -24,12 +26,14 @@ export const ApresentadorPauta = {
   /** RF34: pauta final em CSV, separador ';' para abrir no Excel em português, com BOM para o UTF-8. */
   csv(pauta) {
     const p = this.json(pauta);
+    if (p.linhas[0]?.avaliacoes) return ficheiroCsv([
+      ['N.º processo', 'Nome', '1.º trimestre', '2.º trimestre', '3.º trimestre', 'Situação'],
+      ...p.linhas.map((l) => [l.aluno.numeroProcesso, l.aluno.nome, ...[1, 2, 3].map((t) => l.avaliacoes[t]), SITUACOES[l.situacao] ?? '']),
+    ]);
     const siglas = Object.keys(p.linhas[0]?.notas ?? Object.fromEntries(p.disciplinas.map((d) => [d.sigla, 0])));
-    const linhas = [
-      ['N.º processo', 'Nome', ...siglas, 'Negativas', 'Situação'].join(';'),
-      ...p.linhas.map((l) => [l.aluno.numeroProcesso, l.aluno.nome, ...siglas.map((s) => l.notas[s]), l.negativas,
-                              SITUACOES[l.situacao] ?? ''].map(celula).join(';')),
-    ];
-    return `\uFEFF${linhas.join('\r\n')}\r\n`;
+    return ficheiroCsv([
+      ['N.º processo', 'Nome', ...siglas, 'Negativas', 'Situação'],
+      ...p.linhas.map((l) => [l.aluno.numeroProcesso, l.aluno.nome, ...siglas.map((s) => l.notas[s]), l.negativas, SITUACOES[l.situacao] ?? '']),
+    ]);
   },
 };

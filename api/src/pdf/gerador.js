@@ -10,6 +10,7 @@ import { poolPdf } from './PoolPdf.js';
 export const DOCUMENTOS = Object.freeze([
   'miniPautaModelo',
   'pauta',
+  'pautaDescritiva',
   'termo',
   'certificado',
   'declaracao',

@@ -46,7 +46,7 @@ export function dependenciasDocumentos(ligacao) {
     portal: { resumoMatricula },
     transicao: { decidirTransicao },
     cabecalho: { contexto, dadosEscola, hoje },
-    pdf: { pauta: pdf.pauta, termo: pdf.termo, certificado: pdf.certificado, declaracao: pdf.declaracao },
+    pdf: { pauta: pdf.pauta, pautaDescritiva: pdf.pautaDescritiva, termo: pdf.termo, certificado: pdf.certificado, declaracao: pdf.declaracao },
     catalogo: catalogoDocumentos,
   };
 }

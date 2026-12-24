@@ -49,6 +49,20 @@ export class RegraTransicao {
 
     return { situacao: motivos.length ? 'nao_transita' : 'transita', negativas: negativas.length, motivos };
   }
+
+  /**
+   * Iniciação (RN21): não há notas nem retenção, por isso a criança transita quando tem a avaliação descritiva
+   * dos três trimestres; até lá a situação fica pendente.
+   * @param {Record<1|2|3, string|null>} avaliacoes  o texto de cada trimestre
+   * @returns {{ situacao: 'transita'|'pendente', negativas: 0, motivos: string[] }}
+   */
+  static decidirDescritiva(avaliacoes) {
+    const emFalta = [1, 2, 3].filter((t) => !avaliacoes[t]?.trim());
+    return {
+      situacao: emFalta.length ? 'pendente' : 'transita', negativas: 0,
+      motivos: emFalta.map((t) => `Falta a avaliação do ${t}.º trimestre.`),
+    };
+  }
 }
 
 /**

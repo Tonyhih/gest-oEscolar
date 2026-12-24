@@ -18,7 +18,10 @@ export class ObterPautaTrimestral extends CasoDeUsoNotas {
   }
 }
 
-/** RF26, RF28, RF29: pauta final (nota final, votos do conselho de notas e situação) ou, na 13.ª, o estágio. */
+/**
+ * RF26, RF28, RF29: pauta final (nota final, votos do conselho de notas e situação); na 13.ª, o estágio; na
+ * Iniciação, as avaliações descritivas dos três trimestres (RN21).
+ */
 export class ObterPautaFinal extends CasoDeUsoNotas {
   async executar(u, { turmaId }) {
     const { turma, regime, transicao } = await this.turma(u, turmaId);
@@ -29,6 +32,10 @@ export class ObterPautaFinal extends CasoDeUsoNotas {
       return { turma, disciplinas: [], trimestre: null, linhas: Pauta.estagio({ alunos, estagios }) };
     }
     const disciplinas = await this.turmas.disciplinas(turma);
+    if (regime.avaliacaoDescritiva) {
+      const textos = await this.repositorio.descritivasDoAno(turmaId);
+      return { turma, disciplinas, trimestre: null, linhas: Pauta.finalDescritiva({ alunos, disciplinas, textos }) };
+    }
     const finais = await this.repositorio.resultadosFinais(turmaId);
     return { turma, disciplinas, trimestre: null, linhas: Pauta.final({ alunos, disciplinas, finais, transicao }) };
   }

@@ -207,6 +207,16 @@ describe('PDFs e documentos emitidos', () => {
     expect((await erro(new PautaPdf(deps).executar(director, 't1', 1))).message).toMatch(/Iniciação/);
   });
 
+  it('a pauta final da Iniciação em PDF leva os textos dos três trimestres e a situação', async () => {
+    const { deps, registo } = documentosFalsos();
+    const avaliacoes = { 1: 'Suficiente', 2: null, 3: null };
+    deps.turmas.obterTurmaAcessivel = async () => ({ avaliacao_qualitativa: true });
+    deps.notas.apresentarPauta = () => ({ disciplinas: [], turma: {}, linhas: [{ aluno: { nome: 'Ana' }, avaliacoes, situacao: 'pendente' }] });
+    deps.pdf.pautaDescritiva = async (d) => { registo.pdfs.push(['pautaDescritiva', d]); return 'PDF'; };
+    expect(await new PautaPdf(deps).executar(director, 't1')).toBe('PDF');
+    expect(registo.pdfs).toEqual([['pautaDescritiva', { escola: { nome: 'E' }, linhas: [{ nome: 'Ana', avaliacoes, situacao: 'pendente' }] }]]);
+  });
+
   it('a pauta final passa as linhas ao gerador', async () => {
     const { deps, registo } = documentosFalsos();
     await new PautaPdf(deps).executar(director, 't9');

@@ -3,6 +3,7 @@
 // trabalhador e o gerador não mudam).
 import { miniPautaModelo } from './miniPautaModelo.js';
 import { pauta } from './pauta.js';
+import { pautaDescritiva } from './pautaDescritiva.js';
 import { termo } from './termo.js';
 import { certificado } from './certificado.js';
 import { declaracao } from './declaracao.js';
@@ -21,6 +22,7 @@ import { boletim } from './boletim.js';
 export const CATALOGO = Object.freeze({
   miniPautaModelo,
   pauta,
+  pautaDescritiva,
   termo,
   certificado,
   declaracao,
@@ -37,4 +39,4 @@ export const CATALOGO = Object.freeze({
   boletim,
 });
 
-export { miniPautaModelo, pauta, termo, certificado, declaracao, pedidoPalavraPasseDirector, notaCobranca, recibo, relatorioConselho, listaReuniaoPais, mapaGeralUnico, aproveitamentoEscola, listaDevedores, listaCredenciais, relatorioFinanceiro, boletim };
+export { miniPautaModelo, pauta, pautaDescritiva, termo, certificado, declaracao, pedidoPalavraPasseDirector, notaCobranca, recibo, relatorioConselho, listaReuniaoPais, mapaGeralUnico, aproveitamentoEscola, listaDevedores, listaCredenciais, relatorioFinanceiro, boletim };

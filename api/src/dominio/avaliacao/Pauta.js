@@ -1,3 +1,5 @@
+import { RegraTransicao } from './RegraTransicao.js';
+
 const chave = (matricula, disciplina) => `${matricula}|${disciplina}`;
 
 /**
@@ -46,6 +48,25 @@ export class Pauta {
         negativas: decisao.negativas,
         situacao: decisao.situacao,
         motivos: decisao.motivos,
+      };
+    });
+  }
+
+  /**
+   * Pauta final da Iniciação (RF33, RN21): a avaliação em texto de cada trimestre e a situação. As `notas` por
+   * disciplina continuam na resposta, sempre vazias, porque a app instalada ainda as lê (AGENTS §12).
+   * @param {{ alunos: { matricula: string, aluno: object }[], disciplinas: { sigla: string }[],
+   *           textos: { matricula_id: string, trimestre: number, texto: string }[] }} d
+   */
+  static finalDescritiva({ alunos, disciplinas, textos }) {
+    const texto = new Map(textos.map((r) => [chave(r.matricula_id, r.trimestre), r.texto]));
+    return alunos.map((a) => {
+      const doTrimestre = (t) => texto.get(chave(a.matricula, t)) ?? null;
+      const avaliacoes = { 1: doTrimestre(1), 2: doTrimestre(2), 3: doTrimestre(3) };
+      return {
+        aluno: a.aluno, avaliacoes,
+        notas: Object.fromEntries(disciplinas.map((d) => [d.sigla, null])), votos: {},
+        ...RegraTransicao.decidirDescritiva(avaliacoes),
       };
     });
   }
