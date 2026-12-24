@@ -85,7 +85,10 @@ describe('Entrada (domínio)', () => {
     // 4 algarismos pela opção do aluno é um n.º de processo, não o utilizador da equipa
     expect(Entrada.forma('4827', 'aluno', telefone.valido)).toBe('processo');
     expect(Entrada.perfilErrado('aluno', 'professor')).toMatch(/«Professor»/);
-    expect(Entrada.perfilErrado('director', 'admin_plataforma')).toBeNull();
+    expect(Entrada.perfilErrado('plataforma', 'admin_plataforma')).toBeNull();
+    // A administração da plataforma só é procurada pela sua opção, e essa opção só a procura a ela
+    expect(['director', undefined, 'plataforma'].map((o) => Entrada.contaDaOpcao(o, 'admin_plataforma'))).toEqual([false, false, true]);
+    expect(['director', undefined, 'plataforma'].map((o) => Entrada.contaDaOpcao(o, 'director'))).toEqual([true, true, false]);
     expect(Entrada.limiteDaSessao(0, SESSAO_MAXIMA_S)).toBeNull();
   });
 });

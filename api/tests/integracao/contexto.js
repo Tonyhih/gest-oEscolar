@@ -56,7 +56,7 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
     /** Faz login (com cache) e devolve o token. */
     async token(email, palavraPasse = PALAVRA_PASSE) {
       if (!tokens.has(email)) {
-        const r = await request(app).post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse });
+        const r = await request(app).post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse, ...(email === ADMIN ? { perfil: 'plataforma' } : {}) });
         if (r.status !== 200) throw new Error(`Login falhou para ${email}: ${r.status} ${JSON.stringify(r.body)}`);
         tokens.set(email, r.body.token);
       }

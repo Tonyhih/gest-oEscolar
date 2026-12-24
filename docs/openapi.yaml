@@ -65,7 +65,10 @@ paths:
               properties:
                 email: { type: string, description: 'Utilizador gerado (4 números) ou telemóvel sem o +244 (equipa da escola), telemóvel (encarregado), n.º de processo (aluno, RF83) ou email (todas as contas que o tenham, incluindo a equipa da escola)', example: '4827' }
                 palavraPasse: { type: string, minLength: 1 }
-                perfil: { type: string, enum: [director, professor, secretaria, aluno, encarregado] }
+                perfil:
+                  type: string
+                  enum: [director, subdirector_pedagogico, subdirector_administrativo, coordenador, professor, secretaria, aluno, encarregado, plataforma]
+                  description: 'Opção escolhida no ecrã de entrada. A conta da administração da plataforma só entra com «plataforma», e «plataforma» só aceita essa conta; nos outros casos a resposta é 401, como para uma conta que não existe.'
       responses:
         '200':
           description: Sessão iniciada

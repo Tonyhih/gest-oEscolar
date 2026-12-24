@@ -48,7 +48,7 @@ export class CasoDeUsoAutenticacao {
 export class Entrar extends CasoDeUsoAutenticacao {
   async executar({ email, palavraPasse, perfil }) {
     // O campo aceita o nome de utilizador (4 algarismos), o telemóvel ou o email (equipa), o telemóvel (encarregados), o
-    // n.º de processo (alunos) ou o email (todas as contas que o tenham, incluindo a administração da plataforma)
+    // n.º de processo (alunos) ou o email (todas as contas que o tenham; a administração da plataforma, só pela sua opção)
     const identificador = email.trim();
     const forma = Entrada.forma(identificador, perfil, this.telefone.valido);
     // Além do limite por IP, cada identificador fica bloqueado ao fim de várias tentativas falhadas
@@ -81,7 +81,8 @@ export class Entrar extends CasoDeUsoAutenticacao {
 
   /** A conta com este identificador e esta palavra-passe, activa e de uma escola activa (senão, 401). */
   async #verificarCredenciais(identificador, palavraPasse, forma, perfil) {
-    const contas = Entrada.porOpcao(perfil, await this.#contas(identificador, perfil));
+    const contas = Entrada.porOpcao(perfil, (await this.#contas(identificador, perfil))
+      .filter((c) => Entrada.contaDaOpcao(perfil, c.perfil)));
     // As palavras-passe que o sistema gera (o código provisório do aluno e do encarregado, e a da equipa) aceitam
     // minúsculas, espaços e a falta do hífen, como vêm copiadas do papel ou do WhatsApp. Só nessas contas, para
     // não afrouxar as palavras-passe escolhidas pelas pessoas

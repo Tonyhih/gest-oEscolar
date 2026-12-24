@@ -34,8 +34,8 @@ describe('Telemóvel da equipa', () => {
     }
     const errada = await entrar(A.secretaria, 'Errada#2026', 'secretaria');
     expect([errada.status, errada.body.mensagem]).toEqual([401, 'Email ou palavra-passe incorrectos.']);
-    // A administração da plataforma continua a entrar com o email
-    expect((await entrar('admin@plataforma.test', PALAVRA_PASSE)).status).toBe(200);
+    // A administração da plataforma continua a entrar com o email, pela sua entrada
+    expect((await entrar('admin@plataforma.test', PALAVRA_PASSE, 'plataforma')).status).toBe(200);
   });
 
   it('um telemóvel só numa conta da equipa (também de outra escola), recusado com mensagem clara', async () => {

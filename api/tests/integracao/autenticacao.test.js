@@ -152,13 +152,28 @@ describe('Login com a opção escolhida no ecrã de entrada', () => {
     expect((await entrarComo(A.lurdes, PALAVRA_PASSE, 'professor')).status).toBe(200);
     expect((await entrarComo(A.secretaria, PALAVRA_PASSE, 'secretaria')).status).toBe(200);
     expect((await entrarComo(A.director, PALAVRA_PASSE, 'director')).status).toBe(200);
-    // A coordenação tem a sua opção; a administração da plataforma entra pela opção «Director»
+    // A coordenação tem a sua opção; a administração da plataforma tem a sua entrada própria
     expect((await entrarComo(B.coordenador, PALAVRA_PASSE, 'coordenador')).status).toBe(200);
-    expect((await entrarComo(ADMIN, PALAVRA_PASSE, 'director')).status).toBe(200);
+    expect((await entrarComo(ADMIN, PALAVRA_PASSE, 'plataforma')).status).toBe(200);
+  });
+
+  it('a administração da plataforma só entra pela sua entrada, e essa entrada só aceita essa conta', async () => {
+    // Pela entrada da escola (qualquer opção, ou nenhuma, como os clientes antigos), a resposta é a de uma conta
+    // que não existe: não revela que há outra entrada
+    for (const perfil of ['director', 'professor', undefined]) {
+      const r = await entrarComo(ADMIN, PALAVRA_PASSE, perfil);
+      expect([r.status, r.body.mensagem, r.body.token]).toEqual([401, 'Email ou palavra-passe incorrectos.', undefined]);
+    }
+    // A entrada da administração não abre as contas da escola, nem diz qual é a opção delas
+    for (const email of [A.director, A.lurdes]) {
+      const r = await entrarComo(email, PALAVRA_PASSE, 'plataforma');
+      expect([r.status, r.body.codigo, r.body.token]).toEqual([401, 'NAO_AUTENTICADO', undefined]);
+      expect(r.body.mensagem).toBe('Utilizador ou palavra-passe incorrectos.');
+    }
   });
 
   it('não entra com uma conta de outro perfil e indica a opção certa, sem dar o token', async () => {
-    const r = await entrarComo(ADMIN, PALAVRA_PASSE, 'professor');
+    const r = await entrarComo(A.director, PALAVRA_PASSE, 'professor');
     expect(r.status).toBe(403);
     expect(r.body).toEqual({ codigo: 'PERFIL_DIFERENTE', mensagem: 'Esta conta não é de um professor. Para entrar com ela, escolha a opção «Director».' });
     const s = await entrarComo(A.secretaria, PALAVRA_PASSE, 'encarregado');
@@ -171,7 +186,7 @@ describe('Login com a opção escolhida no ecrã de entrada', () => {
   });
 
   it('com a palavra-passe errada a resposta é a mesma de sempre: não revela o perfil da conta', async () => {
-    const r = await entrarComo(ADMIN, 'errada', 'professor');
+    const r = await ctx.anonimo().post('/api/v1/auth/login').send({ email: A.director, palavraPasse: 'errada', perfil: 'professor' });
     expect(r.status).toBe(401);
     expect(r.body.mensagem).toBe('Email ou palavra-passe incorrectos.');
   });
