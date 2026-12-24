@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
@@ -172,7 +173,7 @@ describe('Os formulários da palavra-passe dizem de que conta é', () => {
 
 describe('Regra para o código novo', () => {
   it('cada campo «password» da aplicação é uma palavra-passe de conta, com current-password ou new-password', () => {
-    const raiz = fileURLToPath(new URL('../src', import.meta.url));
+    const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
     const mal = [];
     for (const f of readdirSync(raiz, { recursive: true }).filter((x) => x.endsWith('.vue'))) {
       for (const [campo] of readFileSync(`${raiz}/${f}`, 'utf8').matchAll(/<input\b(?:"[^"]*"|[^">])*>/g)) {
