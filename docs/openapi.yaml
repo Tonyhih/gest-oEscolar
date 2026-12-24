@@ -3148,9 +3148,16 @@ components:
                 additionalProperties: { type: integer }
                 description: Só na pauta final - valores votados no conselho de notas, por sigla (só as disciplinas com voto)
               negativas: { type: integer }
-              situacao: { type: [string, 'null'], enum: [transita, nao_transita, pendente, concluido, null], description: 'concluido/pendente só na 13.ª (estágio e TFC)' }
+              situacao: { type: [string, 'null'], enum: [transita, nao_transita, pendente, concluido, null], description: 'concluido só na 13.ª (estágio e TFC); na Iniciação, transita com a avaliação descritiva dos três trimestres e pendente até lá' }
               motivos: { type: array, items: { type: string }, description: Razões de não transitar (só na pauta final) }
-              descritiva: { type: [string, 'null'], description: Só na Iniciação }
+              descritiva: { type: [string, 'null'], description: Só na pauta trimestral da Iniciação }
+              avaliacoes:
+                type: object
+                description: Só na pauta final da Iniciação - o texto da avaliação descritiva de cada trimestre
+                properties:
+                  '1': { type: [string, 'null'] }
+                  '2': { type: [string, 'null'] }
+                  '3': { type: [string, 'null'] }
 
     ConselhoNotas:
       type: object

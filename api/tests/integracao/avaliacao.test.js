@@ -139,6 +139,26 @@ describe('Pautas (RF32, RF29, RF34)', () => {
     ]);
   });
 
+  it('RN21: a pauta final da Iniciação tem os textos dos três trimestres e a situação, em JSON, CSV e PDF', async () => {
+    const ana = await alunoPorNome(ctx, 'Ana Domingos');
+    await ctx.bd.query('UPDATE trimestres SET aberto = true WHERE ano_lectivo_id = (SELECT ano_lectivo_id FROM turmas WHERE id = $1)', [turmaINI]);
+    const pautaFinal = async () => (await ctx.como(A.director).get(`/turmas/${turmaINI}/pautas/final`)).body.linhas.find((l) => l.aluno.nome === 'Ana Domingos');
+    const lancar = (trimestre, texto) => ctx.como(A.lurdes).put(`/turmas/${turmaINI}/avaliacoes-descritivas?trimestre=${trimestre}`)
+      .send([{ matricula: ana.matricula, texto }]);
+    expect((await lancar(1, 'Bom; aproveitamento')).status).toBe(200);
+    expect((await lancar(2, 'Suficiente')).status).toBe(200);
+    expect(await pautaFinal()).toMatchObject({ situacao: 'pendente', motivos: ['Falta a avaliação do 3.º trimestre.'] });
+    expect((await lancar(3, 'Excelente aproveitamento')).status).toBe(200);
+    expect(await pautaFinal()).toMatchObject({ situacao: 'transita', motivos: [],
+      avaliacoes: { 1: 'Bom; aproveitamento', 2: 'Suficiente', 3: 'Excelente aproveitamento' } });
+
+    const csv = await ctx.como(A.director).get(`/turmas/${turmaINI}/pautas/final?formato=csv`);
+    expect(csv.text.split('\r\n')[0]).toBe('\uFEFFN.º processo;Nome;1.º trimestre;2.º trimestre;3.º trimestre;Situação');
+    expect(csv.text).toContain('Ana Domingos;"Bom; aproveitamento";Suficiente;Excelente aproveitamento;Transita');
+    const pdf = await ctx.como(A.director).get(`/turmas/${turmaINI}/pautas/final?formato=pdf`);
+    expect([pdf.status, pdf.headers['content-type']]).toEqual([200, 'application/pdf']);
+  });
+
   it('exporta a pauta final em CSV e regista a exportação', async () => {
     const r = await ctx.como(A.director).get(`/turmas/${turmaA7}/pautas/final?formato=csv`);
     expect(r.status).toBe(200);

@@ -21,6 +21,8 @@ watch(vista, () => pauta.executar());
 const p = computed(() => pauta.dados.value);
 
 const qualitativa = computed(() => p.value?.linhas[0] && 'descritiva' in p.value.linhas[0]);
+// Pauta final da Iniciação: a avaliação em texto dos três trimestres e a situação, sem notas
+const porTrimestre = computed(() => Boolean(p.value?.linhas[0]?.avaliacoes));
 const colunas = computed(() => (p.value?.linhas[0]?.notas ? Object.keys(p.value.linhas[0].notas) : (p.value?.disciplinas ?? []).map((d) => d.sigla)));
 const chaves = computed(() => new Set((p.value?.disciplinas ?? []).filter((d) => d.chave).map((d) => d.sigla)));
 const minima = computed(() => p.value?.turma.notaMinimaAprovacao ?? 10);
@@ -74,7 +76,7 @@ const imprimir = () => window.print();
         <span v-if="vista !== 'final'" class="badge" :class="p.publicada ? 'text-bg-success' : 'text-bg-secondary'">{{ p.publicada ? 'Publicada' : 'Por publicar' }}</span>
         <template v-if="resumo">
           <span class="badge text-bg-success">{{ resumo.transita + resumo.concluido }} transitam</span>
-          <span class="badge text-bg-danger">{{ resumo.nao_transita }} não transitam</span>
+          <span v-if="!porTrimestre" class="badge text-bg-danger">{{ resumo.nao_transita }} não transitam</span>
           <span v-if="resumo.pendente" class="badge text-bg-secondary">{{ resumo.pendente }} pendentes</span>
         </template>
         <span class="flex-grow-1"></span>
@@ -90,6 +92,32 @@ const imprimir = () => window.print();
           <p class="mb-0 small" :class="{ 'text-body-secondary fst-italic': !l.descritiva }">{{ l.descritiva ?? 'Sem avaliação lançada.' }}</p>
         </div>
       </div>
+
+      <template v-else-if="porTrimestre">
+        <p class="visto d-none d-print-block">Visto: O(A) Director(a) da Escola<span></span></p>
+        <div class="table-responsive card shadow-sm">
+          <table class="table table-sm table-bordered table-hover mb-0 tabela-avaliacoes align-middle">
+            <caption class="visually-hidden">Pauta final da Iniciação</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">N.º</th><th scope="col">Nome</th>
+                <th v-for="t in [1, 2, 3]" :key="t" scope="col">{{ t }}.º trimestre</th>
+                <th scope="col" class="text-center">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(l, i) in p.linhas" :key="l.aluno.id">
+                <td class="text-center">{{ i + 1 }}</td>
+                <td>{{ l.aluno.nome }}<br /><span class="small text-body-secondary">{{ l.aluno.numeroProcesso }}</span></td>
+                <td v-for="t in [1, 2, 3]" :key="t" :class="{ 'text-body-secondary': !l.avaliacoes[t] }">{{ l.avaliacoes[t] ?? '—' }}</td>
+                <td class="text-center" :title="l.motivos?.join(' ')">
+                  <span class="badge" :class="SITUACOES[l.situacao]?.classe">{{ SITUACOES[l.situacao]?.texto }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
 
       <div v-else class="table-responsive card shadow-sm">
         <table class="table table-sm table-bordered table-hover mb-0 tabela-pauta coluna-fixa-2 text-center align-middle">
@@ -120,7 +148,17 @@ const imprimir = () => window.print();
         <template v-if="chaves.size">* Disciplina-chave. </template>
         <template v-if="vista === 'final' && p.linhas.some((l) => Object.keys(l.votos ?? {}).length)"><sup class="text-primary">+n</sup> valores votados no conselho de notas.</template>
       </p>
-      <AssinaturasPauta v-if="!qualitativa" />
+      <AssinaturasPauta v-if="porTrimestre" :cargos="['O(A) Professor(a)']" />
+      <AssinaturasPauta v-else-if="!qualitativa" />
     </template>
   </EstadoPedido>
 </template>
+
+<style scoped>
+.tabela-avaliacoes { min-width: 44rem; }
+.tabela-avaliacoes td { overflow-wrap: anywhere; }
+/* Visto do director por cima da tabela, só na impressão */
+.visto { width: 70mm; margin: 0 0 4mm; font-size: 10pt; text-align: center; color: #000; }
+.visto span { display: block; height: 9mm; border-bottom: 1px solid #000; }
+@media print { .tabela-avaliacoes { min-width: 0; } .tabela-avaliacoes tr { break-inside: avoid; } }
+</style>

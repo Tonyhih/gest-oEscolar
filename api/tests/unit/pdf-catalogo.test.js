@@ -7,8 +7,8 @@ import * as documentos from '../../src/pdf/documentos.js';
 // os documentos ao trabalhador pelo nome; os nomes têm de ser os mesmos dos dois lados.
 
 describe('Catálogo dos documentos em PDF', () => {
-  it('tem os 16 documentos, todos funções', () => {
-    expect(Object.keys(CATALOGO).length).toBe(16);
+  it('tem os 17 documentos, todos funções', () => {
+    expect(Object.keys(CATALOGO).length).toBe(17);
     expect(Object.values(CATALOGO).every((f) => typeof f === 'function')).toBe(true);
   });
 

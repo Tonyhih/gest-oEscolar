@@ -3,6 +3,7 @@
 export {
   miniPautaModelo,
   pauta,
+  pautaDescritiva,
   termo,
   certificado,
   declaracao,

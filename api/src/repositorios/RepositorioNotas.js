@@ -127,6 +127,12 @@ export class RepositorioNotas extends RepositorioBase {
       WHERE trimestre = $2 AND matricula_id IN (SELECT id FROM matriculas WHERE turma_id = $1)`, [turmaId, trimestre]);
   }
 
+  /** Iniciação: as avaliações descritivas dos três trimestres, para a pauta final. */
+  descritivasDoAno(turmaId) {
+    return this.todos(`SELECT matricula_id, trimestre, texto FROM avaliacoes_descritivas
+      WHERE matricula_id IN (SELECT id FROM matriculas WHERE turma_id = $1)`, [turmaId]);
+  }
+
   resultadosFinais(turmaId) {
     return this.todos('SELECT matricula_id, disciplina_id, nota_final, votos FROM v_resultados_disciplina WHERE turma_id = $1',
       [turmaId]);
