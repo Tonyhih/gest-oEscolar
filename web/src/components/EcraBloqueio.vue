@@ -9,7 +9,7 @@ import {
   temDigital, tentativasRestantes, verificarDigital, verificarPin,
 } from '@/util/bloqueio.js';
 
-// Ecrã por cima de toda a aplicação (a aplicação por baixo fica inactiva):
+// Ecrã por cima de toda a aplicação, que sai da página enquanto ele está à frente (AreaProtegida.vue):
 //  - 'criar': logo depois de entrar, define o PIN deste aparelho (e, se houver, a digital ou o rosto);
 //  - 'desbloquear': depois de 5 minutos sem uso ou ao abrir, pede o PIN ou a digital.
 const props = defineProps({ modo: { type: String, required: true } });

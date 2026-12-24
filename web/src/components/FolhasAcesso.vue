@@ -2,12 +2,14 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { enderecoBase, ligacaoEntrada, telefoneLegivel } from '@/util/acessoPortal.js';
 import { imagemQr } from '@/util/qr.js';
+import { useAplicacaoEscondida } from '@/composables/useAplicacaoEscondida.js';
 
 // Folhas de acesso ao portal para imprimir (uma por encarregado, duas por página A4): a conta já está
 // activa; o QR abre o ecrã de entrada com o utilizador escrito (a palavra-passe nunca vai no QR). As folhas dos alunos
 // (com `aluno` e sem `encarregado`) levam o n.º de processo e tratam o aluno por «tu».
 const folhas = ref([]);
 const qrs = ref({});
+const escondida = useAplicacaoEscondida(); // com o PIN pedido, a folha também sai da página
 
 async function imprimir(lista) {
   const mapa = {};
@@ -32,7 +34,7 @@ defineExpose({ imprimir });
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="escondida">
     <div class="folhas-impressao" aria-hidden="true">
       <article v-for="f in folhas" :key="f.codigo ?? f.utilizador" class="folha">
         <header>

@@ -64,18 +64,19 @@ const virgula = (v) => String(v).replace('.', ',');
 
 /**
  * «Quanto preciso?»: texto de uma disciplina a partir do `alvo` calculado pela API.
- * O aluno é tratado por «tu»; o encarregado lê sobre o educando (pelo primeiro nome).
+ * O aluno é tratado por «tu»; o encarregado lê sobre o educando (pelo primeiro nome). Sem aluno nem nome, a frase
+ * serve aos dois («Precisa de…»), como na mini pauta.
  * @param {{ precisa: number, quando: string, faltam: number, estado: string } | null} alvo
  */
 export function textoAlvo(alvo, { aluno = false, nome = '' } = {}) {
   if (!alvo) return null;
-  const sujeito = aluno ? '' : `${nome} `;
-  const precisa = aluno ? 'Precisas' : `${nome} precisa`;
+  const precisa = aluno ? 'Precisas' : nome ? `${nome} precisa` : 'Precisa';
+  const jaTem = aluno ? 'Já tens' : nome ? `${nome} já tem` : 'Já tem';
   const onde = alvo.quando === 'exame' ? 'na prova de exame'
     : alvo.quando === 'trimestres_e_exame' ? (alvo.faltam === 1 ? 'no 3.º trimestre e no exame' : 'nos trimestres que faltam e no exame')
       : alvo.faltam === 1 ? 'no 3.º trimestre' : `de média nos ${alvo.faltam} trimestres que faltam`;
   const ESTADOS = {
-    garantida: { etiqueta: 'garantida', classe: 'text-bg-success', texto: `${aluno ? 'Já tens' : `${sujeito}já tem`} a positiva garantida.` },
+    garantida: { etiqueta: 'garantida', classe: 'text-bg-success', texto: `${jaTem} a positiva garantida.` },
     folga: { etiqueta: 'com folga', classe: 'text-bg-light border', texto: `${precisa} de pelo menos ${virgula(alvo.precisa)} ${onde}.` },
     esforco: { etiqueta: 'em perigo', classe: 'text-bg-warning', texto: `${precisa} de pelo menos ${virgula(alvo.precisa)} ${onde}.` },
     impossivel: { etiqueta: 'já não chega', classe: 'text-bg-danger',

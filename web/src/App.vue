@@ -10,6 +10,7 @@ import PesquisaRapida from '@/components/PesquisaRapida.vue';
 import EstadoLigacao from '@/components/EstadoLigacao.vue';
 import AvisoSessao from '@/components/AvisoSessao.vue';
 import EcraBloqueio from '@/components/EcraBloqueio.vue';
+import AreaProtegida from '@/components/AreaProtegida.vue';
 import ContactosRodape from '@/components/ContactosRodape.vue';
 import MenuLateral from '@/components/MenuLateral.vue';
 import CartaoUtilizador from '@/components/CartaoUtilizador.vue';
@@ -79,64 +80,66 @@ async function sair() {
 <template>
   <a class="visually-hidden-focusable position-absolute p-2 bg-body z-3" href="#conteudo">Saltar para o conteúdo</a>
 
-  <!-- Bloqueio do aparelho: por cima de tudo, e a aplicação por baixo fica inactiva (não perde o que se escrevia) -->
+  <!-- Bloqueio do aparelho: por cima de tudo, e a aplicação sai da página até ao PIN (não perde o que se escrevia) -->
   <EcraBloqueio v-if="auth.ecraBloqueio" :key="auth.ecraBloqueio" :modo="auth.ecraBloqueio" />
 
-  <div v-if="auth.autenticado" class="disposicao" :inert="auth.ecraBloqueio ? true : undefined"
-       :aria-hidden="auth.ecraBloqueio ? 'true' : undefined">
-    <aside class="lateral" :class="{ aberta: menuAberto }" data-bs-theme="dark">
-      <div class="lateral-topo">
-        <!-- O botão do menu fica à esquerda, antes da marca -->
-        <button v-onda class="botao-menu d-lg-none" type="button" aria-controls="menu" :aria-expanded="menuAberto"
-                :aria-label="menuAberto ? 'Fechar o menu' : 'Abrir o menu'" @click="menuAberto = !menuAberto">
-          <IconeMenu nome="menu" :tamanho="22" />
-        </button>
-        <RouterLink class="marca" :to="{ name: 'inicio' }">
-          <!-- A marca PJschool fica sempre no canto; o logótipo da escola aparece no cartão do Início -->
-          <span class="marca-simbolo"><MarcaPJ :tamanho="58" /></span>
-          <span class="marca-texto">
-            <span class="marca-nome"><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span>
-            <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
-          </span>
-        </RouterLink>
-        <button v-if="pesquisaAlunos && !menuAberto" v-onda class="botao-menu d-lg-none ms-auto" type="button"
-                aria-label="Abrir a pesquisa rápida" @click="abrirPesquisa">
-          <IconeMenu nome="pesquisa" :tamanho="20" />
-        </button>
+  <AreaProtegida v-if="auth.autenticado" :escondida="Boolean(auth.ecraBloqueio)">
+    <div class="disposicao">
+      <aside class="lateral" :class="{ aberta: menuAberto }" data-bs-theme="dark">
+        <div class="lateral-topo">
+          <!-- O botão do menu fica à esquerda, antes da marca -->
+          <button v-onda class="botao-menu d-lg-none" type="button" aria-controls="menu" :aria-expanded="menuAberto"
+                  :aria-label="menuAberto ? 'Fechar o menu' : 'Abrir o menu'" @click="menuAberto = !menuAberto">
+            <IconeMenu nome="menu" :tamanho="22" />
+          </button>
+          <RouterLink class="marca" :to="{ name: 'inicio' }">
+            <!-- A marca PJschool fica sempre no canto; o logótipo da escola aparece no cartão do Início -->
+            <span class="marca-simbolo"><MarcaPJ :tamanho="58" /></span>
+            <span class="marca-texto">
+              <span class="marca-nome"><span class="visually-hidden">PJ</span><span class="marca-school">school</span></span>
+              <span v-if="auth.utilizador.escola" class="marca-escola">{{ auth.utilizador.escola.nome }}</span>
+            </span>
+          </RouterLink>
+          <button v-if="pesquisaAlunos && !menuAberto" v-onda class="botao-menu d-lg-none ms-auto" type="button"
+                  aria-label="Abrir a pesquisa rápida" @click="abrirPesquisa">
+            <IconeMenu nome="pesquisa" :tamanho="20" />
+          </button>
+        </div>
+
+        <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
+          <PesquisaRapida v-if="pesquisaAlunos" ref="pesquisa" />
+          <MenuLateral :grupos="grupos" :mestre="auth.mestre" :pedidos-acesso="pedidosAcesso" :avisos-por-ler="portal.naoLidos"
+                       :activo="itemMenuActivo" />
+
+          <CartaoUtilizador :nome="auth.utilizador.nome" :perfil="NOMES_PERFIL[auth.perfil]" @sair="sair" />
+        </div>
+      </aside>
+
+      <!-- Com o menu do telemóvel aberto, o conteúdo por baixo fica inactivo -->
+      <div class="area" :inert="menuAberto || undefined">
+        <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
+          <EstadoLigacao />
+          <AvisoSessao />
+          <!-- Transição suave entre páginas: o ecrã é refeito quando muda o caminho (outra turma ou disciplina), não a query -->
+          <!-- Acabado de entrar, a rota ainda é a da entrada: o formulário não se volta a montar aqui, vazio (o iPhone
+               decide que palavra-passe guardar quando ele sai do ecrã) -->
+          <RouterView v-if="!route.meta.publica || route.meta.sempre" v-slot="{ Component, route: r }">
+            <Transition name="pagina" mode="out-in">
+              <!-- «Actualizar» no aviso da rede lenta refaz o ecrã (ligacao.refazer) sem recarregar a aplicação -->
+              <div :key="`${chaveEcra(r)}#${ligacao.refazer}`"><component :is="Component" /></div>
+            </Transition>
+          </RouterView>
+        </main>
+        <footer class="container-xxl px-3 px-lg-4 pb-3 small text-body-secondary nao-imprimir d-flex flex-wrap gap-2 column-gap-3">
+          <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
+          <ContactosRodape />
+        </footer>
       </div>
-
-      <div id="menu" class="lateral-corpo" :class="{ show: menuAberto }">
-        <PesquisaRapida v-if="pesquisaAlunos" ref="pesquisa" />
-        <MenuLateral :grupos="grupos" :mestre="auth.mestre" :pedidos-acesso="pedidosAcesso" :avisos-por-ler="portal.naoLidos"
-                     :activo="itemMenuActivo" />
-
-        <CartaoUtilizador :nome="auth.utilizador.nome" :perfil="NOMES_PERFIL[auth.perfil]" @sair="sair" />
-      </div>
-    </aside>
-
-    <!-- Com o menu do telemóvel aberto, o conteúdo por baixo fica inactivo -->
-    <div class="area" :inert="menuAberto || undefined">
-      <main id="conteudo" class="container-xxl py-4 px-3 px-lg-4">
-        <EstadoLigacao />
-        <AvisoSessao />
-        <!-- Transição suave entre páginas: o ecrã é refeito quando muda o caminho (outra turma ou disciplina), não a query -->
-        <!-- Acabado de entrar, a rota ainda é a da entrada: o formulário não se volta a montar aqui, vazio (o iPhone
-             decide que palavra-passe guardar quando ele sai do ecrã) -->
-        <RouterView v-if="!route.meta.publica || route.meta.sempre" v-slot="{ Component, route: r }">
-          <Transition name="pagina" mode="out-in">
-            <!-- «Actualizar» no aviso da rede lenta refaz o ecrã (ligacao.refazer) sem recarregar a aplicação -->
-            <div :key="`${chaveEcra(r)}#${ligacao.refazer}`"><component :is="Component" /></div>
-          </Transition>
-        </RouterView>
-      </main>
-      <footer class="container-xxl px-3 px-lg-4 pb-3 small text-body-secondary nao-imprimir d-flex flex-wrap gap-2 column-gap-3">
-        <RouterLink :to="{ name: 'privacidade' }" class="link-secondary">Política de privacidade</RouterLink>
-        <ContactosRodape />
-      </footer>
     </div>
-  </div>
+  </AreaProtegida>
 
-  <Notificacoes />
+  <!-- Um aviso pode ter o nome de um aluno: com o PIN pedido, também não aparece -->
+  <Notificacoes v-if="auth.ecraBloqueio !== 'desbloquear'" />
 
   <template v-if="!auth.autenticado">
     <main id="conteudo" :class="route.meta.ecraCheio ? '' : 'container-lg py-4 px-3'">

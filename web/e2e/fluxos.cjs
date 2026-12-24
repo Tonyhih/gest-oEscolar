@@ -16,6 +16,26 @@ const erros = [];
 const passos = [];
 const ok = (m) => { passos.push('OK  ' + m); console.log('OK  ' + m); };
 
+/** A pauta do portal no ecrã do iPhone (390 px): o HTML de cada trimestre publicado e do ano, e o tamanho de cada parte. */
+async function pautaNoIphone(p) {
+  const antes = p.viewportSize();
+  await p.setViewportSize({ width: 390, height: 844 });
+  const seccao = p.locator('section[aria-labelledby="t-notas"]');
+  const vistas = {};
+  for (const v of await seccao.locator('.vistas label').allInnerTexts()) {
+    await seccao.locator('.vistas label', { hasText: v }).click();
+    if (v.trim() !== 'Ano') await seccao.locator('[data-cartao-disciplina]').first().waitFor();
+    await p.mouse.move(0, 0);
+    await p.waitForTimeout(400); // fim das transições dos botões
+    vistas[v] = await seccao.evaluate((s) => ({
+      html: s.innerHTML,
+      medidas: [...s.querySelectorAll('*')].map((e) => { const c = e.getBoundingClientRect(); return `${e.tagName} ${Math.round(c.width)}x${Math.round(c.height)}`; }),
+    }));
+  }
+  await p.setViewportSize(antes);
+  return { aluno: await p.locator('.cabecalho h2').innerText(), vistas };
+}
+
 async function novaPagina(browser, opcoes = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true, ...opcoes });
   const page = await ctx.newPage();
@@ -158,9 +178,15 @@ let processoKiala = '';
 
     // Bloqueio do aparelho: 5 minutos sem uso (simulados) e a aplicação pede o PIN; o errado conta as tentativas
     await p.evaluate(() => localStorage.setItem('pjschool.actividade', String(Date.now() - 6 * 60 * 1000)));
+    const comPinPedido = []; // o que se pede à API antes do PIN
+    const registar = (r) => { if (r.method() === 'GET' && r.url().includes('/api/v1/')) comPinPedido.push(r.url().split('/api/v1')[1]); };
+    p.on('request', registar);
     await p.reload();
     await p.getByRole('heading', { name: 'Aplicação bloqueada' }).waitFor();
-    if (await p.getByRole('heading', { name: /Olá/ }).count()) throw new Error('A página por baixo do bloqueio devia estar escondida');
+    await p.waitForTimeout(2000); // tempo para a página inicial e as listas sem internet pedirem os dados, se pedissem
+    p.off('request', registar);
+    if (comPinPedido.some((c) => c !== '/auth/eu')) throw new Error(`Com o PIN pedido, a aplicação pediu dados: ${comPinPedido.join(', ')}`);
+    if (await p.locator('.disposicao').count()) throw new Error('Com o PIN pedido, a aplicação não devia estar na página');
     await p.screenshot({ path: `${OUT}/01c-bloqueio-pin.png` });
     await p.locator('#pin').fill('000001');
     await p.getByText('PIN errado. Restam 4 tentativas').waitFor();
@@ -171,6 +197,17 @@ let processoKiala = '';
     await p.locator('#pesquisa').fill('Graça');
     await p.getByText('Graça Lukeny').waitFor();
     ok('pesquisa de alunos');
+    // Bloquear a meio do uso: a lista sai do HTML e, com o PIN, volta com a pesquisa que lá estava
+    await p.evaluate(() => {
+      localStorage.setItem('pjschool.actividade', String(Date.now() - 6 * 60 * 1000));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await p.getByRole('heading', { name: 'Aplicação bloqueada' }).waitFor();
+    if ((await p.content()).includes('Graça Lukeny')) throw new Error('Com o PIN pedido, o nome do aluno continua no HTML');
+    await p.locator('#pin').fill(PIN);
+    await p.getByText('Graça Lukeny').waitFor();
+    if (await p.locator('#pesquisa').inputValue() !== 'Graça') throw new Error('Depois do PIN, a pesquisa devia estar como ficou');
+    ok('com o PIN pedido não há dados na página nem pedidos à API; depois do PIN a página volta como estava');
     // Filtro por turma: junta-se à pesquisa, mostra só a turma escolhida e mantém-se ao voltar da ficha
     const filtroTurma = p.locator('#filtro-turma');
     const lista = p.locator('.list-group-item');
@@ -523,6 +560,7 @@ let processoKiala = '';
     const t2 = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(1).innerText();
     if (t2.trim() !== '—') throw new Error('O 2.º trimestre não publicado não devia aparecer');
     ok('encarregada entra no portal e vê só o trimestre publicado');
+    const pautaEncarregada = await pautaNoIphone(p);
     await p.goto(p.url().replace(/#.*$/, '#/turmas'));
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     ok('encarregada não chega às turmas: volta ao portal');
@@ -608,6 +646,14 @@ let processoKiala = '';
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
     await p.locator('[data-quanto-preciso]').getByText('Quanto preciso?').waitFor();
     ok('aluna entra com o n.º de processo e a palavra-passe da folha, vê logo o portal e muda-a no perfil');
+    // A mesma aluna nas duas contas: a pauta (em cartões, no telemóvel) é igual, elemento a elemento
+    const pautaAluna = await pautaNoIphone(p);
+    if (pautaAluna.aluno !== pautaEncarregada.aluno) throw new Error(`Pautas de alunos diferentes: ${pautaAluna.aluno} e ${pautaEncarregada.aluno}`);
+    if (Object.keys(pautaAluna.vistas).length < 2) throw new Error('A pauta devia ter pelo menos um trimestre e o ano');
+    for (const v of new Set([...Object.keys(pautaAluna.vistas), ...Object.keys(pautaEncarregada.vistas)])) {
+      if (JSON.stringify(pautaAluna.vistas[v]) !== JSON.stringify(pautaEncarregada.vistas[v])) throw new Error(`No iPhone, a pauta («${v}») da aluna não é igual à da encarregada`);
+    }
+    ok('no ecrã do iPhone, a pauta da aluna é igual à da encarregada: cartões, notas, cores e medidas');
     await p.close();
 
     p = await novaPagina(browser);
@@ -642,7 +688,7 @@ let processoKiala = '';
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
     await p.locator('[data-quanto-preciso] li', { hasText: 'Geografia' }).getByText('em perigo').waitFor();
     ok('aluno vê as próximas provas e «Quanto preciso?» nas páginas do menu');
-    await p.getByRole('heading', { name: /As minhas notas/ }).waitFor();
+    await p.getByRole('heading', { name: /Notas · mini pauta/ }).waitFor();
     await p.locator('[data-evolucao]').waitFor();
     const [boletim] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Boletim do .* \(PDF\)/ }).click()]);
     if (!(await ehPdf(boletim))) throw new Error('O boletim não é um PDF');

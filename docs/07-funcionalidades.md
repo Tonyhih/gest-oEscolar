@@ -126,7 +126,7 @@ A direcção escreve os contactos e as instruções de pagamento em **Configura�
 
 ### Portal do aluno
 
-O aluno tem o seu próprio portal, escrito para ele, na primeira pessoa: «O meu portal», «As minhas notas», «Fala com o teu director de turma».
+O aluno tem o seu próprio portal, escrito para ele, na primeira pessoa: «O meu portal», «A minha média», «Fala com o teu director de turma». A mini pauta da página Notas é igual à do encarregado.
 
 - **Entra com o n.º de processo** (o do cartão de estudante, por exemplo `LDA-101-0008`) e a palavra-passe que escolheu. Não precisa de email.
 - **Código de acesso:** a secretaria (na ficha do aluno, «Código de acesso do aluno») ou o director de turma (na turma, «Folhas de acesso dos alunos») dá-lhe uma folha com o QR. O aluno abre `#/activar?quem=aluno`, confirma o n.º de processo, escreve o código e escolhe a palavra-passe. Recebe um código de recuperação para recuperar a palavra-passe sozinho, como o encarregado.

@@ -1,11 +1,13 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
 import { data as fData } from '@/util/formatar.js';
+import { useAplicacaoEscondida } from '@/composables/useAplicacaoEscondida.js';
 
 // Folha de acesso de uma conta da equipa, para imprimir (ou guardar em PDF) no momento em que a
 // palavra-passe é gerada: o sistema não a guarda de forma legível e não a volta a mostrar.
 // Aceita uma conta ou uma lista (uma folha por pessoa, cada uma na sua página).
 const folhas = ref(null);
+const escondida = useAplicacaoEscondida(); // com o PIN pedido, a folha também sai da página
 
 async function imprimir(dados) {
   const hoje = new Date().toISOString().slice(0, 10);
@@ -25,7 +27,7 @@ defineExpose({ imprimir });
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="escondida">
     <div v-if="folhas" class="folhas-acesso-equipa" aria-hidden="true">
     <div v-for="(folha, i) in folhas" :key="i" class="folha-acesso-equipa">
       <h1>{{ folha.escola }}</h1>
