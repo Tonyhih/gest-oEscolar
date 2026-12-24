@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import { avancarFesta, criarFesta, desenharFesta, DURACAO, lancarFesta } from '@/util/festejo.js';
 import SituacaoAluno from '@/components/portal/SituacaoAluno.vue';
 
@@ -12,6 +13,8 @@ vi.mock('@/api/cliente.js', async (original) => ({
 }));
 const { usePortal } = await import('@/stores/portal.js');
 const { useAutenticacao } = await import('@/stores/autenticacao.js');
+const { api } = await import('@/api/cliente.js');
+const PortalView = (await import('@/views/PortalView.vue')).default;
 const PortalInicioView = (await import('@/views/portal/PortalInicioView.vue')).default;
 
 /** Um contexto de canvas que aceita tudo e conta o que se desenha. */
@@ -143,6 +146,54 @@ describe('no Início do portal', () => {
     expect(w.text()).toContain('Ver a pauta');
     expect(w.text()).not.toContain('Ver a tabela');
     w.unmount();
+  });
+});
+
+describe('encarregado com mais de um educando', () => {
+  const resumoDe = (id, nome, situacao) => ({
+    aluno: { id, nome, numeroProcesso: `P-${id}` },
+    matricula: { turma: '7.ª A', turno: 'manha', anoLectivo: '2026/2027', escalaMaxima: 20, notaMinimaAprovacao: 10, directorTurma: 'Adão' },
+    trimestresPublicados: [1, 2, 3], tipo: 'notas', classeDeExame: false, situacao: { situacao, motivos: [] },
+    disciplinas: [{ sigla: 'LP', nome: 'Língua Portuguesa', trimestres: [12, 9, 14], alvo: null }],
+    faltas: [], faltasLista: [], alertasFaltas: [], proximasProvas: [], financas: null, escola: { nome: 'Escola Teste' },
+  });
+  const RESUMOS = {
+    a1: resumoDe('a1', 'Graça Lukeny', 'transita'),
+    a2: resumoDe('a2', 'Esperança Lukeny', 'transita'),
+    a3: resumoDe('a3', 'Hélder Lukeny', 'nao_transita'),
+  };
+
+  it('ao trocar de educando, o nome e a situação do aviso são sempre os do educando mostrado', async () => {
+    const antes = api.get.getMockImplementation();
+    api.get.mockImplementation(async (url) => {
+      if (url === '/portal/educandos') return Object.values(RESUMOS).map((r) => r.aluno);
+      if (url === '/portal/avisos') return { naoLidos: 0, avisos: [] };
+      return RESUMOS[/^\/portal\/alunos\/(\w+)$/.exec(url)?.[1]] ?? antes(url);
+    });
+    const Vazia = { template: '<i />' };
+    const nomes = ['portal-notas', 'portal-faltas', 'portal-propinas', 'portal-provas', 'portal-quadro-honra'];
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/portal', component: PortalView,
+      children: [{ path: '', name: 'portal', component: PortalInicioView }, ...nomes.map((name) => ({ path: name, name, component: Vazia }))] }] });
+    const auth = useAutenticacao();
+    auth.token = 't';
+    auth.utilizador = { id: 'u1', perfil: 'encarregado', nome: 'X', turmasDirigidas: [] };
+    await router.push('/portal');
+    const w = mount({ template: '<RouterView />' }, { global: { plugins: [router] } });
+    try {
+      await flushPromises();
+      for (const [indice, frase] of [[0, 'Parabéns, Graça transitou!'], [1, 'Parabéns, Esperança transitou!'], [2, 'Oops, Hélder não transitou.'], [0, 'Parabéns, Graça transitou!']]) {
+        await w.findAll('.educando')[indice].trigger('click');
+        await flushPromises();
+        expect(w.find('.cabecalho h2').text()).toBe(Object.values(RESUMOS)[indice].aluno.nome);
+        expect(w.findAll('[data-situacao]')).toHaveLength(1);
+        expect(texto(w.find('[data-situacao] h2'))).toBe(frase);
+        // O festejo é o do educando que está no ecrã: nunca fica o do anterior
+        expect(telas()).toHaveLength(frase.startsWith('Parabéns') ? 1 : 0);
+      }
+    } finally {
+      w.unmount();
+      api.get.mockImplementation(antes);
+    }
   });
 });
 
