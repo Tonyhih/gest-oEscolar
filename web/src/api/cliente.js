@@ -34,12 +34,20 @@ export class ErroPendente extends ErroApi {
 
 let obterToken = () => null;
 let aoFalharSessao = () => {};
+let esperarPeloPin = () => null;
 
-/** A store de autenticação regista aqui como obter o token e o que fazer com um 401 de sessão. */
-export function configurarCliente({ token, sessaoInvalida }) {
+/**
+ * A store de autenticação regista aqui como obter o token, o que fazer com um 401 de sessão e, com o PIN pedido, a
+ * promessa que se cumpre quando ele deixa de o estar (null se não estiver pedido).
+ */
+export function configurarCliente({ token, sessaoInvalida, pinPedido = () => null }) {
   obterToken = token;
   aoFalharSessao = sessaoInvalida;
+  esperarPeloPin = pinPedido;
 }
+
+/** A única consulta que não espera pelo PIN: confirma a sessão e dá o nome e o perfil que o ecrã do PIN mostra. */
+const SEM_ESPERAR_PELO_PIN = '/auth/eu';
 
 function montarUrl(caminho, query) {
   // Na VPS, BASE é relativo (/api/v1, no mesmo endereço do site): resolve-se a partir da página
@@ -204,6 +212,12 @@ export async function pedido(caminho, opcoes = {}) {
   const metodo = opcoes.metodo ?? 'GET';
   const uid = utilizadorDoToken();
   if (metodo === 'GET') {
+    // Com o PIN pedido não se consulta nada, nem na API nem no que está guardado no aparelho: fica à espera do PIN
+    const pin = caminho === SEM_ESPERAR_PELO_PIN ? null : esperarPeloPin();
+    if (pin) {
+      await pin;
+      if (utilizadorDoToken() !== uid) throw new ErroApi('A sessão terminou. Entre de novo.', 401, 'SESSAO_TERMINADA');
+    }
     const rede = enviar(caminho, opcoes).then(verificar).then((r) => r.json()).then((dados) => {
       if (uid) armazem.guardarResposta(uid, chaveConsulta(caminho, opcoes.query), dados).catch(() => {});
       return dados;

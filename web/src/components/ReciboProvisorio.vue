@@ -1,10 +1,12 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
 import { data as fData, kz, METODOS } from '@/util/formatar.js';
+import { useAplicacaoEscondida } from '@/composables/useAplicacaoEscondida.js';
 
 // Recibo provisório de um pagamento registado sem internet, para imprimir ou guardar em PDF no telemóvel
 // (a janela de impressão do browser tem «Guardar como PDF»). Não precisa de rede.
 const recibo = ref(null);
+const escondida = useAplicacaoEscondida(); // com o PIN pedido, a folha também sai da página
 
 async function imprimir(dados) {
   recibo.value = dados;
@@ -24,7 +26,7 @@ defineExpose({ imprimir });
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="escondida">
     <div v-if="recibo" class="recibo-provisorio" aria-hidden="true">
       <h1>{{ recibo.escola }}</h1>
       <h2>Recibo provisório {{ recibo.codigo }}</h2>
