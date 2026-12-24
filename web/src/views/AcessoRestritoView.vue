@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
+import { useAutenticacao } from '@/stores/autenticacao.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -11,6 +12,7 @@ import { vRotulos } from '@/directivas/rotulos.js';
 
 // «Acesso restrito»: a redefinição da palavra-passe dos directores só abre depois de o administrador confirmar
 // outra vez a sua palavra-passe (a mesma com que entra na app); aberto, fica assim uns minutos nesta sessão.
+const auth = useAutenticacao();
 const accao = useAccao();
 const estado = usePedido(() => recursoPlataforma.acessoRestrito(), { inicial: null, imediato: false });
 
@@ -62,6 +64,9 @@ async function mudarObrigatorio(evento) {
       <form v-if="!estado.dados.value.aberto" class="card card-body shadow-sm mb-3 form-estreito" @submit.prevent="entrar">
         <h2 class="h6">Confirme a sua palavra-passe</h2>
         <p class="small">Para redefinir a palavra-passe dos directores, escreva outra vez a palavra-passe com que entra como administrador. O acesso fica aberto 15 minutos nesta sessão.</p>
+        <!-- Só de leitura: o telemóvel preenche e guarda a palavra-passe desta conta, e não a de outra -->
+        <div class="mb-2"><label class="form-label" for="ar-conta">Conta</label>
+          <input id="ar-conta" :value="auth.contaDeEntrada" type="text" class="form-control" autocomplete="username" readonly /></div>
         <div class="mb-2"><label class="form-label" for="ar-pp">Palavra-passe do administrador</label>
           <input id="ar-pp" v-model="entrada.palavraPasse" type="password" class="form-control" autocomplete="current-password" required /></div>
         <div><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !entrada.palavraPasse">Entrar</button></div>

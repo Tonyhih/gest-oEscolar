@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAutenticacao, NOMES_PERFIL } from '@/stores/autenticacao.js';
+import CampoPin from '@/components/CampoPin.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import {
   MENSAGEM_PIN, MINUTOS_SEM_USO, PIN_TAMANHO, PIN_VALIDO, TENTATIVAS, definirPin, digitalDisponivel, ligarDigital, tamanhoPin,
@@ -30,9 +31,6 @@ const restantes = ref(tentativasRestantes(auth.uid));
 
 // Para desbloquear, o tamanho do PIN guardado (8 nos escolhidos a 20 dez 2026); para criar, sempre PIN_TAMANHO (6)
 const tamanho = computed(() => (props.modo === 'desbloquear' ? tamanhoPin(auth.uid) : PIN_TAMANHO));
-const soAlgarismos = (v) => v.replace(/\D/g, '').slice(0, tamanho.value);
-watch(pin, (v) => { if (v !== soAlgarismos(v)) pin.value = soAlgarismos(v); });
-watch(confirmacao, (v) => { if (v !== soAlgarismos(v)) confirmacao.value = soAlgarismos(v); });
 
 async function focar() {
   await nextTick();
@@ -153,11 +151,9 @@ function sair() {
       <!-- Criar o PIN -->
       <form v-if="modo === 'criar' && passo === 'pin'" novalidate @submit.prevent="guardarPin">
         <label for="pin-novo" class="form-label fw-semibold">PIN ({{ PIN_TAMANHO }} algarismos)</label>
-        <input id="pin-novo" ref="campo" v-model="pin" class="form-control form-control-lg campo-pin mb-3" type="password"
-               inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO" pattern="[0-9]*" required>
+        <CampoPin id="pin-novo" ref="campo" v-model="pin" class="form-control-lg campo-pin mb-3" :tamanho="PIN_TAMANHO" required />
         <label for="pin-confirmar" class="form-label fw-semibold">Repita o PIN</label>
-        <input id="pin-confirmar" v-model="confirmacao" class="form-control form-control-lg campo-pin mb-3" type="password"
-               inputmode="numeric" autocomplete="off" :maxlength="PIN_TAMANHO" pattern="[0-9]*" required>
+        <CampoPin id="pin-confirmar" v-model="confirmacao" class="form-control-lg campo-pin mb-3" :tamanho="PIN_TAMANHO" required />
         <div v-if="erro" class="alert alert-danger py-2 small" role="alert">{{ erro }}</div>
         <button class="btn btn-primary btn-lg w-100" type="submit" :disabled="ocupado">Guardar o PIN</button>
         <p class="small text-body-secondary mt-3 mb-0">
@@ -179,9 +175,8 @@ function sair() {
       <!-- Desbloquear -->
       <form v-else novalidate @submit.prevent="desbloquearComPin">
         <label for="pin" class="visually-hidden">PIN</label>
-        <input id="pin" ref="campo" v-model="pin" class="form-control form-control-lg campo-pin mb-3" type="password"
-               inputmode="numeric" autocomplete="off" :maxlength="tamanho" pattern="[0-9]*" :placeholder="'•'.repeat(tamanho)"
-               :disabled="ocupado" aria-describedby="pin-ajuda">
+        <CampoPin id="pin" ref="campo" v-model="pin" class="form-control-lg campo-pin mb-3" :tamanho="tamanho"
+                  :placeholder="'•'.repeat(tamanho)" :disabled="ocupado" aria-describedby="pin-ajuda" />
         <div v-if="erro" class="alert alert-danger py-2 small" role="alert">{{ erro }}</div>
         <p v-else id="pin-ajuda" class="small text-body-secondary text-center">
           {{ restantes < TENTATIVAS ? `Restam ${restantes} tentativas.` : `Ao fim de ${TENTATIVAS} PIN errados a sessão termina.` }}
