@@ -145,10 +145,10 @@ describe('página Notas', () => {
 describe('mini pauta na página Notas', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
-  function montarNotas(extra = {}) {
+  function montarNotas(extra = {}, perfil = 'encarregado') {
     const auth = useAutenticacao();
     auth.token = 't';
-    auth.utilizador = { id: 'u1', perfil: 'encarregado', nome: 'X', turmasDirigidas: [] };
+    auth.utilizador = { id: 'u1', perfil, nome: 'X', turmasDirigidas: [] };
     const portal = usePortal();
     portal.escolhido = 'a1';
     const r = resumo({ nomesProvas: ['NPP', 'NPT'], ...extra });
@@ -206,6 +206,32 @@ describe('mini pauta na página Notas', () => {
       expect(cartao.find('.cartao-nome').text()).toContain('Língua Portuguesa');
       expect(cartao.findAll('.campo-nome').map((n) => n.text())).toEqual(['AV1', 'AV2', 'AV3', 'AV4', 'AV5', 'NPP', 'NPT']);
       expect(cartao.findAll('.cartao-medias dd').map((d) => d.text())).toEqual(['8,0', '9,0']);
+    } finally {
+      window.matchMedia = antes;
+    }
+  });
+
+  it.each([['computador', false], ['telemóvel', true]])('no %s, o aluno vê exactamente a pauta que o encarregado vê', async (_, telemovel) => {
+    const antes = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: telemovel && q.includes('575.98'), addEventListener() {}, removeEventListener() {} });
+    try {
+      const pautas = async (perfil) => {
+        setActivePinia(createPinia());
+        const w = await montarNotas({}, perfil);
+        usePortal().resumos.a1.disciplinas[0].alvo = { precisa: 9, quando: 'trimestres', faltam: 1, estado: 'folga' }; // a coluna «Preciso»
+        await flushPromises();
+        const html = {};
+        for (const v of ['1', '2', 'ano']) {
+          await w.find(`#vista-${v}`).setValue(true);
+          html[v] = w.find('section[aria-labelledby="t-notas"]').html();
+        }
+        return html;
+      };
+      const encarregado = await pautas('encarregado');
+      expect(encarregado['1']).toContain('Língua Portuguesa');
+      expect(encarregado['1']).not.toBe(encarregado['2']);
+      expect(encarregado.ano).toContain('Precisa de pelo menos 9 no 3.º trimestre.');
+      expect(await pautas('aluno')).toEqual(encarregado);
     } finally {
       window.matchMedia = antes;
     }

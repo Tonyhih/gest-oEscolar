@@ -16,6 +16,26 @@ const erros = [];
 const passos = [];
 const ok = (m) => { passos.push('OK  ' + m); console.log('OK  ' + m); };
 
+/** A pauta do portal no ecrã do iPhone (390 px): o HTML de cada trimestre publicado e do ano, e o tamanho de cada parte. */
+async function pautaNoIphone(p) {
+  const antes = p.viewportSize();
+  await p.setViewportSize({ width: 390, height: 844 });
+  const seccao = p.locator('section[aria-labelledby="t-notas"]');
+  const vistas = {};
+  for (const v of await seccao.locator('.vistas label').allInnerTexts()) {
+    await seccao.locator('.vistas label', { hasText: v }).click();
+    if (v.trim() !== 'Ano') await seccao.locator('[data-cartao-disciplina]').first().waitFor();
+    await p.mouse.move(0, 0);
+    await p.waitForTimeout(400); // fim das transições dos botões
+    vistas[v] = await seccao.evaluate((s) => ({
+      html: s.innerHTML,
+      medidas: [...s.querySelectorAll('*')].map((e) => { const c = e.getBoundingClientRect(); return `${e.tagName} ${Math.round(c.width)}x${Math.round(c.height)}`; }),
+    }));
+  }
+  await p.setViewportSize(antes);
+  return { aluno: await p.locator('.cabecalho h2').innerText(), vistas };
+}
+
 async function novaPagina(browser, opcoes = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true, ...opcoes });
   const page = await ctx.newPage();
@@ -540,6 +560,7 @@ let processoKiala = '';
     const t2 = await p.locator('tr', { hasText: 'Língua Portuguesa' }).locator('td').nth(1).innerText();
     if (t2.trim() !== '—') throw new Error('O 2.º trimestre não publicado não devia aparecer');
     ok('encarregada entra no portal e vê só o trimestre publicado');
+    const pautaEncarregada = await pautaNoIphone(p);
     await p.goto(p.url().replace(/#.*$/, '#/turmas'));
     await p.getByRole('heading', { name: 'Os meus educandos' }).waitFor();
     ok('encarregada não chega às turmas: volta ao portal');
@@ -625,6 +646,14 @@ let processoKiala = '';
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
     await p.locator('[data-quanto-preciso]').getByText('Quanto preciso?').waitFor();
     ok('aluna entra com o n.º de processo e a palavra-passe da folha, vê logo o portal e muda-a no perfil');
+    // A mesma aluna nas duas contas: a pauta (em cartões, no telemóvel) é igual, elemento a elemento
+    const pautaAluna = await pautaNoIphone(p);
+    if (pautaAluna.aluno !== pautaEncarregada.aluno) throw new Error(`Pautas de alunos diferentes: ${pautaAluna.aluno} e ${pautaEncarregada.aluno}`);
+    if (Object.keys(pautaAluna.vistas).length < 2) throw new Error('A pauta devia ter pelo menos um trimestre e o ano');
+    for (const v of new Set([...Object.keys(pautaAluna.vistas), ...Object.keys(pautaEncarregada.vistas)])) {
+      if (JSON.stringify(pautaAluna.vistas[v]) !== JSON.stringify(pautaEncarregada.vistas[v])) throw new Error(`No iPhone, a pauta («${v}») da aluna não é igual à da encarregada`);
+    }
+    ok('no ecrã do iPhone, a pauta da aluna é igual à da encarregada: cartões, notas, cores e medidas');
     await p.close();
 
     p = await novaPagina(browser);
@@ -659,7 +688,7 @@ let processoKiala = '';
     await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Notas', exact: true }).click();
     await p.locator('[data-quanto-preciso] li', { hasText: 'Geografia' }).getByText('em perigo').waitFor();
     ok('aluno vê as próximas provas e «Quanto preciso?» nas páginas do menu');
-    await p.getByRole('heading', { name: /As minhas notas/ }).waitFor();
+    await p.getByRole('heading', { name: /Notas · mini pauta/ }).waitFor();
     await p.locator('[data-evolucao]').waitFor();
     const [boletim] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Boletim do .* \(PDF\)/ }).click()]);
     if (!(await ehPdf(boletim))) throw new Error('O boletim não é um PDF');

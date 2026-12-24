@@ -11,6 +11,7 @@ import {
 // Notas (ou avaliação descritiva, ou estágio). No topo, a mini pauta: em cada trimestre publicado, a mesma grelha do
 // professor (AV1–AV5, MAC, as duas provas e a MT de cada disciplina), só de leitura; em «Ano», a MT dos três
 // trimestres e a nota final.
+// A mini pauta é a mesma para o aluno e para o encarregado, título incluído; só os textos por baixo mudam com quem lê.
 // Por baixo: a situação no fim do ano, «Quanto preciso?» e a evolução. Só os trimestres que a escola já publicou.
 const { r, ehAluno, leitor, negativa } = useDadosPortal();
 
@@ -20,6 +21,7 @@ const mediaDe = (t) => trimestres.value.find((x) => x.trimestre === t);
 
 // «Quanto preciso?»: a nota mínima no que falta para cada disciplina ficar positiva (as em perigo primeiro)
 const alvo = (d) => textoAlvo(d.alvo, leitor.value);
+const alvoNaPauta = (d) => textoAlvo(d.alvo); // na mini pauta, a mesma frase para o aluno e para o encarregado
 const porPerigo = computed(() => (r.value?.tipo === 'notas' ? disciplinasPorPerigo(r.value.disciplinas) : []));
 const emPerigo = computed(() => porPerigo.value.filter((d) => alvo(d).emPerigo));
 const precisaTexto = (d) => (d.alvo.estado === 'garantida' ? '✓' : d.alvo.estado === 'impossivel' ? '—' : nota1(d.alvo.precisa));
@@ -52,7 +54,7 @@ const boletim = () => recursoPortal.boletimPdf(r.value.aluno.id,
     <!-- A mini pauta (as notas de cada trimestre) fica sempre no topo; o resto vem por baixo -->
     <section v-if="r.tipo === 'notas'" class="vstack gap-2" aria-labelledby="t-notas">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 id="t-notas" class="h6 mb-0">{{ ehAluno ? 'As minhas notas' : 'Notas' }}
+        <h2 id="t-notas" class="h6 mb-0">Notas
           <span class="small fw-normal text-body-secondary">· mini pauta · escala 0–{{ r.matricula.escalaMaxima }}</span></h2>
         <button v-if="r.trimestresPublicados.length" type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-boletim
                 @click="boletim">Boletim do {{ trimestreBoletim }}.º T (PDF)</button>
@@ -78,7 +80,7 @@ const boletim = () => recursoPortal.boletimPdf(r.value.aluno.id,
                 <td v-for="(t, k) in d.trimestres" :key="k"><span :class="{ negativa: negativa(t), vazio: t === null }">{{ nota1(t) }}</span></td>
                 <td v-if="r.classeDeExame" class="prova">{{ d.exame ?? '—' }}</td>
                 <td class="calc mt" :class="{ negativa: negativa(d.notaFinal), vazio: d.notaFinal === null || d.notaFinal === undefined }">{{ d.notaFinal ?? '—' }}</td>
-                <td v-if="porPerigo.length" :title="d.alvo ? alvo(d).texto : ''">
+                <td v-if="porPerigo.length" :title="d.alvo ? alvoNaPauta(d).texto : ''">
                   <span v-if="d.alvo" class="badge" :class="alvo(d).classe">{{ precisaTexto(d) }}</span>
                 </td>
               </tr>

@@ -92,8 +92,8 @@ describe('Ao abrir com o PIN pedido', () => {
     await esperar();
     expect(lido).not.toHaveBeenCalled();
     auth.desbloquear();
-    await esperar();
-    expect(lido).toHaveBeenCalledWith([{ id: 't1', designacao: '7.ª A' }]);
+    // Aguarda pela resposta em vez de um tempo fixo: numa máquina lenta, ler o que está guardado passa dos 40 ms
+    await vi.waitFor(() => expect(lido).toHaveBeenCalledWith([{ id: 't1', designacao: '7.ª A' }]));
   });
 
   it('PIN esquecido: a sessão termina e as consultas à espera não chegam a sair', async () => {
