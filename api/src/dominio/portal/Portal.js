@@ -10,6 +10,18 @@ export class Portal {
     return trimestres.find((x) => x.comecou && x.por_acabar)?.numero ?? trimestres.filter((x) => x.comecou).at(-1)?.numero ?? 1;
   }
 
+  /**
+   * A situação no fim do ano que o aluno e o encarregado vêem. «Não transita» espera pelo fim do conselho de notas,
+   * que ainda pode votar valores: até lá é «pendente», sem o motivo. Os votos só somam, por isso «transita» não
+   * muda e não espera. Numa turma que nunca fez o conselho, vale quando a escola passa a outro ano lectivo.
+   * @param {{ situacao: string, negativas: number, motivos: string[] } | null} situacao
+   * @param {{ conselhoFechado: boolean, anoActivo: boolean }} turma
+   */
+  static situacaoVisivel(situacao, { conselhoFechado, anoActivo }) {
+    if (situacao?.situacao !== 'nao_transita' || conselhoFechado || !anoActivo) return situacao;
+    return { situacao: 'pendente', negativas: 0, motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho' };
+  }
+
   /** Faltas injustificadas perto do limite da escola no trimestre em curso (a 2 ou menos; a 1 se o limite for baixo). */
   static alertasFaltas(faltas, trimestre, limite) {
     return faltas

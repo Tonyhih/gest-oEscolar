@@ -60,7 +60,7 @@ export class ConsultasPortal {
   /** A matrícula activa do aluno (do ano activo primeiro). */
   matriculaActiva(alunoId) {
     return this.#um(`
-      SELECT m.id, m.turma_id, al.designacao AS ano, al.id AS ano_id
+      SELECT m.id, m.turma_id, al.designacao AS ano, al.id AS ano_id, al.activo AS ano_activo
       FROM matriculas m JOIN anos_lectivos al ON al.id = m.ano_lectivo_id
       WHERE m.aluno_id = $1 AND m.estado = 'activa' ORDER BY al.activo DESC, al.designacao DESC LIMIT 1`, [alunoId]);
   }
@@ -103,6 +103,11 @@ export class ConsultasPortal {
 
   async trimestresPublicados(turmaId) {
     return (await this.#q('SELECT trimestre FROM publicacoes WHERE turma_id = $1 ORDER BY trimestre', [turmaId])).map((r) => r.trimestre);
+  }
+
+  /** A acta do conselho de notas da turma está fechada? (não, se nunca se abriu ou se foi reaberta) */
+  async conselhoFechado(turmaId) {
+    return Boolean(await this.#um("SELECT 1 AS sim FROM conselhos_notas WHERE turma_id = $1 AND estado = 'fechado'", [turmaId]));
   }
 
   /** Faltas registadas por disciplina e trimestre (não dependem da publicação). */

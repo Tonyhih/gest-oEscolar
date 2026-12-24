@@ -80,6 +80,15 @@ describe('cartão da situação', () => {
     w.unmount();
   });
 
+  it('à espera do conselho de notas, o aviso é neutro: não fala de notas em falta nem de negativas', async () => {
+    const w = montar({ situacao: 'pendente', motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho' });
+    await flushPromises();
+    expect(texto(w)).toBe('A sua situação ainda não está decidida O resultado sai depois do conselho de notas.');
+    expect(w.find('[data-situacao="pendente"]').exists()).toBe(true);
+    expect(telas()).toHaveLength(0);
+    w.unmount();
+  });
+
   it('ao encarregado fala-se do educando, pelo nome', async () => {
     const a = montar({ situacao: 'transita', motivos: [] }, { ehAluno: false });
     expect(texto(a)).toContain('Parabéns, Graça transitou!');

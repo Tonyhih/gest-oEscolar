@@ -8,10 +8,11 @@ import ArteTriste from '@/components/portal/ArteTriste.vue';
 // ou seja, depois de a escola publicar o 3.º trimestre. São três avisos diferentes:
 //   transita      festejo: balões e fitas brilhantes por cima da página e um cartão de parabéns;
 //   nao_transita  um emoji triste, com o motivo;
-//   pendente      nem uma coisa nem outra: ainda falta a nota final de alguma disciplina.
+//   pendente      nem uma coisa nem outra: falta a nota final de alguma disciplina, ou o conselho de notas ainda não
+//                 terminou (a API só envia «não transita» depois dele).
 // Ao aluno fala-se por «você»; ao encarregado, com o nome do educando.
 const props = defineProps({
-  situacao: { type: Object, default: null }, // { situacao, motivos }
+  situacao: { type: Object, default: null }, // { situacao, motivos, aguarda? }
   ehAluno: { type: Boolean, default: false },
   nome: { type: String, default: '' },
   anoLectivo: { type: String, default: '' },
@@ -62,8 +63,14 @@ onBeforeUnmount(() => { parar(); });
   </section>
 
   <section v-else-if="tipo === 'pendente'" class="situacao espera mb-3" data-situacao="pendente" role="status">
-    <h2 class="h6 mb-1">{{ ehAluno ? 'A sua situação ainda não está decidida' : `A situação de ${nome} ainda não está decidida` }}</h2>
-    <p class="small text-body-secondary mb-0">{{ motivos }} O resultado aparece aqui quando a escola lançar as notas que faltam.</p>
+    <svg viewBox="0 0 48 48" class="relogio" aria-hidden="true" focusable="false">
+      <circle cx="24" cy="24" r="22" fill="#e3f2fd" /><circle cx="24" cy="24" r="14" fill="#fff" stroke="#1976d2" stroke-width="3" />
+      <path d="M24 16V24L29.5 27.5" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <div class="texto">
+      <h2 class="h6 mb-1">{{ ehAluno ? 'A sua situação ainda não está decidida' : `A situação de ${nome} ainda não está decidida` }}</h2>
+      <p class="small text-body-secondary mb-0">{{ motivos }}<template v-if="situacao.aguarda !== 'conselho'"> O resultado aparece aqui quando a escola lançar as notas que faltam.</template></p>
+    </div>
   </section>
 </template>
 
@@ -101,7 +108,9 @@ onBeforeUnmount(() => { parar(); });
 .triste .motivo { margin-top: 0.5rem; }
 .triste .ano { margin-top: 0.35rem; color: #46597a; }
 
-.espera { padding: 0.9rem 1rem; text-align: left; border: 1px solid var(--ge-borda); background: var(--bs-body-bg); }
+.espera { display: flex; align-items: center; padding: 1rem; text-align: left; border: 1px solid var(--ge-borda); background: var(--bs-body-bg); }
+.espera .relogio { flex: none; width: 3rem; height: 3rem; margin-right: 0.9rem; }
+.espera .texto { flex: 1 1 0; min-width: 0; }
 
 /* Ecrãs muito estreitos (320 px): tudo um pouco mais pequeno, para a frase caber entre os balões */
 @media (max-width: 374.98px) {

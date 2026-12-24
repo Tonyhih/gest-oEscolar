@@ -129,7 +129,7 @@ async function situacaoDoAluno(browser) {
   const AVISOS = {
     transita: { motivos: [], frase: 'Parabéns, você transitou!' },
     nao_transita: { motivos: ['Mais de 2 negativas.', 'Negativa numa disciplina-chave.'], frase: 'Oops, você não transitou.' },
-    pendente: { motivos: ['Há disciplinas sem nota final.'], frase: 'A sua situação ainda não está decidida' },
+    pendente: { motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho', frase: 'A sua situação ainda não está decidida' },
   };
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block', reducedMotion });
@@ -137,7 +137,7 @@ async function situacaoDoAluno(browser) {
     let situacao = 'transita';
     await p.route(/\/portal\/alunos\/[^/?]+$/, async (rota) => {
       const resposta = await rota.fetch();
-      await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), situacao: { situacao, negativas: 0, motivos: AVISOS[situacao].motivos } } });
+      await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), situacao: { situacao, negativas: 0, motivos: AVISOS[situacao].motivos, aguarda: AVISOS[situacao].aguarda } } });
     });
     await entrar(p, aluno);
     for (situacao of Object.keys(AVISOS)) {
