@@ -13,10 +13,10 @@ const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
 const PW = 'Teste#2026';
 const PIN = '470918';
 const ECRAS = [{ width: 390, height: 844 }, { width: 414, height: 896 }];
-const PUBLICAS = ['', '#/entrar', '#/entrar?perfil=director', '#/entrar?perfil=encarregado', '#/recuperar', '#/pedir-acesso', '#/privacidade'];
+const PUBLICAS = ['', '#/entrar', '#/entrar?perfil=director', '#/entrar?perfil=encarregado', '#/plataforma/entrar', '#/recuperar', '#/pedir-acesso', '#/privacidade'];
 const SEPARADORES = ['anos', 'classes', 'turmas', 'cursos', 'planos', 'carga', 'escola', 'permissoes'].map((s) => `configuracao?separador=${s}`);
 const CONTAS = [
-  { perfil: 'director', conta: 'admin@plataforma.test', paginas: ['plataforma/escolas', 'plataforma/cobranca', 'plataforma/acesso-restrito'] },
+  { perfil: 'plataforma', conta: 'admin@plataforma.test', paginas: ['plataforma/escolas', 'plataforma/cobranca', 'plataforma/acesso-restrito'] },
   { perfil: 'director', conta: '1011', paginas: ['', ...SEPARADORES, 'distribuicao', 'matriculas', 'credenciais', 'alunos', 'utilizadores', 'pagamentos', 'acompanhamento', 'mapa-geral', 'auditoria', 'perfil'] },
   { perfil: 'secretaria', conta: '1014', paginas: ['', 'alunos', 'matriculas', 'pagamentos', 'pedidos-documentos'] },
   { perfil: 'professor', conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'direccao-turma'] },
@@ -24,7 +24,7 @@ const CONTAS = [
 ];
 
 async function entrar(p, { perfil, conta }) {
-  await p.goto(`${URL}#/entrar?perfil=${perfil}`);
+  await p.goto(perfil === 'plataforma' ? `${URL}#/plataforma/entrar` : `${URL}#/entrar?perfil=${perfil}`);
   await p.locator('#email').fill(conta);
   await p.locator('#palavra-passe').fill(PW);
   await p.locator('#palavra-passe').press('Enter');

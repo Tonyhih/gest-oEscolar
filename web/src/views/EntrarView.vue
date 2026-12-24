@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao } from '@/composables/usePedido.js';
 import { PERFIS_ENTRADA, ORDEM_ENTRADA, perfilLembrado, lembrarPerfil } from '@/util/perfisEntrada.js';
+import { lembrarEntradaPlataforma } from '@/util/entradaPlataforma.js';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MarcaPJ from '@/components/MarcaPJ.vue';
@@ -114,6 +115,7 @@ async function entrar() {
   await correr(() => auth.entrar(email.value, palavraPasse.value, perfil.value));
   if (erro.value) return;
   lembrarPerfil(perfil.value); // da próxima vez, o formulário abre já com este perfil
+  lembrarEntradaPlataforma(false); // quem entrou foi uma conta da escola: os regressos vêm para este ecrã
   router.push(destino);
 }
 

@@ -5,7 +5,11 @@ import ContactosRodape from '@/components/ContactosRodape.vue';
 
 // Moldura das páginas públicas do encarregado (activar a conta, pedir o acesso, recuperar a palavra-passe):
 // o mesmo fundo azul e o mesmo cartão do ecrã de entrada.
-defineProps({ titulo: { type: String, required: true }, subtitulo: { type: String, default: '' } });
+// Sem «voltar», o cartão não leva ao ecrã de entrada da escola (a entrada da administração da plataforma).
+defineProps({
+  titulo: { type: String, required: true }, subtitulo: { type: String, default: '' },
+  icone: { type: String, default: 'alunos' }, voltar: { type: Boolean, default: true },
+});
 </script>
 
 <template>
@@ -17,9 +21,9 @@ defineProps({ titulo: { type: String, required: true }, subtitulo: { type: Strin
     </header>
     <section class="palco">
       <div class="cartao">
-        <RouterLink :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="voltar small">&larr; Entrar</RouterLink>
+        <RouterLink v-if="voltar" :to="{ name: 'entrar', query: { perfil: 'encarregado' } }" class="voltar small">&larr; Entrar</RouterLink>
         <div class="d-flex align-items-center gap-3 my-3">
-          <span class="icone" aria-hidden="true"><IconeMenu nome="alunos" :tamanho="24" /></span>
+          <span class="icone" aria-hidden="true"><IconeMenu :nome="icone" :tamanho="24" /></span>
           <div>
             <h1 class="h3 mb-0">{{ titulo }}</h1>
             <p v-if="subtitulo" class="text-body-secondary mb-0">{{ subtitulo }}</p>

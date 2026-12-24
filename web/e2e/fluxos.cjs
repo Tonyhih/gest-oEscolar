@@ -34,7 +34,8 @@ async function novaPagina(browser, opcoes = {}) {
 }
 // Opção do ecrã de entrada de cada conta de teste: a API recusa contas de outro perfil
 function perfilDe(email) {
-  if (/^(director|admin)@/.test(email)) return 'director';
+  if (email.startsWith('admin@')) return 'plataforma';
+  if (email.startsWith('director@')) return 'director';
   if (email.startsWith('subpedagogico@')) return 'subdirector_pedagogico';
   if (email.startsWith('subadministrativo@')) return 'subdirector_administrativo';
   if (email.startsWith('coordenador@')) return 'coordenador';
@@ -60,7 +61,8 @@ async function turmasDoDirector(page) {
 }
 
 async function entrar(page, email) {
-  await page.goto(`${URL}#/entrar?perfil=${perfilDe(email)}`);
+  // A administração da plataforma tem a sua entrada, fora do ecrã da escola
+  await page.goto(perfilDe(email) === 'plataforma' ? `${URL}#/plataforma/entrar` : `${URL}#/entrar?perfil=${perfilDe(email)}`);
   await page.locator('#email').fill(NUMEROS[email] ?? email);
   await page.getByLabel('Palavra-passe').fill(PW);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -300,12 +302,25 @@ let processoKiala = '';
     await p.screenshot({ path: `${OUT}/07-configuracao.png`, fullPage: true });
     await p.close();
 
-    // 5. Administração da plataforma
+    // 5. Administração da plataforma: só pela sua entrada, que não está no ecrã da escola nem é indexada
     p = await novaPagina(browser);
+    await p.goto(`${URL}#/entrar?perfil=director`);
+    await p.locator('#email').fill('admin@plataforma.test');
+    await p.getByLabel('Palavra-passe').fill(PW);
+    await p.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await p.getByText('Email ou palavra-passe incorrectos.').waitFor();
+    ok('a administração da plataforma não entra pelo ecrã da escola (a resposta é a de uma conta que não existe)');
     await entrar(p, 'admin@plataforma.test');
     await p.getByRole('link', { name: 'Escolas' }).first().click();
     await p.getByText('Instituto Médio Técnico Fictício do Huambo').waitFor();
-    ok('administrador vê as escolas');
+    ok('administrador entra pela sua entrada e vê as escolas');
+    await p.getByRole('button', { name: 'Sair' }).click();
+    await p.locator('[data-entrada-plataforma]').waitFor();
+    const robots = await p.locator('meta[name="robots"]').getAttribute('content');
+    if (robots !== 'noindex, nofollow') throw new Error(`A entrada da administração não tem noindex (${robots})`);
+    await p.goto(`${URL}#/entrar?perfil=director`);
+    if (await p.locator('meta[name="robots"]').count()) throw new Error('O ecrã da escola ficou com noindex');
+    ok('«Sair» volta à entrada da administração, que tem noindex; o ecrã da escola não');
     await p.close();
 
     // 5b. Secretaria: ficha de matrícula e importação de uma lista de teste
