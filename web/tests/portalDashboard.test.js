@@ -218,6 +218,8 @@ describe('mini pauta na página Notas', () => {
       const pautas = async (perfil) => {
         setActivePinia(createPinia());
         const w = await montarNotas({}, perfil);
+        usePortal().resumos.a1.disciplinas[0].alvo = { precisa: 9, quando: 'trimestres', faltam: 1, estado: 'folga' }; // a coluna «Preciso»
+        await flushPromises();
         const html = {};
         for (const v of ['1', '2', 'ano']) {
           await w.find(`#vista-${v}`).setValue(true);
@@ -228,6 +230,7 @@ describe('mini pauta na página Notas', () => {
       const encarregado = await pautas('encarregado');
       expect(encarregado['1']).toContain('Língua Portuguesa');
       expect(encarregado['1']).not.toBe(encarregado['2']);
+      expect(encarregado.ano).toContain('Precisa de pelo menos 9 no 3.º trimestre.');
       expect(await pautas('aluno')).toEqual(encarregado);
     } finally {
       window.matchMedia = antes;

@@ -56,6 +56,8 @@ describe('portal do aluno', () => {
     expect(textoAlvo({ precisa: 12.4, quando: 'exame', faltam: 0, estado: 'esforco' }, { aluno: true }).texto)
       .toBe('Precisas de pelo menos 12,4 na prova de exame.');
     expect(textoAlvo({ precisa: 23, quando: 'trimestres', faltam: 1, estado: 'impossivel' }, { aluno: true }).emPerigo).toBe(true);
+    expect(textoAlvo(alvo).texto).toBe('Precisa de pelo menos 10,5 no 3.º trimestre.');
+    expect(textoAlvo({ precisa: 0, quando: 'trimestres', faltam: 1, estado: 'garantida' }).texto).toBe('Já tem a positiva garantida.');
     expect(textoAlvo(null)).toBeNull();
   });
 

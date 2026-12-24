@@ -21,6 +21,7 @@ const mediaDe = (t) => trimestres.value.find((x) => x.trimestre === t);
 
 // «Quanto preciso?»: a nota mínima no que falta para cada disciplina ficar positiva (as em perigo primeiro)
 const alvo = (d) => textoAlvo(d.alvo, leitor.value);
+const alvoNaPauta = (d) => textoAlvo(d.alvo); // na mini pauta, a mesma frase para o aluno e para o encarregado
 const porPerigo = computed(() => (r.value?.tipo === 'notas' ? disciplinasPorPerigo(r.value.disciplinas) : []));
 const emPerigo = computed(() => porPerigo.value.filter((d) => alvo(d).emPerigo));
 const precisaTexto = (d) => (d.alvo.estado === 'garantida' ? '✓' : d.alvo.estado === 'impossivel' ? '—' : nota1(d.alvo.precisa));
@@ -79,7 +80,7 @@ const boletim = () => recursoPortal.boletimPdf(r.value.aluno.id,
                 <td v-for="(t, k) in d.trimestres" :key="k"><span :class="{ negativa: negativa(t), vazio: t === null }">{{ nota1(t) }}</span></td>
                 <td v-if="r.classeDeExame" class="prova">{{ d.exame ?? '—' }}</td>
                 <td class="calc mt" :class="{ negativa: negativa(d.notaFinal), vazio: d.notaFinal === null || d.notaFinal === undefined }">{{ d.notaFinal ?? '—' }}</td>
-                <td v-if="porPerigo.length" :title="d.alvo ? alvo(d).texto : ''">
+                <td v-if="porPerigo.length" :title="d.alvo ? alvoNaPauta(d).texto : ''">
                   <span v-if="d.alvo" class="badge" :class="alvo(d).classe">{{ precisaTexto(d) }}</span>
                 </td>
               </tr>
