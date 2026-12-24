@@ -1,7 +1,8 @@
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -10,21 +11,54 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 const auth = useAutenticacao();
 const router = useRouter();
 const route = useRoute();
-// «Ver os N resultados» da pesquisa rápida chega aqui com ?pesquisa=
-const pesquisa = ref(String(route.query.pesquisa ?? ''));
+// A pesquisa e a turma ficam no endereço: ao voltar da ficha de um aluno, a lista continua na mesma turma.
+// «Ver os N resultados» da pesquisa rápida também chega aqui com ?pesquisa=
+const doEndereco = () => ({ pesquisa: String(route.query.pesquisa ?? ''), turma: String(route.query.turma ?? '') });
+const pesquisa = ref(doEndereco().pesquisa);
+const turma = ref(doEndereco().turma);
 const pagina = ref(1);
-const { dados, carregando, erro, executar } = usePedido(
-  () => recursoAlunos.listar({ pesquisa: pesquisa.value || undefined, pagina: pagina.value, limite: 20 }),
-  { inicial: { dados: [], total: 0, pagina: 1, limite: 20 } });
 
-let espera;
+// Turmas do ano lectivo activo (as mesmas a que o perfil já tem acesso)
+const turmas = usePedido(() => recursoTurmas.listar(), { inicial: [] });
+
+// Numa rede lenta, a resposta de uma turma escolhida antes não pode aparecer por cima da escolhida agora
+let maisRecente;
+function pedirAlunos() {
+  const pedido = recursoAlunos.listar({
+    pesquisa: pesquisa.value || undefined, turma: turma.value || undefined, pagina: pagina.value, limite: 20,
+  }).then((r) => (pedido === maisRecente ? r : maisRecente),
+    (e) => { if (pedido === maisRecente) throw e; return maisRecente; });
+  maisRecente = pedido;
+  return pedido;
+}
+const { dados, carregando, erro, executar } = usePedido(pedirAlunos, { inicial: { dados: [], total: 0, pagina: 1, limite: 20 } });
+
+let espera = null;
+function filtrar() {
+  clearTimeout(espera);
+  espera = null;
+  pagina.value = 1;
+  executar();
+  router.replace({ query: { ...(pesquisa.value ? { pesquisa: pesquisa.value } : {}), ...(turma.value ? { turma: turma.value } : {}) } });
+}
 function pesquisar() {
   clearTimeout(espera);
-  espera = setTimeout(() => { pagina.value = 1; executar(); }, 300);
+  espera = setTimeout(filtrar, 300);
 }
-watch(() => route.query.pesquisa, (q) => {
-  if (q === undefined || q === pesquisa.value) return;
-  pesquisa.value = String(q); pagina.value = 1; executar();
+onBeforeUnmount(() => clearTimeout(espera));
+watch(() => route.query, () => {
+  if (route.name !== 'alunos' || espera) return;
+  const novo = doEndereco();
+  if (novo.pesquisa === pesquisa.value && novo.turma === turma.value) return;
+  pesquisa.value = novo.pesquisa; turma.value = novo.turma; pagina.value = 1; executar();
+});
+// Um endereço antigo pode trazer uma turma que já não existe (ou de outro ano): mostra todas
+watch(turmas.dados, (lista) => {
+  if (turma.value && lista.length && !lista.some((t) => t.id === turma.value)) { turma.value = ''; filtrar(); }
+});
+const textoVazio = computed(() => {
+  if (turma.value) return pesquisa.value ? 'Nenhum aluno desta turma corresponde à pesquisa.' : 'Esta turma ainda não tem alunos matriculados.';
+  return pesquisa.value ? 'Nenhum aluno encontrado.' : 'Ainda não há alunos registados.';
 });
 function irPara(p) { pagina.value = p; executar(); }
 
@@ -68,12 +102,21 @@ async function criar() {
     <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Registar</button></div>
   </form>
 
-  <div class="mb-2">
-    <label for="pesquisa" class="visually-hidden">Pesquisar alunos</label>
-    <input id="pesquisa" v-model="pesquisa" type="search" class="form-control" placeholder="Pesquisar por nome ou n.º de processo" @input="pesquisar" />
+  <div class="row g-2 mb-2">
+    <div class="col-md-4">
+      <label for="filtro-turma" class="visually-hidden">Turma</label>
+      <select id="filtro-turma" v-model="turma" class="form-select" @change="filtrar">
+        <option value="">Todas as turmas</option>
+        <option v-for="t in turmas.dados.value" :key="t.id" :value="t.id">{{ t.designacao }}</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <label for="pesquisa" class="visually-hidden">Pesquisar alunos</label>
+      <input id="pesquisa" v-model="pesquisa" type="search" class="form-control" placeholder="Pesquisar por nome ou n.º de processo" @input="pesquisar" />
+    </div>
   </div>
   <EstadoPedido :carregando="carregando" :erro="erro" :vazio="dados.dados.length === 0"
-                :texto-vazio="pesquisa ? 'Nenhum aluno encontrado.' : 'Ainda não há alunos registados.'" @repetir="executar()">
+                :texto-vazio="textoVazio" @repetir="executar()">
     <div class="list-group shadow-sm">
       <RouterLink v-for="a in dados.dados" :key="a.id" :to="{ name: 'aluno', params: { id: a.id } }"
                   class="list-group-item list-group-item-action d-flex flex-wrap justify-content-between gap-2">

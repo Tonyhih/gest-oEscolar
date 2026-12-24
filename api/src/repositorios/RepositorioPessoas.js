@@ -59,7 +59,7 @@ export class ConsultasPessoas {
     }
     if (turma) { p.push(turma); filtros.push(`m.turma_id = $${p.length}`); }
     return paginar(this.#executor, `
-      SELECT a.id, a.numero_processo, a.nome, a.estado, ${SQL_DESIGNACAO_TURMA} AS turma
+      SELECT a.id, a.numero_processo, a.nome, a.estado, ${SQL_DESIGNACAO_TURMA} AS turma, t.id AS turma_id
       FROM alunos a
       LEFT JOIN matriculas m ON m.aluno_id = a.id AND m.estado = 'activa'
         AND m.ano_lectivo_id = (SELECT id FROM anos_lectivos WHERE escola_id = a.escola_id AND activo)

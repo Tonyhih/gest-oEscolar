@@ -73,6 +73,25 @@ describe('Escola de demonstração', () => {
     expect((await sec.get('/alunos?pesquisa=%25')).body.total).toBe(0);
   });
 
+  it('o filtro por turma dá só os alunos dessa turma, junta-se à pesquisa e cada aluno traz a sua turma', async () => {
+    for (const email of ['secretaria@lda101.test', 'director@lda101.test']) {
+      const c = ctx.como(email);
+      const turmas = (await c.get('/turmas')).body;
+      expect(turmas.length).toBeGreaterThan(1);
+      const todos = (await c.get('/alunos?limite=100')).body.dados;
+      for (const t of turmas) {
+        const r = (await c.get(`/alunos?turma=${t.id}&limite=100`)).body;
+        expect(r.total).toBe(t.totalAlunos);
+        expect(r.dados.every((a) => a.turmaId === t.id)).toBe(true);
+        expect(r.dados.map((a) => a.id)).toEqual(todos.filter((a) => a.turmaId === t.id).map((a) => a.id));
+      }
+      const graca = todos.find((a) => a.nome === 'Graça Lukeny');
+      const outra = turmas.find((t) => t.id !== graca.turmaId);
+      expect((await c.get(`/alunos?pesquisa=graca&turma=${graca.turmaId}`)).body.dados.map((a) => a.id)).toEqual([graca.id]);
+      expect((await c.get(`/alunos?pesquisa=graca&turma=${outra.id}`)).body.total).toBe(0);
+    }
+  });
+
   it('a pesquisa encontra o nome pelas palavras, mesmo sem os nomes do meio e por outra ordem', async () => {
     const sec = ctx.como('secretaria@dem301.test');
     const [aluno] = (await sec.get('/alunos?limite=100')).body.dados.filter((a) => a.nome.split(' ').length >= 3);
