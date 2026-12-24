@@ -1,3 +1,4 @@
+import { effectScope, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { painelDe } from '@/util/paineisAntigos.js';
 import { api, configurarCliente, utilizadorDoToken, terminarSessao } from '@/api/cliente.js';
@@ -309,10 +310,28 @@ export function vigiarBloqueio(store, router) {
   setInterval(avaliar, 15_000);
 }
 
+/**
+ * Com o ecrã do PIN à frente, uma promessa que se cumpre quando ele sai (PIN certo, PIN criado ou sessão terminada);
+ * null sem ele. O cliente HTTP espera por ela antes de cada consulta. O effectScope próprio é para a espera não
+ * acabar com o componente que fez o pedido.
+ */
+function pinPedido(store) {
+  if (!store.ecraBloqueio) return null;
+  return new Promise((resolver) => {
+    const ambito = effectScope(true);
+    ambito.run(() => watch(() => store.ecraBloqueio, (ecra) => {
+      if (ecra) return; // do PIN antigo passa-se a escolher um novo: continua à espera
+      ambito.stop();
+      resolver();
+    }, { flush: 'sync' }));
+  });
+}
+
 /** Liga a store ao cliente HTTP e ao router (chamado em main.js). */
 export function ligarSessao(store, router) {
   configurarCliente({
     token: () => store.token,
+    pinPedido: () => pinPedido(store),
     sessaoInvalida: () => {
       if (!store.token) return; // falha do próprio login: o formulário mostra a mensagem
       store.limpar();

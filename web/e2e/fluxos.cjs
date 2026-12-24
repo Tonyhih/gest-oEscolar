@@ -178,9 +178,15 @@ let processoKiala = '';
 
     // Bloqueio do aparelho: 5 minutos sem uso (simulados) e a aplicação pede o PIN; o errado conta as tentativas
     await p.evaluate(() => localStorage.setItem('pjschool.actividade', String(Date.now() - 6 * 60 * 1000)));
+    const comPinPedido = []; // o que se pede à API antes do PIN
+    const registar = (r) => { if (r.method() === 'GET' && r.url().includes('/api/v1/')) comPinPedido.push(r.url().split('/api/v1')[1]); };
+    p.on('request', registar);
     await p.reload();
     await p.getByRole('heading', { name: 'Aplicação bloqueada' }).waitFor();
-    if (await p.getByRole('heading', { name: /Olá/ }).count()) throw new Error('A página por baixo do bloqueio devia estar escondida');
+    await p.waitForTimeout(2000); // tempo para a página inicial e as listas sem internet pedirem os dados, se pedissem
+    p.off('request', registar);
+    if (comPinPedido.some((c) => c !== '/auth/eu')) throw new Error(`Com o PIN pedido, a aplicação pediu dados: ${comPinPedido.join(', ')}`);
+    if (await p.locator('.disposicao').count()) throw new Error('Com o PIN pedido, a aplicação não devia estar na página');
     await p.screenshot({ path: `${OUT}/01c-bloqueio-pin.png` });
     await p.locator('#pin').fill('000001');
     await p.getByText('PIN errado. Restam 4 tentativas').waitFor();
@@ -191,6 +197,17 @@ let processoKiala = '';
     await p.locator('#pesquisa').fill('Graça');
     await p.getByText('Graça Lukeny').waitFor();
     ok('pesquisa de alunos');
+    // Bloquear a meio do uso: a lista sai do HTML e, com o PIN, volta com a pesquisa que lá estava
+    await p.evaluate(() => {
+      localStorage.setItem('pjschool.actividade', String(Date.now() - 6 * 60 * 1000));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await p.getByRole('heading', { name: 'Aplicação bloqueada' }).waitFor();
+    if ((await p.content()).includes('Graça Lukeny')) throw new Error('Com o PIN pedido, o nome do aluno continua no HTML');
+    await p.locator('#pin').fill(PIN);
+    await p.getByText('Graça Lukeny').waitFor();
+    if (await p.locator('#pesquisa').inputValue() !== 'Graça') throw new Error('Depois do PIN, a pesquisa devia estar como ficou');
+    ok('com o PIN pedido não há dados na página nem pedidos à API; depois do PIN a página volta como estava');
     // Filtro por turma: junta-se à pesquisa, mostra só a turma escolhida e mantém-se ao voltar da ficha
     const filtroTurma = p.locator('#filtro-turma');
     const lista = p.locator('.list-group-item');
