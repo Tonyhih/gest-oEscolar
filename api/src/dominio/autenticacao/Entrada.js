@@ -15,10 +15,11 @@ export const SESSAO_MAXIMA_S = 7 * 24 * 60 * 60;
 /**
  * Opções do ecrã de entrada e os perfis de conta que cada uma aceita: uma por cada conta que o director
  * cria (subdirectores, coordenação, secretaria, professores), mais o director, o aluno e o encarregado.
- * A administração da plataforma entra pela opção «Director».
+ * A administração da plataforma tem uma entrada só sua (a opção «plataforma», que não está no menu de opções do
+ * ecrã de entrada): não entra por nenhuma outra, e essa não aceita nenhuma outra conta.
  */
 export const ENTRADAS = {
-  director: { opcao: 'Director', de: 'do director', perfis: ['director', 'admin_plataforma'] },
+  director: { opcao: 'Director', de: 'do director', perfis: ['director'] },
   subdirector_pedagogico: { opcao: 'Subdirector pedagógico', de: 'do subdirector pedagógico', perfis: ['subdirector_pedagogico'] },
   subdirector_administrativo: { opcao: 'Subdirector administrativo', de: 'do subdirector administrativo', perfis: ['subdirector_administrativo'] },
   coordenador: { opcao: 'Coordenador', de: 'da coordenação', perfis: ['coordenador'] },
@@ -26,6 +27,7 @@ export const ENTRADAS = {
   secretaria: { opcao: 'Secretária', de: 'da secretaria', perfis: ['secretaria'] },
   aluno: { opcao: 'Aluno', de: 'de um aluno', perfis: ['aluno'] },
   encarregado: { opcao: 'Encarregado', de: 'de um encarregado de educação', perfis: ['encarregado'] },
+  plataforma: { opcao: 'Administração da plataforma', de: 'da administração da plataforma', perfis: ['admin_plataforma'] },
 };
 
 /** Contas da equipa da escola: entram com o utilizador (4 algarismos), o telemóvel ou o email. */
@@ -64,6 +66,16 @@ export const Entrada = {
     if (!perfis) return contas;
     const daOpcao = (c) => perfis.includes(c.perfil);
     return [...contas.filter(daOpcao), ...contas.filter((c) => !daOpcao(c))];
+  },
+
+  /**
+   * A conta pode ser procurada por esta opção? A administração da plataforma só entra pela opção «plataforma» (também
+   * sem opção, como os clientes antigos, fica de fora) e essa opção só procura essas contas. As outras ficam fora da
+   * procura antes de se comparar a palavra-passe: a resposta é a mesma de uma conta que não existe, e a entrada da
+   * escola não revela que há outra.
+   */
+  contaDaOpcao(perfilEscolhido, perfilDaConta) {
+    return (perfilEscolhido === 'plataforma') === (perfilDaConta === 'admin_plataforma');
   },
 
   /** A mensagem para credenciais erradas, conforme a forma do identificador. */

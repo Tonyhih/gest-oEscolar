@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { TURMAS_NA_CONFIGURACAO } from '@/util/menu.js';
+import { entradaDoRegresso, entradaPlataformaLembrada, marcarIndexacao } from '@/util/entradaPlataforma.js';
 
 // Hash history (#/...): no GitHub Pages, recarregar a página não dá 404.
 // As vistas são carregadas só quando são precisas (import dinâmico), para a primeira página ser leve (RNF06).
@@ -18,6 +19,9 @@ export function separadorAntigo(para) {
 
 export const rotas = [
   { path: '/entrar', name: 'entrar', component: () => import('@/views/EntrarView.vue'), meta: { publica: true, ecraCheio: true, titulo: 'Entrar' } },
+  // Entrada da administração da plataforma: fora do menu de opções do ecrã de entrada, sem ligações e não indexada
+  { path: '/plataforma/entrar', name: 'entrar-plataforma', component: () => import('@/views/EntrarPlataformaView.vue'),
+    meta: { publica: true, ecraCheio: true, semIndexar: true, titulo: 'Administração' } },
   { path: '/activar', name: 'activar', component: () => import('@/views/ActivarView.vue'),
     meta: { publica: true, ecraCheio: true, titulo: 'Activar a conta' } },
   { path: '/recuperar', name: 'recuperar', component: () => import('@/views/RecuperarView.vue'),
@@ -150,9 +154,14 @@ export function criarRouter(auth) {
     scrollBehavior: () => ({ top: 0 }),
   });
   router.beforeEach(guarda(auth));
+  // A sessão terminada, o «Sair» e o bloqueio da administração voltam à entrada dela, não à da escola
+  router.beforeEach((para) => entradaDoRegresso(para, entradaPlataformaLembrada()));
   // O director tem as turmas em Configuração › Turmas: os atalhos e o «← Turmas» levam para lá, com o filtro
   router.beforeEach((para) => (para.name === 'turmas' && TURMAS_NA_CONFIGURACAO.includes(auth.perfil)
     ? { name: 'configuracao', query: { ...para.query, separador: 'turmas' } } : true));
-  router.afterEach((para) => { document.title = `${para.meta.titulo ?? 'Início'} · PJschool`; });
+  router.afterEach((para) => {
+    document.title = `${para.meta.titulo ?? 'Início'} · PJschool`;
+    marcarIndexacao(document, Boolean(para.meta.semIndexar));
+  });
   return router;
 }

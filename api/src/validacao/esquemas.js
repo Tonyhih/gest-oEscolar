@@ -13,7 +13,8 @@ const emailOuTelefone = z.string().trim().toLowerCase().min(3, 'Indique o utiliz
 export const login = z.object({
   email: emailOuTelefone, palavraPasse: z.string().min(1).max(200),
   // Opção escolhida no ecrã de entrada (opcional, para os clientes que não a enviam)
-  perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'professor', 'secretaria', 'aluno', 'encarregado']).optional(),
+  // «plataforma»: a entrada própria da administração da plataforma (só essa conta entra por ela, e só por ela)
+  perfil: z.enum(['director', 'subdirector_pedagogico', 'subdirector_administrativo', 'coordenador', 'professor', 'secretaria', 'aluno', 'encarregado', 'plataforma']).optional(),
 });
 const novaPalavraPasse = z.string().min(8, 'Mínimo de 8 caracteres.').max(200)
   .superRefine((p, ctx) => { const m = p.length >= 8 && problemaPalavraPasse(p); if (m) ctx.addIssue({ code: 'custom', message: m }); });

@@ -6,7 +6,7 @@ import { MAX_FALHAS } from '../../src/dominio/autenticacao/index.js';
 // «Acesso restrito»: a redefinição da palavra-passe dos directores só abre depois de o administrador confirmar
 // outra vez a sua palavra-passe (a mesma com que entra na app)
 const escolaId = async (ctx, codigo) => (await ctx.um('SELECT id FROM escolas WHERE codigo = $1', [codigo])).id;
-const entrarComo = async (ctx, email) => (await request(ctx.app).post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse: PALAVRA_PASSE })).body.token;
+const entrarComo = async (ctx, email) => (await request(ctx.app).post('/api/v1/auth/login').send({ email: await ctx.numero(email), palavraPasse: PALAVRA_PASSE, perfil: email === ADMIN ? 'plataforma' : undefined })).body.token;
 const comToken = (ctx, token) => ({
   get: (c) => request(ctx.app).get(`/api/v1${c}`).set('Authorization', `Bearer ${token}`),
   post: (c) => request(ctx.app).post(`/api/v1${c}`).set('Authorization', `Bearer ${token}`),
