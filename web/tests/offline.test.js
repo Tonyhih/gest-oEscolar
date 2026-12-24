@@ -56,6 +56,26 @@ describe('consultas sem internet', () => {
     expect((await api.get('/alunos', { pesquisa: 'graca' })).dados.map((a) => a.id)).toEqual(['a2']);
     expect((await api.get('/alunos', { pesquisa: 'lda-0002' })).total).toBe(1);
   });
+
+  it('o filtro por turma funciona sem rede nas listas guardadas, com a pesquisa e por páginas', async () => {
+    await armazem.guardarResposta('u1', chaveConsulta('/alunos', { limite: 100, pagina: 1 }), { dados: [
+      { id: 'a1', nome: 'Bruno Kiala', numeroProcesso: 'LDA-0001', turmaId: 't7' },
+      { id: 'a2', nome: 'Graça Lukeny', numeroProcesso: 'LDA-0002', turmaId: 't7' },
+      { id: 'a3', nome: 'Graça Neto', numeroProcesso: 'LDA-0003', turmaId: 't9' },
+      { id: 'a4', nome: 'Zeca Paulo', numeroProcesso: 'LDA-0004', turmaId: null }], total: 4 });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
+    expect((await api.get('/alunos', { turma: 't7' })).dados.map((a) => a.id)).toEqual(['a1', 'a2']);
+    expect((await api.get('/alunos', { turma: 't7', pesquisa: 'graca' })).dados.map((a) => a.id)).toEqual(['a2']);
+    expect(await api.get('/alunos', { turma: 't7', limite: 1, pagina: 2 })).toMatchObject({ dados: [{ id: 'a2' }], pagina: 2, total: 2 });
+    expect((await api.get('/alunos', { turma: 't8' })).total).toBe(0);
+  });
+
+  it('listas guardadas por uma versão antiga, sem a turma, não dão uma turma vazia por engano', async () => {
+    await armazem.guardarResposta('u1', chaveConsulta('/alunos', { limite: 100, pagina: 1 }), { dados: [
+      { id: 'a1', nome: 'Bruno Kiala', numeroProcesso: 'LDA-0001', turma: '7.ª A' }], total: 1 });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(semRede);
+    await expect(api.get('/alunos', { turma: 't7' })).rejects.toThrow(/Sem internet/);
+  });
 });
 
 describe('registos sem internet (fila)', () => {

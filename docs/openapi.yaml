@@ -2991,6 +2991,7 @@ components:
         numeroProcesso: { type: string }
         nome: { type: string }
         turma: { type: [string, 'null'], example: 10.ª A }
+        turmaId: { type: [string, 'null'], format: uuid, description: A turma da matrícula activa no ano lectivo activo }
     Aluno:
       allOf:
         - $ref: '#/components/schemas/AlunoEntrada'
