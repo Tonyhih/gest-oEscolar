@@ -121,6 +121,15 @@ describe('Ligações, sitemap, build e servidor', () => {
     expect(caddy).toMatch(/@semCache path [^\n]*\/funcionalidades\/\*/);
     expect(caddy).toMatch(/redir @funcionalidadeSemBarra \{path\}\/ 308/);
   });
+
+  it('o Caddy passa as páginas de www para o endereço do canonical, sem mexer na API nem no service worker', () => {
+    const caddy = readFileSync(join(raiz, 'Caddyfile'), 'utf8');
+    const regra = caddy.match(/@paginaEmWww \{([\s\S]*?)\n\t\}/)[1];
+    expect(regra).toContain('host www.pjschool.tech');
+    expect(regra).toContain('header Accept *text/html*');
+    expect(regra).toContain('not path /api/* /sw.js');
+    expect(caddy).toContain(`redir @paginaEmWww ${SITE}{uri} 308`);
+  });
 });
 
 // O service worker respondia a qualquer navegação com o index.html: as páginas públicas mostravam a página inicial

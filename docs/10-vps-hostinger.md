@@ -17,6 +17,7 @@ flowchart LR
 ```
 
 - **Um só endereço.** O Caddy serve o site e encaminha `/api/*` para a API. O site chama `/api/v1` na mesma origem, por isso não há CORS entre domínios e a CSP fica `connect-src 'self'`.
+- **www passa para `pjschool.tech`.** O Caddy responde com 308 às páginas pedidas em `www.pjschool.tech`, com o mesmo caminho, para o Google não indexar o site em duplicado. A API e os ficheiros (`/api/*`, `/sw.js`, `/assets/*`…) continuam a responder em `www`, para a aplicação já guardada num aparelho a partir desse endereço não parar. Por isso `www` fica em `DOMINIOS` e em `CORS_ORIGENS`.
 - **HTTPS automático.** O Caddy pede e renova os certificados Let's Encrypt de cada nome em `DOMINIOS`. Os certificados ficam no volume `caddy-dados`.
 - **Imagens prontas.** O Docker Manager da Hostinger não constrói imagens. O GitHub Actions constrói-as e envia-as para o GitHub Container Registry:
   - `ghcr.io/tonyhih/pjschool-api`
