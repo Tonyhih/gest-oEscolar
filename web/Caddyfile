@@ -25,6 +25,17 @@
 		-Server
 	}
 
+	# Um só endereço para o Google: as páginas pedidas em www passam para pjschool.tech, com o mesmo caminho.
+	# Só as páginas (pedidos que aceitam text/html). A API e os ficheiros continuam a responder em www, para a
+	# aplicação já guardada num aparelho a partir de www continuar a actualizar-se e a enviar o que tem por enviar.
+	@paginaEmWww {
+		host www.pjschool.tech
+		header Accept *text/html*
+		not path /api/* /sw.js
+	}
+	header @paginaEmWww Vary Accept
+	redir @paginaEmWww https://pjschool.tech{uri} 308
+
 	# A API (contentor "api", sem porta aberta para fora)
 	handle /api/* {
 		# Respostas da API nunca ficam em cache (nem na Cloudflare nem no browser)
