@@ -26,7 +26,13 @@ async function imprimir(lista) {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   window.print();
 }
-const limpar = () => document.documentElement.classList.remove('a-imprimir-folhas');
+// O aviso «afterprint» chega quando se imprime e quando se cancela. A partir daí as folhas já não saem no papel (sem a
+// classe, imprime-se a página), por isso as palavras-passe também não ficam no HTML. Imprimir de novo volta a pô-las.
+const limpar = () => {
+  document.documentElement.classList.remove('a-imprimir-folhas');
+  folhas.value = [];
+  qrs.value = {}; // as chaves deste mapa são as palavras-passe
+};
 window.addEventListener('afterprint', limpar);
 onBeforeUnmount(() => { window.removeEventListener('afterprint', limpar); limpar(); });
 

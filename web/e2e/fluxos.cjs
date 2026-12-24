@@ -584,13 +584,30 @@ let processoKiala = '';
     await p.getByRole('link', { name: /7\.ª A/ }).click();
     const acessos = p.locator('[data-acessos-turma]');
     await acessos.getByText(/já entraram no portal/).waitFor();
-    await acessos.getByRole('button', { name: 'Folhas de acesso dos encarregados' }).click();
+    // O que está nas folhas no momento de imprimir (window.print substituído no teste; o «afterprint» é dado à mão)
+    await p.evaluate(() => {
+      window.__folhas = [];
+      window.print = () => { window.__folhas.push([...document.querySelectorAll('.folhas-impressao .folha')].map((f) => ({
+        senha: [...f.querySelectorAll('.codigo')].at(-1).textContent.trim(), qr: Boolean(f.querySelector('.qr img')?.src.startsWith('data:image/svg')) }))); };
+    });
+    const imprimirFolhas = async (vez) => {
+      await acessos.getByRole('button', { name: 'Folhas de acesso dos encarregados' }).click();
+      await p.waitForFunction((n) => window.__folhas.length === n, vez, { timeout: 10000 })
+        .catch(() => { throw new Error('Sem folhas de acesso para imprimir'); });
+      const folhas = await p.evaluate(() => window.__folhas.at(-1));
+      if (!folhas.length || folhas.some((f) => !/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(f.senha) || !f.qr)) throw new Error('Há folhas sem a palavra-passe ou sem o QR');
+      await p.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await p.locator('.folhas-impressao .folha').first().waitFor({ state: 'detached', timeout: 5000 })
+        .catch(() => { throw new Error('As folhas ficaram na página depois de imprimir'); });
+      const html = await p.content();
+      if (folhas.some((f) => html.includes(f.senha))) throw new Error('Há palavras-passe na página depois de imprimir');
+    };
+    await imprimirFolhas(1);
     await acessos.getByText(/folhas? com a conta já activa/).waitFor();
-    // As folhas aparecem depois de gerados os QR (o resumo vem antes)
-    await p.locator('.folhas-impressao .folha').first().waitFor({ state: 'attached', timeout: 10000 })
-      .catch(() => { throw new Error('Sem folhas de acesso para imprimir'); });
     await p.screenshot({ path: `${OUT}/15e-acessos-turma.png`, fullPage: true });
     ok('turma mostra quem já tem acesso e prepara as folhas com QR para a reunião de pais');
+    await imprimirFolhas(2);
+    ok('as palavras-passe saem da página depois de imprimir, e imprimir outra vez traz folhas completas');
     await p.close();
 
     // 5e''. Portal do aluno: a secretaria dá o código à Graça, que activa a conta com o n.º de processo;
