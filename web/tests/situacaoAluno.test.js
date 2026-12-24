@@ -83,7 +83,8 @@ describe('cartão da situação', () => {
   it('à espera do conselho de notas, o aviso é neutro: não fala de notas em falta nem de negativas', async () => {
     const w = montar({ situacao: 'pendente', motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho' });
     await flushPromises();
-    expect(texto(w)).toBe('A sua situação ainda não está decidida O resultado sai depois do conselho de notas.');
+    expect(w.find('h2').text()).toBe('A sua situação ainda não está decidida');
+    expect(texto(w.find('p'))).toBe('O resultado sai depois do conselho de notas.');
     expect(w.find('[data-situacao="pendente"]').exists()).toBe(true);
     expect(telas()).toHaveLength(0);
     w.unmount();
