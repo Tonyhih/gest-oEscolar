@@ -34,6 +34,7 @@ export class AlteracoesNotas {
     };
   }
 
+  /** @param {{ ramo?: string, classe_de_exame?: boolean }} registo */
   static #nomes({ ramo, classe_de_exame }) {
     const [p1, p2] = regimeDaTurma({ ramo, classe_de_exame }).nomesProvas;
     const fixos = { npp: p1, npt: p2, exame: 'PF', mac: 'MAC' };

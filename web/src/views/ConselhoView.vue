@@ -135,7 +135,7 @@ const LINHAS_MOVIMENTO = [
     <template v-if="c">
       <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 my-2">
         <div>
-          <h1 class="h4 mb-0">Conselho de notas · {{ c.turma.designacao }}</h1>
+          <h1 class="h4 mb-0">Conselho de notas · <span class="text-nowrap">{{ c.turma.designacao }}</span></h1>
           <span class="text-body-secondary small">Director(a) de turma: {{ c.turma.directorTurma ?? '—' }}
             <template v-if="c.conselho"> · {{ dataCurta(c.conselho.data) }}</template></span>
         </div>

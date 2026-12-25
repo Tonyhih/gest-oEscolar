@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
 const sessao = vi.hoisted(() => ({ perfil: 'professor', mestre: false, utilizador: { professorId: 'p1' }, dirige: () => true }));
 const replace = vi.hoisted(() => vi.fn());
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ replace, push: vi.fn() }) }));
+const notificar = vi.hoisted(() => vi.fn());
+vi.mock('@/util/notificacoes.js', () => ({ notificar }));
 vi.mock('@/stores/autenticacao.js', () => ({ useAutenticacao: () => sessao }));
 vi.mock('@/api/recursos/conselho.js', () => ({ conselho: api }));
 vi.mock('@/api/recursos/turmas.js', () => ({ turmas: { resultados: api.resultados, atribuicoes: api.atribuicoes } }));
@@ -115,7 +117,7 @@ describe('Conselho de notas do director de turma', () => {
     expect(celulas[0]).toContain('12,5');
     expect(celulas[6]).toBe('8,0');
     expect(celulas.slice(-2)).toEqual(['+2', '10']);
-    expect(w.text()).toContain('passa de 8 a 10');
+    expect(notificar).toHaveBeenCalledWith('Voto registado: FIS de Aluno Oito passa de 8 a 10.');
   });
 
   it('retirar o voto grava 0; um erro da API aparece na janela, que fica aberta', async () => {
