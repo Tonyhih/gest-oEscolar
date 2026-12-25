@@ -20,17 +20,23 @@ export function relatorioConselho(d) {
   const estados = { por_abrir: 'Por realizar', aberto: 'Acta aberta (provisório)', fechado: 'Acta fechada' };
   linhaInfo(doc, [['Estado', estados[d.estado]]], doc.y);
   // O relatório é autorizado com a acta fechada: diz quem libertou o conselho, para que dia, e quem fechou a acta
+  const linhaLonga = (rotulo, valor) => {
+    doc.font('Times-Bold').fontSize(10).text(`${rotulo}: `, esq, doc.y, { continued: true, width: util });
+    doc.font('Times-Roman').text(valor);
+    doc.y += 4;
+  };
   const aut = d.autorizacao;
   if (aut) {
     const cargo = CARGOS[aut.perfil] ? `, ${CARGOS[aut.perfil]}` : '';
-    linhaInfo(doc, [['Conselho autorizado por', `${aut.por}${cargo}, em ${dataHoraAngola(aut.em)}, para o dia ${dataCurta(aut.dia)}`]], doc.y);
+    linhaLonga('Conselho autorizado por', `${aut.por}${cargo}, em ${dataHoraAngola(aut.em)}, para o dia ${dataCurta(aut.dia)}`);
   }
   if (d.estado === 'fechado') {
-    linhaInfo(doc, [['Acta fechada por', `${d.conselho?.fechadoPor ?? '—'}, em ${dataHoraAngola(d.conselho?.fechadoEm)}`]], doc.y);
+    linhaLonga('Acta fechada por', `${d.conselho?.fechadoPor ?? '—'}, em ${dataHoraAngola(d.conselho?.fechadoEm)}`);
   }
 
   const secao = (titulo) => {
-    if (doc.y > doc.page.height - doc.page.margins.bottom - 90) doc.addPage();
+    // Espaço para o título, o cabeçalho e a primeira linha de uma tabela: nunca ficam sozinhos no fim da página
+    if (doc.y > doc.page.height - doc.page.margins.bottom - 130) doc.addPage();
     doc.moveDown(0.5);
     doc.font('Times-Bold').fontSize(11).text(titulo, esq, doc.y);
     doc.y += 2;
@@ -72,22 +78,22 @@ export function relatorioConselho(d) {
   });
   if (v.lista.length) {
     tabela(doc, {
-      x: esq, y: doc.y, tamanho: 8.5,
+      x: esq, y: doc.y, tamanho: 8.5, textoInteiro: true,
       colunas: [
         { titulo: 'Aluno', largura: 150, alinhar: 'left' }, { titulo: 'Disciplina', largura: 52 },
-        { titulo: 'Nota', largura: 34 }, { titulo: 'Voto', largura: 34 }, { titulo: 'Em cada AV', largura: 56 }, { titulo: 'Final', largura: 36 },
+        { titulo: 'Média', largura: 34 }, { titulo: 'Voto', largura: 34 }, { titulo: 'Em cada AV', largura: 56 }, { titulo: 'Final', largura: 36 },
         { titulo: 'Justificação', largura: util - 362, alinhar: 'left' },
       ],
       linhas: v.lista.map((x) => [x.aluno, x.sigla, x.notaCalculada, `+${x.valores}`, x.acrescimo ? `+${nota(x.acrescimo)}` : '—', x.notaFinal,
         x.justificacao ?? '']),
     });
-    doc.font('Times-Roman').fontSize(8).text('Nota: a que resulta das notas do professor. O voto entra nas avaliações contínuas (AV) dos três trimestres, '
+    doc.font('Times-Roman').fontSize(8).text('Média: a que resulta das notas do professor. Final: a que fica com o voto. O voto entra nas avaliações contínuas (AV) dos três trimestres, '
       + 'até ao máximo da escala; as provas e as notas lançadas pelo professor não mudam e ficam guardadas.', esq, doc.y, { width: util });
   }
   if (d.notasAlteradas?.length) {
     secao('Notas alteradas pelo director de turma no conselho');
     tabela(doc, {
-      x: esq, y: doc.y, tamanho: 8.5,
+      x: esq, y: doc.y, tamanho: 8.5, textoInteiro: true,
       colunas: [
         { titulo: 'Aluno', largura: 150, alinhar: 'left' }, { titulo: 'Disciplina', largura: 52 }, { titulo: 'Trimestre', largura: 48 },
         { titulo: 'Nota', largura: 36 }, { titulo: 'Era', largura: 36 }, { titulo: 'Ficou', largura: 36 },
@@ -100,7 +106,7 @@ export function relatorioConselho(d) {
 
   secao('3. Resultados por disciplina');
   tabela(doc, {
-    x: esq, y: doc.y, tamanho: 8.5,
+    x: esq, y: doc.y, tamanho: 8.5, textoInteiro: true,
     colunas: [
       { titulo: 'Disciplina', largura: 165, alinhar: 'left' }, { titulo: 'Avaliados', largura: 55 },
       { titulo: 'Positivas', largura: 55 }, { titulo: 'Negativas', largura: 55 }, { titulo: '% positivas', largura: 60 },
