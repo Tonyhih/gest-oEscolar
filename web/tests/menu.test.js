@@ -55,8 +55,8 @@ describe('menu lateral', () => {
     expect(nomes('director', { propinas: false })).toEqual(nomes('director'));
   });
 
-  it('plataforma: Escolas, Cobrança e Acesso restrito, sem título de grupo', () => {
-    expect(nomes('admin_plataforma')).toEqual(['Escolas', 'Cobrança', 'Acesso restrito']);
+  it('plataforma: Escolas, Cobrança, Acesso restrito e Aparelhos, sem título de grupo', () => {
+    expect(nomes('admin_plataforma')).toEqual(['Escolas', 'Cobrança', 'Acesso restrito', 'Aparelhos']);
     expect(gruposMenu(undefined)).toEqual([]);
   });
 

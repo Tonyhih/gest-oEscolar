@@ -64,6 +64,37 @@ export async function verificarAparelho(w = window) {
   };
 }
 
+/** O que vai para a estatística anónima: só o browser, o sistema e se precisou das alternativas aos browsers antigos. */
+export function resumoAnonimo(w = window) {
+  const { browser, versao, sistema, versaoSistema, movel } = identificarBrowser(w.navigator?.userAgent ?? '');
+  return {
+    browser, versao, sistema, versaoSistema, movel,
+    semGapFlex: w.document.documentElement.classList.contains('sem-gap-flex'),
+    comPolyfills: polyfillsCarregados.length > 0,
+  };
+}
+
+const CHAVE_DIA = 'pjschool:estatistica-dia';
+
+/**
+ * Conta este aparelho na estatística anónima, uma vez por dia (só com internet). Uma recusa da API (dados
+ * fora do previsto) também conta como enviado, para não insistir; uma falha de rede tenta no dia seguinte ou
+ * na próxima abertura.
+ */
+export async function contarAparelhoHoje({ enviar, w = window, hoje = new Date().toISOString().slice(0, 10) }) {
+  if (w.navigator?.onLine === false) return false;
+  let guardado = null;
+  try { guardado = w.localStorage.getItem(CHAVE_DIA); } catch (e) { return false; }
+  if (guardado === hoje) return false;
+  try {
+    await enviar(resumoAnonimo(w));
+  } catch (e) {
+    if (e?.estado !== 400) return false;
+  }
+  try { w.localStorage.setItem(CHAVE_DIA, hoje); } catch (e) { /* sem localStorage: não conta outra vez nesta abertura */ }
+  return true;
+}
+
 /** O texto para copiar e enviar ao suporte. */
 export function textoAparelho(a) {
   return [

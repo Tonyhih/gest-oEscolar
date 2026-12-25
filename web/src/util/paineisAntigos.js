@@ -8,7 +8,7 @@ const PORTAL = ['portal', 'portal-notas', 'portal-faltas', 'portal-propinas', 'p
   'portal-avisos', 'portal-escola'];
 
 export const PAINEIS_ANTIGOS = Object.freeze({
-  admin_plataforma: { vista: 'plataforma', paginas: ['escolas', 'cobranca', 'acesso-restrito', 'perfil'] },
+  admin_plataforma: { vista: 'plataforma', paginas: ['escolas', 'cobranca', 'acesso-restrito', 'aparelhos', 'perfil'] },
   director: { vista: 'escola', paginas: [...DA_TURMA, 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal',
     'matriculas', 'distribuicao', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
     'acompanhamento', 'pedidos-documentos', 'credenciais'] },

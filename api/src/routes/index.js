@@ -28,6 +28,7 @@ import { rotasEscola } from './escola.js';
 import { rotasUtilizadores } from './utilizadores.js';
 import { rotasCobranca } from './cobranca.js';
 import { rotasPlataforma } from './plataforma.js';
+import { rotasEstatistica } from './estatistica.js';
 import { rotasPortal } from './portal.js';
 import { rotasPessoas } from './pessoas.js';
 import { rotasFaltas } from './faltas.js';
@@ -84,6 +85,8 @@ export function criarRotas(config) {
   r.post('/plataforma/acesso-restrito/sair', ...AP, AR.sair);
   r.patch('/plataforma/acesso-restrito/pedido-obrigatorio', ...AP, exigirAcessoRestrito, v({ body: E.pedidoObrigatorio }), AR.pedidoObrigatorio);
   rotasPlataforma(r, { AP, acessoRestrito, caro, logotipo: EC });
+  // Estatística anónima dos aparelhos (entrada pública e resumo para a plataforma): routes/estatistica.js
+  rotasEstatistica(r, { config, AP });
   // Cobrança: definições, preço por aluno, notas de cobrança e o registo de pago ou não pago
   rotasCobranca(r, { AP, caro });
 
