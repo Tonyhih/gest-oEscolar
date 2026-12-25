@@ -35,6 +35,21 @@ export class LancamentoNotas {
       CAMPOS_ESCALA);
   }
 
+  /**
+   * O que esta gravação muda, nota a nota, para a auditoria: { matricula, campo, de, para }.
+   * @param {Record<string, any>[]} antes  as linhas gravadas até agora ({ matricula_id, ac1..ac5, npp, npt })
+   */
+  alteracoes(antes) {
+    const gravadas = new Map(antes.map((n) => [n.matricula_id, n]));
+    const num = (v) => (v === null || v === undefined ? null : Number(v));
+    return this.linhas.flatMap((it) => {
+      const n = gravadas.get(it.matricula) ?? {};
+      const novas = { ac1: it.ac[0], ac2: it.ac[1], ac3: it.ac[2], ac4: it.ac[3], ac5: it.ac[4], npp: it.npp, npt: it.npt };
+      return Object.entries(novas).filter(([campo, v]) => num(n[campo]) !== num(v))
+        .map(([campo, v]) => ({ matricula: it.matricula, campo, de: num(n[campo]), para: num(v) }));
+    });
+  }
+
   /** Uma linha por matrícula: se a mesma vier repetida, fica a última (como quando se gravava linha a linha). */
   get linhas() { return [...new Map(this.#itens.map((it) => [it.matricula, it])).values()]; }
 

@@ -33,5 +33,5 @@ export class CasoDeUsoPortal {
     return aluno;
   }
 
-  resumoMatricula(u, aluno, m) { return resumoMatricula(this.ligacao, u, aluno, m, this.consultas); }
+  resumoMatricula(u, aluno, m) { return resumoMatricula(this.ligacao, u, aluno, m, this.consultas, { votosSoNoFim: true }); }
 }

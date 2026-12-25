@@ -23,9 +23,10 @@ export class EstadoTrimestre {
   /**
    * Acesso mestre do director: lança e altera as notas de qualquer turma e disciplina da escola. Com o
    * trimestre aberto, como o professor; fechado ou já publicado, só com uma justificação (fica na auditoria).
+   * O director de turma tem o mesmo acesso na sua turma, no dia do conselho de notas (`mestre`).
    */
-  exigirLancavel(utilizador, justificacao) {
-    if (utilizador.perfil !== 'director') return this.exigirEditavel();
+  exigirLancavel(utilizador, justificacao, { mestre = utilizador.perfil === 'director' } = {}) {
+    if (!mestre) return this.exigirEditavel();
     if ((this.#publicado || !this.#aberto) && !justificacao) {
       throw new RegraViolada(
         `O trimestre está ${this.#publicado ? 'publicado' : 'fechado'}: para alterar as notas, indique a justificação (mínimo de 10 caracteres).`,

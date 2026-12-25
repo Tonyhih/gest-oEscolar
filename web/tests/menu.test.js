@@ -6,12 +6,12 @@ const nomes = (perfil, opcoes) => itensMenu(perfil, opcoes).map((i) => i.texto);
 // O menu é definido num só sítio: os mesmos itens e nomes em todas as páginas, por grupos
 describe('menu lateral', () => {
   it('professor: turmas, notas e mapa geral, e o perfil em «Conta»', () => {
-    expect(nomes('professor')).toEqual(['As minhas turmas', 'Lançar notas', 'Mapa geral', 'Perfil']);
+    expect(nomes('professor')).toEqual(['As minhas turmas', 'Lançar notas', 'Mapa geral', 'Auditoria', 'Perfil']);
     expect(gruposMenu('professor').map((g) => g.titulo)).toEqual(['Turmas e avaliação', 'Conta']);
   });
 
-  it('professor director de turma: «Direcção de turma» logo a seguir às turmas', () => {
-    expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'Direcção de turma', 'Lançar notas', 'Mapa geral', 'Perfil']);
+  it('professor director de turma: «Direcção de turma» e «Conselho de notas» logo a seguir às turmas', () => {
+    expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'Direcção de turma', 'Conselho de notas', 'Lançar notas', 'Mapa geral', 'Auditoria', 'Perfil']);
   });
 
   it('director: o Início no topo, o Perfil em «Conta» e, por baixo, «Escola» com contas e auditoria', () => {
@@ -19,7 +19,7 @@ describe('menu lateral', () => {
     expect(grupos.map((g) => g.titulo)).toEqual([null, 'Criar uma turma', 'Avaliação', 'Secretaria', 'Conta', 'Escola']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
     // Distribuição e Matrículas passaram para «Criar uma turma»
-    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Acesso mestre']);
+    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Conselho de notas', 'Acesso mestre']);
     expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Pagamentos', 'Documentos', 'Estágios']);
     expect(grupos[4].itens.map((i) => i.texto)).toEqual(['Perfil']);
     expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
@@ -29,6 +29,8 @@ describe('menu lateral', () => {
   it('cada subdirector só vê a sua área', () => {
     const sp = nomes('subdirector_pedagogico');
     expect(sp).toEqual(expect.arrayContaining(['Início', 'Acompanhamento', 'Turmas', 'Configuração']));
+    expect(sp).toContain('Conselho de notas');
+    for (const p of ['subdirector_administrativo', 'secretaria', 'coordenador']) expect(nomes(p), p).not.toContain('Conselho de notas');
     expect(sp).not.toContain('Painel');
     expect(sp).not.toEqual(expect.arrayContaining(['Pagamentos']));
     const sa = nomes('subdirector_administrativo');

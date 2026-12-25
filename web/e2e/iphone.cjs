@@ -19,9 +19,9 @@ const PUBLICAS = ['', '#/entrar', '#/entrar?perfil=director', '#/entrar?perfil=e
 const SEPARADORES = ['anos', 'classes', 'turmas', 'cursos', 'planos', 'carga', 'escola', 'permissoes'].map((s) => `configuracao?separador=${s}`);
 const CONTAS = [
   { perfil: 'plataforma', conta: 'admin@plataforma.test', paginas: ['plataforma/escolas', 'plataforma/cobranca', 'plataforma/acesso-restrito'] },
-  { perfil: 'director', conta: '1011', paginas: ['', ...SEPARADORES, 'distribuicao', 'matriculas', 'credenciais', 'alunos', 'utilizadores', 'pagamentos', 'acompanhamento', 'mapa-geral', 'auditoria', 'perfil'] },
+  { perfil: 'director', conta: '1011', paginas: ['', ...SEPARADORES, 'distribuicao', 'matriculas', 'credenciais', 'alunos', 'utilizadores', 'pagamentos', 'acompanhamento', 'conselhos', 'mapa-geral', 'auditoria', 'perfil'] },
   { perfil: 'secretaria', conta: '1014', paginas: ['', 'alunos', 'matriculas', 'pagamentos', 'pedidos-documentos'] },
-  { perfil: 'professor', conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'direccao-turma'] },
+  { perfil: 'professor', conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'direccao-turma', 'conselhos', 'auditoria-notas'] },
   { perfil: 'aluno', conta: 'LDA-101-0008', paginas: ['portal', 'portal/notas', 'portal/faltas', 'portal/propinas', 'portal/provas', 'portal/avisos'] },
 ];
 

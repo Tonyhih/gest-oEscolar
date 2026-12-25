@@ -10,4 +10,7 @@ export class AuditoriaController {
   }
 
   listar = async (req, res) => { res.json(await this.#casos(req.bd).listar.executar(req.utilizador, req.dados.query)); };
+
+  /** As alterações nas mini-pautas do próprio professor. */
+  doProfessor = async (req, res) => { res.json(await this.#casos(req.bd).doProfessor.executar(req.utilizador, req.dados.query)); };
 }

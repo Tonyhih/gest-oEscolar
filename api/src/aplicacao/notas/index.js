@@ -12,6 +12,8 @@ import { PublicarVariasTurmas } from './PublicarVariasTurmas.js';
 import { CorrigirNota } from './CorrigirNota.js';
 import { ObterPautaFinal, ObterPautaTrimestral } from './ObterPautas.js';
 import { ExportarPautaFinal } from './ExportarPautaFinal.js';
+import { acessoMestreDaTurma, refazerVotos } from '../conselho/votos.js';
+import { hojeEmAngola } from '../../util/relogio.js';
 
 export { ObterGrelhaNotas, LancarNotas, LancarExames, LancarDescritivas, PublicarTrimestre, PublicarVariasTurmas, CorrigirNota,
   ObterPautaTrimestral, ObterPautaFinal, ExportarPautaFinal };
@@ -25,6 +27,7 @@ export function dependenciasNotas(ligacao) {
       obterAcessivel: (u, turmaId) => obterTurmaAcessivel(ligacao, u, turmaId),
       disciplinas: (turma) => disciplinasDaTurma(ligacao, turma),
     },
+    conselho: { acessoMestre: (turmaId) => acessoMestreDaTurma(ligacao, turmaId, hojeEmAngola()), refazerVotos },
   };
 }
 

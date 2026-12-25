@@ -17,6 +17,16 @@ export class ConselhoController {
 
   obter = async (req, res) => { res.json(await this.#casos(req.bd).obter.executar(req.utilizador, req.dados.params.id)); };
 
+  listar = async (req, res) => { res.json(await this.#casos(req.bd).listar.executar(req.utilizador)); };
+
+  libertar = async (req, res) => {
+    res.json(await this.#casos(req.bd).libertar.executar(req.utilizador, req.dados.params.id, req.dados.body));
+  };
+
+  retirarLibertacao = async (req, res) => {
+    res.json(await this.#casos(req.bd).retirarLibertacao.executar(req.utilizador, req.dados.params.id));
+  };
+
   abrir = async (req, res) => {
     res.status(201).json(await this.#casos(req.bd).abrir.executar(req.utilizador, req.dados.params.id, req.dados.body));
   };

@@ -106,6 +106,7 @@ erDiagram
 | `037_email_confirmado.sql` | `utilizadores.email_confirmado_em` (volta a `NULL` por gatilho quando o email muda) e tabela `ligacoes_email` (ligações de confirmação do email e de recuperação da palavra-passe: tipo, email para onde foi enviada, `resumo` SHA-256 do código, validade e uso; o código em si nunca é guardado), com RLS pela escola do utilizador |
 | `038_utilizador_numerico.sql` | `utilizadores.nome_utilizador` da equipa passa a 4 algarismos aleatórios (`gerar_nome_utilizador()`: 1000–9999, 5 e depois 6 algarismos quando os de 4 se esgotarem), únicos em toda a plataforma; as contas com «PJ…» recebem o número novo (o «PJ…» deixa de entrar; o email continua). O utilizador gerado do encarregado sem telemóvel não muda. |
 | `039_telefone_equipa.sql` | O telemóvel passa a entrar também na equipa da escola: `utilizadores_telefone_unico` deixa de ser só por `telefone` e passa a `(telefone, perfil = 'encarregado')`, para o mesmo número poder estar numa conta da equipa e numa de encarregado (um só de cada); `telefones_da_equipa_ocupados(text[], uuid)` (SECURITY DEFINER) diz que números já estão numa conta da equipa de qualquer escola, para a API recusar com uma mensagem clara (sob RLS, a escola só vê os seus). |
+| `060_conselho_acesso_mestre.sql` | `conselhos_notas.mestre_dia/mestre_por/mestre_em` (dia em que o director de turma pode votar e alterar notas, e quem o libertou); `votos_conselho.acrescimo/ajuste_ac/ajuste_mac` (as AV e o MAC com o voto); vista `v_notas_votadas`; `v_resultados_disciplina` calcula a nota final com essas AV e ganha `mfd_votada` e `cf_votada`. As notas em `notas` não mudam (RF70, RF104) |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 
@@ -167,7 +168,7 @@ São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). 
 | MFD / MF / CAP | `soma / 9`, com soma = Σ (`3 × mac` se `so_mac`, senão `mac + npp + npt`), só com os 3 trimestres completos | Não |
 | CF (classes de exame) | `(0,4 × soma + 5,4 × exame) / 9` | Não |
 | Nota calculada | `round(MFD)` nas classes normais; `round(CF)` nas classes de exame | Sim, à unidade (9,5 → 10) |
-| Nota final | nota calculada + valores votados no conselho de notas, no máximo a escala da classe (NULL se não houver nota calculada) | Não (já é inteira) |
+| Nota final | nota calculada; com voto do conselho, a mesma fórmula com as AV ajustadas pelo voto (`v_notas_votadas`; as de `notas` não mudam). Votos anteriores à migração 060, sem ajuste: nota calculada + valores (NULL se não houver nota calculada) | Não (já é inteira) |
 
 A MFD e a CF são calculadas a partir da **soma** das notas, com uma só divisão no fim, para não acumular arredondamentos intermédios. A decisão de transição (RN13–RN17) é feita no domínio (`src/dominio/avaliacao/RegraTransicao.js`) com as notas finais da vista.
 

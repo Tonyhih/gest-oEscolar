@@ -176,6 +176,7 @@ Exemplo (escala 0–20): MT = 12, 13 e 11 → MFD = 12; exame = 9 → CF = 12 ×
 | 2026-11-11 | Avisos só no portal (sem email nem SMS) | Resposta do autor: evita custos e contas externas |
 | 2026-11-11 | Faltas vermelhas (disciplinares): não se justificam; só o director anula | Pedido do autor |
 | 2026-11-11 | Certificado do II Ciclo adiado | Falta o modelo oficial do MED |
+| 2026-12-25 | Conselho de notas: o DT consulta as mini-pautas e só vota e altera notas no dia que o director ou o subdirector pedagógico libertar; o voto passa a ser o que falta para a nota mínima (muda a decisão de 14 dez) e entra nas AV, com as notas do professor guardadas; relatório em PDF depois da acta; auditoria das mini-pautas no painel do professor | Pedido do autor |
 
 ---
 

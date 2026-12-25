@@ -29,6 +29,13 @@ export const dataCurta = (iso) => {
   return `${d}/${m}/${a}`;
 };
 
+/** Um instante (Date ou ISO) no dia e na hora de Angola: '25/12/2026 às 14:05'. */
+export const dataHoraAngola = (instante) => {
+  if (!instante) return '';
+  const iso = new Date(new Date(instante).getTime() + 3600000).toISOString();
+  return `${dataCurta(iso)} às ${iso.slice(11, 16)}`;
+};
+
 /** Número com vírgula decimal: 9.5 → "9,5"; 12 → "12". A regra é do domínio (dominio/partilhado/nota.js). */
 export { formatarNota as nota } from '../dominio/partilhado/nota.js';
 

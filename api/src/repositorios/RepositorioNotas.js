@@ -180,6 +180,17 @@ export class UnidadeTrabalhoNotas {
     return r.alterada;
   }
 
+  /** As notas já gravadas destas matrículas (para a auditoria dizer o que mudou). */
+  async notasGravadas({ disciplinaId, trimestre, matriculas }) {
+    return (await this.#c.query(`SELECT matricula_id, ac1, ac2, ac3, ac4, ac5, npp, npt FROM notas
+      WHERE disciplina_id = $1 AND trimestre = $2 AND matricula_id = ANY($3::uuid[])`, [disciplinaId, trimestre, matriculas])).rows;
+  }
+
+  async examesGravados(disciplinaId, matriculas) {
+    return (await this.#c.query('SELECT matricula_id, nota FROM exames WHERE disciplina_id = $1 AND matricula_id = ANY($2::uuid[])',
+      [disciplinaId, matriculas])).rows;
+  }
+
   async gravarNotas({ disciplinaId, trimestre, pesosAc, lancadaPor, colunas }) {
     await this.#c.query(`
       INSERT INTO notas (escola_id, matricula_id, disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, lancada_por, ano)

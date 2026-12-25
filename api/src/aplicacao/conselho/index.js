@@ -7,14 +7,18 @@ import { disciplinasDaTurma, obterTurmaAcessivel } from '../turmas/acessoTurma.j
 import { contexto } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
 import { ehPedagogica } from '../../dominio/partilhado/perfis.js';
-import { ObterConselho, AbrirConselho, ActualizarConselho, FecharConselho, ReabrirConselho, VotarConselho } from './Acta.js';
+import { hojeEmAngola } from '../../util/relogio.js';
+import {
+  ObterConselho, AbrirConselho, ActualizarConselho, FecharConselho, ReabrirConselho, VotarConselho, ListarConselhos, LibertarConselho,
+  RetirarLibertacao,
+} from './Acta.js';
 import {
   MiniPautaAnual, MiniPautaModeloPdf, VisaoUnica, VisaoUnicaPdf, RelatorioConselho, RelatorioConselhoPdf,
 } from './Vistas.js';
 
 export {
-  ObterConselho, AbrirConselho, ActualizarConselho, FecharConselho, ReabrirConselho, VotarConselho,
-  MiniPautaAnual, MiniPautaModeloPdf, VisaoUnica, VisaoUnicaPdf, RelatorioConselho, RelatorioConselhoPdf,
+  ObterConselho, AbrirConselho, ActualizarConselho, FecharConselho, ReabrirConselho, VotarConselho, ListarConselhos, LibertarConselho,
+  RetirarLibertacao, MiniPautaAnual, MiniPautaModeloPdf, VisaoUnica, VisaoUnicaPdf, RelatorioConselho, RelatorioConselhoPdf,
 };
 
 /** As dependências dos casos de uso do conselho, sobre a ligação do pedido. */
@@ -28,6 +32,7 @@ export function dependenciasConselho(ligacao) {
     transicao: { decidirTransicao },
     documentos: { contexto, miniPautaModelo: pdf.miniPautaModelo, mapaGeralUnico: pdf.mapaGeralUnico, relatorioConselho: pdf.relatorioConselho },
     perfis: { ehPedagogica },
+    relogio: { hojeEmAngola },
   };
 }
 
@@ -41,6 +46,9 @@ export function casosDeUsoConselho(ligacao) {
     get fechar() { return new FecharConselho(deps); },
     get reabrir() { return new ReabrirConselho(deps); },
     get votar() { return new VotarConselho(deps); },
+    get listar() { return new ListarConselhos(deps); },
+    get libertar() { return new LibertarConselho(deps); },
+    get retirarLibertacao() { return new RetirarLibertacao(deps); },
     get miniPautaAnual() { return new MiniPautaAnual(deps); },
     get miniPautaModeloPdf() { return new MiniPautaModeloPdf(deps); },
     get visaoUnica() { return new VisaoUnica(deps); },

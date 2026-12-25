@@ -223,6 +223,8 @@ export function criarRotas(config) {
   // ---------------------------------------------------------- Auditoria
   const AUD = new AuditoriaController();
   r.get('/auditoria', auth, pode('auditoria.ver'), v({ query: E.filtroAuditoria }), AUD.listar);
+  // O professor vê o que mudou nas suas mini-pautas (só as turmas e disciplinas que lhe estão atribuídas)
+  r.get('/professores/eu/auditoria', auth, pode('areaProfessor.ver'), v({ query: E.filtroAuditoriaProfessor }), AUD.doProfessor);
 
   return r;
 }

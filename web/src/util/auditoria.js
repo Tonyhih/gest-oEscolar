@@ -14,7 +14,9 @@ export const OUTRAS_ENTIDADES = { escola: 'Escola', plataforma: 'Plataforma' };
 export const nomeEntidade = (e) => ENTIDADES[e] ?? ENTIDADES_PLATAFORMA[e] ?? OUTRAS_ENTIDADES[e] ?? e;
 
 export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamento', lancar_director: 'Alteração pelo acesso mestre',
-  lancar_exame_director: 'Exame pelo acesso mestre', lancar_descritivas_director: 'Descritiva pelo acesso mestre',
+  lancar_exame_director: 'Exame pelo acesso mestre', lancar_exame: 'Lançamento de exame',
+  lancar_conselho: 'Alteração no conselho de notas', lancar_exame_conselho: 'Exame alterado no conselho de notas',
+  libertar_mestre: 'Acesso do director de turma libertado', retirar_mestre: 'Acesso do director de turma retirado', lancar_descritivas_director: 'Descritiva pelo acesso mestre',
   exportar_credenciais: 'Lista de acessos (PDF)', repor_palavra_passe: 'Nova palavra-passe', primeira_entrada: 'Primeira entrada', mudar_director: 'Mudança de director',
   utilizador_portal: 'Utilizador do portal (sem telemóvel)',
   redefinir_palavra_passe_director: 'Palavra-passe do director redefinida', publicar: 'Publicação', criar: 'Criação', anular: 'Anulação',

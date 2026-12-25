@@ -17,6 +17,7 @@ function falsas({ estado = { aberto: true }, activas, emFalta = 0, turma = {} } 
   const registo = { gravadas: [], eventos: new EventosDaOperacao(), publicacoes: [] };
   const uow = {
     cliente: 'cliente-da-transaccao',
+    notasGravadas: async () => [],
     gravarNotas: async (d) => registo.gravadas.push(d),
     registarPublicacao: async (...a) => registo.publicacoes.push(a),
   };

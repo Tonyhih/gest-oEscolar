@@ -5,13 +5,18 @@ import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { notas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { data as dataCurta, hoje, nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
+import { data as dataCurta, dataHora, hoje, nota1, notaInteira, SITUACOES } from '@/util/formatar.js';
+import { ESTADOS_CONSELHO as ESTADOS, votoNecessario } from '@/util/conselho.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import AcessoDoConselho from '@/components/conselho/AcessoDoConselho.vue';
+import JanelaVoto from '@/components/conselho/JanelaVoto.vue';
+import MiniPautaConselho from '@/components/conselho/MiniPautaConselho.vue';
 import { vRotulos } from '@/directivas/rotulos.js';
 
 // Conselho de notas (fim do ano): o director de turma e os professores revêem a pauta geral e as
-// mini-pautas, o DT regista os votos e fecha a acta; o relatório resume o aproveitamento da turma.
+// mini-pautas; no dia que a direcção pedagógica libertou, o DT regista os votos e altera notas, e fecha a acta;
+// o relatório resume o aproveitamento da turma.
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAutenticacao();
 const accao = useAccao();
@@ -19,14 +24,12 @@ const accao = useAccao();
 const cn = usePedido(() => recursoConselho.obter(props.id));
 const c = computed(() => cn.dados.value);
 const estado = computed(() => c.value?.estado);
-const podeVotar = computed(() => c.value?.podeGerir && estado.value === 'aberto');
-const ESTADOS = {
-  por_abrir: { texto: 'Por realizar', classe: 'text-bg-secondary' },
-  aberto: { texto: 'Acta aberta', classe: 'text-bg-warning' },
-  fechado: { texto: 'Acta fechada', classe: 'text-bg-success' },
-};
+/** Votar: a API diz se pode (no director de turma, só com o acesso libertado para hoje). A acta gere-se sem isso. */
+const podeVotar = computed(() => Boolean(c.value?.podeVotar));
+const actaAberta = computed(() => Boolean(c.value?.podeGerir) && estado.value === 'aberto');
+const ehDT = computed(() => auth.perfil === 'professor' && auth.dirige(props.id));
 const separador = ref('pauta');
-const minima = computed(() => c.value?.turma.notaMinimaAprovacao ?? 10);
+const minima = computed(() => Number(c.value?.turma.notaMinimaAprovacao ?? 10));
 const negativa = (v) => v !== null && v !== undefined && v < minima.value;
 
 const resumo = computed(() => {
@@ -48,23 +51,26 @@ async function abrir() {
 
 // ---------------------------------------------------------------- Votos
 const voto = ref(null);
-function abrirVoto(l, d) {
-  if (!podeVotar.value) return;
-  const n = l.notas[d.sigla];
-  if (n.calculada === null) return;
-  const anterior = c.value.votos.find((v) => v.matricula === l.matricula && v.disciplina === d.id);
-  voto.value = { linha: l, disciplina: d, calculada: n.calculada, valores: n.votos || 1, justificacao: anterior?.justificacao ?? '',
-                 tinha: n.votos > 0 };
+const votavel = (n) => podeVotar.value && Boolean(n.votos || votoNecessario(n.calculada, minima.value));
+function abrirVoto({ matricula, aluno, disciplina, calculada, votos }) {
+  if (!votavel({ calculada, votos })) return;
+  const anterior = c.value.votos.find((v) => v.matricula === matricula && v.disciplina === disciplina.id);
+  accao.erro.value = null;
+  voto.value = { matricula, aluno: aluno.nome, disciplinaId: disciplina.id, sigla: disciplina.sigla, disciplina: disciplina.nome,
+                 calculada, votos, acrescimo: anterior?.acrescimo ?? null, justificacao: anterior?.justificacao ?? '' };
 }
-const maxValores = computed(() => (voto.value ? c.value.turma.escalaMaxima - voto.value.calculada : 0));
-async function gravarVoto(valores) {
+const votarNaPauta = (l, d) => abrirVoto({ matricula: l.matricula, aluno: l.aluno, disciplina: d, ...l.notas[d.sigla] });
+const votarNaMiniPauta = (l) => abrirVoto({ matricula: l.matricula, aluno: l.aluno, disciplina: r.value.disciplina, calculada: l.notaCalculada, votos: l.votos });
+async function gravarVoto({ valores, justificacao }) {
   const v = voto.value;
-  const corpo = [{ matricula: v.linha.matricula, disciplina: v.disciplina.id, valores,
-                   ...(valores && v.justificacao.trim() ? { justificacao: v.justificacao.trim() } : {}) }];
-  const r = await accao.correr(() => recursoConselho.gravarVotos(props.id, corpo),
-    valores ? `Voto registado: ${v.disciplina.sigla} de ${v.linha.aluno.nome} passa a ${Math.min(v.calculada + valores, c.value.turma.escalaMaxima)}.`
-      : 'Voto retirado.');
-  if (r) { cn.dados.value = r; voto.value = null; relatorio.executar(); }
+  const corpo = [{ matricula: v.matricula, disciplina: v.disciplinaId, valores, ...(valores && justificacao ? { justificacao } : {}) }];
+  const x = await accao.correr(() => recursoConselho.gravarVotos(props.id, corpo),
+    valores ? `Voto registado: ${v.sigla} de ${v.aluno} passa de ${v.calculada} a ${v.calculada + valores}.` : `Voto retirado: ${v.sigla} de ${v.aluno} volta a ${v.calculada}.`);
+  if (!x) return;
+  cn.dados.value = x;
+  voto.value = null;
+  relatorio.executar();
+  if (separador.value === 'mini') resultados.executar();
 }
 
 // ---------------------------------------------------------------- Mini-pautas
@@ -80,7 +86,11 @@ const disciplina = ref(null);
 watch(disciplinasVisiveis, (ds) => { if (!disciplina.value && ds.length) disciplina.value = ds[0].id; }, { immediate: true });
 const resultados = usePedido(() => recursoTurmas.resultados(props.id, disciplina.value), { imediato: false });
 watch([disciplina, separador], () => { if (separador.value === 'mini' && disciplina.value) resultados.executar(); });
+/** Ao mudar de disciplina espera-se pela nova; depois de um voto, a mini-pauta fica no sítio enquanto se actualiza. */
 const r = computed(() => resultados.dados.value);
+/** Alterar as notas da disciplina: o DT com o acesso libertado para hoje, ou o director com o acesso mestre ligado. */
+const podeEditarNotas = computed(() => estado.value === 'aberto' && ((ehDT.value && Boolean(c.value?.acessoMestre?.activo)) || auth.mestre));
+const nomeDaDisciplina = (id) => c.value?.disciplinas.find((d) => d.id === id)?.nome;
 const siglaDe = (id) => c.value?.disciplinas.find((d) => d.id === id)?.sigla ?? 'disciplina';
 const miniPautaPdf = (t) => accao.correr(() => notas.miniPautaPdf(props.id, disciplina.value,
   `mini-pauta-${siglaDe(disciplina.value)}-${t}-trimestre.pdf`, t));
@@ -125,13 +135,22 @@ const LINHAS_MOVIMENTO = [
     <template v-if="c">
       <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 my-2">
         <div>
-          <h1 class="h4 mb-0">Conselho de notas · {{ c.turma.designacao }}</h1>
+          <h1 class="h4 mb-0">Conselho de notas · <span class="text-nowrap">{{ c.turma.designacao }}</span></h1>
           <span class="text-body-secondary small">Director(a) de turma: {{ c.turma.directorTurma ?? '—' }}
             <template v-if="c.conselho"> · {{ dataCurta(c.conselho.data) }}</template></span>
         </div>
         <span class="badge fs-6" :class="ESTADOS[estado].classe">{{ ESTADOS[estado].texto }}</span>
       </div>
       <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+
+      <AcessoDoConselho :conselho="c" :director-de-turma="ehDT" @mudou="cn.dados.value = $event" />
+      <JanelaVoto v-if="voto" :voto="voto" :minima="minima" :ocupado="accao.ocupado.value" :erro="accao.erro.value"
+                  @gravar="gravarVoto" @fechar="voto = null" />
+
+      <div v-if="estado === 'fechado'" class="card card-body shadow-sm mb-3 d-flex flex-row flex-wrap align-items-center gap-2" data-relatorio-pronto>
+        <span class="flex-grow-1"><strong>Conselho terminado.</strong> O relatório está pronto<template v-if="c.conselho?.fechadoPor">; acta fechada por {{ c.conselho.fechadoPor }}</template>.</span>
+        <button type="button" class="btn btn-primary" :disabled="accao.ocupado.value" @click="relatorioPdf">Baixar relatório (PDF)</button>
+      </div>
 
       <!-- Ainda não aberto -->
       <div v-if="estado === 'por_abrir'" class="card card-body shadow-sm mb-3">
@@ -173,25 +192,7 @@ const LINHAS_MOVIMENTO = [
           <span v-if="resumo.pendente" class="badge text-bg-secondary">{{ resumo.pendente }} sem nota final</span>
           <span class="badge text-bg-info">{{ c.votos.length }} votos · {{ valoresVotados }} valores · {{ resumo.porVoto }} transitam por voto</span>
         </div>
-        <p v-if="podeVotar" class="small text-body-secondary mb-2">Clique numa nota para votar. O voto soma valores à nota final calculada.</p>
-
-        <form v-if="voto" class="card card-body shadow-sm mb-3 border-primary" @submit.prevent="gravarVoto(voto.valores)">
-          <h2 class="h6 mb-2">Votar: {{ voto.linha.aluno.nome }} · {{ voto.disciplina.nome }} (nota calculada {{ voto.calculada }})</h2>
-          <div class="row g-2 align-items-end">
-            <div class="col-4 col-md-2"><label class="form-label" for="v-val">Valores</label>
-              <input id="v-val" v-model.number="voto.valores" type="number" min="1" :max="maxValores" step="1" class="form-control" required /></div>
-            <div class="col-8 col-md-2"><span class="form-label d-block">Nota final</span>
-              <strong class="fs-5" :class="{ negativa: negativa(voto.calculada + (voto.valores || 0)) }">{{ voto.calculada + (voto.valores || 0) }}</strong></div>
-            <div class="col-12 col-md-5"><label class="form-label" for="v-just">Justificação (opcional)</label>
-              <input id="v-just" v-model="voto.justificacao" maxlength="500" class="form-control" /></div>
-            <div class="col-12 col-md-3 d-flex flex-wrap gap-2">
-              <button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value || !(voto.valores >= 1 && voto.valores <= maxValores)">Gravar voto</button>
-              <button v-if="voto.tinha" type="button" class="btn btn-outline-danger" :disabled="accao.ocupado.value" @click="gravarVoto(0)">Retirar</button>
-              <button type="button" class="btn btn-outline-secondary" @click="voto = null">Cancelar</button>
-            </div>
-          </div>
-          <p v-if="maxValores < 1" class="small text-danger mb-0 mt-1">A nota já está no máximo da escala.</p>
-        </form>
+        <p v-if="podeVotar" class="small text-body-secondary mb-2">Toque numa nota negativa para votar. O voto é o que falta para {{ minima }}.</p>
 
         <div class="table-responsive card shadow-sm">
           <table class="table table-sm table-bordered table-hover mb-0 tabela-pauta text-center align-middle">
@@ -206,9 +207,9 @@ const LINHAS_MOVIMENTO = [
                 <td>{{ i + 1 }}</td>
                 <td class="text-start">{{ l.aluno.nome }}</td>
                 <td v-for="d in c.disciplinas" :key="d.id" :class="{ 'table-info': l.notas[d.sigla].votos }">
-                  <button v-if="podeVotar && l.notas[d.sigla].calculada !== null" type="button"
+                  <button v-if="votavel(l.notas[d.sigla])" type="button"
                           class="btn btn-link btn-sm p-0 text-decoration-none" :class="{ negativa: negativa(l.notas[d.sigla].final) }"
-                          :aria-label="`Votar ${d.sigla} de ${l.aluno.nome}, nota ${l.notas[d.sigla].final}`" @click="abrirVoto(l, d)">
+                          :aria-label="`Votar ${d.sigla} de ${l.aluno.nome}, nota ${l.notas[d.sigla].final}`" @click="votarNaPauta(l, d)">
                     {{ notaInteira(l.notas[d.sigla].final) }}</button>
                   <span v-else :class="{ negativa: negativa(l.notas[d.sigla].final) }">{{ notaInteira(l.notas[d.sigla].final) }}</span>
                   <sup v-if="l.notas[d.sigla].votos" class="text-primary fw-semibold"
@@ -238,36 +239,19 @@ const LINHAS_MOVIMENTO = [
             <button v-for="t in [1, 2, 3]" :key="t" type="button" class="btn btn-outline-secondary" :disabled="!disciplina || accao.ocupado.value"
                     @click="miniPautaPdf(t)">{{ t }}.º T (PDF)</button>
           </div>
+          <RouterLink v-if="podeEditarNotas && disciplina" class="btn btn-primary"
+                      :to="{ name: 'notas', params: { id, disciplina }, query: { sigla: siglaDe(disciplina), nome: nomeDaDisciplina(disciplina), trimestre: 3 } }">Editar notas</RouterLink>
         </div>
-        <EstadoPedido :carregando="resultados.carregando.value" :erro="resultados.erro.value" @repetir="resultados.executar()">
-          <div v-if="r" class="table-responsive card shadow-sm">
-            <table class="table table-sm table-bordered mb-0 text-center align-middle">
-              <caption class="visually-hidden">Resultados anuais de {{ r.disciplina.nome }}</caption>
-              <thead>
-                <tr><th scope="col" class="text-start">Aluno</th><th scope="col">MT1</th><th scope="col">MT2</th><th scope="col">MT3</th>
-                  <th scope="col">MFD</th><template v-if="r.classeDeExame"><th scope="col">Exame</th><th scope="col">CF</th></template>
-                  <th scope="col">Nota</th><th scope="col">Votos</th><th scope="col">Final</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="l in r.linhas" :key="l.matricula">
-                  <td class="text-start">{{ l.aluno.nome }}</td>
-                  <td v-for="(mt, k) in l.mts" :key="k" :class="{ negativa: negativa(mt) }">{{ nota1(mt) }}</td>
-                  <td>{{ nota1(l.mfd) }}</td>
-                  <template v-if="r.classeDeExame"><td>{{ nota1(l.exame) }}</td><td>{{ nota1(l.cf) }}</td></template>
-                  <td>{{ notaInteira(l.notaCalculada) }}</td>
-                  <td>{{ l.votos ? `+${l.votos}` : '' }}</td>
-                  <td><strong :class="{ negativa: negativa(l.notaFinal) }">{{ notaInteira(l.notaFinal) }}</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <EstadoPedido :carregando="resultados.carregando.value && r?.disciplina.id !== disciplina" :erro="resultados.erro.value" @repetir="resultados.executar()">
+          <MiniPautaConselho v-if="r" :pauta="r" :pode-votar="podeVotar" @votar="votarNaMiniPauta" />
         </EstadoPedido>
-        <p class="small text-body-secondary mt-2">MFD = média das 3 MT; a nota é arredondada à unidade só no fim. Os PDF são as mini-pautas de cada trimestre (AV, MAC, NPP, NPT, MT).</p>
+        <p class="small text-body-secondary mt-2">{{ podeVotar ? 'O voto é o que falta à média final para a nota mínima.' : 'As mini-pautas aqui são só para consulta.' }}
+          A média final é arredondada à unidade só no fim. Os PDF são as mini-pautas de cada trimestre.</p>
       </section>
 
       <!-- ============================================================ Acta e relatório -->
       <section v-show="separador === 'acta'" role="tabpanel" aria-labelledby="tab-acta">
-        <form v-if="c.conselho && podeVotar" class="card card-body shadow-sm mb-3" @submit.prevent="gravarActa">
+        <form v-if="c.conselho && actaAberta" class="card card-body shadow-sm mb-3" @submit.prevent="gravarActa">
           <h2 class="h6">Acta</h2>
           <div class="row g-2">
             <div class="col-6 col-md-3"><label class="form-label" for="ac-data">Data</label>
@@ -305,6 +289,8 @@ const LINHAS_MOVIMENTO = [
               <button type="button" class="btn btn-sm btn-primary" :disabled="accao.ocupado.value" @click="relatorioPdf">Relatório (PDF)</button>
             </div>
             <div class="card-body">
+              <p v-if="rel.autorizacao" class="small mb-3"><strong>Conselho autorizado por:</strong> {{ rel.autorizacao.por }}, em {{ dataHora(rel.autorizacao.em) }},
+                para o dia {{ dataCurta(rel.autorizacao.dia) }}.</p>
               <div class="row g-3">
                 <div class="col-12 col-lg-6">
                   <h3 class="h6">Movimento e aproveitamento</h3>
@@ -329,7 +315,8 @@ const LINHAS_MOVIMENTO = [
                     <dt class="col-8 fw-normal">Transitam graças aos votos</dt><dd class="col-4 fw-semibold mb-1">{{ rel.votos.aprovadosPorVoto.length }}</dd>
                   </dl>
                   <ul v-if="rel.votos.lista.length" class="small mb-0 ps-3">
-                    <li v-for="v in rel.votos.lista" :key="v.aluno + v.sigla">{{ v.aluno }}: {{ v.sigla }} {{ v.notaCalculada }} +{{ v.valores }} → {{ v.notaFinal }}
+                    <li v-for="v in rel.votos.lista" :key="v.aluno + v.sigla">{{ v.aluno }}: {{ v.sigla }} {{ v.notaCalculada }} +{{ v.valores }} → {{ v.notaFinal }}<template
+                      v-if="v.acrescimo">, +{{ nota1(v.acrescimo) }} em cada AV</template>
                       <span v-if="v.justificacao" class="text-body-secondary">({{ v.justificacao }})</span></li>
                   </ul>
                 </div>
@@ -346,6 +333,13 @@ const LINHAS_MOVIMENTO = [
                       </tbody>
                     </table>
                   </div>
+                </div>
+                <div v-if="rel.notasAlteradas?.length" class="col-12">
+                  <h3 class="h6">Notas alteradas no conselho</h3>
+                  <ul class="small mb-0 ps-3">
+                    <li v-for="(a, i) in rel.notasAlteradas" :key="i">{{ a.aluno }}: {{ a.sigla }}<template v-if="a.trimestre">, {{ a.trimestre }}.º trimestre</template>,
+                      {{ a.campo }} {{ nota1(a.de) }} → {{ nota1(a.para) }}</li>
+                  </ul>
                 </div>
                 <div class="col-12 small">
                   <p class="mb-1"><strong>Não transitam:</strong> {{ rel.reprovados.map((x) => `${x.aluno} (${x.motivos.join(' ')})`).join('; ') || 'nenhum.' }}</p>

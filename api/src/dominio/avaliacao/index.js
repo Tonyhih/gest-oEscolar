@@ -9,3 +9,4 @@ export { RegraTransicao, decidirTransicao } from './RegraTransicao.js';
 export { notaNecessaria } from './NotaNecessaria.js';
 export { Pauta } from './Pauta.js';
 export { arredondarNota, mediaArredondada, notaArredondadaOuNula, classificacaoFinalCurso } from './MediasCertificado.js';
+export { AlteracoesNotas } from './AlteracoesNotas.js';

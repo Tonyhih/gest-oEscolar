@@ -2,9 +2,10 @@ import { camel } from '../../util/sql.js';
 import { ConselhoNotas } from '../../dominio/conselho/index.js';
 
 // Conselho de notas (fim do ano lectivo). O director de turma (ou o director) abre o conselho depois de
-// publicado o 3.º trimestre, regista os votos e fecha a acta. Um voto soma valores à nota final calculada
-// de um aluno numa disciplina; a vista v_resultados_disciplina já devolve a nota final com os votos, por
-// isso a pauta final, a transição e os certificados usam-na sem mais nada.
+// publicado o 3.º trimestre, regista os votos e fecha a acta. Um voto leva uma nota final negativa à nota mínima:
+// ajusta as avaliações contínuas (votos.js) sem mudar as notas do professor; a vista v_resultados_disciplina já
+// devolve a nota final com os votos, por isso a pauta final, a transição e os certificados usam-na sem mais nada.
+// O director de turma só vota, e só edita as notas da turma, no dia que a direcção pedagógica libertou.
 
 const regraClasse = (turma) => ({
   notaMinimaAprovacao: turma.nota_minima_aprovacao, minimoNegativa: turma.minimo_negativa,
@@ -13,7 +14,7 @@ const regraClasse = (turma) => ({
 
 const formatarConselho = (cn) => (cn ? camel({
   id: cn.id, estado: cn.estado, data: cn.data, presentes: cn.presentes, observacoes: cn.observacoes,
-  fechado_em: cn.fechado_em, actualizado_em: cn.actualizado_em,
+  fechado_em: cn.fechado_em, fechado_por: cn.fechado_por_nome ?? null, actualizado_em: cn.actualizado_em,
 }) : null);
 
 /**
@@ -24,6 +25,7 @@ const formatarConselho = (cn) => (cn ? camel({
  *   transicao    { decidirTransicao(regras, notas) }
  *   documentos   { contexto(bd, u, turma), miniPautaModelo(d), mapaGeralUnico(d), relatorioConselho(d) }
  *   perfis       { ehPedagogica(u) }
+ *   relogio      { hojeEmAngola() }  (AAAA-MM-DD, o dia do acesso mestre)
  *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
  * repositorio.publicar, nas exportações) e o observador grava-o.
@@ -32,8 +34,8 @@ const formatarConselho = (cn) => (cn ? camel({
  * Inversão de dependências: sem SQL, sem Express; tudo chega pelo construtor.
  */
 export class CasoDeUsoConselho {
-  constructor({ repositorio, ligacao, turmas, transicao, documentos, perfis }) {
-    Object.assign(this, { repositorio, ligacao, turmas, transicao, documentos, perfis });
+  constructor({ repositorio, ligacao, turmas, transicao, documentos, perfis, relogio }) {
+    Object.assign(this, { repositorio, ligacao, turmas, transicao, documentos, perfis, relogio });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -61,6 +63,11 @@ export class CasoDeUsoConselho {
     const cn = await uow.conselhoDaTurma(turmaId, { bloquear: true });
     ConselhoNotas.abertoDe(cn);
     return cn;
+  }
+
+  /** O utilizador pode votar agora neste conselho (acta aberta e, no director de turma, acesso mestre do dia)? */
+  podeVotar(u, turma, cn) {
+    return cn?.estado === 'aberto' && ConselhoNotas.podeVotar(u, turma, ConselhoNotas.acessoMestreActivo(cn, this.relogio.hojeEmAngola()));
   }
 
   async professoresDaTurma(turma) {
@@ -123,6 +130,12 @@ export class CasoDeUsoConselho {
       conselho: formatarConselho(cn),
       terceiroTrimestrePublicado: publicado,
       podeGerir: turma.podeGerir,
+      podeVotar: this.podeVotar(u, turma, cn),
+      podeLibertar: this.perfis.ehPedagogica(u),
+      acessoMestre: {
+        dia: cn?.mestre_dia ?? null, libertadoPor: cn?.mestre_por_nome ?? null, libertadoEm: cn?.mestre_em ?? null,
+        activo: ConselhoNotas.acessoMestreActivo(cn, this.relogio.hojeEmAngola()), hoje: this.relogio.hojeEmAngola(),
+      },
       podeReabrir: this.perfis.ehPedagogica(u),
       professores,
       disciplinas: disciplinas.map((d) => ({ id: d.id, sigla: d.sigla, nome: d.nome, chave: d.chave })),

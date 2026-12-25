@@ -9,11 +9,15 @@ export class ListarTurmas extends CasoDeUsoTurmas {
   executar(u, filtros) { return this.listarTurmas(u, filtros); }
 }
 
-/** A turma (se o utilizador lhe tem acesso) com os alunos activos. */
+/**
+ * A turma (se o utilizador lhe tem acesso) com os alunos activos. Ao director de turma diz também se tem hoje o
+ * acesso mestre do conselho de notas (a API volta a verificá-lo ao gravar).
+ */
 export class ObterTurma extends CasoDeUsoTurmas {
   async executar(u, id) {
     const t = await this.turmaAcessivel(u, id);
-    return { ...ApresentadorTurma.json(t), alunos: camel(await this.consultas.alunosActivos(id)) };
+    const mestre = u.perfil === 'professor' && t.ehDirectorTurma && this.conselho ? { acessoMestreConselho: await this.conselho.acessoMestre(id) } : {};
+    return { ...ApresentadorTurma.json(t), ...mestre, alunos: camel(await this.consultas.alunosActivos(id)) };
   }
 }
 

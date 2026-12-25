@@ -19,7 +19,8 @@ const mediaDe = (vs) => {
 
 /**
  * Mini-pauta anual de uma disciplina, para o conselho: MT dos 3 trimestres, MFD, exame e CF,
- * nota calculada, votos e nota final. Mesmas permissões que a grelha de notas.
+ * nota calculada, votos e nota final. As notas são as do professor; com voto, `ajuste` traz ao lado as mesmas
+ * colunas com o voto (acrescimo, trimestres, mfd e cf). Mesmas permissões que a grelha de notas.
  */
 export class MiniPautaAnual extends CasoDeUsoConselho {
   async executar(u, turmaId, disciplinaId) {
@@ -42,6 +43,7 @@ export class MiniPautaAnual extends CasoDeUsoConselho {
  * MAC, provas e MT de cada trimestre; MFD (CAP, PF e CF nas classes de exame); e o Perfil de Aproveitamento
  * de cada trimestre (matriculados, sem avaliação, anulações, transferidos, avaliados, positivas e negativas, por sexo).
  * `ate` = último trimestre preenchido (1 a 3); sem `ate`, é a mini-pauta final, com a classificação final.
+ * A mini-pauta final leva as avaliações com o voto do conselho (marcadas com (v)); a do trimestre, as do professor.
  * Mesmas permissões que a grelha de notas.
  */
 export class MiniPautaModeloPdf extends MiniPautaAnual {
@@ -70,8 +72,8 @@ export class MiniPautaModeloPdf extends MiniPautaAnual {
     const minimo = Number(anual.notaMinimaAprovacao);
     const linhas = anual.linhas.map((l) => ({
       nome: l.aluno.nome, sexo: l.aluno.sexo,
-      trimestres: [0, 1, 2].map((k) => (k < (ate ?? 3) ? l.trimestres?.[k] ?? null : null)),
-      media: final ? (exame ? l.mfd : l.notaFinal) : null,
+      trimestres: [0, 1, 2].map((k) => (k < (ate ?? 3) ? (final && l.ajuste ? l.ajuste.trimestres : l.trimestres)?.[k] ?? null : null)),
+      media: final ? (exame ? l.ajuste?.mfd ?? l.mfd : l.notaFinal) : null,
       pf: final && exame ? l.exame : null,
       cf: final && exame ? l.notaFinal : null,
       votos: final && l.votos > 0,
@@ -162,13 +164,17 @@ export class VisaoUnicaPdf extends VisaoUnica {
 /**
  * Relatório do conselho de notas: movimento de alunos (matriculados, desistentes, transferidos, avaliados),
  * aproveitamento (aprovados, reprovados, pendentes) por sexo, votos (alunos votados, valores votados,
- * aprovados graças aos votos), resultados por disciplina e lista de votos.
+ * aprovados graças aos votos), resultados por disciplina e lista de votos, com a nota do professor e a que ficou.
+ * Diz também quem autorizou o conselho e quando, quem fechou a acta e as notas que o director de turma mudou com o
+ * acesso mestre. É definitivo (autorizado) com a acta fechada; até lá sai como provisório.
  */
 export class RelatorioConselho extends CasoDeUsoConselho {
   async executar(u, turmaId) {
     const turma = await this.turmaDoConselho(u, turmaId);
     const painel = await this.painel(u, turmaId);
-    const matriculas = await this.consultas.matriculasDoRelatorio(turmaId);
+    const [matriculas, cn, mudancas] = await Promise.all([
+      this.consultas.matriculasDoRelatorio(turmaId), this.consultas.conselhoDaTurma(turmaId), this.consultas.alteracoesNoConselho(turmaId),
+    ]);
 
     const { linhas, disciplinas, votos } = painel;
     const sexoDe = new Map(matriculas.map((m) => [m.id, m.sexo]));
@@ -200,6 +206,8 @@ export class RelatorioConselho extends CasoDeUsoConselho {
       turma: painel.turma,
       conselho: painel.conselho,
       estado: painel.estado,
+      autorizacao: this.autorizacao(cn),
+      notasAlteradas: this.notasAlteradas(mudancas, turma, new Map(matriculas.map((m) => [m.id, m.nome]))),
       presentes: painel.professores.filter((p) => painel.conselho?.presentes.includes(p.id)).map((p) => p.nome),
       movimento: {
         matriculados: porSexo(matriculados),
@@ -221,7 +229,7 @@ export class RelatorioConselho extends CasoDeUsoConselho {
         valoresVotados: votos.reduce((s, v) => s + v.valores, 0),
         aprovadosPorVoto: aprovadosPorVoto.map((l) => l.aluno.nome),
         lista: votos.map((v) => ({ aluno: v.aluno, sigla: v.sigla, notaCalculada: v.notaCalculada, valores: v.valores,
-                                   notaFinal: v.notaFinal, justificacao: v.justificacao })),
+                                   acrescimo: v.acrescimo ?? null, notaFinal: v.notaFinal, justificacao: v.justificacao })),
       },
       porDisciplina,
       reprovados: reprovados.map((l) => ({ aluno: l.aluno.nome, motivos: l.motivos })),
@@ -229,6 +237,26 @@ export class RelatorioConselho extends CasoDeUsoConselho {
       desistentes: desistentes.map((m) => ({ aluno: m.nome, motivo: m.motivo_desistencia })),
       transferidos: transferidos.map((m) => m.nome),
     };
+  }
+
+  /** Quem autorizou: a direcção que libertou o acesso ao director de turma ou, sem isso, a que fechou a acta. */
+  autorizacao(cn) {
+    if (!cn) return null;
+    if (cn.mestre_por) return { por: cn.mestre_por_nome, perfil: cn.mestre_por_perfil, em: cn.mestre_em, dia: cn.mestre_dia };
+    if (cn.fechado_por && this.perfis.ehPedagogica({ perfil: cn.fechado_por_perfil })) {
+      return { por: cn.fechado_por_nome, perfil: cn.fechado_por_perfil, em: cn.fechado_em, dia: cn.data };
+    }
+    return null;
+  }
+
+  /** As notas mudadas no conselho, uma por linha, com o nome da coluna como na mini-pauta (AV1, NPP ou CP1, PF). */
+  notasAlteradas(registos, turma, nomes) {
+    const [p1, p2] = nomesProvas(turma);
+    const coluna = (campo) => ({ npp: p1, npt: p2, exame: 'PF' })[campo] ?? campo.replace(/^ac/, 'AV');
+    return registos.flatMap((r) => (r.depois?.alteracoes ?? []).map((a) => ({
+      aluno: nomes.get(a.matricula) ?? '—', sigla: r.sigla ?? '', trimestre: r.depois.trimestre ?? null, campo: coluna(a.campo),
+      de: a.de, para: a.para, justificacao: r.justificacao,
+    })));
   }
 }
 

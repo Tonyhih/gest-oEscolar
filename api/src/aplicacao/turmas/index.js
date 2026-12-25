@@ -3,6 +3,8 @@
 // (turma acessível, disciplinas do plano) estão em acessoTurma.js.
 import { RepositorioTurmas } from '../../repositorios/RepositorioTurmas.js';
 import { publicador } from '../observadores/index.js';
+import { acessoMestreDaTurma } from '../conselho/votos.js';
+import { hojeEmAngola } from '../../util/relogio.js';
 import { ListarTurmas, ObterTurma, CriarTurma, ActualizarTurma } from './GestaoTurmas.js';
 import { ListarAtribuicoes, DefinirAtribuicoes, DistribuicaoProfessores } from './Atribuicoes.js';
 import { AreaDoProfessor, RankingTurma } from './AreaProfessor.js';
@@ -15,6 +17,7 @@ export function dependenciasTurmas(ligacao) {
   return {
     // Os eventos das turmas vão para a auditoria pelo observador, na mesma transacção (F4.2)
     repositorio: new RepositorioTurmas(ligacao, ligacao.contexto, { publicador }),
+    conselho: { acessoMestre: (turmaId) => acessoMestreDaTurma(ligacao, turmaId, hojeEmAngola()) },
   };
 }
 
