@@ -18,6 +18,10 @@ export class ResumoAluno extends CasoDeUsoPortal {
     const m = await c.matriculaActiva(alunoId);
     if (!m) return { aluno, matricula: null };
     const r = await this.resumoMatricula(u, aluno, m);
+    // «Não transita» só aparece (aqui, na página Notas e no boletim) depois do conselho de notas
+    if (r.situacao?.situacao === 'nao_transita') {
+      r.situacao = Portal.situacaoVisivel(r.situacao, { conselhoFechado: await c.conselhoFechado(m.turma_id), anoActivo: m.ano_activo });
+    }
     r.faltasLista = camel(await c.faltasUmaAUma(m.id));
     const { propinas_no_portal_aluno: propinasAluno, limite_aviso_faltas: limiteFaltas, ...escola } = await c.escolaDoPortal(u.escolaId);
     r.escola = camel(escola);

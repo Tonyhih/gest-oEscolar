@@ -4,7 +4,8 @@
 //  3. Todos os campos têm letra de 16 px ou mais (abaixo disso, o Safari do iPhone aproxima a página ao tocar).
 //  4. A barra de cima vai de ponta a ponta.
 //  5. «Editar» uma escola traz o formulário para o ecrã.
-//  6. O PIN não é um campo de palavra-passe nem é tapado pelo CSS: mostra pontos (o iPhone guardava-o por cima da
+//  6. No fim do ano, a situação do aluno (transitou ou não) cabe no ecrã, no princípio do Início do portal.
+//  7. O PIN não é um campo de palavra-passe nem é tapado pelo CSS: mostra pontos (o iPhone guardava-o por cima da
 //     palavra-passe da conta).
 // O WebKit do Playwright não é o iPhone: a barra de endereços, o teclado e o zoom ao tocar só se vêem num aparelho.
 // Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/iphone.cjs
@@ -129,6 +130,53 @@ async function pinForaDasPalavrasPasse(browser) {
   await ctx.close();
 }
 
+/** A situação no fim do ano: os dados de teste não têm o 3.º trimestre publicado, por isso junta-se à resposta da API. */
+async function situacaoDoAluno(browser) {
+  const aluno = CONTAS.find((c) => c.perfil === 'aluno');
+  const AVISOS = {
+    transita: { motivos: [], frase: 'Parabéns, você transitou!' },
+    nao_transita: { motivos: ['Mais de 2 negativas.', 'Negativa numa disciplina-chave.'], frase: 'Oops, você não transitou.' },
+    pendente: { motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho', frase: 'A sua situação ainda não está decidida' },
+  };
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block', reducedMotion });
+    const p = await ctx.newPage();
+    let situacao = 'transita';
+    await p.route(/\/portal\/alunos\/[^/?]+$/, async (rota) => {
+      const resposta = await rota.fetch();
+      await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), situacao: { situacao, negativas: 0, motivos: AVISOS[situacao].motivos, aguarda: AVISOS[situacao].aguarda } } });
+    });
+    await entrar(p, aluno);
+    for (situacao of Object.keys(AVISOS)) {
+      for (const ecra of [{ width: 320, height: 568 }, ...ECRAS]) {
+        const onde = `Situação «${situacao}» ${ecra.width}px (movimento: ${reducedMotion})`;
+        await p.setViewportSize(ecra);
+        // Sai e volta ao portal, para pedir os dados outra vez
+        await p.goto(`${URL}#/perfil`);
+        await p.goto(`${URL}#/portal`);
+        const aviso = p.locator(`[data-situacao="${situacao}"]`);
+        await aviso.waitFor();
+        const festejo = situacao === 'transita' && reducedMotion === 'no-preference';
+        if (festejo) await p.locator('canvas[data-festejo]').waitFor({ state: 'attached' });
+        const frase = (await aviso.locator('h2').innerText()).replace(/\s+/g, ' ').trim();
+        if (frase !== AVISOS[situacao].frase) throw new Error(`${onde}: «${frase}»`);
+        const mal = await p.evaluate(problemas);
+        if (mal.length) throw new Error(`${onde}: ${mal.join('; ')}`);
+        const cabe = await aviso.evaluate((e) => {
+          const h = e.querySelector('h2');
+          const r = e.getBoundingClientRect();
+          return h.scrollWidth <= h.clientWidth && r.top < window.innerHeight && r.bottom <= document.querySelector('.indicadores').getBoundingClientRect().top;
+        });
+        if (!cabe) throw new Error(`${onde}: a frase não cabe no cartão, ou o cartão não está no princípio da página`);
+        // O festejo não prende os toques e acaba sozinho; sem ele, não há tela nenhuma
+        if (festejo && ecra === ECRAS[0]) await p.locator('canvas[data-festejo]').waitFor({ state: 'detached', timeout: 20000 });
+        if (!festejo && await p.locator('canvas[data-festejo]').count()) throw new Error(`${onde}: não devia haver festejo`);
+      }
+    }
+    await ctx.close();
+  }
+}
+
 async function editarEscola(browser) {
   const ctx = await browser.newContext({ viewport: ECRAS[0], hasTouch: true, serviceWorkers: 'block' });
   const p = await ctx.newPage();
@@ -153,6 +201,8 @@ async function editarEscola(browser) {
     console.log(`OK  iPhone (WebKit, ${ECRAS.map((e) => e.width).join(' e ')} px): ${paginas} páginas cabem no ecrã, sem botões escondidos nem campos com letra pequena`);
     await pinForaDasPalavrasPasse(browser);
     console.log('OK  iPhone: o PIN fica tapado sem ser um campo de palavra-passe, e mudar a palavra-passe diz de que conta é');
+    await situacaoDoAluno(browser);
+    console.log('OK  iPhone (320, 390 e 414 px): a situação do aluno no fim do ano cabe no princípio do portal, com e sem «reduzir movimento»');
     await editarEscola(browser);
     console.log('OK  iPhone: «Editar» uma escola traz o formulário para o ecrã, por baixo da barra');
   } finally {

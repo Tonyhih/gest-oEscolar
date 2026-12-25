@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { criarContexto, A, B, turmaDe, alunoPorNome } from './contexto.js';
+import { criarContexto, A, B, turmaDe, alunoPorNome, CAL } from './contexto.js';
 
 let ctx, graca, isabel, helder, turmaA7, joana;
 
@@ -124,5 +124,34 @@ describe('O que o aluno vê', () => {
     expect(resumo.body.situacao.situacao).toBe('transita'); // negativas 9 e 8, fora das disciplinas-chave
     expect((await ctx.como(HELDER).get(`/portal/alunos/${graca.id}`)).status).toBe(404);
     expect((await ctx.como(A.secretaria).get(`/alunos/${helder.id}`)).body.acessoPortal).toBe(true);
+  });
+});
+
+describe('«Não transita» só aparece depois do conselho de notas', () => {
+  const conselho = () => `/turmas/${turmaA7}/conselho`;
+  const situacao = async () => (await ctx.como('isabel@aluno.test').get(`/portal/alunos/${isabel.id}`)).body.situacao;
+  const espera = { situacao: 'pendente', negativas: 0, motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho' };
+
+  it('antes do conselho e com ele aberto, a Isabel (negativa 7) vê que falta o conselho, sem o resultado', async () => {
+    const r = await ctx.como(A.secretaria).post(`/alunos/${isabel.id}/acesso-portal`).send({ email: 'isabel@aluno.test' });
+    expect(r.status).toBe(201);
+    await primeiroAcesso('isabel@aluno.test', r.body.palavraPasseProvisoria);
+    expect(await situacao()).toEqual(espera);
+    expect((await ctx.como(A.adao).post(conselho()).send({ data: CAL.dia3(80) })).status).toBe(201);
+    expect(await situacao()).toEqual(espera);
+  });
+
+  it('com a acta fechada vê «não transita» e o motivo; reaberta, volta a esperar', async () => {
+    expect((await ctx.como(A.adao).post(`${conselho()}/fechar`)).status).toBe(200);
+    const s = await situacao();
+    expect(s.situacao).toBe('nao_transita');
+    expect(s.motivos.length).toBeGreaterThan(0);
+    expect((await ctx.como(A.director).post(`${conselho()}/reabrir`).send({ motivo: 'Corrigir um voto' })).status).toBe(200);
+    expect(await situacao()).toEqual(espera);
+  });
+
+  it('sem o fim do conselho, vale quando a escola passa a outro ano lectivo', async () => {
+    await ctx.bd.query('UPDATE anos_lectivos SET activo = false WHERE id = (SELECT ano_lectivo_id FROM turmas WHERE id = $1)', [turmaA7]);
+    expect((await situacao()).situacao).toBe('nao_transita');
   });
 });

@@ -74,6 +74,37 @@ describe('Regras do portal (domínio)', () => {
   });
 });
 
+describe('«Não transita» espera pelo conselho de notas', () => {
+  const nao = { situacao: 'nao_transita', negativas: 3, motivos: ['Mais de 2 negativas.'] };
+  const notas = (mt) => ({
+    trimestresPublicados: async () => [1, 2, 3],
+    notasPublicadas: async () => [1, 2, 3].map((trimestre) => ({ disciplina_id: 'd1', trimestre, mt })),
+    resultadosFinais: async () => [{ disciplina_id: 'd1', nota_final: mt, exame: null }],
+    matriculaActiva: async () => ({ id: 'm1', turma_id: 't1', ano: '2026/2027', ano_id: 'al1', ano_activo: true }),
+    conselhoFechado: async () => false,
+  });
+
+  it('até a acta fechar é pendente, sem o motivo; depois, ou noutro ano lectivo, vale', () => {
+    const espera = Portal.situacaoVisivel(nao, { conselhoFechado: false, anoActivo: true });
+    expect(espera).toEqual({ situacao: 'pendente', negativas: 0, motivos: ['O resultado sai depois do conselho de notas.'], aguarda: 'conselho' });
+    expect(Portal.situacaoVisivel(nao, { conselhoFechado: true, anoActivo: true })).toBe(nao);
+    expect(Portal.situacaoVisivel(nao, { conselhoFechado: false, anoActivo: false })).toBe(nao);
+    const transita = { situacao: 'transita', negativas: 0, motivos: [] };
+    expect(Portal.situacaoVisivel(transita, { conselhoFechado: false, anoActivo: true })).toBe(transita);
+    expect(Portal.situacaoVisivel(null, { conselhoFechado: false, anoActivo: true })).toBeNull();
+  });
+
+  it('o resumo e o boletim do portal não dizem «não transita» antes do fim do conselho', async () => {
+    const antes = portalFalso(notas(5));
+    expect((await new ResumoAluno(antes.deps).executar(aluno, 'a1')).situacao).toMatchObject({ situacao: 'pendente', aguarda: 'conselho' });
+    await new BoletimPdf(antes.deps).executar(aluno, 'a1', { trimestre: 3 });
+    expect(antes.registo.pdfs[0].situacao.situacao).toBe('pendente');
+    const depois = portalFalso({ ...notas(5), conselhoFechado: async () => true });
+    expect((await new ResumoAluno(depois.deps).executar(encarregado, 'a1')).situacao.situacao).toBe('nao_transita');
+    expect((await new ResumoAluno(portalFalso(notas(14)).deps).executar(aluno, 'a1')).situacao.situacao).toBe('transita');
+  });
+});
+
 describe('Contas do portal', () => {
   it('dá acesso ao encarregado com palavra-passe provisória e liga a conta', async () => {
     const { deps, registo } = portalFalso();
