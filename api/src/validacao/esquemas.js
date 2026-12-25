@@ -314,7 +314,9 @@ export const abrirConselho = z.object({ data, presentes: presentes.optional() })
 export const actualizarConselho = z.object({
   data: data.optional(), presentes: presentes.optional(), observacoes: z.string().trim().max(4000).nullable().optional(),
 });
-// valores = 0 retira o voto; o limite real é a escala da classe (a nota votada não passa de 10 ou de 20)
+// O dia do conselho em que o director de turma pode editar e votar (sem dia, hoje)
+export const libertarConselho = z.object({ dia: data.optional() });
+// valores = 0 retira o voto; senão tem de ser o que falta para a nota mínima da classe (o caso de uso verifica)
 export const votosConselho = z.array(z.object({
   matricula: uuid, disciplina: uuid, valores: z.number().int().min(0).max(20),
   justificacao: z.string().trim().max(500).optional(),
@@ -410,6 +412,11 @@ export const historicoClasse = z.object({
 });
 
 // ---------------------------------------------------------------- Auditoria
+// As alterações das mini-pautas do professor
+export const filtroAuditoriaProfessor = z.object({
+  turma: uuid.optional(), disciplina: uuid.optional(),
+  pagina: z.coerce.number().int().min(1).default(1), limite: z.coerce.number().int().min(1).max(100).default(20),
+});
 export const filtroAuditoria = z.object({
   utilizador: uuid.optional(),
   // Turma: os registos da própria turma e das suas notas, matrículas e conselho de notas

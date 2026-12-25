@@ -4,7 +4,9 @@ import { EstadoConselho } from './EstadoConselho.js';
 
 /**
  * Conselho de notas de uma turma no fim do ano (F1.3): abre-se depois de publicado o 3.º trimestre, recebe os
- * votos (valores que se somam à nota final calculada), fecha-se com a acta e só a direcção pedagógica o reabre.
+ * votos (que levam uma nota final negativa à positiva, ver AjusteVoto), fecha-se com a acta e só a direcção
+ * pedagógica o reabre. O director de turma edita as notas e vota só no dia que a direcção pedagógica libertou
+ * (acesso mestre do conselho); antes disso consulta.
  * Sem SQL nem HTTP: os métodos verificam e devolvem o que se grava; o serviço grava. O estado da acta (aberta ou
  * fechada) é um EstadoConselho (padrão State, F4.6), que diz o que se pode fazer em cada um.
  */
@@ -27,6 +29,34 @@ export class ConselhoNotas {
   /** Só a direcção pedagógica reabre a acta. */
   static exigirReabertura(utilizador) {
     if (!ehPedagogica(utilizador)) throw proibido('Só a direcção pedagógica reabre a acta do conselho de notas.');
+  }
+
+  /** Só a direcção pedagógica liberta (ou retira) o acesso mestre do director de turma. */
+  static exigirLibertacao(utilizador) {
+    if (!ehPedagogica(utilizador)) throw proibido('Só o director ou o subdirector pedagógico libertam o acesso mestre do conselho de notas.');
+  }
+
+  /** O dia do conselho a libertar: hoje ou depois (AAAA-MM-DD). */
+  static exigirDiaPorVir(dia, hoje) {
+    if (dia < hoje) throw regra('O dia do conselho de notas não pode ser antes de hoje.');
+  }
+
+  /**
+   * O director de turma tem agora o acesso mestre do conselho? Só no dia libertado e com a acta aberta.
+   * @param {{ estado: string, mestre_dia?: string|null } | null | undefined} linha  o conselho da turma
+   * @param {string} hoje  o dia de hoje em Angola (AAAA-MM-DD)
+   */
+  static acessoMestreActivo(linha, hoje) {
+    return Boolean(linha?.mestre_dia) && linha.mestre_dia === hoje && EstadoConselho.de(linha.estado).aberto;
+  }
+
+  /** Vota (com a acta aberta) a direcção pedagógica, ou o director de turma com o acesso mestre do dia. */
+  static podeVotar(utilizador, turma, acessoMestre) {
+    return ehPedagogica(utilizador) || (Boolean(turma.ehDirectorTurma) && Boolean(acessoMestre));
+  }
+
+  static exigirVotacao(podeVotar) {
+    if (!podeVotar) throw proibido('O acesso mestre ainda não foi libertado para hoje: só pode consultar as notas. Peça-o ao director ou ao subdirector pedagógico.');
   }
 
   /**
@@ -53,15 +83,21 @@ export class ConselhoNotas {
     return cn;
   }
 
+  /** Os valores do voto que levam a nota à positiva (nota 8, mínima 10: 2), ou null se não há voto a dar. */
+  static valoresDoVoto(notaCalculada, notaMinima) {
+    if (notaCalculada === null || notaCalculada === undefined || notaCalculada >= notaMinima) return null;
+    return notaMinima - notaCalculada;
+  }
+
   /**
-   * Um voto de `valores` (≠ 0) numa disciplina: o aluno tem de ter nota final calculada, e a nota com o voto
-   * não pode passar a escala. `n` é o número do voto no lote, para a mensagem.
+   * Um voto de `valores` (≠ 0) numa disciplina: o aluno tem de ter nota final calculada e negativa, e o voto é
+   * exactamente o que falta para a nota mínima. `n` é o número do voto no lote, para a mensagem.
    */
-  static exigirVoto(n, { sigla, notaCalculada, valores, escalaMaxima }) {
+  static exigirVoto(n, { sigla, notaCalculada, valores, notaMinima }) {
     if (notaCalculada === null || notaCalculada === undefined) throw regra(`Voto ${n}: o aluno ainda não tem nota final em ${sigla}.`);
-    if (notaCalculada + valores > escalaMaxima) {
-      throw regra(`Voto ${n}: a nota de ${sigla} passaria de ${escalaMaxima} (nota ${notaCalculada} + ${valores}).`);
-    }
+    const certo = ConselhoNotas.valoresDoVoto(notaCalculada, notaMinima);
+    if (certo === null) throw regra(`Voto ${n}: a nota de ${sigla} já é positiva (${notaCalculada}).`);
+    if (valores !== certo) throw regra(`Voto ${n}: em ${sigla} o voto é de ${certo} (leva a nota ${notaCalculada} a ${notaMinima}).`);
   }
 
   #id;

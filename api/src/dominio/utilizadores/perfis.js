@@ -38,7 +38,7 @@ export class PerfilDirector extends PerfilEquipa {
       'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
       'notas.lancar', 'exames.lancar', 'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir',
-      'conselho.gerir', 'conselho.reabrir', 'faltas.verTurma', 'faltas.anular',
+      'conselho.gerir', 'conselho.reabrir', 'conselho.libertar', 'faltas.verTurma', 'faltas.anular',
       'estagios.gerir', 'estagios.tfc', 'painel.ver', 'acompanhamento.ver', 'inicioEscola.ver',
       // Direcção administrativa
       'escola.editar', 'professores.gerir', 'documentos.emitir', 'historico.gerir', 'pedidosDocumentos.gerir',
@@ -51,7 +51,7 @@ export class PerfilDirector extends PerfilEquipa {
     return [
       ...super.paginas(), 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal', 'matriculas',
       'distribuicao', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
-      'acompanhamento', 'pedidos-documentos',
+      'acompanhamento', 'pedidos-documentos', 'conselhos',
       // Passo 6 de «Criar uma turma»: as folhas de acesso ao portal de uma turma (mesmas acções da página da turma)
       'credenciais',
     ];
@@ -67,7 +67,7 @@ export class PerfilSubdirectorPedagogico extends PerfilEquipa {
       ...super.accoes(),
       'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
-      'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir', 'conselho.gerir', 'conselho.reabrir',
+      'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir', 'conselho.gerir', 'conselho.reabrir', 'conselho.libertar',
       'faltas.verTurma', 'faltas.anular', 'estagios.gerir', 'estagios.tfc', 'painel.ver', 'acompanhamento.ver',
       'inicioEscola.ver',
     ];
@@ -75,7 +75,7 @@ export class PerfilSubdirectorPedagogico extends PerfilEquipa {
   paginas() {
     return [
       ...super.paginas(), 'configuracao', 'alunos', 'distribuicao', 'faltas', 'quadro-honra-especial', 'estagios',
-      'acompanhamento',
+      'acompanhamento', 'conselhos',
     ];
   }
 }
@@ -154,8 +154,13 @@ export class PerfilProfessor extends PerfilEquipa {
     ];
   }
   get vista() { return 'professor'; }
-  /** A «Direcção de turma» só aparece no menu a quem dirige uma turma (o front-end vê as turmas dirigidas). */
-  paginas() { return [...super.paginas(), 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma']; }
+  /**
+   * A «Direcção de turma» e o «Conselho de notas» só aparecem no menu a quem dirige uma turma (o front-end vê as
+   * turmas dirigidas).
+   */
+  paginas() {
+    return [...super.paginas(), 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma', 'conselhos', 'auditoria-notas'];
+  }
 }
 
 /** Quem entra no portal: vê o próprio percurso (aluno) ou o dos educandos (encarregado). */

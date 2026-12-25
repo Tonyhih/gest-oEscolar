@@ -51,8 +51,9 @@ export class ConsultasDocumentos {
                      WHERE m.turma_id = $1 AND m.estado <> 'anulada') x WHERE id = $2`, [turmaId, matriculaId]))?.n;
   }
 
+  /** As MT com os votos do conselho, como a nota final. */
   mtsDaMatricula(matriculaId) {
-    return this.#q('SELECT disciplina_id, trimestre, mt FROM notas WHERE matricula_id = $1', [matriculaId]);
+    return this.#q('SELECT disciplina_id, trimestre, mt FROM v_notas_votadas WHERE matricula_id = $1', [matriculaId]);
   }
 
   faltasDaMatricula(matriculaId) {
@@ -61,7 +62,7 @@ export class ConsultasDocumentos {
   }
 
   resultadosDaMatricula(matriculaId) {
-    return this.#q('SELECT disciplina_id, mfd, exame, nota_final, nota_minima_aprovacao FROM v_resultados_disciplina WHERE matricula_id = $1',
+    return this.#q('SELECT disciplina_id, mfd_votada AS mfd, exame, nota_final, nota_minima_aprovacao FROM v_resultados_disciplina WHERE matricula_id = $1',
       [matriculaId]);
   }
 

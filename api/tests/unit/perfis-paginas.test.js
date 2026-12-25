@@ -39,6 +39,10 @@ const PAGINAS = [
   ['auditoria', ['director']],
   // Passo 6 de «Criar uma turma» (dez 2026): as folhas de acesso ao portal de uma turma
   ['credenciais', ['director']],
+  // Conselho de notas no menu (dez 2026): a direcção pedagógica liberta, o director de turma realiza
+  ['conselhos', ['director', 'professor', 'subdirector_pedagogico']],
+  // As alterações nas mini-pautas do próprio professor (dez 2026)
+  ['auditoria-notas', ['professor']],
   ['portal', ['aluno', 'encarregado']],
   ['portal-notas', ['aluno', 'encarregado']],
   ['portal-faltas', ['aluno', 'encarregado']],

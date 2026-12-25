@@ -12,8 +12,8 @@ export class Portal {
 
   /**
    * A situação no fim do ano que o aluno e o encarregado vêem. «Não transita» espera pelo fim do conselho de notas,
-   * que ainda pode votar valores: até lá é «pendente», sem o motivo. Os votos só somam, por isso «transita» não
-   * muda e não espera. Numa turma que nunca fez o conselho, vale quando a escola passa a outro ano lectivo.
+   * que ainda pode votar valores: até lá é «pendente», sem o motivo, e as notas são as do professor, sem os votos
+   * (aplicacao/portal/partilhado.js). Os votos só somam, por isso «transita» não muda e não espera. Numa turma que nunca fez o conselho, vale quando a escola passa a outro ano lectivo.
    * @param {{ situacao: string, negativas: number, motivos: string[] } | null} situacao
    * @param {{ conselhoFechado: boolean, anoActivo: boolean }} turma
    */

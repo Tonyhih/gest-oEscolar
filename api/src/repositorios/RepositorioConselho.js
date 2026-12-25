@@ -1,4 +1,5 @@
 import { RepositorioBase } from './RepositorioBase.js';
+import { SQL_DESIGNACAO_TURMA } from './sqlPartilhado.js';
 
 /** Estados de matrícula que contam como alunos avaliados no fim do ano. */
 export const ESTADOS_AVALIADOS = ['activa', 'concluida'];
@@ -29,7 +30,41 @@ export class ConsultasConselho {
   // ---------------------------------------------------------------------- Acta
 
   conselhoDaTurma(turmaId, { bloquear = false } = {}) {
-    return this.#um(`SELECT * FROM conselhos_notas WHERE turma_id = $1${bloquear ? ' FOR UPDATE' : ''}`, [turmaId]);
+    return this.#um(`
+      SELECT c.*, (SELECT nome FROM utilizadores WHERE id = c.mestre_por) AS mestre_por_nome,
+             (SELECT perfil FROM utilizadores WHERE id = c.mestre_por) AS mestre_por_perfil,
+             (SELECT nome FROM utilizadores WHERE id = c.fechado_por) AS fechado_por_nome,
+             (SELECT perfil FROM utilizadores WHERE id = c.fechado_por) AS fechado_por_perfil
+      FROM conselhos_notas c WHERE c.turma_id = $1${bloquear ? ' FOR UPDATE OF c' : ''}`, [turmaId]);
+  }
+
+  /** O estado e o dia libertado do conselho da turma (o acesso às notas pede-o a cada pedido do director de turma). */
+  libertacaoDaTurma(turmaId) {
+    return this.#um('SELECT estado, mestre_dia FROM conselhos_notas WHERE turma_id = $1', [turmaId]);
+  }
+
+  /**
+   * As turmas do ano activo que têm conselho de notas, com o estado de cada uma.
+   * @param {string} escolaId
+   * @param {string[] | null} turmas  só estas (as que o director de turma dirige); null: todas
+   */
+  conselhosDoAno(escolaId, turmas) {
+    return this.#q(`
+      SELECT t.id, ${SQL_DESIGNACAO_TURMA} AS designacao, cu.sigla AS curso_sigla, us.nome AS director_turma,
+             EXISTS (SELECT 1 FROM publicacoes p WHERE p.turma_id = t.id AND p.trimestre = 3) AS terceiro_trimestre_publicado,
+             coalesce(cn.estado, 'por_abrir') AS estado, cn.data, cn.mestre_dia, cn.fechado_em,
+             (SELECT count(*)::int FROM votos_conselho v WHERE v.conselho_id = cn.id) AS votos
+      FROM turmas t
+      JOIN anos_lectivos al ON al.id = t.ano_lectivo_id AND al.activo
+      JOIN classes c ON c.id = t.classe_id
+      JOIN classes_catalogo cc ON cc.codigo = c.codigo
+      LEFT JOIN cursos cu ON cu.id = t.curso_id
+      LEFT JOIN professores pr ON pr.id = t.director_turma_id
+      LEFT JOIN utilizadores us ON us.id = pr.utilizador_id
+      LEFT JOIN conselhos_notas cn ON cn.turma_id = t.id
+      WHERE t.escola_id = $1 AND NOT c.avaliacao_qualitativa AND NOT c.apenas_estagio
+        AND ($2::uuid[] IS NULL OR t.id = ANY($2::uuid[]))
+      ORDER BY cc.ordem, t.nome`, [escolaId, turmas]);
   }
 
   async terceiroTrimestrePublicado(turmaId) {
@@ -78,6 +113,17 @@ export class ConsultasConselho {
                     WHERE id = $1`, [id, estado]);
   }
 
+  /** Liberta o acesso mestre do director de turma para um dia, que passa a ser a data do conselho. */
+  libertarAcessoMestre(id, { dia, por }) {
+    return this.#q(`UPDATE conselhos_notas SET mestre_dia = $2, mestre_por = $3, mestre_em = now(), data = $2, actualizado_em = now()
+                    WHERE id = $1`, [id, dia, por]);
+  }
+
+  retirarAcessoMestre(id) {
+    return this.#q(`UPDATE conselhos_notas SET mestre_dia = NULL, mestre_por = NULL, mestre_em = NULL, actualizado_em = now()
+                    WHERE id = $1`, [id]);
+  }
+
   // ---------------------------------------------------------------------- Votos
 
   async matriculaAvaliada(matriculaId, turmaId) {
@@ -86,7 +132,7 @@ export class ConsultasConselho {
   }
 
   notaCalculada(matriculaId, disciplinaId) {
-    return this.#um('SELECT nota_calculada FROM v_resultados_disciplina WHERE matricula_id = $1 AND disciplina_id = $2',
+    return this.#um('SELECT nota_calculada, nota_final FROM v_resultados_disciplina WHERE matricula_id = $1 AND disciplina_id = $2',
       [matriculaId, disciplinaId]);
   }
 
@@ -99,21 +145,63 @@ export class ConsultasConselho {
     return this.#q('DELETE FROM votos_conselho WHERE matricula_id = $1 AND disciplina_id = $2', [matriculaId, disciplinaId]);
   }
 
-  gravarVoto({ escolaId, conselhoId, matriculaId, disciplinaId, valores, justificacao, registadoPor }) {
+  /** As avaliações dos três trimestres e o exame, como o professor os lançou (para o cálculo do voto). */
+  async notasDoVoto(matriculaId, disciplinaId) {
+    const trimestres = await this.#q(`SELECT trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, so_mac FROM notas
+      WHERE matricula_id = $1 AND disciplina_id = $2 ORDER BY trimestre`, [matriculaId, disciplinaId]);
+    const exame = await this.#um('SELECT nota FROM exames WHERE matricula_id = $1 AND disciplina_id = $2', [matriculaId, disciplinaId]);
+    return { trimestres, exame: exame?.nota ?? null };
+  }
+
+  /**
+   * Grava o voto com as avaliações ajustadas. O MAC com o voto é calculado aqui, pela mesma função das notas
+   * (mac_ponderada); uma nota antiga, sem AV, leva o MAC já ajustado. As notas do professor não mudam.
+   */
+  gravarVoto({ escolaId, conselhoId, matriculaId, disciplinaId, valores, justificacao, registadoPor, ajuste, pesosAc }) {
+    // Os vectores vão em texto e convertem-se no SQL: assim valem no pg e no PGlite, também com duas dimensões
+    const vector = (v) => `{${v.map((x) => (Array.isArray(x) ? vector(x) : x === null ? 'NULL' : String(x))).join(',')}}`;
     return this.#q(`
-      INSERT INTO votos_conselho (escola_id, conselho_id, matricula_id, disciplina_id, valores, justificacao, registado_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO votos_conselho (escola_id, conselho_id, matricula_id, disciplina_id, valores, justificacao, registado_por,
+                                  acrescimo, ajuste_ac, ajuste_mac)
+      SELECT $1, $2, $3, $4, $5, $6, $7, $8::numeric, x.ac,
+             ARRAY[coalesce(mac_ponderada(x.ac[1:1][1:5], $11::smallint[]), x.mac[1]),
+                   coalesce(mac_ponderada(x.ac[2:2][1:5], $11::smallint[]), x.mac[2]),
+                   coalesce(mac_ponderada(x.ac[3:3][1:5], $11::smallint[]), x.mac[3])]
+      FROM (SELECT $9::text::numeric[] AS ac, $10::text::numeric[] AS mac) x
       ON CONFLICT (matricula_id, disciplina_id)
       DO UPDATE SET valores = EXCLUDED.valores, justificacao = EXCLUDED.justificacao, registado_por = EXCLUDED.registado_por,
+                    acrescimo = EXCLUDED.acrescimo, ajuste_ac = EXCLUDED.ajuste_ac, ajuste_mac = EXCLUDED.ajuste_mac,
                     actualizado_em = now()`,
-    [escolaId, conselhoId, matriculaId, disciplinaId, valores, justificacao, registadoPor]);
+    [escolaId, conselhoId, matriculaId, disciplinaId, valores, justificacao, registadoPor,
+      ajuste.acrescimo, vector(ajuste.ac), vector(ajuste.mac), pesosAc]);
+  }
+
+  /** Os votos já dados a estas matrículas numa disciplina, com o estado da acta (as notas delas vão mudar). */
+  votosDasMatriculas(disciplinaId, matriculas) {
+    return this.#q(`
+      SELECT v.conselho_id, cn.estado, v.matricula_id, a.nome AS aluno, v.disciplina_id, d.sigla, v.valores, v.justificacao
+      FROM votos_conselho v
+      JOIN conselhos_notas cn ON cn.id = v.conselho_id
+      JOIN matriculas m ON m.id = v.matricula_id
+      JOIN alunos a ON a.id = m.aluno_id
+      JOIN disciplinas d ON d.id = v.disciplina_id
+      WHERE v.disciplina_id = $1 AND v.matricula_id = ANY($2::uuid[]) ORDER BY a.nome`, [disciplinaId, matriculas]);
+  }
+
+  /** As notas mudadas pelo director de turma com o acesso mestre do conselho (da auditoria), para o relatório. */
+  alteracoesNoConselho(turmaId) {
+    return this.#q(`
+      SELECT a.criado_em, a.accao, a.depois, a.justificacao, d.sigla
+      FROM auditoria a LEFT JOIN disciplinas d ON d.id::text = a.depois->>'disciplina'
+      WHERE a.entidade = 'nota' AND a.entidade_id = $1 AND a.accao IN ('lancar_conselho', 'lancar_exame_conselho')
+      ORDER BY a.criado_em, a.id`, [turmaId]);
   }
 
   /** Votos do conselho, com o aluno, a disciplina, a nota calculada e a nota final. */
   listaVotos(conselhoId) {
     return this.#q(`
       SELECT v.id, v.matricula_id AS matricula, a.nome AS aluno, v.disciplina_id AS disciplina, d.sigla, d.nome AS disciplina_nome,
-             r.nota_calculada, v.valores, r.nota_final, v.justificacao, us.nome AS registado_por, v.actualizado_em
+             r.nota_calculada, v.valores, r.nota_final, v.justificacao, v.acrescimo, us.nome AS registado_por, v.actualizado_em
       FROM votos_conselho v
       JOIN matriculas m ON m.id = v.matricula_id
       JOIN alunos a ON a.id = m.aluno_id
@@ -145,7 +233,7 @@ export class ConsultasConselho {
     // Resultados da turma calculados uma vez (ver RepositorioNotas.grelha)
     return this.#q(`
       WITH r AS MATERIALIZED (
-        SELECT matricula_id, mfd, exame, cf, nota_calculada, votos, nota_final FROM v_resultados_disciplina
+        SELECT matricula_id, mfd, exame, cf, nota_calculada, votos, nota_final, mfd_votada, cf_votada FROM v_resultados_disciplina
         WHERE turma_id = $1 AND disciplina_id = $2)
       SELECT m.id AS matricula, json_build_object('id', a.id, 'numeroProcesso', a.numero_processo, 'nome', a.nome, 'sexo', a.sexo) AS aluno,
              json_build_array(
@@ -157,10 +245,19 @@ export class ConsultasConselho {
                (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
                (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
                (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS trimestres,
+             -- As cinco AV de cada trimestre lançado, por ordem
+             (SELECT json_agg(json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) ORDER BY n.trimestre) FROM notas n
+              WHERE n.matricula_id = m.id AND n.disciplina_id = $2) AS avaliacoes,
+             -- As avaliações com o voto do conselho, ao lado das do professor (NULL sem voto)
+             CASE WHEN v.ajuste_mac IS NOT NULL THEN json_build_object('acrescimo', v.acrescimo, 'mfd', r.mfd_votada, 'cf', r.cf_votada,
+               'trimestres', (SELECT json_agg(json_build_object('ac', json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5), 'mac', n.mac,
+                                                                'cpp', n.npp, 'cp2', n.npt, 'mt', n.mt) ORDER BY n.trimestre)
+                              FROM v_notas_votadas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2)) END AS ajuste,
              r.mfd, r.exame, r.cf, r.nota_calculada, coalesce(r.votos, 0) AS votos, r.nota_final
       FROM matriculas m
       JOIN alunos a ON a.id = m.aluno_id
       LEFT JOIN r ON r.matricula_id = m.id
+      LEFT JOIN votos_conselho v ON v.matricula_id = m.id AND v.disciplina_id = $2
       WHERE m.turma_id = $1 AND m.estado = ANY($3::text[])
       ORDER BY a.nome`, [turmaId, disciplinaId, ESTADOS_AVALIADOS]);
   }
@@ -181,10 +278,10 @@ export class ConsultasConselho {
     return (await this.#um('SELECT ciclo FROM classes_catalogo WHERE codigo = $1', [codigo]))?.ciclo;
   }
 
-  /** MT de cada trimestre das disciplinas indicadas (visão única). */
+  /** MT de cada trimestre das disciplinas indicadas, com os votos do conselho (visão única). */
   mtsDaTurma(turmaId, disciplinas) {
     return this.#q(`
-      SELECT n.matricula_id, n.disciplina_id, n.trimestre, n.mt FROM notas n JOIN matriculas m ON m.id = n.matricula_id
+      SELECT n.matricula_id, n.disciplina_id, n.trimestre, n.mt FROM v_notas_votadas n JOIN matriculas m ON m.id = n.matricula_id
       WHERE m.turma_id = $1 AND n.disciplina_id = ANY($2::uuid[])`, [turmaId, disciplinas]);
   }
 

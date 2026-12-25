@@ -32,6 +32,7 @@ export class CorrigirNota extends CasoDeUsoNotas {
         entidade: 'nota', entidadeId: notaId, accao: 'corrigir_nota',
         antes: { trimestre: n.trimestre, ...antes }, depois, justificacao,
       }));
+      await this.refazerVotos(uow, eventos, u, turma, n.disciplina_id, [n.matricula_id]);
     });
     return {
       id: notaId,

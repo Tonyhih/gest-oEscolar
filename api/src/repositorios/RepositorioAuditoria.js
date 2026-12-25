@@ -1,5 +1,6 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { camel } from '../util/sql.js';
+import { SQL_DESIGNACAO_TURMA } from './sqlPartilhado.js';
 
 /**
  * Registo de auditoria (RNF04, RF39), Fase 3. É transversal: todos os casos de uso que alteram dados registam aqui,
@@ -59,6 +60,53 @@ export class ConsultasAuditoria {
     const n = parametros.length;
     const linhas = await this.#q(`${sql} LIMIT $${n + 1} OFFSET $${n + 2}`, [...parametros, limite, (pagina - 1) * limite]);
     return { linhas, pagina, limite, total };
+  }
+
+  /**
+   * O que mudou nas mini-pautas de um professor (só as turmas e disciplinas que lhe estão atribuídas): gravações da
+   * grelha e do exame, correcções da direcção e votos do conselho de notas, as mais recentes primeiro.
+   */
+  async paginaDoProfessor(escolaId, professorId, { turma = null, disciplina = null } = {}, { pagina = 1, limite = 20 } = {}) {
+    const sql = `
+    WITH minhas AS (
+      SELECT at.turma_id, at.disciplina_id FROM atribuicoes at
+      WHERE at.escola_id = $1 AND at.professor_id = $2
+        AND ($3::uuid IS NULL OR at.turma_id = $3) AND ($4::uuid IS NULL OR at.disciplina_id = $4)
+    ), registos AS (
+      SELECT a.id, x.turma_id, x.disciplina_id, NULL::uuid AS matricula_id
+      FROM minhas x JOIN auditoria a ON a.entidade = 'nota' AND a.entidade_id = x.turma_id
+      WHERE a.escola_id = $1 AND a.depois->>'disciplina' = x.disciplina_id::text
+      UNION ALL
+      SELECT a.id, x.turma_id, x.disciplina_id, n.matricula_id
+      FROM minhas x JOIN matriculas m ON m.turma_id = x.turma_id
+      JOIN notas n ON n.matricula_id = m.id AND n.disciplina_id = x.disciplina_id
+      JOIN auditoria a ON a.entidade = 'nota' AND a.entidade_id = n.id AND a.accao = 'corrigir_nota'
+      WHERE a.escola_id = $1
+      UNION ALL
+      SELECT a.id, x.turma_id, x.disciplina_id, NULL::uuid
+      FROM minhas x JOIN conselhos_notas c ON c.turma_id = x.turma_id
+      JOIN auditoria a ON a.entidade = 'conselho_notas' AND a.entidade_id = c.id AND a.accao = 'votar'
+      WHERE a.escola_id = $1
+        AND EXISTS (SELECT 1 FROM jsonb_array_elements(a.depois->'votos') v WHERE v->>'disciplinaId' = x.disciplina_id::text)
+    )
+    SELECT a.id::text, a.criado_em AS data, coalesce(u.nome, 'Administração da plataforma') AS utilizador, a.utilizador_id,
+           a.accao, a.antes, a.depois, a.justificacao, r.turma_id, r.disciplina_id, r.matricula_id,
+           ${SQL_DESIGNACAO_TURMA} AS turma, d.sigla, d.nome AS disciplina, c.ramo, c.classe_de_exame
+    FROM registos r
+    JOIN auditoria a ON a.id = r.id
+    LEFT JOIN utilizadores u ON u.id = a.utilizador_id
+    JOIN turmas t ON t.id = r.turma_id JOIN classes c ON c.id = t.classe_id JOIN classes_catalogo cc ON cc.codigo = c.codigo
+    JOIN disciplinas d ON d.id = r.disciplina_id
+    ORDER BY a.criado_em DESC, a.id DESC, d.sigla`;
+    const p = [escolaId, professorId, turma, disciplina];
+    const total = (await this.#q(`SELECT count(*)::int AS n FROM (${sql}) AS sub`, p))[0].n;
+    const linhas = await this.#q(`${sql} LIMIT $5 OFFSET $6`, [...p, limite, (pagina - 1) * limite]);
+    return { linhas, pagina, limite, total };
+  }
+
+  /** O nome do aluno de cada matrícula. */
+  alunosDasMatriculas(matriculas) {
+    return this.#q('SELECT m.id, a.nome FROM matriculas m JOIN alunos a ON a.id = m.aluno_id WHERE m.id = ANY($1::uuid[])', [matriculas]);
   }
 }
 

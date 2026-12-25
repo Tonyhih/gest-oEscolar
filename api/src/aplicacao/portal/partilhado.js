@@ -23,9 +23,12 @@ export async function exigirPropinasVisiveis(bd, u, consultas = ConsultasPortal.
 /**
  * Dados académicos de uma matrícula, só com o que já foi publicado: turma, MT dos trimestres publicados,
  * notas finais e situação com o 3.º trimestre publicado e faltas. Usado pelo portal e pelas declarações.
+ * Os votos do conselho de notas contam nas declarações da escola; no portal (`votosSoNoFim`) só depois de a acta
+ * estar fechada: até lá, o aluno e o encarregado vêem as notas do professor.
  * @param {{ id: string, turma_id: string, ano: string }} m
+ * @param {{ votosSoNoFim?: boolean }} [opcoes]
  */
-export async function resumoMatricula(bd, u, aluno, m, consultas = ConsultasPortal.de(bd)) {
+export async function resumoMatricula(bd, u, aluno, m, consultas = ConsultasPortal.de(bd), { votosSoNoFim = false } = {}) {
   const turma = await consultas.turmaDoResumo(m.turma_id);
   if (!turma) throw regra('Turma não encontrada.');
 
@@ -50,14 +53,15 @@ export async function resumoMatricula(bd, u, aluno, m, consultas = ConsultasPort
 
   // Notas: só as MT dos trimestres publicados, com as ACs, o MAC e as provas para a mini pauta do portal
   const disciplinas = await disciplinasDaTurma(bd, turma);
-  const mts = await consultas.notasPublicadas(m.id, publicados);
+  const anoFechado = publicados.includes(3);
+  const comVotos = !votosSoNoFim || (anoFechado && await consultas.conselhoFechado(turma.id));
+  const mts = await consultas.notasPublicadas(m.id, publicados, { comVotos });
   const mt = new Map(mts.map((n) => [`${n.disciplina_id}|${n.trimestre}`, n.mt]));
   const avaliacao = new Map(mts.map((n) => [`${n.disciplina_id}|${n.trimestre}`, n]));
   const num = (v) => (v === null || v === undefined ? null : Number(v));
   const detalhe = (n) => (n ? { ac: [n.ac1, n.ac2, n.ac3, n.ac4, n.ac5].map(num), mac: num(n.mac), npp: n.so_mac ? null : num(n.npp), npt: n.so_mac ? null : num(n.npt), mt: num(n.mt),
     soMac: Boolean(n.so_mac) } : null);
-  const anoFechado = publicados.includes(3);
-  const finais = anoFechado ? new Map((await consultas.resultadosFinais(m.id)).map((r) => [r.disciplina_id, r])) : new Map();
+  const finais = anoFechado ? new Map((await consultas.resultadosFinais(m.id, { comVotos })).map((r) => [r.disciplina_id, r])) : new Map();
 
   const linhas = disciplinas.map((d) => ({
     sigla: d.sigla, nome: d.nome, chave: d.chave,

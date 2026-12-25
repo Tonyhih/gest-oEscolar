@@ -131,14 +131,18 @@ export class ConsultasPortal {
     return this.#um('SELECT entidade, estado, nota, tfc_tema, tfc_nota, curso_concluido FROM estagios WHERE matricula_id = $1', [matriculaId]);
   }
 
-  /** As notas (ACs, MAC, provas, MT) só dos trimestres publicados. */
-  notasPublicadas(matriculaId, publicados) {
-    return this.#q(`SELECT disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, mt, so_mac FROM notas
+  /**
+   * As notas (ACs, MAC, provas, MT) só dos trimestres publicados: as do professor ou, com `comVotos`, as que
+   * ficaram depois do conselho de notas.
+   */
+  notasPublicadas(matriculaId, publicados, { comVotos = true } = {}) {
+    return this.#q(`SELECT disciplina_id, trimestre, ac1, ac2, ac3, ac4, ac5, mac, npp, npt, mt, so_mac FROM ${comVotos ? 'v_notas_votadas' : 'notas'}
                     WHERE matricula_id = $1 AND trimestre = ANY($2::int[])`, [matriculaId, publicados]);
   }
 
-  resultadosFinais(matriculaId) {
-    return this.#q('SELECT disciplina_id, nota_final, exame FROM v_resultados_disciplina WHERE matricula_id = $1', [matriculaId]);
+  /** Sem os votos (`comVotos: false`), a nota final é a calculada das notas do professor. */
+  resultadosFinais(matriculaId, { comVotos = true } = {}) {
+    return this.#q(`SELECT disciplina_id, ${comVotos ? 'nota_final' : 'nota_calculada AS nota_final'}, exame FROM v_resultados_disciplina WHERE matricula_id = $1`, [matriculaId]);
   }
 }
 

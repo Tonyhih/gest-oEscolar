@@ -46,6 +46,7 @@ export const ACCOES = Object.freeze({
   'notas.corrigir': 'Corrigir notas já publicadas',
   'conselho.gerir': 'Abrir, votar e fechar o conselho de notas',
   'conselho.reabrir': 'Reabrir o conselho de notas',
+  'conselho.libertar': 'Libertar o acesso mestre do director de turma no dia do conselho',
   // Assiduidade
   'faltas.marcar': 'Marcar faltas',
   'faltas.verTurma': 'Ver as faltas e o resumo de faltas de uma turma',

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, B, turmaDe, disciplinaDe, alunoPorNome, CAL } from './contexto.js';
+import { hojeEmAngola } from '../../src/util/relogio.js';
 
 // Conselho de notas da 7.ª A (Escola A), dirigida pelo Adão. Notas finais do seed:
 //   Graça 14 em tudo (transita) · Hélder FIS 9, GEO 8 (transita) · Isabel FIS 7 (não transita: negativa ≤ 7)
@@ -61,39 +62,131 @@ describe('Abrir o conselho de notas', () => {
   });
 });
 
+const JUSTIFICACAO = 'Decisão do conselho de notas';
+const lancar = (quem, disciplina, itens, justificacao = JUSTIFICACAO) => ctx.como(quem)
+  .put(`/turmas/${t7}/disciplinas/${disciplina}/notas?trimestre=3${justificacao ? `&justificacao=${encodeURIComponent(justificacao)}` : ''}`).send(itens);
+
+describe('Acesso mestre do director de turma no dia do conselho', () => {
+  it('antes de libertado, o director de turma lê todas as mini-pautas mas não edita nem vota', async () => {
+    const r = await ctx.como(A.adao).get(base());
+    expect(r.body).toMatchObject({ podeGerir: true, podeVotar: false, podeLibertar: false, acessoMestre: { dia: null, activo: false } });
+    expect((await ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${lp}/notas?trimestre=3`)).status).toBe(200);
+    expect((await ctx.como(A.adao).get(`/turmas/${t7}`)).body.acessoMestreConselho).toBe(false);
+    expect((await lancar(A.adao, lp, [{ matricula: graca.matricula, npp: 1, npt: 1 }])).status).toBe(403);
+    const votar = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: joaquim.matricula, disciplina: mat, valores: 1 }]);
+    expect(votar.status).toBe(403);
+    expect(votar.body.mensagem).toMatch(/ainda não foi libertado/);
+  });
+
+  it('só a direcção pedagógica liberta, para hoje ou depois; a lista mostra a cada um as suas turmas', async () => {
+    for (const quem of [A.adao, A.secretaria, 'subadministrativo@lda101.test']) {
+      expect((await ctx.como(quem).post(`${base()}/libertar`).send({})).status).toBe(403);
+    }
+    expect((await ctx.como(B.director).post(`${base()}/libertar`).send({})).status).toBe(404);
+    expect((await ctx.como(A.director).post(`${base()}/libertar`).send({ dia: '2020-01-01' })).status).toBe(422);
+    const r = await ctx.como('subpedagogico@lda101.test').post(`${base()}/libertar`).send({});
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ podeLibertar: true, acessoMestre: { dia: hojeEmAngola(), activo: true }, conselho: { data: hojeEmAngola() } });
+    expect(await ctx.um(`SELECT accao FROM auditoria WHERE entidade = 'conselho_notas' ORDER BY id DESC LIMIT 1`)).toEqual({ accao: 'libertar_mestre' });
+
+    const doDt = await ctx.como(A.adao).get('/conselhos');
+    expect(doDt.body).toMatchObject({ podeLibertar: false, turmas: [{ id: t7, estado: 'aberto', acessoMestre: { activo: true } }] });
+    expect(doDt.body.turmas).toHaveLength(1);
+    expect((await ctx.como(A.lurdes).get('/conselhos')).body.turmas.map((t) => t.id)).not.toContain(t7);
+    expect((await ctx.como(A.director).get('/conselhos')).body.turmas.length).toBeGreaterThan(1);
+    expect((await ctx.como(A.secretaria).get('/conselhos')).status).toBe(403);
+  });
+
+  it('libertado, edita qualquer disciplina da sua turma com justificação; outra turma e outro dia, não', async () => {
+    const grelha = (await ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${lp}/notas?trimestre=3`)).body;
+    const l = grelha.find((x) => x.matricula === graca.matricula);
+    const item = { matricula: graca.matricula, ac: l.ac, npp: l.npp, npt: l.npt };
+    expect((await ctx.como(A.adao).get(`/turmas/${t7}`)).body.acessoMestreConselho).toBe(true);
+    expect((await lancar(A.adao, lp, [item], null)).body.codigo).toBe('JUSTIFICACAO');
+    expect((await lancar(A.adao, lp, [{ ...item, npt: 13 }])).status).toBe(200);
+    const aud = await ctx.um(`SELECT justificacao, depois->'alteracoes' AS alteracoes FROM auditoria WHERE accao = 'lancar_conselho' ORDER BY id DESC LIMIT 1`);
+    expect(aud).toEqual({ justificacao: JUSTIFICACAO, alteracoes: [{ matricula: graca.matricula, campo: 'npt', de: l.npt, para: 13 }] });
+    expect((await lancar(A.adao, lp, [item])).status).toBe(200); // volta à nota do professor
+
+    // A Lurdes dá aulas na turma, mas não a dirige: continua sem poder mexer num trimestre publicado
+    expect((await lancar(A.lurdes, lp, [item])).status).toBe(422);
+    expect((await lancar(A.lurdes, fis, [item])).status).toBe(403);
+    const t9 = await turmaDe(ctx, 'LDA-101', '9');
+    expect([403, 404]).toContain((await ctx.como(A.adao).put(`/turmas/${t9}/disciplinas/${lp}/notas?trimestre=3&justificacao=${encodeURIComponent(JUSTIFICACAO)}`).send([item])).status);
+
+    // O acesso é só daquele dia
+    await ctx.bd.query('UPDATE conselhos_notas SET mestre_dia = mestre_dia - 1 WHERE turma_id = $1', [t7]);
+    expect((await lancar(A.adao, lp, [item])).status).toBe(403);
+    expect((await ctx.como(A.adao).get(base())).body.acessoMestre.activo).toBe(false);
+    // Retirar e voltar a libertar
+    expect((await ctx.como(A.director).delete(`${base()}/libertar`)).body.acessoMestre.dia).toBeNull();
+    expect((await ctx.como(A.director).post(`${base()}/libertar`).send({ dia: hojeEmAngola() })).body.acessoMestre.activo).toBe(true);
+  });
+});
+
 describe('Votos', () => {
-  it('o director de turma vota valores e a situação muda: quem transita graças aos votos fica marcado', async () => {
+  it('o voto é o que falta para a nota mínima, e a situação muda: quem transita graças aos votos fica marcado', async () => {
     const r = await ctx.como(A.adao).put(`${base()}/votos`).send([
-      { matricula: isabel.matricula, disciplina: fis, valores: 1, justificacao: 'Esforço e assiduidade' },
+      { matricula: isabel.matricula, disciplina: fis, valores: 3, justificacao: 'Esforço e assiduidade' },
       { matricula: joaquim.matricula, disciplina: mat, valores: 1 },
-      { matricula: graca.matricula, disciplina: lp, valores: 2 }, // em qualquer nota, também positiva
     ]);
     expect(r.status).toBe(200);
-    expect(linha(r, isabel)).toMatchObject({ notas: { FIS: { calculada: 7, votos: 1, final: 8 } },
+    expect(linha(r, isabel)).toMatchObject({ notas: { FIS: { calculada: 7, votos: 3, final: 10 } },
                                              situacao: 'transita', situacaoSemVotos: 'nao_transita' });
     expect(linha(r, joaquim)).toMatchObject({ notas: { MAT: { calculada: 9, votos: 1, final: 10 } }, situacao: 'transita' });
-    expect(linha(r, graca).notas.LP).toEqual({ calculada: 14, votos: 2, final: 16 });
-    expect(r.body.votos).toHaveLength(3);
+    expect(r.body.votos).toHaveLength(2);
     expect(r.body.votos.find((v) => v.matricula === isabel.matricula))
-      .toMatchObject({ sigla: 'FIS', notaCalculada: 7, valores: 1, notaFinal: 8, justificacao: 'Esforço e assiduidade' });
+      .toMatchObject({ sigla: 'FIS', notaCalculada: 7, valores: 3, acrescimo: 7.5, notaFinal: 10, justificacao: 'Esforço e assiduidade' });
+  });
+
+  it('o voto entra nas avaliações, com a nota do professor guardada: as provas não mudam', async () => {
+    const r = await ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${fis}/resultados`);
+    const l = r.body.linhas.find((x) => x.matricula === isabel.matricula);
+    expect(l).toMatchObject({ mfd: 7, notaCalculada: 7, votos: 3, notaFinal: 10, ajuste: { acrescimo: 7.5 } });
+    // Tudo a 7: MAC 7 + 7,5 = 14,5; MT = (14,5 + 7 + 7) / 3 = 9,5; MFD 9,5 → 10
+    expect(l.ajuste.mfd).toBeCloseTo(9.5);
+    l.ajuste.trimestres.forEach((t, k) => {
+      expect(t.mac).toBeCloseTo(l.trimestres[k].mac + 7.5);
+      expect([t.cpp, t.cp2]).toEqual([l.trimestres[k].cpp, l.trimestres[k].cp2]);
+    });
+    const guardadas = await ctx.todos('SELECT mac, npp, npt FROM notas WHERE matricula_id = $1 AND disciplina_id = $2 ORDER BY trimestre', [isabel.matricula, fis]);
+    expect(guardadas).toEqual([1, 2, 3].map(() => ({ mac: 7, npp: 7, npt: 7 })));
+  });
+
+  it('com a acta aberta, uma nota com voto que muda refaz o voto; se passar a positiva, o voto sai', async () => {
+    const original = (await ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${mat}/notas?trimestre=3`)).body.find((x) => x.matricula === joaquim.matricula);
+    expect((await lancar(A.adao, mat, [{ matricula: joaquim.matricula, ac: [20, 20, 20, 20, 20], npp: 20, npt: 20 }])).status).toBe(200);
+    const semVoto = linha(await ctx.como(A.adao).get(base()), joaquim).notas.MAT;
+    expect(semVoto.calculada).toBeGreaterThanOrEqual(10);
+    expect(semVoto).toEqual({ calculada: semVoto.calculada, votos: 0, final: semVoto.calculada });
+    // Volta à nota 9 e ao voto (o MAC antigo já não existe: a mesma nota nas cinco avaliações)
+    const ac = Array(5).fill(original.mac);
+    expect((await lancar(A.adao, mat, [{ matricula: joaquim.matricula, ac, npp: original.npp, npt: original.npt }])).status).toBe(200);
+    const r = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: joaquim.matricula, disciplina: mat, valores: 1 }]);
+    expect(linha(r, joaquim).notas.MAT).toEqual({ calculada: 9, votos: 1, final: 10 });
   });
 
   it('a pauta final e a transição usam a nota votada', async () => {
     const r = await ctx.como(A.director).get(`/turmas/${t7}/pautas/final`);
     const l = r.body.linhas.find((x) => x.aluno.nome === 'Isabel Ndala');
-    expect(l).toMatchObject({ notas: { FIS: 8 }, votos: { FIS: 1 }, situacao: 'transita' });
+    expect(l).toMatchObject({ notas: { FIS: 10 }, votos: { FIS: 3 }, situacao: 'transita' });
   });
 
   it('valores 0 retiram o voto', async () => {
-    const r = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: graca.matricula, disciplina: lp, valores: 0 }]);
-    expect(linha(r, graca).notas.LP).toEqual({ calculada: 14, votos: 0, final: 14 });
+    const com = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: helder.matricula, disciplina: fis, valores: 1 }]);
+    expect(linha(com, helder).notas.FIS).toEqual({ calculada: 9, votos: 1, final: 10 });
+    const r = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: helder.matricula, disciplina: fis, valores: 0 }]);
+    expect(linha(r, helder).notas.FIS).toEqual({ calculada: 9, votos: 0, final: 9 });
     expect(r.body.votos).toHaveLength(2);
   });
 
-  it('recusa: nota acima da escala, disciplina fora do plano, aluno de outra turma, professor que não é DT', async () => {
-    const acima = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: helder.matricula, disciplina: hist, valores: 9 }]);
-    expect(acima.status).toBe(422);
-    expect(acima.body.mensagem).toMatch(/passaria de 20/);
+  it('recusa: nota já positiva, voto diferente do que falta, disciplina fora do plano, aluno de outra turma, professor que não é DT', async () => {
+    const positiva = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: helder.matricula, disciplina: hist, valores: 1 }]);
+    expect(positiva.status).toBe(422);
+    expect(positiva.body.mensagem).toMatch(/já é positiva/);
+    const outro = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: helder.matricula, disciplina: fis, valores: 2 }]);
+    expect(outro.status).toBe(422);
+    expect(outro.body.mensagem).toBe('Voto 1: em FIS o voto é de 1 (leva a nota 9 a 10).');
 
     const ef = (await ctx.um(`SELECT d.id FROM disciplinas d JOIN escolas e ON e.id = d.escola_id
                               WHERE e.codigo = 'LDA-101' AND d.id <> ALL($1::uuid[]) LIMIT 1`,
@@ -112,7 +205,7 @@ describe('Mini-pautas das disciplinas', () => {
     const r = await ctx.como(A.adao).get(`/turmas/${t7}/disciplinas/${fis}/resultados`);
     expect(r.status).toBe(200);
     const l = r.body.linhas.find((x) => x.matricula === isabel.matricula);
-    expect(l).toMatchObject({ notaCalculada: 7, votos: 1, notaFinal: 8 });
+    expect(l).toMatchObject({ notaCalculada: 7, votos: 3, notaFinal: 10 });
     expect(l.mts).toHaveLength(3);
     expect(l.mts.every((v) => typeof v === 'number')).toBe(true);
     // MAC, CPP (prova do professor) e MT de cada trimestre, para a mini-pauta final
@@ -153,13 +246,17 @@ describe('Relatório do conselho de notas', () => {
     expect(rel.body.aproveitamento).toMatchObject({
       aprovados: { total: 4 }, reprovados: { total: 0 }, pendentes: { total: 0 }, percentagemAprovados: 100,
     });
-    expect(rel.body.votos).toMatchObject({ alunosVotados: 2, disciplinasVotadas: 2, valoresVotados: 2 });
+    expect(rel.body.votos).toMatchObject({ alunosVotados: 2, disciplinasVotadas: 2, valoresVotados: 4 });
     expect(rel.body.votos.aprovadosPorVoto.sort()).toEqual(['Isabel Ndala', 'Joaquim Muteka']);
     expect(rel.body.porDisciplina.find((d) => d.sigla === 'FIS'))
-      .toMatchObject({ avaliados: 4, negativas: 2, alunosVotados: 1, valoresVotados: 1 }); // Hélder 9 e Isabel 8 (votada, ainda negativa)
+      .toMatchObject({ avaliados: 4, negativas: 1, alunosVotados: 1, valoresVotados: 3 }); // Hélder 9 (a Isabel, votada, ficou com 10)
     expect(rel.body.desistentes).toEqual([{ aluno: 'Luzia Kapinga', motivo: 'Mudou de província' }]);
     expect(rel.body.presentes.length).toBe(2);
     expect(rel.body.conselho.observacoes).toBe('Turma assídua; atenção à Física.');
+    // Quem autorizou, os votos com o que entrou em cada avaliação e as notas mudadas com o acesso mestre
+    expect(rel.body.autorizacao).toMatchObject({ perfil: 'director', dia: hojeEmAngola(), por: expect.any(String) });
+    expect(rel.body.votos.lista.find((v) => v.sigla === 'FIS')).toMatchObject({ aluno: 'Isabel Ndala', notaCalculada: 7, valores: 3, acrescimo: 7.5, notaFinal: 10 });
+    expect(rel.body.notasAlteradas).toContainEqual({ aluno: 'Graça Lukeny', sigla: 'LP', trimestre: 3, campo: 'NPT', de: expect.any(Number), para: 13, justificacao: JUSTIFICACAO });
   });
 
   it('sai em PDF', async () => {
@@ -176,6 +273,12 @@ describe('Fecho e reabertura da acta', () => {
     const r = await ctx.como(A.adao).post(`${base()}/fechar`);
     expect(r.status).toBe(200);
     expect(r.body.estado).toBe('fechado');
+    expect(r.body).toMatchObject({ podeVotar: false, acessoMestre: { activo: false }, conselho: { fechadoPor: expect.any(String) } });
+    // Com a acta fechada acaba o acesso às notas, e nem o director muda uma nota com voto sem a reabrir
+    expect((await lancar(A.adao, lp, [{ matricula: graca.matricula, npp: 1, npt: 1 }])).status).toBe(403);
+    const comVoto = await lancar(A.director, fis, [{ matricula: isabel.matricula, ac: [5, 5, 5, 5, 5], npp: 5, npt: 5 }]);
+    expect(comVoto.status).toBe(422);
+    expect(comVoto.body.mensagem).toMatch(/reabrir a acta/);
     const votar = await ctx.como(A.adao).put(`${base()}/votos`).send([{ matricula: helder.matricula, disciplina: fis, valores: 1 }]);
     expect(votar.status).toBe(422);
     expect(votar.body.mensagem).toMatch(/fechada/);
@@ -196,6 +299,36 @@ describe('Fecho e reabertura da acta', () => {
     expect(aud.justificacao).toBe('Corrigir um voto em Física');
     const votos = await ctx.um(`SELECT depois FROM auditoria WHERE entidade = 'conselho_notas' AND accao = 'votar'
                                 ORDER BY criado_em LIMIT 1`);
-    expect(votos.depois.votos).toHaveLength(3);
+    expect(votos.depois.votos).toHaveLength(2);
+    expect(votos.depois.votos[0]).toMatchObject({ disciplina: 'FIS', disciplinaId: fis, notaCalculada: 7, antes: 0, depois: 3, acrescimo: 7.5 });
+  });
+});
+
+describe('Auditoria do professor: as alterações nas suas mini-pautas', () => {
+  it('a Lurdes vê o que o director de turma mudou em LP, com quem, quando e porquê, e nada das outras disciplinas', async () => {
+    const minhas = await ctx.todos(`SELECT a.turma_id, a.disciplina_id FROM atribuicoes a WHERE a.professor_id = $1`, [profLurdes]);
+    const r = await ctx.como(A.lurdes).get('/professores/eu/auditoria?limite=100');
+    expect(r.status).toBe(200);
+    expect(r.body.total).toBe(r.body.dados.length);
+    for (const x of r.body.dados) expect(minhas).toContainEqual({ turma_id: x.turma.id, disciplina_id: x.disciplina.id });
+    const doDt = r.body.dados.filter((x) => x.accao === 'lancar_conselho' && x.disciplina.id === lp);
+    expect(doDt.length).toBeGreaterThan(0);
+    expect(doDt[0]).toMatchObject({ proprio: false, trimestre: 3, justificacao: JUSTIFICACAO, turma: { id: t7 } });
+    expect(doDt.some((x) => x.alteracoes.some((a) => a.aluno === 'Graça Lukeny' && a.nota === 'NPT' && a.para === 13))).toBe(true);
+    expect(JSON.stringify(r.body)).not.toContain(isabel.matricula);
+  });
+
+  it('o professor da disciplina votada vê o voto; o filtro por disciplina só mostra essa', async () => {
+    const dono = await ctx.um(`SELECT u.email FROM atribuicoes a JOIN professores p ON p.id = a.professor_id JOIN utilizadores u ON u.id = p.utilizador_id
+                               WHERE a.turma_id = $1 AND a.disciplina_id = $2`, [t7, fis]);
+    const r = await ctx.como(dono.email).get(`/professores/eu/auditoria?disciplina=${fis}&turma=${t7}&limite=100`);
+    const votos = r.body.dados.filter((x) => x.accao === 'votar').flatMap((x) => x.alteracoes);
+    expect(votos).toContainEqual({ aluno: 'Isabel Ndala', nota: 'Voto', de: 0, para: 3, notaCalculada: 7, acrescimo: 7.5 });
+    expect(new Set(r.body.dados.map((x) => x.disciplina.id))).toEqual(new Set([fis]));
+  });
+
+  it('só os professores: a direcção tem a auditoria da escola', async () => {
+    expect((await ctx.como(A.secretaria).get('/professores/eu/auditoria')).status).toBe(403);
+    expect((await ctx.como(A.director).get('/professores/eu/auditoria')).status).toBe(403);
   });
 });

@@ -6,8 +6,8 @@ import { ConselhoController } from '../controladores/ConselhoController.js';
 
 /**
  * Rotas do conselho de notas e das vistas anuais (Fase 3). Vê: quem vê a turma. Gere (abrir, votar,
- * fechar): director de turma ou direcção pedagógica, verificado no caso de uso. Os caminhos e as respostas
- * são os de antes; só mudaram de ficheiro.
+ * fechar): director de turma ou direcção pedagógica, verificado no caso de uso; o director de turma só vota no
+ * dia que a direcção pedagógica libertou. Os caminhos de antes não mudaram.
  * @param {import('express').Router} r
  * @param {{ auth: Function, escola: Function[], caro: Function, caroSeFicheiro: Function }} opcoes
  */
@@ -15,6 +15,11 @@ export function rotasConselho(r, { auth, escola, caro, caroSeFicheiro }) {
   const CN = new ConselhoController();
   const td = E.paramsTurmaDisciplina;
   const GERE_CN = [auth, pode('conselho.gerir')];
+  // As turmas com conselho de notas: todas para a direcção pedagógica, as que dirige para um professor
+  r.get('/conselhos', ...GERE_CN, CN.listar);
+  // O acesso mestre do director de turma no dia do conselho: liberta-o (ou retira-o) a direcção pedagógica
+  r.post('/turmas/:id/conselho/libertar', auth, pode('conselho.libertar'), v({ params: paramsId, body: E.libertarConselho }), CN.libertar);
+  r.delete('/turmas/:id/conselho/libertar', auth, pode('conselho.libertar'), v({ params: paramsId }), CN.retirarLibertacao);
   r.get('/turmas/:id/conselho', ...escola, v({ params: paramsId }), CN.obter);
   r.post('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.abrirConselho }), CN.abrir);
   r.patch('/turmas/:id/conselho', ...GERE_CN, v({ params: paramsId, body: E.actualizarConselho }), CN.actualizar);

@@ -80,16 +80,18 @@ export class NotasLancadas extends EventoDominio {
 
   /**
    * @param {{ id: string, escolaId?: string|null }} autor
-   * @param {{ turmaId: string, disciplinaId: string, trimestre: number, itens: any[], pesosAc?: any, accao?: string, justificacao?: string|null }} dados
+   * @param {{ turmaId: string, disciplinaId: string, trimestre: number, itens: any[], alteracoes?: any[]|null, pesosAc?: any, accao?: string, justificacao?: string|null }} dados
+   *   alteracoes: o que mudou, nota a nota ({ matricula, campo, de, para }), para o professor ver na sua auditoria
    */
-  constructor(autor, { turmaId, disciplinaId, trimestre, itens, pesosAc = null, accao = 'lancar', justificacao = null }) {
+  constructor(autor, { turmaId, disciplinaId, trimestre, itens, alteracoes = null, pesosAc = null, accao = 'lancar', justificacao = null }) {
     if (!turmaId || !disciplinaId || !trimestre) throw new TypeError('NotasLancadas precisa da turma, da disciplina e do trimestre.');
-    super(autor, { turmaId, disciplinaId, trimestre, itens, pesosAc, accao, justificacao });
+    super(autor, { turmaId, disciplinaId, trimestre, itens, alteracoes, pesosAc, accao, justificacao });
   }
 
   registoAuditoria() {
-    const { turmaId, disciplinaId, trimestre, itens, pesosAc, accao, justificacao } = this.dados;
-    return { entidade: 'nota', entidadeId: turmaId, accao, depois: { disciplina: disciplinaId, trimestre, pesosAc, itens }, justificacao };
+    const { turmaId, disciplinaId, trimestre, itens, alteracoes, pesosAc, accao, justificacao } = this.dados;
+    return { entidade: 'nota', entidadeId: turmaId, accao, justificacao,
+      depois: { disciplina: disciplinaId, trimestre, pesosAc, itens, ...(alteracoes ? { alteracoes } : {}) } };
   }
 }
 
