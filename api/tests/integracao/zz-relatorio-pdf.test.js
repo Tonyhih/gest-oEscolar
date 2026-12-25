@@ -44,6 +44,6 @@ it('gera o relatório do conselho em PDF (dados inventados)', async () => {
     aproveitamento: { aprovados: m(40), reprovados: m(4), pendentes: m(1), percentagemAprovados: 88.9 },
     votos: { alunosVotados: 34, disciplinasVotadas: 34, valoresVotados: 67, aprovadosPorVoto: muitos.slice(0, 12).map((x) => x.aluno), lista: muitos },
     porDisciplina: ['Língua Portuguesa', 'Matemática', 'Física', 'Educação Visual e Plástica'].map((nome, i) => ({ nome, sigla: nome, chave: i < 2, avaliados: 45, positivas: 40, negativas: 5, percentagemPositivas: 88.9, alunosVotados: 8, valoresVotados: 15 })),
-    reprovados: [{ aluno: nomes[1], motivos: ['Mais de 2 negativas.'] }], desistentes: [{ aluno: nomes[2], motivo: 'Mudança de província' }], transferidos: [nomes[4]], pendentes: [nomes[0]], emitidoPor: 'Beto Fictício',
+    reprovados: [{ aluno: nomes[1], motivos: ['Mais de 2 negativas.'] }], desistentes: [{ aluno: nomes[2], motivo: 'Mudança de província' }], transferidos: [nomes[4]], pendentes: [nomes[0]], emitidoPor: 'Beto Fictício', emitidoEm: new Date(),
   }));
 }, 120000);
