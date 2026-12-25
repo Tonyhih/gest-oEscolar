@@ -53,17 +53,19 @@ export function cabecalho(doc, linhas, { insignia = true, tamanhoInsignia = 46 }
  * @param {Array<Array<{ texto: string, colunas: number }>>} [o.cabecalhoExtra] linha de cabeçalho agrupada, por cima
  * @param {(li: number, ci: number) => string|undefined} [o.cor] cor do texto de uma célula (ex.: negativas a vermelho)
  * @param {'Times'|'Helvetica'} [o.fonte]
+ * @param {boolean} [o.textoInteiro] em actas e relatórios: um texto comprido passa de linha (em vez de acabar em «…»), a
+ *   linha cresce com ele, e o cabeçalho repete-se em cada página
  */
-export function tabela(doc, { x, y, colunas, linhas, alturaLinha = 15, tamanho = 9, cabecalhoExtra, destacar, cor, fonte = 'Times' }) {
+export function tabela(doc, { x, y, colunas, linhas, alturaLinha = 15, tamanho = 9, cabecalhoExtra, destacar, cor, fonte = 'Times', textoInteiro = false }) {
   const [normal, negrita] = fonte === 'Helvetica' ? ['Helvetica', 'Helvetica-Bold'] : ['Times-Roman', 'Times-Bold'];
   const total = colunas.reduce((s, c) => s + c.largura, 0);
   let cy = y;
-  const celula = (texto, cx, largura, { negrito = false, alinhar = 'center', fundo, corTexto = '#000' } = {}) => {
-    if (fundo) doc.save().rect(cx, cy, largura, alturaLinha).fill(fundo).restore();
-    doc.rect(cx, cy, largura, alturaLinha).lineWidth(0.6).stroke('#000');
+  const celula = (texto, cx, largura, { negrito = false, alinhar = 'center', fundo, corTexto = '#000', altura = alturaLinha } = {}) => {
+    if (fundo) doc.save().rect(cx, cy, largura, altura).fill(fundo).restore();
+    doc.rect(cx, cy, largura, altura).lineWidth(0.6).stroke('#000');
     doc.font(negrito ? negrita : normal).fontSize(tamanho).fillColor(corTexto);
     doc.text(texto ?? '', cx + 3, cy + (alturaLinha - tamanho) / 2 - 0.5,
-      { width: largura - 6, align: alinhar, lineBreak: false, ellipsis: true, height: alturaLinha });
+      textoInteiro ? { width: largura - 6, align: alinhar } : { width: largura - 6, align: alinhar, lineBreak: false, ellipsis: true, height: alturaLinha });
     doc.fillColor('#000');
   };
   for (const grupo of cabecalhoExtra ?? []) {
@@ -78,10 +80,26 @@ export function tabela(doc, { x, y, colunas, linhas, alturaLinha = 15, tamanho =
     cy += alturaLinha;
   }
   let cx = x;
-  for (const c of colunas) { celula(c.titulo, cx, c.largura, { negrito: true, fundo: '#f0f0f0' }); cx += c.largura; }
-  cy += alturaLinha;
+  const titulos = () => {
+    cx = x;
+    for (const c of colunas) { celula(c.titulo, cx, c.largura, { negrito: true, fundo: '#f0f0f0' }); cx += c.largura; }
+    cy += alturaLinha;
+  };
+  titulos();
+  /** A altura que a linha precisa para mostrar os textos por inteiro. */
+  const alturaDe = (linha) => {
+    if (!textoInteiro || !Array.isArray(linha)) return alturaLinha;
+    doc.font(normal).fontSize(tamanho);
+    const uma = doc.currentLineHeight();
+    return Math.max(...colunas.map((c, ci) => alturaLinha - uma + Math.max(uma, doc.heightOfString(String(linha[ci] ?? ''), { width: c.largura - 6 }))));
+  };
   linhas.forEach((linha, li) => {
-    if (cy + alturaLinha > doc.page.height - doc.page.margins.bottom - 60) { doc.addPage(); cy = doc.page.margins.top; }
+    const altura = alturaDe(linha);
+    if (cy + altura > doc.page.height - doc.page.margins.bottom - 60) {
+      doc.addPage();
+      cy = doc.page.margins.top;
+      if (textoInteiro) titulos();
+    }
     cx = x;
     // Linha de grupo: uma só célula a toda a largura (ex.: «Formação Geral» nos certificados)
     if (linha && !Array.isArray(linha) && linha.grupo !== undefined) {
@@ -91,10 +109,10 @@ export function tabela(doc, { x, y, colunas, linhas, alturaLinha = 15, tamanho =
     }
     colunas.forEach((c, ci) => {
       celula(linha[ci] === null || linha[ci] === undefined ? '' : String(linha[ci]), cx, c.largura,
-        { alinhar: c.alinhar ?? 'center', negrito: destacar?.(li, ci), corTexto: cor?.(li, ci) ?? '#000' });
+        { alinhar: c.alinhar ?? 'center', negrito: destacar?.(li, ci), corTexto: cor?.(li, ci) ?? '#000', altura });
       cx += c.largura;
     });
-    cy += alturaLinha;
+    cy += altura;
   });
   doc.x = doc.page.margins.left; // o texto seguinte volta à margem esquerda
   doc.y = cy + 8;
