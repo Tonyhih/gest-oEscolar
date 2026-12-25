@@ -80,6 +80,9 @@ export const rotas = [
     meta: { restrita: true, titulo: 'Faltas' } },
   { path: '/turmas/:id/conselho', name: 'conselho', component: () => import('@/views/ConselhoView.vue'), props: true,
     meta: { restrita: true, titulo: 'Conselho de notas' } },
+  // Conselho de notas no menu: as turmas do director de turma, ou todas para a direcção pedagógica
+  { path: '/conselhos', name: 'conselhos', component: () => import('@/views/ConselhosView.vue'),
+    meta: { restrita: true, titulo: 'Conselho de notas' } },
   { path: '/lancar-notas', name: 'lancar-notas', component: () => import('@/views/LancarNotasView.vue'),
     meta: { restrita: true, titulo: 'Lançar notas' } },
   { path: '/mapa-geral', name: 'mapa-geral', component: () => import('@/views/MapaGeralView.vue'),
@@ -124,6 +127,9 @@ export const rotas = [
       { path: 'avisos', name: 'portal-avisos', component: () => import('@/views/portal/PortalAvisosView.vue'), meta: { titulo: 'Avisos' } },
       { path: 'escola', name: 'portal-escola', component: () => import('@/views/portal/PortalEscolaView.vue'), meta: { titulo: 'Contactos da escola' } },
     ] },
+  // A auditoria do professor: só o que mudou nas suas mini-pautas
+  { path: '/auditoria-notas', name: 'auditoria-notas', component: () => import('@/views/AuditoriaNotasView.vue'),
+    meta: { restrita: true, titulo: 'Auditoria' } },
   { path: '/auditoria', name: 'auditoria', component: () => import('@/views/AuditoriaView.vue'),
     meta: { restrita: true, titulo: 'Auditoria' } },
 

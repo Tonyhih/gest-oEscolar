@@ -73,15 +73,21 @@ const { escala, minima, pesos, publicada, abertoNaTurma, erroCelula, negativa, m
   campos: { acs: (l) => l.ed.ac, npp: (l) => l.ed.npp, npt: (l) => l.ed.npt },
 });
 const ehProfessorDaDisciplina = computed(() => auth.perfil === 'professor' && atribuicao.value?.professor === auth.utilizador.professorId);
-// Acesso mestre: o director altera qualquer grelha; com o trimestre fechado ou publicado, com justificação
-const mestre = computed(() => auth.mestre);
+// Acesso mestre: o director altera qualquer grelha; com o trimestre fechado ou publicado, com justificação.
+// O director de turma tem-no só nesta turma e no dia do conselho de notas, se a direcção pedagógica o libertou (diz a API)
+const mestreConselho = computed(() => !auth.mestre && Boolean(t.value?.acessoMestreConselho));
+const mestre = computed(() => auth.mestre || mestreConselho.value);
 const bloqueado = computed(() => publicada.value || !abertoNaTurma.value);
 const podeEditar = computed(() => mestre.value || (ehProfessorDaDisciplina.value && !bloqueado.value));
 const precisaJustificacao = computed(() => mestre.value && bloqueado.value);
 const justificacao = ref('');
+watch(mestreConselho, (activo) => { if (activo && !justificacao.value) justificacao.value = 'Decisão do conselho de notas'; }, { immediate: true });
 const justificacaoValida = computed(() => justificacao.value.trim().length >= 10);
 const motivoSoLeitura = computed(() => {
   if (mestre.value) return '';
+  if (!ehProfessorDaDisciplina.value && auth.dirige?.(props.id)) {
+    return 'Só para consulta. Pode alterar as notas da turma no dia do conselho, depois de a direcção pedagógica libertar o acesso.';
+  }
   if (!ehProfessorDaDisciplina.value) return 'Só o professor desta disciplina lança as notas.';
   if (publicada.value) return 'As notas deste trimestre já foram publicadas. As correcções são feitas pelo director.';
   if (!abertoNaTurma.value) return 'Este trimestre está fechado para lançamento.';
@@ -104,7 +110,8 @@ async function gravar({ porCima = false } = {}) {
   if (!corpo.length) return;
   const r = await accao.correr(() => notas.gravarGrelha(props.id, props.disciplina, corpo,
     query({ trimestre: trimestre.value, versao: versao.value && porCima !== true ? versao.value : undefined })),
-    mestre.value ? 'Notas gravadas pelo acesso mestre e registadas na auditoria.' : 'Notas gravadas.');
+    mestreConselho.value ? 'Notas gravadas no conselho e registadas na auditoria, que o professor da disciplina também vê.'
+      : mestre.value ? 'Notas gravadas pelo acesso mestre e registadas na auditoria.' : 'Notas gravadas.');
   if (r) grelha.executar();
 }
 
@@ -159,6 +166,7 @@ const aSeguirExcel = computed(() => {
 // (todas, se for o director de turma); os outros perfis, as que têm professor
 const planoDirector = usePedido(() => (mestre.value ? pautas.trimestral(props.id, 1).then((p) => p.disciplinas ?? []) : Promise.resolve([])),
   { inicial: [] });
+watch(mestre, (activo) => { if (activo) planoDirector.executar(); });
 const disciplinasTurma = computed(() => {
   if (mestre.value && planoDirector.dados.value.length) return planoDirector.dados.value.map((d) => ({ id: d.id, sigla: d.sigla, nome: d.nome }));
   const todas = atribuicoes.dados.value.map((a) => ({ id: a.disciplina, sigla: a.sigla, nome: '' }));
@@ -223,9 +231,12 @@ async function corrigir() {
         <div class="d-flex flex-wrap align-items-center gap-2">
           <IconeMenu nome="mestre" :tamanho="18" />
           <strong>Acesso mestre activo.</strong>
-          <span class="small">Está a alterar as notas como director<template v-if="atribuicao"> (professor: {{ atribuicao.professorNome }})</template>.
+          <span v-if="mestreConselho" class="small">Está a alterar as notas como director de turma, no dia do conselho de notas<template
+            v-if="atribuicao"> (professor: {{ atribuicao.professorNome }})</template>. As alterações ficam na auditoria.</span>
+          <span v-else class="small">Está a alterar as notas como director<template v-if="atribuicao"> (professor: {{ atribuicao.professorNome }})</template>.
             As alterações ficam na auditoria.</span>
-          <button type="button" class="btn btn-sm btn-outline-dark ms-auto" @click="auth.definirMestre(false)">Desligar</button>
+          <RouterLink v-if="mestreConselho" class="btn btn-sm btn-outline-dark ms-auto" :to="{ name: 'conselho', params: { id } }">Conselho de notas</RouterLink>
+          <button v-else type="button" class="btn btn-sm btn-outline-dark ms-auto" @click="auth.definirMestre(false)">Desligar</button>
         </div>
         <div v-if="precisaJustificacao" class="mt-2">
           <label for="mestre-justificacao" class="form-label small fw-semibold mb-1">

@@ -11,6 +11,8 @@ export const professores = {
   eu: (...resto) => api.get('/professores/eu', ...resto),
   /** A distribuição das disciplinas pelos professores (query: anoLectivo). */
   distribuicao: (...resto) => api.get('/distribuicao', ...resto),
+  /** O que mudou nas mini-pautas do professor, por quem e porquê (query: turma, disciplina, pagina, limite). */
+  auditoria: (...resto) => api.get('/professores/eu/auditoria', ...resto),
 };
 
 export const acompanhamento = {
@@ -72,6 +74,7 @@ export const inicio = {
 export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu"],
   ["get", "/distribuicao"],
+  ["get", "/professores/eu/auditoria"],
   ["get", "/acompanhamento"],
   ["post", "/acompanhamento/lembretes"],
   ["ficheiro", "/acompanhamento/aproveitamento/pdf"],

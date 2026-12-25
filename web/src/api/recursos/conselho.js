@@ -20,6 +20,12 @@ export const conselho = {
   relatorio: (turmaId, ...resto) => api.get(`/turmas/${turmaId}/conselho/relatorio`, ...resto),
   /** O relatório num ficheiro (nome do ficheiro, query: formato). */
   relatorioPdf: (turmaId, ...resto) => descarregar(`/turmas/${turmaId}/conselho/relatorio`, ...resto),
+  /** As turmas com conselho de notas e o estado de cada uma (a direcção pedagógica: todas; o professor: as que dirige). */
+  listar: (...resto) => api.get('/conselhos', ...resto),
+  /** Liberta o acesso mestre do director de turma para o dia do conselho (corpo: dia; sem ele, hoje). */
+  libertar: (turmaId, ...resto) => api.post(`/turmas/${turmaId}/conselho/libertar`, ...resto),
+  /** Retira o acesso mestre libertado. */
+  retirarLibertacao: (turmaId, ...resto) => api.delete(`/turmas/${turmaId}/conselho/libertar`, ...resto),
 };
 
 /** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
@@ -30,4 +36,7 @@ export const CAMINHOS = Object.freeze([["get", "/turmas/:/conselho"],
   ["post", "/turmas/:/conselho/fechar"],
   ["post", "/turmas/:/conselho/reabrir"],
   ["get", "/turmas/:/conselho/relatorio"],
-  ["ficheiro", "/turmas/:/conselho/relatorio"]]);
+  ["ficheiro", "/turmas/:/conselho/relatorio"],
+  ["get", "/conselhos"],
+  ["post", "/turmas/:/conselho/libertar"],
+  ["delete", "/turmas/:/conselho/libertar"]]);

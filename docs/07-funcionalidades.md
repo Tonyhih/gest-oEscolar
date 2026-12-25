@@ -222,11 +222,15 @@ Uma turma de cada vez (se dirige só uma, abre logo), com separadores. O trimest
 - No **Início** do professor, um cartão por turma que dirige: «1.º trimestre: tudo lançado, pronto a publicar · 2 faltas por justificar · 1 aluno em risco».
 
 ### Conselho de notas (fim do ano)
-- Depois de publicado o 3.º trimestre, o **director de turma** abre o conselho, com a data e os professores presentes.
-- Vê a **pauta geral** e as **mini-pautas** de todas as disciplinas (MT dos 3 trimestres, MFD, exame/CF, nota e votos), e as mini-pautas trimestrais em PDF.
-- **Votos:** clica numa nota e vota valores (em qualquer nota, sem limite, até à escala). A nota votada conta na pauta final, na transição e nos certificados; a pauta marca quem transita «por voto».
+- **No menu:** o director de turma tem «Conselho de notas», que abre a sua turma (ou a lista, se dirigir mais do que uma). O director e o subdirector pedagógico têm-no com todas as turmas.
+- **Antes do conselho,** o director de turma vê a **pauta geral** e as **mini-pautas** de todas as disciplinas da turma, só para consulta: AV, MAC, provas e MT de cada trimestre, média final, voto e nota final; e as mini-pautas trimestrais em PDF.
+- **Libertar o acesso:** depois de publicado o 3.º trimestre, o director ou o subdirector pedagógico liberta o **acesso mestre** do director de turma para o dia do conselho (hoje, por omissão). Vale só nesse dia, só nessa turma e enquanto a acta estiver aberta; pode retirá-lo a qualquer momento. Libertar abre o conselho, se ainda não estiver aberto.
+- **Nesse dia,** o director de turma vota e altera as notas de todas as disciplinas da turma («Editar notas»), com justificação. A API confirma a turma, o dia e a acta em cada pedido.
+- **Votos:** na coluna «Voto», cada média final negativa mostra o que falta para a nota mínima (média 8, voto 2). O valor não se escolhe e uma nota positiva não se vota. O sistema soma o mesmo valor a cada avaliação contínua (AV) dos três trimestres, o menor que leva a média à nota mínima, sem passar a escala. Com tudo a 8, as AV passam a 12,5, a MT a 9,5 e a média final a 10. **As provas não mudam e as notas do professor ficam guardadas,** à vista ao lado das ajustadas. Se nem com as AV no máximo a média chegar, o voto é recusado. Retirar o voto repõe tudo. A nota votada conta na pauta final, na transição e nos certificados; a pauta marca quem transita «por voto».
+- **O aluno e o encarregado** só vêem os votos depois de a acta fechar.
 - **Acta:** observações e fecho; com a acta fechada, os votos não mudam. Só o director a reabre, com justificação.
-- **Relatório (ecrã e PDF):** matriculados, desistentes, transferidos, avaliados, aprovados, reprovados e sem nota final, por sexo; alunos votados, notas e valores votados, quem transita graças aos votos; resultados por disciplina; presenças e observações.
+- **Relatório (ecrã e PDF):** matriculados, desistentes, transferidos, avaliados, aprovados, reprovados e sem nota final, por sexo; alunos votados, notas e valores votados, quem transita graças aos votos; resultados por disciplina; presenças e observações. Diz quem autorizou o conselho e quando, quem fechou a acta, a nota do professor e a nota final de cada voto, e as notas alteradas no conselho. Com a acta fechada, o director de turma baixa-o em «Baixar relatório (PDF)».
+- **Auditoria do professor:** no menu do professor, «Auditoria» mostra todas as alterações nas suas mini-pautas (feitas por ele, pela direcção ou no conselho): quem, quando, porquê, a nota antes e depois. Cada professor só vê as disciplinas e turmas que lhe estão atribuídas.
 - **Desistências:** a secretaria regista-as na turma («Desistência»), com o motivo, separadas das matrículas anuladas por erro.
 
 ---

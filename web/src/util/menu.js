@@ -64,12 +64,16 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
         // O director abre as turmas em Configuração › Turmas (TURMAS_NA_CONFIGURACAO)
         ...(TURMAS_NA_CONFIGURACAO.includes(perfil) ? [] : item('turmas', professor ? 'As minhas turmas' : 'Turmas')),
         ...(ehDirectorTurma ? item('direccao-turma', 'Direcção de turma') : []),
+        // O director de turma abre o das suas turmas; a direcção pedagógica vê todas e liberta o acesso
+        ...(ehDirectorTurma || !professor ? item('conselhos', 'Conselho de notas') : []),
         ...item('lancar-notas', 'Lançar notas'),
         ...item('mapa-geral', 'Mapa geral'),
         // Distribuição dos professores pelas disciplinas e turmas
         ...foraDosPassos('distribuicao', 'Distribuição'),
         // Acesso mestre: o director liga-o para alterar as notas de qualquer turma
         ...item('mestre', 'Acesso mestre'),
+        // O que mudou nas mini-pautas do professor
+        ...item('auditoria-notas', 'Auditoria'),
       ],
     },
     {
