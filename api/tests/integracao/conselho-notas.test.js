@@ -90,8 +90,12 @@ describe('Acesso mestre do director de turma no dia do conselho', () => {
     expect(await ctx.um(`SELECT accao FROM auditoria WHERE entidade = 'conselho_notas' ORDER BY id DESC LIMIT 1`)).toEqual({ accao: 'libertar_mestre' });
 
     const doDt = await ctx.como(A.adao).get('/conselhos');
-    expect(doDt.body).toMatchObject({ podeLibertar: false, turmas: [{ id: t7, estado: 'aberto', acessoMestre: { activo: true } }] });
-    expect(doDt.body.turmas).toHaveLength(1);
+    expect(doDt.body.podeLibertar).toBe(false);
+    expect(doDt.body.turmas.find((t) => t.id === t7)).toMatchObject({ estado: 'aberto', acessoMestre: { activo: true } });
+    // Dirige também outra turma: libertar esta não liberta a outra
+    const dirigidas = await ctx.todos(`SELECT t.id FROM turmas t JOIN professores p ON p.id = t.director_turma_id JOIN utilizadores u ON u.id = p.utilizador_id WHERE u.email = $1`, [A.adao]);
+    expect(doDt.body.turmas.map((t) => t.id).sort()).toEqual(dirigidas.map((t) => t.id).sort());
+    expect(doDt.body.turmas.filter((t) => t.acessoMestre.activo).map((t) => t.id)).toEqual([t7]);
     expect((await ctx.como(A.lurdes).get('/conselhos')).body.turmas.map((t) => t.id)).not.toContain(t7);
     expect((await ctx.como(A.director).get('/conselhos')).body.turmas.length).toBeGreaterThan(1);
     expect((await ctx.como(A.secretaria).get('/conselhos')).status).toBe(403);

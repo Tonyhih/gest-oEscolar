@@ -167,7 +167,7 @@ describe('Votos', () => {
     const { deps } = conselhoFalso({ conselho: { id: 'cn1', estado: 'aberto' }, notaCalculada: async () => ({ nota_calculada: 2, nota_final: 2 }),
       notasDoVoto: async () => ({ exame: null, trimestres: [1, 2, 3].map(() => ({ ac1: 2, ac2: null, ac3: null, ac4: null, ac5: null, mac: 2, npp: 2, npt: 2, so_mac: false })) }) });
     expect((await erro(new VotarConselho(deps).executar(director, 't1', [{ matricula: 'm1', disciplina: 'd1', valores: 8 }]))).message)
-      .toBe('Voto 1: MAT: mesmo com as avaliações no máximo da escala, a nota final não chega a 10.');
+      .toBe('Voto 1 (MAT): mesmo com as avaliações no máximo da escala, a nota final não chega a 10.');
   });
 
   it('valores 0 retira o voto que existia; sem voto antes, não faz nada', async () => {

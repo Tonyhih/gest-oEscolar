@@ -14,7 +14,7 @@ const TENTATIVAS = 3;
  * @param {ConsultasConselho} uow  a unidade de trabalho do conselho
  * @param {any} turma  a turma, com as regras da classe
  * @param {{ escolaId: string, conselhoId: string, matriculaId: string, disciplinaId: string, valores: number, justificacao: string|null, registadoPor: string }} voto
- * @param {string} rotulo  como começa a mensagem se não chegar («Voto 1: MAT»)
+ * @param {string} rotulo  como começa a mensagem se não chegar («Voto 1 (MAT)»)
  */
 export async function gravarVotoAjustado(uow, turma, voto, rotulo) {
   const { trimestres, exame } = await uow.notasDoVoto(voto.matriculaId, voto.disciplinaId);

@@ -165,7 +165,7 @@ export class VotarConselho extends CasoDeUsoConselho {
           ConselhoNotas.exigirVoto(i + 1, { sigla: d.sigla, notaCalculada: r?.nota_calculada, valores: it.valores,
             notaMinima: Number(turma.nota_minima_aprovacao) });
           ajuste = await gravarVotoAjustado(uow, turma, { escolaId: u.escolaId, conselhoId: cn.id, matriculaId: it.matricula,
-            disciplinaId: it.disciplina, valores: it.valores, justificacao: it.justificacao ?? null, registadoPor: u.id }, `Voto ${i + 1}: ${d.sigla}`);
+            disciplinaId: it.disciplina, valores: it.valores, justificacao: it.justificacao ?? null, registadoPor: u.id }, `Voto ${i + 1} (${d.sigla})`);
         }
         alteracoes.push(registoDoVoto({ matricula: it.matricula, disciplina: d, notaCalculada: r?.nota_calculada,
           antes: antes?.valores ?? 0, depois: it.valores, ajuste }));
