@@ -335,11 +335,23 @@ export const dadosEscola = z.object({
   certificadoMostraNascimento: z.boolean().optional(),
 });
 export const queryAnoLectivo = z.object({ anoLectivo: uuid.optional() });
-const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico', 'i_ciclo_tecnico']);
+const cicloCertificado = z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico', 'i_ciclo_tecnico', 'formacao_continua']);
 export const queryCiclo = z.object({ ciclo: cicloCertificado });
+// Formação contínua (DE 479/18): o curso, as horas e os módulos escritos pela secretaria
+const formacaoContinua = z.object({
+  curso: texto(3, 200), dataConclusao: data, horas: z.number().int().min(1).max(5000),
+  creditos: z.number().min(0).max(500).optional(),
+  modulos: z.array(z.object({
+    nome: texto(2, 200), modalidade: texto(2, 60).optional(), classificacao: z.number().min(0).max(20),
+  })).min(1).max(40),
+  coordenador: texto(3, 120).optional(), formador: texto(3, 120).optional(), certidaoFormador: texto(1, 60).optional(),
+  accaoFormativa: texto(1, 60).optional(),
+});
 export const certificado = z.object({
   ciclo: cicloCertificado, livroRegisto: texto(1, 30).optional(), folhaRegisto: texto(1, 20).optional(), conferidoPor: texto(3).optional(),
-  rascunho: z.boolean().default(false),
+  rascunho: z.boolean().default(false), formacao: formacaoContinua.optional(),
+}).refine((c) => c.ciclo !== 'formacao_continua' || c.formacao, {
+  message: 'Escreva o curso, as horas e os módulos da formação.', path: ['formacao'],
 });
 
 // ---------------------------------------------------------------- Faltas

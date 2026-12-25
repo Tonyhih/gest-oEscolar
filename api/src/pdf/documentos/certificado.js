@@ -1,6 +1,7 @@
 import { assinaturas, cabecalho, marcaDagua, novoDocumento, paraBuffer, rodape, tabela } from '../base.js';
 import { dataCurta, nota, partesData, porExtenso } from '../../util/extenso.js';
 import { ou } from './comum.js';
+import { certificadoFormacaoContinua } from './certificadoFormacaoContinua.js';
 
 // ======================================================================
 // Certificados (modelos do MED): Ensino Primário, I Ciclo, II Ciclo geral e II Ciclo técnico-profissional
@@ -157,6 +158,8 @@ function visto(doc, { cargo, nome }, margem) {
 }
 
 export function certificado(d) {
+  // A formação contínua tem um modelo à parte (módulos e horas, sem classes)
+  if (d.ciclo === 'formacao_continua') return certificadoFormacaoContinua(d);
   const m = MODELOS[d.ciclo] ?? MODELOS.i_ciclo;
   const modelo2 = (d.modelo ?? 1) >= 2;
   const margem = 48;

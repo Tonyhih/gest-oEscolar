@@ -32,3 +32,20 @@ describe('Certificados: o que falta e prévia', () => {
     expect(celulaPrevia({ notas: [null], naoFrequentada: true }, 0)).toBe('—');
   });
 });
+
+describe('Certificados: formação contínua', () => {
+  it('o formulário vai para a API com números e sem módulos vazios', async () => {
+    const { corpoFormacao, formacaoCompleta, formacaoVazia } = await import('../src/util/certificados.js');
+    const f = formacaoVazia();
+    expect(formacaoCompleta(f)).toBe(false);
+    Object.assign(f, { curso: ' Agregação Pedagógica ', dataConclusao: '2026-07-15', horas: '480', creditos: '' });
+    f.modulos = [{ nome: 'Prática Pedagógica', modalidade: 'Presencial', classificacao: '15' }, { nome: ' ', modalidade: '', classificacao: '' }];
+    expect(corpoFormacao(f)).toMatchObject({
+      curso: 'Agregação Pedagógica', horas: 480, creditos: undefined,
+      modulos: [{ nome: 'Prática Pedagógica', modalidade: 'Presencial', classificacao: 15 }],
+    });
+    expect(formacaoCompleta(f)).toBe(true);
+    f.modulos[0].classificacao = '21';
+    expect(formacaoCompleta(f)).toBe(false);
+  });
+});

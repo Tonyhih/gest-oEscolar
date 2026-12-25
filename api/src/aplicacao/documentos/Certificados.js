@@ -1,5 +1,5 @@
 import { ErroAplicacao } from '../../middleware/erros.js';
-import { Certificado, DocumentoEmitido } from '../../dominio/documentos/index.js';
+import { Certificado, CertificadoFormacaoContinua, DocumentoEmitido } from '../../dominio/documentos/index.js';
 import { CasoDeUsoDocumentos } from './CasoDeUsoDocumentos.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
@@ -9,8 +9,11 @@ import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
  * falta são do domínio (Certificado.previa).
  */
 export class PreviaCertificado extends CasoDeUsoDocumentos {
-  async executar(u, alunoId, ciclo) {
+  /** @param {object|null} [formacao]  na formação contínua, os módulos escritos pela secretaria */
+  async executar(u, alunoId, ciclo, formacao = null) {
     const aluno = await this.obterAluno(u, alunoId);
+    // Formação contínua: o PJschool não tem turmas destes cursos; os módulos vêm do formulário
+    if (ciclo === CertificadoFormacaoContinua.CICLO) return CertificadoFormacaoContinua.previa({ aluno, formacao });
     const codigos = Certificado.classes(ciclo);
     const c = this.consultas;
     const porClasse = new Map((await c.matriculasDoCiclo(alunoId, codigos)).map((r) => [r.codigo, r]));
@@ -70,8 +73,8 @@ export class PreviaCertificado extends CasoDeUsoDocumentos {
  * `modelo` e reimprimem-se como foram emitidos.
  */
 export class EmitirCertificado extends CasoDeUsoDocumentos {
-  async executar(u, alunoId, { ciclo, livroRegisto, folhaRegisto, conferidoPor, rascunho }) {
-    const p = await new PreviaCertificado(this).executar(u, alunoId, ciclo);
+  async executar(u, alunoId, { ciclo, livroRegisto, folhaRegisto, conferidoPor, rascunho, formacao = null }) {
+    const p = await new PreviaCertificado(this).executar(u, alunoId, ciclo, formacao);
     if (!rascunho && !p.completo) {
       throw new ErroAplicacao('O certificado não pode ser emitido: faltam dados.', 422, 'CERTIFICADO_INCOMPLETO',
         [...p.emFalta, ...p.dadosEmFalta].map((m) => ({ campo: 'certificado', mensagem: m })));
@@ -92,6 +95,7 @@ export class EmitirCertificado extends CasoDeUsoDocumentos {
         dataEmissao, rascunho: Boolean(rascunho), numeroTexto: DocumentoEmitido.numeroTexto(numero, ano),
         modelo: 2, visto: { cargo: this.catalogo?.vistoDoCiclo(ciclo) ?? null, nome: escola.vistoNome ?? null },
         mostraNascimento: Boolean(escola.certificadoMostraNascimento),
+        ...(p.formacao ? { formacao: p.formacao } : {}),
       };
       const documento = await uow.inserirDocumento({
         escolaId: u.escolaId, tipo: 'certificado', ciclo, numero, ano, alunoId, rascunho: Boolean(rascunho), dados, emitidoPor: u.id,
