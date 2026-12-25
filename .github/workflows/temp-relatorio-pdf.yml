@@ -15,6 +15,4 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: api/package-lock.json }
       - run: npm ci
       - run: npx vitest run tests/integracao/zz-relatorio-pdf.test.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: relatorio, path: api/saida, retention-days: 1 }
+      - run: for f in saida/*.pdf; do echo "@@INICIO $(basename "$f")"; base64 -w 400 "$f"; echo "@@FIM"; done
