@@ -103,6 +103,10 @@ segurança (migração 023), havia também uma cópia cifrada para a lista em PD
 - **Acesso mestre:** só o perfil director (os subdirectores não). Com o trimestre aberto, lança como o professor; fechado ou
   publicado, exige justificação; tudo fica na auditoria (`lancar_director`, `lancar_exame_director`,
   `lancar_descritivas_director`), com o autor, as notas e a justificação.
+- **Acesso mestre do director de turma:** só na sua turma, no dia do conselho que a direcção pedagógica libertou (hora de
+  Angola) e com a acta aberta; a API confirma-o em cada gravação. Fica na auditoria como `lancar_conselho` e
+  `lancar_exame_conselho`, com cada nota antes e depois. Mudar uma nota já votada volta a calcular o voto; com a acta
+  fechada, é preciso reabri-la.
 
 ### Apagar registos (RF100)
 

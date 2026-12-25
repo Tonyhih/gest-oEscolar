@@ -1543,6 +1543,19 @@ paths:
       responses:
         '200': { description: 'Objecto { nome, email, escola, temFicha, numeroAgente, habilitacoes, turmas[], totais }' }
         '403': { description: Perfil sem acesso }
+  /professores/eu/auditoria:
+    get:
+      tags: [Pessoas]
+      summary: O que mudou nas mini-pautas do professor – PR
+      description: Só as turmas e disciplinas que lhe estão atribuídas. Quem mudou, quando, porquê, e cada nota antes e depois.
+      parameters:
+        - { name: turma, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: disciplina, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, default: 20 } }
+      responses:
+        '200': { description: 'Objecto { dados[], pagina, limite, total }' }
+        '403': { $ref: '#/components/responses/Proibido' }
   /professores:
     get:
       tags: [Pessoas]
@@ -2270,14 +2283,65 @@ paths:
               schema: { $ref: '#/components/schemas/ConselhoNotas' }
         '403': { $ref: '#/components/responses/Proibido' }
         '422': { $ref: '#/components/responses/Regra' }
+  /conselhos:
+    get:
+      tags: [Conselho de notas]
+      summary: Turmas com conselho de notas no ano activo – DE, SP (todas), DT (as que dirige)
+      responses:
+        '200':
+          description: As turmas e o estado do conselho de cada uma
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  podeLibertar: { type: boolean }
+                  hoje: { type: string, format: date }
+                  turmas: { type: array, items: { type: object } }
+        '403': { $ref: '#/components/responses/Proibido' }
+  /turmas/{id}/conselho/libertar:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Conselho de notas]
+      summary: Libertar o acesso mestre do director de turma para o dia do conselho – DE, SP
+      description: |
+        Depois de publicado o 3.º trimestre. Abre o conselho, se ainda não estiver aberto. Nesse dia (hora de Angola) e
+        com a acta aberta, o director de turma vota e altera as notas de todas as disciplinas da turma.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dia: { type: string, format: date, description: 'Hoje, por omissão; não pode ser um dia passado' }
+      responses:
+        '200':
+          description: Libertado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
+        '422': { $ref: '#/components/responses/Regra' }
+    delete:
+      tags: [Conselho de notas]
+      summary: Retirar o acesso libertado – DE, SP
+      description: O que já foi gravado fica.
+      responses:
+        '200':
+          description: Retirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConselhoNotas' }
+        '403': { $ref: '#/components/responses/Proibido' }
   /turmas/{id}/conselho/votos:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     put:
       tags: [Conselho de notas]
-      summary: Votar valores na nota final de um aluno numa disciplina (RF70) – DT, DE
+      summary: Votar valores na nota final de um aluno numa disciplina (RF70) – DT (no dia libertado), DE, SP
       description: |
-        Com a acta aberta. Os valores somam-se à nota final calculada (positiva ou negativa); a nota votada não passa
-        a escala da classe. valores = 0 retira o voto. Cada lote fica na auditoria.
+        Com a acta aberta. Só numa nota final negativa, e valores tem de ser o que falta para a nota mínima. O voto entra
+        nas avaliações contínuas dos três trimestres, com as notas do professor guardadas; se nem com elas no máximo a
+        média chegar, 422. valores = 0 retira o voto. Cada lote fica na auditoria.
       requestBody:
         required: true
         content:
@@ -2364,7 +2428,9 @@ paths:
     get:
       tags: [Conselho de notas]
       summary: Mini-pauta anual de uma disciplina (RF69)
-      description: MT dos 3 trimestres, MFD, exame e CF, nota calculada, votos e nota final. Mesmas permissões que a grelha de notas.
+      description: |
+        AV, MAC, provas e MT dos 3 trimestres, MFD, exame e CF, nota calculada, votos e nota final. As notas são as do
+        professor; com voto, `ajuste` traz as mesmas colunas com o voto. Mesmas permissões que a grelha de notas.
       responses:
         '200':
           description: Resultados
@@ -3176,6 +3242,16 @@ components:
             fechadoEm: { type: [string, 'null'], format: date-time }
         terceiroTrimestrePublicado: { type: boolean }
         podeGerir: { type: boolean, description: Director de turma ou director }
+        podeVotar: { type: boolean, description: 'Acta aberta e, no director de turma, acesso libertado para hoje' }
+        podeLibertar: { type: boolean, description: Direcção pedagógica }
+        acessoMestre:
+          type: object
+          properties:
+            dia: { type: [string, 'null'], format: date }
+            libertadoPor: { type: [string, 'null'] }
+            libertadoEm: { type: [string, 'null'], format: date-time }
+            activo: { type: boolean }
+            hoje: { type: string, format: date }
         podeReabrir: { type: boolean }
         professores: { type: array, items: { type: object } }
         disciplinas: { type: array, items: { type: object } }

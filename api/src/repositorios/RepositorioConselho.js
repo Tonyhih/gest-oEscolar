@@ -245,14 +245,16 @@ export class ConsultasConselho {
                (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 1),
                (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 2),
                (SELECT json_build_object('mac', mac, 'cpp', npp, 'cp2', npt, 'mt', mt) FROM notas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2 AND n.trimestre = 3)) AS trimestres,
-             -- As cinco AV de cada trimestre lançado, por ordem
-             (SELECT json_agg(json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) ORDER BY n.trimestre) FROM notas n
-              WHERE n.matricula_id = m.id AND n.disciplina_id = $2) AS avaliacoes,
+             -- As cinco AV de cada um dos 3 trimestres (NULL num trimestre sem notas)
+             (SELECT json_agg(CASE WHEN n.matricula_id IS NOT NULL THEN json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5) END ORDER BY k)
+              FROM generate_series(1, 3) k LEFT JOIN notas n ON n.trimestre = k AND n.matricula_id = m.id AND n.disciplina_id = $2) AS avaliacoes,
              -- As avaliações com o voto do conselho, ao lado das do professor (NULL sem voto)
              CASE WHEN v.ajuste_mac IS NOT NULL THEN json_build_object('acrescimo', v.acrescimo, 'mfd', r.mfd_votada, 'cf', r.cf_votada,
-               'trimestres', (SELECT json_agg(json_build_object('ac', json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5), 'mac', n.mac,
-                                                                'cpp', n.npp, 'cp2', n.npt, 'mt', n.mt) ORDER BY n.trimestre)
-                              FROM v_notas_votadas n WHERE n.matricula_id = m.id AND n.disciplina_id = $2)) END AS ajuste,
+               'trimestres', (SELECT json_agg(CASE WHEN n.matricula_id IS NOT NULL THEN
+                                json_build_object('ac', json_build_array(n.ac1, n.ac2, n.ac3, n.ac4, n.ac5), 'mac', n.mac,
+                                                  'cpp', n.npp, 'cp2', n.npt, 'mt', n.mt) END ORDER BY k)
+                              FROM generate_series(1, 3) k
+                              LEFT JOIN v_notas_votadas n ON n.trimestre = k AND n.matricula_id = m.id AND n.disciplina_id = $2)) END AS ajuste,
              r.mfd, r.exame, r.cf, r.nota_calculada, coalesce(r.votos, 0) AS votos, r.nota_final
       FROM matriculas m
       JOIN alunos a ON a.id = m.aluno_id
