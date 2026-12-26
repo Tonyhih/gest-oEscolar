@@ -91,7 +91,7 @@ export class LinhaFiscal {
    * cobrança: juntar várias numa quantidade podia falhar um cêntimo.
    *
    * Uma rubrica sem o tipo de operação e o IVA é recusada. Não há linha sem rubrica: a multa por atraso só se factura
-   * quando se souber que IVA leva.
+   * quando se souber que IVA leva (FacturaDoPagamento recusa-a).
    * @param {{ id: string, nome: string, tipo_operacao: string|null, tratamento_iva: string|null }} rubrica
    * @param {{ regimeIva: string, preco: Dinheiro, descricao?: string, cobrancaId?: string|null, dataServico?: string|null }} dados
    */
@@ -123,6 +123,14 @@ export class LinhaFiscal {
   get dataServico() { return this.#dataServico; }
   get ordemOriginal() { return this.#ordemOriginal; }
   get totais() { return this.#totais; }
+
+  /** As colunas da linha. Os preços vão em texto, com as casas todas. */
+  paraLinha() {
+    return { codigo: this.#codigo, descricao: this.#descricao, tipo_operacao: this.#tipoOperacao, quantidade: this.#quantidade, unidade: this.#unidade,
+      preco_base: String(this.#precoBase), preco_unitario: String(this.#precoUnitario), desconto: this.#desconto, taxa: this.#imposto.taxa,
+      codigo_isencao: this.#imposto.codigoIsencao, mencao: this.#imposto.mencao, liquido: this.#totais.liquido.kwanzas,
+      imposto: this.#totais.imposto.kwanzas, data_servico: this.#dataServico, cobranca_id: this.#cobrancaId, ordem_original: this.#ordemOriginal };
+  }
 
   /**
    * A linha de uma nota de crédito que devolve esta, toda ou em parte. O código, a operação e o imposto são os da factura,

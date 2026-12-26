@@ -1,0 +1,67 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+
+// Pagamentos com factura-recibo (facturação electrónica, entrega 5): o que a secretaria vê, com o módulo ligado e desligado
+const COBRANCA = { id: 'c1', descricao: 'Propina', tipo: 'propina', valor: 1500, vencimento: '2999-01-10', estado: 'pendente', emAtraso: false, multaPrevista: 0 };
+const PAGO = { id: 'p1', numeroTexto: '1/2027', valorTotal: 1500, dataPagamento: '2027-02-05', metodo: 'numerario', estado: 'valido', itens: [{ descricao: 'Propina', valor: 1500, multa: 0 }] };
+const FACTURA = { id: 'd1', numero: 'FR FRA1/1', estado: 'por_assinar', semValorFiscal: true };
+let ficha;
+const recurso = {
+  fichaDoAluno: vi.fn(async () => structuredClone(ficha)), rubricas: vi.fn(async () => []),
+  registarPagamento: vi.fn(async () => ({ ...PAGO, ...(ficha.facturacao ? { factura: FACTURA } : {}) })), reciboPdf: vi.fn(async () => {}),
+};
+vi.mock('@/api/recursos/financas.js', () => ({ financas: recurso }));
+const notificar = vi.fn();
+vi.mock('@/util/notificacoes.js', () => ({ notificar }));
+vi.mock('@/stores/autenticacao.js', () => ({ useAutenticacao: () => ({ administrativa: true, utilizador: {} }) }));
+const FinancasAluno = (await import('@/components/FinancasAluno.vue')).default;
+const abrir = async () => { const w = mount(FinancasAluno, { props: { alunoId: 'a1' } }); await flushPromises(); return w; };
+const pagar = async (w) => { await w.find('#cb-c1').setValue(true); await w.find('form').trigger('submit'); await flushPromises(); };
+const corpo = () => JSON.parse(JSON.stringify(recurso.registarPagamento.mock.calls[0][1]));
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.clearAllMocks();
+  ficha = { aluno: { id: 'a1', nome: 'Aluno' }, cobrancas: [COBRANCA], pagamentos: [PAGO], totais: { pendente: 1500, emAtraso: 0, pago: 1500 } };
+});
+
+describe('Pagamentos do aluno', () => {
+  it('com o módulo desligado, o ecrã e o pedido são os de sempre', async () => {
+    const w = await abrir();
+    expect(w.find('[data-facturacao]').exists()).toBe(false);
+    expect(w.find('[data-factura]').exists()).toBe(false);
+    expect(w.text()).not.toMatch(/factura/i);
+    expect(w.findAll('button').some((b) => b.text() === 'Anular' && b.classes('btn-outline-danger'))).toBe(true);
+    await pagar(w);
+    expect(Object.keys(corpo()).sort()).toEqual(['cobrancas', 'dataPagamento', 'metodo']);
+    expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027.');
+  });
+
+  it('com o módulo ligado, aceita o NIF e mostra a factura como ensaio; esse pagamento já não se anula ali', async () => {
+    ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
+    ficha.pagamentos = [{ ...PAGO, factura: FACTURA }];
+    const w = await abrir();
+    expect(w.find('#pg-estabelecimento').exists()).toBe(false);
+    expect(w.find('[data-factura]').text()).toBe('Factura-recibo FR FRA1/1 (ensaio, sem valor fiscal)');
+    expect(w.findAll('button').some((b) => b.text() === 'Anular' && b.classes('btn-outline-danger'))).toBe(false);
+    await w.find('#pg-nif').setValue(' 5000000077 ');
+    await pagar(w);
+    expect(corpo()).toMatchObject({ cobrancas: ['c1'], nifCliente: '5000000077' });
+    expect(corpo()).not.toHaveProperty('estabelecimento');
+    expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027. Factura-recibo FR FRA1/1 (ensaio, sem valor fiscal).');
+    expect(w.find('#pg-nif').element.value).toBe('');
+  });
+
+  it('com dois estabelecimentos escolhe-se onde foi, e um NIF já facturado só se lê', async () => {
+    ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }, { id: 'e2', nome: 'Anexo' }], semValorFiscal: true,
+      cliente: { nome: 'Maria Exemplo', nif: '5000000077', aceitaNif: true } };
+    const w = await abrir();
+    expect(w.find('#pg-nif').exists()).toBe(false);
+    expect(w.find('[data-facturacao]').text()).toContain('Factura em nome de Maria Exemplo, NIF 5000000077.');
+    expect(w.find('#pg-estabelecimento').attributes('required')).toBeDefined();
+    await w.find('#pg-estabelecimento').setValue('e2');
+    await pagar(w);
+    expect(corpo().estabelecimento).toBe('e2');
+  });
+});

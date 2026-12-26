@@ -17,6 +17,9 @@ export class ConsultasFacturacao {
   /** @param {(sql: string, parametros?: any[]) => Promise<any[]>} q */
   constructor(q) { this.#q = q; }
 
+  /** Sobre o cliente de uma transacção aberta por outro módulo. */
+  static de(cliente) { return new ConsultasFacturacao(async (sql, p) => (await cliente.query(sql, p)).rows); }
+
   async #um(sql, p) { return (await this.#q(sql, p))[0] ?? null; }
 
   /** Para util/sql (inserir, actualizar), que pedem um executor com query(). */
@@ -136,6 +139,6 @@ export class RepositorioFacturacao extends RepositorioBase {
 
   /** @param {(uow: ConsultasFacturacao, eventos: any) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente, eventos) => fn(new ConsultasFacturacao(async (sql, p) => (await cliente.query(sql, p)).rows), eventos));
+    return this.transaccao((cliente, eventos) => fn(ConsultasFacturacao.de(cliente), eventos));
   }
 }

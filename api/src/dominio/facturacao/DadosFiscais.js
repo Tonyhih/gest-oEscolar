@@ -53,8 +53,16 @@ export class DadosFiscais {
   }
 
   get regimeIva() { return this.#regimeIva; }
+  /** 'factura_recibo' (uma FR quando se paga) ou 'factura_e_recibo' (uma FT por mês e um RG quando se paga). */
+  get modo() { return this.#modo; }
   /** Quem emite, para copiar para o documento: se a escola mudar de morada, a factura antiga mantém a que tinha. */
   get emissor() { return Object.freeze({ nif: this.#nif.valor, nome: this.#nomeFiscal, morada: this.#moradaFiscal }); }
+
+  /** Recusa a emissão enquanto a escola não disser que aderiu à AGT e que actividade tem. */
+  exigirProntos() {
+    if (!this.#adesaoAgtEm) throw new RegraViolada('A escola ainda não pode facturar: falta a data de adesão à AGT. O director indica-a em Configuração › Dados fiscais.');
+    if (!this.#codigoActividade) throw new RegraViolada('A escola ainda não pode facturar: falta o código de actividade. O director indica-o em Configuração › Dados fiscais.');
+  }
 
   /**
    * O que ainda falta para a escola poder facturar, pela ordem em que se trata. Lista vazia: nada, do lado dos dados.

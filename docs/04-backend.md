@@ -39,6 +39,8 @@
 
 **Pagamentos:** os valores são `numeric(12,2)` na base de dados e as contas fazem-se em cêntimos inteiros no JavaScript. O número do recibo é atribuído com a linha da escola bloqueada (`FOR UPDATE`), para dois pagamentos ao mesmo tempo não terem o mesmo número.
 
+**Factura-recibo (em preparação):** `RegistarPagamento` confirma a factura antes de gravar o pagamento e emite-a no fim, na mesma transacção (`aplicacao/facturacao/FacturacaoDosPagamentos.js`). Os bloqueios seguem sempre esta ordem: cobranças, dados fiscais, estabelecimento, rubricas, escola, série. É a ordem em que os ecrãs do director os pedem; ao contrário, os dois podiam travar-se.
+
 **Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 
 **Painel:** só números agregados, sem nomes de alunos. Usa as mesmas regras de transição da pauta final.

@@ -328,9 +328,9 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/financas/rubricas/:id/gerar` | DE | RF58 | 200, 422 |
 | GET | `/alunos/:id/financas` | SE, DE | RF60 | 200, 404 |
 | POST | `/alunos/:id/cobrancas` | SE, DE | RF59 | 201, 422 |
-| POST | `/alunos/:id/pagamentos` | SE, DE | RF60 | 201, 404, 409, 422 |
+| POST | `/alunos/:id/pagamentos` | SE, DE | RF60, RF108 | 201, 404, 409, 422 |
 | GET | `/pagamentos/:id/recibo` | SE, DE | RF60 | 200 (PDF) |
-| POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200, 409 |
+| POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200, 409 (também um pagamento com factura-recibo) |
 | GET | `/financas/dividas?turma=`, `/financas/resumo?mes=` | SE, DE | RF62 | 200 |
 | GET | `/financas/dividas/pdf?turma=` (lista de devedores com o encarregado e o telefone) | SE, DI, SA | RF79 | 200 (PDF), 404 |
 | GET | `/financas/relatorio?mes=`, `/financas/relatorio/pdf?mes=` (relatório do mês) | SE, DI, SA | RF80 | 200 / 200 (PDF) |

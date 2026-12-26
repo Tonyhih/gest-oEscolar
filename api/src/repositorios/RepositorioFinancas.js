@@ -47,13 +47,15 @@ export class RepositorioFinancas extends RepositorioBase {
     return linhas.map((linha) => ({ linha, cobranca: new Cobranca(linha) }));
   }
 
-  /** Os pagamentos do aluno, do mais recente para o mais antigo, com os itens. */
+  /** Os pagamentos do aluno, do mais recente para o mais antigo, com os itens e a factura-recibo (se houver). */
   pagamentosDoAluno(alunoId) {
     return this.todos(`
       SELECT p.id, p.numero, p.ano, p.valor_total, p.metodo, p.referencia, p.data_pagamento, p.estado, p.anulado_motivo,
              us.nome AS registado_por,
              coalesce((SELECT json_agg(json_build_object('descricao', c.descricao, 'valor', i.valor, 'multa', i.multa) ORDER BY c.vencimento)
-                       FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id WHERE i.pagamento_id = p.id), '[]') AS itens
+                       FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id WHERE i.pagamento_id = p.id), '[]') AS itens,
+             (SELECT json_build_object('id', f.id, 'numero', f.numero, 'estado', f.estado, 'semValorFiscal', f.ambiente <> 'producao' OR f.formacao)
+              FROM fiscal_documentos f WHERE f.pagamento_id = p.id ORDER BY f.emitido_em DESC LIMIT 1) AS factura
       FROM pagamentos p JOIN utilizadores us ON us.id = p.registado_por
       WHERE p.aluno_id = $1 AND p.escola_id = $2 ORDER BY p.data_pagamento DESC, p.numero DESC`, [alunoId, this.escolaId]);
   }

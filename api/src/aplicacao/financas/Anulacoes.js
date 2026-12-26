@@ -3,13 +3,15 @@ import { DadosAlterados, PagamentoAnulado } from '../../dominio/partilhado/event
 
 /**
  * Anula um pagamento (só o director, com motivo): as cobranças que pagou voltam a pendentes e o recibo fica
- * marcado como anulado (o encarregado é avisado pelo observador dos avisos, F4.3). Nada se apaga.
+ * marcado como anulado (o encarregado é avisado pelo observador dos avisos, F4.3). Nada se apaga. Um pagamento com
+ * factura-recibo é recusado: desfazê-la pede uma nota de crédito.
  */
 export class AnularPagamento extends CasoDeUsoFinancas {
   async executar(u, { id, motivo }) {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       const { pagamento, linha } = await uow.pagamento(id);
       pagamento.anular();
+      await this.facturacao.exigirSemFactura(uow.cliente, u.escolaId, id);
       await uow.gravarAnulacaoPagamento(pagamento, { motivo, utilizadorId: u.id });
       for (const c of await uow.cobrancasDoPagamento(id)) {
         c.reabrir();

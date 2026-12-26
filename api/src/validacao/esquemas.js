@@ -388,6 +388,8 @@ export const cobranca = z.object({ rubrica: uuid, descricao: texto(3, 200).optio
 export const pagamento = z.object({
   cobrancas: z.array(uuid).min(1).max(24), metodo: z.enum(['numerario', 'transferencia', 'multicaixa', 'deposito', 'outro']),
   referencia: texto(1, 60).optional(), dataPagamento: data.optional(),
+  // Só contam numa escola que factura pelo PJschool: onde foi e, se o encarregado o der, o NIF para a factura
+  estabelecimento: uuid.optional(), nifCliente: texto(10, 30).optional(),
 });
 export const datasProvas = z.object({ npp: data.nullable().optional(), npt: data.nullable().optional() });
 export const queryBoletim = z.object({ trimestre: trimestre.optional() });

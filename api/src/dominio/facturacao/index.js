@@ -12,3 +12,4 @@ export { PrecoUnitario } from './PrecoUnitario.js';
 export { LinhaFiscal } from './LinhaFiscal.js';
 export { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
 export { DocumentoFiscal } from './DocumentoFiscal.js';
+export { FacturaDoPagamento } from './FacturaDoPagamento.js';

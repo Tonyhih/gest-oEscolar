@@ -21,6 +21,7 @@ export class DocumentoFiscal {
   #data;
   #estabelecimentoId;
   #contingencia;
+  #formacao;
   #emissor;
   #cliente;
   #linhas;
@@ -35,7 +36,7 @@ export class DocumentoFiscal {
   #erros;
 
   /**
-   * @param {{ tipo: string|TipoDocumentoFiscal, numero: string, data: string, estabelecimentoId: string, contingencia?: boolean,
+   * @param {{ tipo: string|TipoDocumentoFiscal, numero: string, data: string, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean,
    *   emissor: { nif: string, nome: string, morada: string }, cliente: ClienteFiscal, linhas?: import('./LinhaFiscal.js').LinhaFiscal[],
    *   documentos?: { numero: string, data: string, totais: TotaisFiscais }[], corrige?: string|null, referencia?: string|null,
    *   natureza?: string|null, motivo?: string|null, estado?: string, aviso?: string|null,
@@ -43,8 +44,8 @@ export class DocumentoFiscal {
    *   data em aaaa-mm-dd; documentos: num recibo, o que ele paga (uma nota de crédito entra com os totais negativos);
    *   corrige: o número do rejeitado que este substitui; referencia: numa nota de crédito, o número da factura
    */
-  constructor({ tipo, numero, data, estabelecimentoId, contingencia = false, emissor, cliente, linhas = [], documentos = [], corrige = null,
-    referencia = null, natureza = null, motivo = null, estado = 'por_assinar', aviso = null, erros = [] }) {
+  constructor({ tipo, numero, data, estabelecimentoId, contingencia = false, formacao = false, emissor, cliente, linhas = [], documentos = [],
+    corrige = null, referencia = null, natureza = null, motivo = null, estado = 'por_assinar', aviso = null, erros = [] }) {
     this.#tipo = TipoDocumentoFiscal.de(tipo);
     if (!DATA.test(data)) throw new TypeError(`Data do documento inválida: ${data}`);
     if (!(cliente instanceof ClienteFiscal)) throw new TypeError('O documento fiscal precisa de um ClienteFiscal.');
@@ -66,6 +67,7 @@ export class DocumentoFiscal {
     this.#data = data;
     this.#estabelecimentoId = estabelecimentoId;
     this.#contingencia = contingencia;
+    this.#formacao = formacao;
     this.#emissor = Object.freeze({ nif: emissor.nif, nome: emissor.nome, morada: emissor.morada });
     this.#cliente = cliente;
     this.#linhas = Object.freeze([...linhas]);
@@ -165,7 +167,7 @@ export class DocumentoFiscal {
     }
     serie.exigirQueSirva(tipo, data);
     const documento = new DocumentoFiscal({ ...resto, tipo, numero: serie.proximoNumero, data, cliente, estabelecimentoId: serie.estabelecimentoId,
-      contingencia: serie.contingencia, emissor: escola.emissor, corrige: corrige?.numero ?? null });
+      contingencia: serie.contingencia, formacao: serie.formacao, emissor: escola.emissor, corrige: corrige?.numero ?? null });
     serie.atribuirNumero(tipo, data); // só agora: um documento recusado não gasta número
     return documento;
   }
@@ -186,6 +188,8 @@ export class DocumentoFiscal {
   get estabelecimentoId() { return this.#estabelecimentoId; }
   /** Emitido numa série de contingência, sem ligação à AGT. */
   get contingencia() { return this.#contingencia; }
+  /** Emitido numa série de formação: serve só para aprender e não é uma factura. */
+  get formacao() { return this.#formacao; }
   get emissor() { return this.#emissor; }
   get cliente() { return this.#cliente; }
   get linhas() { return this.#linhas; }
@@ -204,6 +208,14 @@ export class DocumentoFiscal {
   get aviso() { return this.#aviso; }
   /** Os erros com que a AGT o rejeitou, com a descrição que ela deu. */
   get erros() { return this.#erros; }
+
+  /** As colunas do documento, sem as linhas nem as ligações a outros registos (que só o repositório conhece). */
+  paraLinha() {
+    return { numero: this.#numero, tipo: this.#tipo.codigo, data: this.#data, estabelecimento_id: this.#estabelecimentoId,
+      contingencia: this.#contingencia, formacao: this.#formacao, emissor_nif: this.#emissor.nif, emissor_nome: this.#emissor.nome,
+      emissor_morada: this.#emissor.morada, cliente_nome: this.#cliente.nome, cliente_morada: this.#cliente.morada, cliente_nif: this.#cliente.nif,
+      liquido: this.#totais.liquido.kwanzas, imposto: this.#totais.imposto.kwanzas, total: this.#totais.total.kwanzas, estado: this.#estado.valor };
+  }
 
   // ------------------------------------------------------------------ Estado
 

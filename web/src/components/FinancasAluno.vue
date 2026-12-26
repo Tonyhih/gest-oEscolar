@@ -29,7 +29,18 @@ const escolhidas = ref([]);
 const metodo = ref('numerario');
 const referencia = ref('');
 const dataPagamento = ref(hoje());
-watch(() => props.alunoId, () => { escolhidas.value = []; ficha.executar(); });
+watch(() => props.alunoId, () => { escolhidas.value = []; nifCliente.value = ''; ficha.executar(); });
+
+// Facturação electrónica: só vem na ficha das escolas que já facturam pelo PJschool. Nas outras, nada disto aparece
+const facturacao = computed(() => ficha.dados.value?.facturacao ?? null);
+const variosEstabelecimentos = computed(() => (facturacao.value?.estabelecimentos.length ?? 0) > 1);
+const estabelecimento = ref('');
+const nifCliente = ref('');
+const daFactura = () => (facturacao.value ? {
+  estabelecimento: (variosEstabelecimentos.value && estabelecimento.value) || undefined,
+  nifCliente: nifCliente.value.trim() || undefined,
+} : {});
+const textoFactura = (f) => `Factura-recibo ${f.numero}${f.semValorFiscal ? ' (ensaio, sem valor fiscal)' : ''}`;
 
 const pendentes = computed(() => ficha.dados.value?.cobrancas.filter((c) => c.estado === 'pendente') ?? []);
 const outras = computed(() => ficha.dados.value?.cobrancas.filter((c) => c.estado !== 'pendente') ?? []);
@@ -58,12 +69,13 @@ const nomeRecibo = (p) => `recibo-${p.numeroTexto.replace('/', '-')}.pdf`;
 const recibo = (p) => accao.correr(() => recursoFinancas.reciboPdf(p.id, nomeRecibo(p)));
 
 async function pagar() {
-  const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value };
+  const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value, ...daFactura() };
   const p = await accao.correr(() => recursoFinancas.registarPagamento(props.alunoId, corpo));
   if (p) {
-    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.`;
+    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${p.factura ? ` ${textoFactura(p.factura)}.` : ''}`;
     escolhidas.value = [];
     referencia.value = '';
+    nifCliente.value = '';
     await ficha.executar();
     await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
   } else if (accao.sucesso.value) {
@@ -71,6 +83,7 @@ async function pagar() {
     // vezes e entrega já o recibo provisório
     escolhidas.value = [];
     referencia.value = '';
+    nifCliente.value = '';
     await actualizarFila();
     const ultimo = [...pagamentosNaFila.value].sort((a, b) => b.criadoEm - a.criadoEm)[0];
     if (ultimo) imprimirProvisorio(ultimo);
@@ -126,6 +139,17 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 </tbody>
               </table>
             </div>
+            <div v-if="facturacao" class="row g-2 mb-2" data-facturacao>
+              <div v-if="variosEstabelecimentos" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-estabelecimento">Onde foi pago</label>
+                <select id="pg-estabelecimento" v-model="estabelecimento" class="form-select form-select-sm" required>
+                  <option value="" disabled>Escolha…</option>
+                  <option v-for="e in facturacao.estabelecimentos" :key="e.id" :value="e.id">{{ e.nome }}</option>
+                </select></div>
+              <div v-if="facturacao.cliente.nif" class="col-12 small">Factura em nome de {{ facturacao.cliente.nome }}, NIF {{ facturacao.cliente.nif }}.</div>
+              <div v-else-if="facturacao.cliente.aceitaNif" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-nif">NIF de {{ facturacao.cliente.nome }} (opcional)</label>
+                <input id="pg-nif" v-model="nifCliente" class="form-control form-control-sm" maxlength="30" autocomplete="off" aria-describedby="pg-nif-ajuda" />
+                <div id="pg-nif-ajuda" class="form-text">Sem NIF, sai como consumidor final. Confirme-o bem: depois da primeira factura não muda.</div></div>
+            </div>
             <div class="row g-2 align-items-end">
               <div class="col-6 col-md-3"><label class="form-label small mb-0" for="pg-metodo">Forma de pagamento</label>
                 <select id="pg-metodo" v-model="metodo" class="form-select form-select-sm">
@@ -175,10 +199,11 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <strong :class="{ 'text-decoration-line-through': p.estado === 'anulado' }">Recibo n.º {{ p.numeroTexto }} · {{ kz(p.valorTotal) }}</strong>
                 <span v-if="p.estado === 'anulado'" class="badge text-bg-secondary ms-1" :title="p.anuladoMotivo">anulado</span>
                 <span class="small text-body-secondary d-block">{{ fData(p.dataPagamento) }} · {{ METODOS[p.metodo] }} · {{ p.itens.map((i) => i.descricao).join(', ') }}</span>
+                <span v-if="p.factura" class="small d-block" data-factura>{{ textoFactura(p.factura) }}</span>
               </span>
               <span class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">PDF</button>
-                <button v-if="ehDirector && p.estado === 'valido'" type="button" class="btn btn-sm btn-outline-danger" @click="anular('pagamento', p)">Anular</button>
+                <button v-if="ehDirector && p.estado === 'valido' && !p.factura" type="button" class="btn btn-sm btn-outline-danger" @click="anular('pagamento', p)">Anular</button>
               </span>
             </li>
           </ul>
