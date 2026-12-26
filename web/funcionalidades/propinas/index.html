@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Página pública de uma funcionalidade (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
     <title>Propinas escolares e recibos em PDF | PJschool Angola</title>
-    <meta name="description" content="Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e lista de dívidas. A gestão escolar das propinas em Angola com o PJschool." />
+    <meta name="description" content="Saiba quem pagou, quem deve e quanto entrou este mês. Propinas, multas, recibos em PDF e dívidas por turma no PJschool, gestão escolar em Angola." />
     <link rel="canonical" href="https://pjschool.tech/funcionalidades/propinas/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PJschool" />
     <meta property="og:locale" content="pt_PT" />
     <meta property="og:url" content="https://pjschool.tech/funcionalidades/propinas/" />
     <meta property="og:title" content="Propinas escolares e recibos em PDF | PJschool Angola" />
-    <meta property="og:description" content="Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e lista de dívidas. A gestão escolar das propinas em Angola com o PJschool." />
+    <meta property="og:description" content="Saiba quem pagou, quem deve e quanto entrou este mês. Propinas, multas, recibos em PDF e dívidas por turma no PJschool, gestão escolar em Angola." />
     <meta property="og:image" content="https://pjschool.tech/partilha.png?v=2" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -50,7 +50,7 @@
             "@id": "https://pjschool.tech/funcionalidades/propinas/#pagina",
             "url": "https://pjschool.tech/funcionalidades/propinas/",
             "name": "Propinas escolares e recibos em PDF | PJschool Angola",
-            "description": "Preçário por classe, propinas mensais com multa por atraso, recibos numerados em PDF e lista de dívidas. A gestão escolar das propinas em Angola com o PJschool.",
+            "description": "Saiba quem pagou, quem deve e quanto entrou este mês. Propinas, multas, recibos em PDF e dívidas por turma no PJschool, gestão escolar em Angola.",
             "inLanguage": "pt-AO",
             "isPartOf": {
               "@id": "https://pjschool.tech/#site"
@@ -129,27 +129,41 @@
             <nav class="pi-migalhas" aria-label="Onde está">
               <ol><li><a href="/">PJschool</a></li><li aria-current="page">Propinas e recibos</li></ol>
             </nav>
-            <h1>Propinas, pagamentos e recibos</h1>
-            <p>O director define o preçário do ano lectivo, o PJschool gera as propinas de cada aluno e a secretaria recebe os pagamentos e emite os recibos em PDF. A direcção vê as dívidas e o resumo de cada mês.</p>
+            <h1>Propinas em dia: saiba quem pagou e quem deve</h1>
+            <p>O director define o preçário, o PJschool gera as propinas de cada aluno e a secretaria emite os recibos em PDF. As dívidas e o resumo do mês ficam sempre à vista.</p>
             <div class="pi-accoes">
-              <a class="pi-botao pi-botao-amarelo" href="#pi-contacto">Fale connosco</a>
-              <a class="pi-botao pi-botao-contorno" href="/#/entrar">Entrar no PJschool</a>
+              <a class="pi-botao pi-botao-amarelo" href="https://wa.me/244923833743?text=Ol%C3%A1%21%20Quero%20ver%20como%20o%20PJschool%20trata%20as%20propinas.%20Sou%20da%20escola%3A%20" target="_blank" rel="noopener">Pedir demonstração no WhatsApp</a>
+            </div>
+            <p class="pi-nota">A mensagem já vai escrita: só falta pôr o nome da escola.</p>
+            <div class="pi-ja-usa">
+              <span>A sua escola já usa o PJschool?</span>
+              <a href="/#/entrar">Entrar</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-historia">
+          <div class="pi-largura">
+            <h2 id="pi-historia">«Eu já paguei essa»</h2>
+            <div class="pi-historia">
+              <p>O encarregado tem a certeza. A secretaria também. Falta o papel que tira a dúvida, e a conversa que devia durar um minuto ocupa a manhã.</p>
+              <p class="pi-viragem">No PJschool, cada pagamento tem um recibo numerado, que a secretaria encontra na ficha do aluno e o encarregado descarrega no portal. A dúvida resolve-se a olhar para o ecrã.</p>
             </div>
           </div>
         </section>
 
         <section class="pi-seccao" aria-labelledby="pi-faz">
           <div class="pi-largura">
-            <h2 id="pi-faz">O que o PJschool faz</h2>
-            <p class="pi-intro">O PJschool é o sistema de gestão escolar feito para as escolas em Angola. Isto é o que faz nesta área.</p>
+            <h2 id="pi-faz">O que passa a estar à vista</h2>
+            <p class="pi-intro">O PJschool é um sistema de gestão escolar feito para as escolas em Angola. Nesta área, faz isto pela sua escola.</p>
             <ul class="pi-grelha">
-              <li class="pi-cartao"><h3>Preçário por classe</h3><p>Propinas mensais por classe, com os meses cobrados, o dia de vencimento e a multa por atraso, e os emolumentos como declarações e certificados.</p></li>
-              <li class="pi-cartao"><h3>Propinas geradas para cada aluno</h3><p>Uma mensalidade para cada aluno matriculado. Pode repetir-se depois de novas matrículas, sem duplicar.</p></li>
-              <li class="pi-cartao"><h3>Recibos numerados em PDF</h3><p>A secretaria escolhe as mensalidades e a forma de pagamento (numerário, transferência, Multicaixa Express ou depósito) e o PJschool emite o recibo com o valor por extenso.</p></li>
-              <li class="pi-cartao"><h3>Multa por atraso</h3><p>A multa é calculada no recibo quando a propina já venceu, segundo o preçário da escola.</p></li>
-              <li class="pi-cartao"><h3>Dívidas e relatório do mês</h3><p>As dívidas por turma, com o telefone do encarregado e a mensagem de WhatsApp já escrita, e o relatório do mês em PDF.</p></li>
-              <li class="pi-cartao"><h3>Anulações com motivo</h3><p>Só o director anula um recibo ou isenta uma propina, sempre com o motivo. Nada se apaga.</p></li>
-              <li class="pi-cartao"><h3>Propinas no portal</h3><p>O encarregado vê o que está por pagar, a próxima propina e as instruções de pagamento, e descarrega os recibos.</p></li>
+              <li class="pi-cartao"><h3>Preçário por classe</h3><p>Propinas mensais por classe, com os meses cobrados, o dia de vencimento e a multa por atraso. Os emolumentos, como declarações e certificados, também entram.</p></li>
+              <li class="pi-cartao"><h3>Uma propina para cada aluno</h3><p>O PJschool gera as mensalidades de todos os matriculados. Pode repetir depois de novas matrículas, sem duplicar.</p></li>
+              <li class="pi-cartao"><h3>Recibos numerados em PDF</h3><p>Numerário, transferência, Multicaixa Express ou depósito: a secretaria escolhe a forma de pagamento e o recibo sai com o valor por extenso. O recibo do PJschool é um comprovativo da escola. A factura certificada pela AGT é emitida no programa de facturação da escola.</p></li>
+              <li class="pi-cartao"><h3>A multa calcula-se sozinha</h3><p>Se a propina já venceu, a multa entra no recibo segundo o preçário da escola.</p></li>
+              <li class="pi-cartao"><h3>Dívidas por turma</h3><p>Cada dívida com o telefone do encarregado e a mensagem de WhatsApp já escrita, e o relatório do mês em PDF.</p></li>
+              <li class="pi-cartao"><h3>Nada desaparece</h3><p>Só o director anula um recibo ou isenta uma propina, sempre com o motivo.</p></li>
+              <li class="pi-cartao"><h3>O encarregado acompanha</h3><p>No portal vê o que está por pagar, a próxima propina e as instruções de pagamento, e descarrega os recibos.</p></li>
             </ul>
           </div>
         </section>
@@ -177,6 +191,22 @@
           </div>
         </section>
 
+        <section class="pi-seccao pi-final" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Veja as contas do mês num só ecrã</h2>
+            <p class="pi-intro">Na demonstração, registamos um pagamento de exemplo e vê o recibo sair em PDF.</p>
+            <p class="pi-promo-linha">Só para as primeiras 20 escolas: 5 meses de teste grátis e depois apenas 50% do preço, ou seja, 500 Kz por aluno, por ano, durante 3 anos.</p>
+            <div class="pi-accoes pi-accoes-seccao">
+              <a class="pi-botao pi-botao-amarelo" href="https://wa.me/244923833743?text=Ol%C3%A1%21%20Quero%20ver%20como%20o%20PJschool%20trata%20as%20propinas.%20Sou%20da%20escola%3A%20" target="_blank" rel="noopener">Pedir demonstração no WhatsApp</a>
+            </div>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: <a href="https://wa.me/244923833743?text=Ol%C3%A1%21%20Quero%20ver%20como%20o%20PJschool%20trata%20as%20propinas.%20Sou%20da%20escola%3A%20" target="_blank" rel="noopener">923 833 743</a></li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+
         <section class="pi-seccao" aria-labelledby="pi-outras">
           <div class="pi-largura">
             <h2 id="pi-outras">Outras funcionalidades do PJschool</h2>
@@ -191,24 +221,13 @@
             </ul>
           </div>
         </section>
-
-        <section class="pi-seccao" aria-labelledby="pi-contacto">
-          <div class="pi-largura">
-            <h2 id="pi-contacto">Fale connosco</h2>
-            <p class="pi-intro">Quer usar o PJschool na sua escola ou tem uma dúvida? Estamos ao seu dispor.</p>
-            <ul class="pi-contactos">
-              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
-              <li>WhatsApp: 923 833 743</li>
-              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
-            </ul>
-          </div>
-        </section>
       </main>
       <footer class="pi-rodape">
         <div class="pi-largura">
           <span>PJschool, gestão escolar para escolas em Angola</span>
           <nav aria-label="Ligações">
             <a href="/">Início</a>
+            <a href="/quem-somos/">Quem somos</a>
             <a href="/#/entrar">Entrar</a>
             <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
             <a href="/#/privacidade">Política de privacidade</a>

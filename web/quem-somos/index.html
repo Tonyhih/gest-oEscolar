@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-AO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Página pública «Quem somos» (texto para o Google e para quem procura o PJschool). Ver tests/paginasFuncionalidades.test.js -->
+    <title>Quem somos | PJschool, gestão escolar em Angola</title>
+    <meta name="description" content="A PJschool é uma empresa angolana de tecnologia, com sede no Lubango, na Huíla. Conheça quem faz o sistema de gestão escolar pensado para Angola." />
+    <link rel="canonical" href="https://pjschool.tech/quem-somos/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PJschool" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:url" content="https://pjschool.tech/quem-somos/" />
+    <meta property="og:title" content="Quem somos | PJschool, gestão escolar em Angola" />
+    <meta property="og:description" content="A PJschool é uma empresa angolana de tecnologia, com sede no Lubango, na Huíla. Conheça quem faz o sistema de gestão escolar pensado para Angola." />
+    <meta property="og:image" content="https://pjschool.tech/partilha.png?v=2" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PJschool, gestão escolar para escolas em Angola" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icones/icone-96.png?v=3" />
+    <link rel="icon" type="image/svg+xml" href="/icones/icone.svg?v=2" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png?v=2" />
+    <meta name="theme-color" content="#16305A" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Contra o clickjacking, como no index.html: a página fica escondida se estiver dentro de outro site -->
+    <style id="anti-moldura">html { display: none !important; }</style>
+    <script>
+      if (window.self === window.top) {
+        document.getElementById('anti-moldura').remove();
+      } else {
+        try { window.top.location = window.self.location.href; } catch { /* outro site: a página fica escondida */ }
+      }
+    </script>
+    <script>
+      // Tema claro ou escuro conforme o sistema, como na aplicação
+      try {
+        const escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-bs-theme', escuro ? 'dark' : 'light');
+      } catch { /* sem preferência: tema claro */ }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "AboutPage",
+            "@id": "https://pjschool.tech/quem-somos/#pagina",
+            "url": "https://pjschool.tech/quem-somos/",
+            "name": "Quem somos | PJschool, gestão escolar em Angola",
+            "description": "A PJschool é uma empresa angolana de tecnologia, com sede no Lubango, na Huíla. Conheça quem faz o sistema de gestão escolar pensado para Angola.",
+            "inLanguage": "pt-AO",
+            "isPartOf": {
+              "@id": "https://pjschool.tech/#site"
+            },
+            "about": {
+              "@id": "https://pjschool.tech/#organizacao"
+            },
+            "breadcrumb": {
+              "@id": "https://pjschool.tech/quem-somos/#migalhas"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://pjschool.tech/quem-somos/#migalhas",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "PJschool",
+                "item": "https://pjschool.tech/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Quem somos",
+                "item": "https://pjschool.tech/quem-somos/"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/src/publico/publico.css" />
+  </head>
+  <body>
+    <div class="pi-pagina">
+      <header class="pi-topo">
+        <div class="pi-largura">
+          <a class="pi-marca" href="/"><img src="/icones/icone.svg?v=2" alt="PJ" width="36" height="36" /><span class="pi-school">school</span></a>
+          <a class="pi-botao pi-botao-amarelo" href="/#/entrar">Entrar</a>
+        </div>
+      </header>
+      <main>
+        <section class="pi-heroi">
+          <div class="pi-largura">
+            <nav class="pi-migalhas" aria-label="Onde está">
+              <ol><li><a href="/">PJschool</a></li><li aria-current="page">Quem somos</li></ol>
+            </nav>
+            <h1>PJschool: tecnologia angolana para as escolas de Angola</h1>
+            <p>Somos uma empresa angolana de tecnologias de informação, com sede no Lubango, na província da Huíla. Criamos software moderno e escalável para facilitar a administração e o ensino nas escolas do país.</p>
+            <div class="pi-accoes">
+              <a class="pi-botao pi-botao-amarelo" href="https://wa.me/244923833743?text=Ol%C3%A1%21%20Vi%20a%20p%C3%A1gina%20da%20empresa%20e%20quero%20conhecer%20o%20PJschool.%20Sou%20da%20escola%3A%20" target="_blank" rel="noopener">Pedir demonstração no WhatsApp</a>
+            </div>
+            <p class="pi-nota">A mensagem já vai escrita: só falta pôr o nome da escola.</p>
+            <div class="pi-ja-usa">
+              <span>A sua escola já usa o PJschool?</span>
+              <a href="/#/entrar">Entrar</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-historia">
+          <div class="pi-largura">
+            <h2 id="pi-historia">Porque criámos o PJschool</h2>
+            <div class="pi-historia">
+              <p>Faltava às escolas de Angola um software de gestão escolar à medida delas: seguro, simples de usar e disponível nos dias em que toda a gente precisa dele ao mesmo tempo.</p>
+              <p>Esses dias são conhecidos. É o fim do trimestre, todos os professores lançam notas e a internet nem sempre ajuda. É aí que um sistema mostra o que vale.</p>
+              <p class="pi-viragem">Por isso criámos o PJschool a partir da escola angolana como ela é, com as suas classes, as suas pautas e a internet que tem.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-faz">
+          <div class="pi-largura">
+            <h2 id="pi-faz">O que faz a diferença</h2>
+            <ul class="pi-grelha">
+              <li class="pi-cartao"><h3>Preparado para a hora em que todos lançam notas</h3><p>Num ensaio com 3.000 professores simulados a lançar notas, nenhuma gravação falhou.</p></li>
+              <li class="pi-cartao"><h3>As notas não desaparecem</h3><p>Notas, matrículas, faltas e documentos não se apagam. Corrigir uma nota publicada pede justificação e fica registado.</p></li>
+              <li class="pi-cartao"><h3>Aguenta a internet fraca</h3><p>Se a rede demora, mostra os últimos dados guardados no aparelho e actualiza quando a resposta chega.</p></li>
+              <li class="pi-cartao"><h3>Funciona sem internet</h3><p>Notas, faltas e pagamentos feitos sem rede ficam no aparelho e seguem quando a ligação volta.</p></li>
+              <li class="pi-cartao"><h3>No Android e no iPhone</h3><p>Instala-se a partir do site e abre como uma aplicação. No computador também.</p></li>
+              <li class="pi-cartao"><h3>Moderno e simples de usar</h3><p>Cada pessoa vê só o que precisa, com o mesmo desenho claro no telemóvel e no computador.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="pi-seccao" aria-labelledby="pi-equipa">
+          <div class="pi-largura">
+            <h2 id="pi-equipa">A equipa</h2>
+            <p class="pi-intro">A PJschool é feita por engenheiros informáticos e de cibersegurança angolanos e por um colaborador brasileiro. É esta equipa que desenvolve o sistema, cuida da segurança e lhe responde quando nos escreve.</p>
+          </div>
+        </section>
+
+        <section class="pi-seccao pi-final" aria-labelledby="pi-contacto">
+          <div class="pi-largura">
+            <h2 id="pi-contacto">Vamos conversar sobre a sua escola</h2>
+            <p class="pi-intro">Conte-nos o que mais lhe rouba tempo. Mostramos-lhe como o PJschool trata disso.</p>
+            <p class="pi-promo-linha">Só para as primeiras 20 escolas: 5 meses de teste grátis e depois apenas 50% do preço, ou seja, 500 Kz por aluno, por ano, durante 3 anos.</p>
+            <div class="pi-accoes pi-accoes-seccao">
+              <a class="pi-botao pi-botao-amarelo" href="https://wa.me/244923833743?text=Ol%C3%A1%21%20Vi%20a%20p%C3%A1gina%20da%20empresa%20e%20quero%20conhecer%20o%20PJschool.%20Sou%20da%20escola%3A%20" target="_blank" rel="noopener">Pedir demonstração no WhatsApp</a>
+            </div>
+            <ul class="pi-contactos">
+              <li>Telefone: <a href="tel:923833743">923 833 743</a></li>
+              <li>WhatsApp: <a href="https://wa.me/244923833743?text=Ol%C3%A1%21%20Vi%20a%20p%C3%A1gina%20da%20empresa%20e%20quero%20conhecer%20o%20PJschool.%20Sou%20da%20escola%3A%20" target="_blank" rel="noopener">923 833 743</a></li>
+              <li>E-mail: <a href="mailto:pauloezequiel62@yahoo.com.br">pauloezequiel62@yahoo.com.br</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+      <footer class="pi-rodape">
+        <div class="pi-largura">
+          <span>PJschool, gestão escolar para escolas em Angola</span>
+          <nav aria-label="Ligações">
+            <a href="/">Início</a>
+            <a href="/quem-somos/" aria-current="page">Quem somos</a>
+            <a href="/#/entrar">Entrar</a>
+            <a href="/#/pedir-acesso">Pedir acesso ao portal</a>
+            <a href="/#/privacidade">Política de privacidade</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

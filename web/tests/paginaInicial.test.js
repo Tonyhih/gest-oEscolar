@@ -55,7 +55,7 @@ describe('Página inicial: o que o Google e o WhatsApp mostram', () => {
   it('um só título principal, com o nome e o assunto', () => {
     const h1 = pagina.querySelectorAll('h1');
     expect(h1).toHaveLength(1);
-    expect(h1[0].textContent).toMatch(/PJschool.*gestão escolar.*Angola/);
+    expect(h1[0].textContent).toMatch(/PJschool.*gestão escolar.*angola/i);
   });
 
   it('os contactos são os do rodapé da aplicação (ContactosRodape.vue)', () => {
@@ -76,6 +76,27 @@ describe('Página inicial: o que o Google e o WhatsApp mostram', () => {
     expect(entrar.length).toBeGreaterThanOrEqual(2);
     expect(pagina.querySelector('.pi-topo a[href="#/entrar"]').textContent).toBe('Entrar');
     expect(pagina.querySelector('.pi-heroi a[href="#/entrar?perfil=encarregado"]')).not.toBeNull();
+  });
+
+  it('a promoção é o botão principal e a demonstração o segundo: WhatsApp do contacto, com a mensagem escrita', () => {
+    const vue = readFileSync(join(raiz, 'src/components/ContactosRodape.vue'), 'utf8');
+    const telefone = vue.match(/TELEFONE = '([^']+)'/)[1].replace(/\D/g, '');
+    const principal = pagina.querySelector('.pi-heroi .pi-accoes a.pi-botao-amarelo');
+    const endereco = new URL(principal.getAttribute('href'));
+    expect(endereco.origin + endereco.pathname).toBe(`https://wa.me/244${telefone}`);
+    expect(endereco.searchParams.get('text')).toContain('promoção do PJschool');
+    const segundo = new URL(pagina.querySelector('.pi-heroi .pi-accoes a.pi-botao-contorno').getAttribute('href'));
+    expect(segundo.origin + segundo.pathname).toBe(`https://wa.me/244${telefone}`);
+    expect(segundo.searchParams.get('text')).toContain('demonstração do PJschool');
+    expect(pagina.querySelectorAll('#pagina-inicial a.pi-botao-amarelo[href^="https://wa.me/"]').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('as âncoras da página apontam para secções que existem, e há ligação para «Quem somos»', () => {
+    for (const a of pagina.querySelectorAll('#pagina-inicial a[href^="#"]')) {
+      const alvo = a.getAttribute('href').slice(1);
+      if (!alvo.startsWith('/')) expect(pagina.getElementById(alvo)).not.toBeNull();
+    }
+    expect(pagina.querySelector('.pi-rodape a[href="/quem-somos/"]')).not.toBeNull();
   });
 
   it('o sitemap e o robots.txt apontam para a página inicial', () => {

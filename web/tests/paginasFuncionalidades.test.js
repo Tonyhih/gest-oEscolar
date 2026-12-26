@@ -32,7 +32,7 @@ describe('Páginas das funcionalidades', () => {
   });
 
   it('títulos e descrições não se repetem entre páginas nem com a página inicial', () => {
-    const todas = [...paginas.map((p) => p.doc), ler('index.html')];
+    const todas = [...paginas.map((p) => p.doc), ler('index.html'), ler('quem-somos/index.html')];
     const titulos = todas.map((d) => d.querySelector('title').textContent);
     const descricoes = todas.map((d) => meta(d, 'meta[name="description"]'));
     expect(new Set(titulos).size).toBe(todas.length);
@@ -90,6 +90,12 @@ describe('Páginas das funcionalidades', () => {
     for (const a of doc.querySelectorAll('a[href^="#"]')) expect(doc.getElementById(a.getAttribute('href').slice(1))).not.toBeNull();
   });
 
+  it.each(paginas)('$nome: o botão principal pede a demonstração por WhatsApp, com a mensagem escrita', ({ doc }) => {
+    const endereco = new URL(doc.querySelector('.pi-heroi .pi-accoes a.pi-botao-amarelo').getAttribute('href'));
+    expect(endereco.origin + endereco.pathname).toBe('https://wa.me/244923833743');
+    expect(endereco.searchParams.get('text')).toContain('PJschool');
+  });
+
   it.each(paginas)('$nome: liga a todas as outras funcionalidades', ({ doc, nome }) => {
     const ligacoes = new Set([...doc.querySelectorAll('a[href^="/funcionalidades/"]')].map((a) => a.getAttribute('href')));
     for (const outro of nomes.filter((n) => n !== nome)) expect(ligacoes).toContain(`/funcionalidades/${outro}/`);
@@ -102,6 +108,39 @@ describe('Páginas das funcionalidades', () => {
   });
 });
 
+describe('Página «Quem somos»', () => {
+  const doc = ler('quem-somos/index.html');
+  const url = `${SITE}/quem-somos/`;
+
+  it('título, descrição e endereço próprios, no tamanho que o Google mostra', () => {
+    const titulo = doc.querySelector('title').textContent;
+    const descricao = meta(doc, 'meta[name="description"]');
+    expect(titulo).toContain('PJschool');
+    expect(titulo.length).toBeLessThanOrEqual(60);
+    expect(descricao.length).toBeLessThanOrEqual(160);
+    expect(meta(doc, 'meta[property="og:title"]')).toBe(titulo);
+    expect(meta(doc, 'meta[property="og:description"]')).toBe(descricao);
+    expect(doc.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(url);
+    expect(meta(doc, 'meta[property="og:url"]')).toBe(url);
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
+  });
+
+  it('dados estruturados válidos e só HTML e CSS', () => {
+    const grafo = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+    expect(grafo.find((g) => g['@type'] === 'AboutPage').url).toBe(url);
+    expect(grafo.find((g) => g['@type'] === 'BreadcrumbList').itemListElement.map((m) => m.item)).toEqual([`${SITE}/`, url]);
+    expect(doc.querySelectorAll('script[src]')).toHaveLength(0);
+  });
+
+  it('não vai para o ar com partes por preencher', () => {
+    expect(readFileSync(join(raiz, 'quem-somos/index.html'), 'utf8')).not.toContain('POR FAZER');
+  });
+
+  it.each(paginas)('$nome liga a «Quem somos»', ({ doc: outra }) => {
+    expect(outra.querySelector('.pi-rodape a[href="/quem-somos/"]')).not.toBeNull();
+  });
+});
+
 describe('Ligações, sitemap, build e servidor', () => {
   it('a página inicial liga a cada página de funcionalidade', () => {
     const inicio = ler('index.html');
@@ -109,10 +148,10 @@ describe('Ligações, sitemap, build e servidor', () => {
     expect([...new Set(ligacoes)].sort()).toEqual(nomes.map((n) => `/funcionalidades/${n}/`).sort());
   });
 
-  it('o sitemap tem a página inicial e todas as páginas de funcionalidade, e nada mais', () => {
+  it('o sitemap tem a página inicial, «Quem somos» e todas as páginas de funcionalidade, e nada mais', () => {
     const sitemap = readFileSync(join(raiz, 'public/sitemap.xml'), 'utf8');
     const enderecos = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
-    expect(enderecos).toEqual([`${SITE}/`, ...paginas.map((p) => p.url)].sort());
+    expect(enderecos).toEqual([`${SITE}/`, `${SITE}/quem-somos/`, ...paginas.map((p) => p.url)].sort());
   });
 
   it('o Caddy serve o index.html de cada pasta e não guarda as páginas em cache', () => {
@@ -120,6 +159,8 @@ describe('Ligações, sitemap, build e servidor', () => {
     expect(caddy).toMatch(/try_files \{path\} \{path\}index\.html \/index\.html/);
     expect(caddy).toMatch(/@semCache path [^\n]*\/funcionalidades\/\*/);
     expect(caddy).toMatch(/redir @funcionalidadeSemBarra \{path\}\/ 308/);
+    expect(caddy).toMatch(/@semCache path [^\n]*\/quem-somos\/\*/);
+    expect(caddy).toContain('redir /quem-somos /quem-somos/ 308');
   });
 
   it('o Caddy passa as páginas de www para o endereço do canonical, sem mexer na API nem no service worker', () => {
