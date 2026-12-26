@@ -52,6 +52,10 @@ export class DadosFiscais {
       codigo_actividade: this.#codigoActividade, adesao_agt_em: this.#adesaoAgtEm, modo: this.#modo };
   }
 
+  get regimeIva() { return this.#regimeIva; }
+  /** Quem emite, para copiar para o documento: se a escola mudar de morada, a factura antiga mantém a que tinha. */
+  get emissor() { return Object.freeze({ nif: this.#nif.valor, nome: this.#nomeFiscal, morada: this.#moradaFiscal }); }
+
   /**
    * O que ainda falta para a escola poder facturar, pela ordem em que se trata. Lista vazia: nada, do lado dos dados.
    * @param {DadosFiscais|null} dados null se a escola ainda não os gravou

@@ -1,0 +1,243 @@
+import { conflito, regra } from '../partilhado/erros.js';
+import { Dinheiro } from '../partilhado/Dinheiro.js';
+import { ClienteFiscal } from './ClienteFiscal.js';
+import { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
+import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
+import { TotaisFiscais } from './TotaisFiscais.js';
+
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const NATUREZAS = Object.freeze(['anulacao', 'rectificacao']);
+const MOTIVO_MAXIMO = 60; // o que a AGT aceita
+
+/**
+ * Um documento fiscal: factura-recibo (FR), factura (FT), recibo (RG) ou nota de crédito (NC). Nasce fechado, com o
+ * número da série, e nunca mais muda: só o estado avança. Corrigir ou anular é sempre emitir outro documento.
+ *
+ * Emite-se pelas três fábricas (emitirFactura, emitirRecibo, emitirNotaCredito), que confirmam tudo antes de gastar um
+ * número. O construtor serve também para o ler da base de dados.
+ */
+export class DocumentoFiscal {
+  #tipo;
+  #numero;
+  #data;
+  #estabelecimentoId;
+  #contingencia;
+  #emissor;
+  #cliente;
+  #linhas;
+  #documentos;
+  #totais;
+  #corrige;
+  #referencia;
+  #natureza;
+  #motivo;
+  #estado;
+  #aviso;
+  #erros;
+
+  /**
+   * @param {{ tipo: string|TipoDocumentoFiscal, numero: string, data: string, estabelecimentoId: string, contingencia?: boolean,
+   *   emissor: { nif: string, nome: string, morada: string }, cliente: ClienteFiscal, linhas?: import('./LinhaFiscal.js').LinhaFiscal[],
+   *   documentos?: { numero: string, data: string, totais: TotaisFiscais }[], corrige?: string|null, referencia?: string|null,
+   *   natureza?: string|null, motivo?: string|null, estado?: string, aviso?: string|null,
+   *   erros?: { codigo: string, descricao: string }[] }} dados
+   *   data em aaaa-mm-dd; documentos: num recibo, o que ele paga (uma nota de crédito entra com os totais negativos);
+   *   corrige: o número do rejeitado que este substitui; referencia: numa nota de crédito, o número da factura
+   */
+  constructor({ tipo, numero, data, estabelecimentoId, contingencia = false, emissor, cliente, linhas = [], documentos = [], corrige = null,
+    referencia = null, natureza = null, motivo = null, estado = 'por_assinar', aviso = null, erros = [] }) {
+    this.#tipo = TipoDocumentoFiscal.de(tipo);
+    if (!DATA.test(data)) throw new TypeError(`Data do documento inválida: ${data}`);
+    if (!(cliente instanceof ClienteFiscal)) throw new TypeError('O documento fiscal precisa de um ClienteFiscal.');
+    if (!emissor?.nif || !emissor.nome || !emissor.morada) throw new TypeError('O documento fiscal precisa do NIF, do nome e da morada da escola.');
+    if (this.#tipo.recibo ? linhas.length || !documentos.length : documentos.length || !linhas.length) {
+      throw regra(this.#tipo.recibo ? 'Um recibo leva as facturas que paga e não leva linhas.' : `Uma ${this.#tipo.nome.toLowerCase()} tem de ter pelo menos uma linha.`);
+    }
+    if (this.#tipo.credito) {
+      if (!referencia || !NATUREZAS.includes(natureza)) throw new TypeError('Uma nota de crédito indica a factura e se a anula ou rectifica.');
+      if (!motivo || motivo.length > MOTIVO_MAXIMO) throw regra(`Indique o motivo da nota de crédito, até ${MOTIVO_MAXIMO} caracteres.`);
+    } else if (referencia || natureza || motivo) throw new TypeError(`Um documento ${this.#tipo} não rectifica outro.`);
+    if (linhas.some((l) => (l.ordemOriginal !== null) !== this.#tipo.credito)) {
+      throw regra('As linhas de uma nota de crédito vêm da factura, e uma factura não leva linhas de nota de crédito.');
+    }
+    this.#totais = TotaisFiscais.somar((this.#tipo.recibo ? documentos : linhas).map((x) => x.totais));
+    // A AGT recusa um documento em que nada se factura (por exemplo, uma propina com 100% de desconto)
+    if (!this.#totais.liquido.positivo) throw regra('Não há nada a facturar: o total tem de ser maior do que zero.');
+    this.#numero = numero;
+    this.#data = data;
+    this.#estabelecimentoId = estabelecimentoId;
+    this.#contingencia = contingencia;
+    this.#emissor = Object.freeze({ nif: emissor.nif, nome: emissor.nome, morada: emissor.morada });
+    this.#cliente = cliente;
+    this.#linhas = Object.freeze([...linhas]);
+    this.#documentos = Object.freeze(documentos.map((d) => Object.freeze({ numero: d.numero, data: d.data, totais: d.totais })));
+    this.#corrige = corrige;
+    this.#referencia = referencia;
+    this.#natureza = natureza;
+    this.#motivo = motivo;
+    this.#estado = EstadoDocumentoFiscal.de(estado);
+    this.#aviso = aviso;
+    this.#erros = Object.freeze(erros.map((e) => Object.freeze({ codigo: e.codigo, descricao: e.descricao })));
+  }
+
+  // ------------------------------------------------------------------ Emitir
+
+  /**
+   * Uma factura-recibo ou uma factura.
+   * @param {{ tipo: string, serie: import('./Serie.js').Serie, data: string, escola: import('./DadosFiscais.js').DadosFiscais,
+   *   cliente: ClienteFiscal, linhas: import('./LinhaFiscal.js').LinhaFiscal[], corrige?: DocumentoFiscal|null }} dados
+   *   data: a do servidor, em Luanda; corrige: o documento rejeitado pela AGT que este vem substituir
+   */
+  static emitirFactura({ tipo, serie, data, escola, cliente, linhas, corrige = null }) {
+    if (!TipoDocumentoFiscal.de(tipo).factura) throw new TypeError(`${tipo} não é uma factura.`);
+    return DocumentoFiscal.#emitir({ tipo, serie, data, escola, cliente, linhas, corrige });
+  }
+
+  /**
+   * O recibo de uma ou mais facturas (FT) do mesmo cliente, pagas por inteiro. As notas de crédito já passadas sobre elas
+   * abatem no recibo: quem chama traz todas.
+   * @param {{ serie: import('./Serie.js').Serie, data: string, escola: import('./DadosFiscais.js').DadosFiscais, facturas: DocumentoFiscal[],
+   *   notasCredito?: DocumentoFiscal[], corrige?: DocumentoFiscal|null }} dados
+   */
+  static emitirRecibo({ serie, data, escola, facturas, notasCredito = [], corrige = null }) {
+    if (!facturas.length) throw regra('Um recibo tem de ter pelo menos uma factura.');
+    const pagos = [...facturas, ...notasCredito];
+    if (new Set(pagos.map((d) => d.numero)).size !== pagos.length) throw regra('A mesma factura não pode entrar duas vezes no recibo.');
+    const [{ cliente }] = facturas;
+    for (const f of facturas) {
+      if (f.tipo !== TipoDocumentoFiscal.FT) throw regra(`Só uma factura (FT) leva recibo, e ${f.numero} não é.`);
+      if (!cliente.mesmoQue(f.cliente)) throw regra('Um recibo só junta facturas do mesmo cliente.');
+    }
+    for (const n of notasCredito) {
+      if (!n.tipo.credito || !facturas.some((f) => f.numero === n.referencia)) throw regra(`${n.numero} não é uma nota de crédito destas facturas.`);
+    }
+    for (const d of pagos) {
+      if (!d.estado.activo) throw conflito(`${d.numero} está ${d.estado.nome} e não pode entrar no recibo.`);
+      d.#exigirAntesDe(data);
+      d.#exigirDaEscola(escola);
+    }
+    return DocumentoFiscal.#emitir({ tipo: TipoDocumentoFiscal.RG, serie, data, escola, cliente, corrige,
+      documentos: pagos.map((d) => ({ numero: d.numero, data: d.data, totais: d.tipo.credito ? d.totais.simetrico() : d.totais })) });
+  }
+
+  /**
+   * Uma nota de crédito sobre uma factura válida. Sem «partes», anula-a toda; com elas, rectifica para menos.
+   * O limite conta-se linha a linha e sem o imposto, como na AGT: o IVA de cada devolução arredonda para cima, por isso
+   * o de várias notas parciais pode passar em cêntimos o da factura.
+   * @param {{ serie: import('./Serie.js').Serie, data: string, escola: import('./DadosFiscais.js').DadosFiscais, original: DocumentoFiscal,
+   *   motivo: string, partes?: { ordem: number, quantidade?: number, precoBase?: Dinheiro }[]|null, anteriores?: DocumentoFiscal[],
+   *   corrige?: DocumentoFiscal|null }} dados
+   *   ordem: a posição da linha na factura, a contar de 1; anteriores: todas as notas de crédito já passadas sobre a factura
+   */
+  static emitirNotaCredito({ serie, data, escola, original, motivo, partes = null, anteriores = [], corrige = null }) {
+    if (!original.tipo.factura) throw regra(`Só uma factura leva nota de crédito, e ${original.numero} não é.`);
+    if (!original.estado.valido) throw conflito(`${original.numero} está ${original.estado.nome}: só um documento válido na AGT leva nota de crédito.`);
+    original.#exigirAntesDe(data);
+    original.#exigirDaEscola(escola);
+    if (anteriores.some((n) => n.referencia !== original.numero)) throw new TypeError('Há uma nota de crédito que não é desta factura.');
+    // Uma nota rejeitada pela AGT não existe para efeitos fiscais
+    const contam = anteriores.filter((n) => n.estado.activo);
+    if (!partes && contam.length) {
+      throw conflito(`${original.numero} já tem a nota de crédito ${contam[0].numero}. Para a anular toda, trate primeiro essa nota.`);
+    }
+    if (corrige && corrige.referencia !== original.numero) throw regra(`${corrige.numero} não é uma nota de crédito desta factura.`);
+
+    const linhas = (partes ?? original.linhas.map((_, i) => ({ ordem: i + 1 }))).map(({ ordem, ...parte }) => {
+      const linha = original.linhas[ordem - 1];
+      if (!linha) throw new TypeError(`A factura ${original.numero} não tem a linha ${ordem}.`);
+      return linha.paraCredito(ordem, parte);
+    });
+    original.linhas.forEach((linha, i) => {
+      const devolvido = [...contam.flatMap((n) => n.linhas), ...linhas].filter((l) => l.ordemOriginal === i + 1).map((l) => l.totais.liquido);
+      if (Dinheiro.somar(devolvido).centimos > linha.totais.liquido.centimos) {
+        throw regra(`As notas de crédito não podem devolver mais do que a linha «${linha.descricao}» tem na factura.`);
+      }
+    });
+    return DocumentoFiscal.#emitir({ tipo: TipoDocumentoFiscal.NC, serie, data, escola, cliente: original.cliente, linhas, corrige,
+      referencia: original.numero, natureza: partes ? 'rectificacao' : 'anulacao', motivo: String(motivo ?? '').trim() });
+  }
+
+  static #emitir({ tipo, serie, data, escola, cliente, corrige, ...resto }) {
+    if (corrige) {
+      if (!corrige.estado.rejeitado) throw conflito(`${corrige.numero} está ${corrige.estado.nome}: só se substitui um documento rejeitado pela AGT.`);
+      if (corrige.tipo !== TipoDocumentoFiscal.de(tipo)) throw regra(`${corrige.numero} só se substitui por um documento do mesmo tipo.`);
+      corrige.#exigirAntesDe(data);
+      corrige.#exigirDaEscola(escola);
+    }
+    serie.exigirQueSirva(tipo, data);
+    const documento = new DocumentoFiscal({ ...resto, tipo, numero: serie.proximoNumero, data, cliente, estabelecimentoId: serie.estabelecimentoId,
+      contingencia: serie.contingencia, emissor: escola.emissor, corrige: corrige?.numero ?? null });
+    serie.atribuirNumero(tipo, data); // só agora: um documento recusado não gasta número
+    return documento;
+  }
+
+  #exigirAntesDe(data) {
+    if (this.#data > data) throw regra(`A data não pode ser anterior à de ${this.#numero} (${this.#data}).`);
+  }
+
+  #exigirDaEscola(escola) {
+    if (this.#emissor.nif !== escola.emissor.nif) throw regra(`${this.#numero} foi emitido com outro NIF.`);
+  }
+
+  // ------------------------------------------------------------------ Ler
+
+  get tipo() { return this.#tipo; }
+  get numero() { return this.#numero; }
+  get data() { return this.#data; }
+  get estabelecimentoId() { return this.#estabelecimentoId; }
+  /** Emitido numa série de contingência, sem ligação à AGT. */
+  get contingencia() { return this.#contingencia; }
+  get emissor() { return this.#emissor; }
+  get cliente() { return this.#cliente; }
+  get linhas() { return this.#linhas; }
+  /** Num recibo, os documentos que ele paga. */
+  get documentos() { return this.#documentos; }
+  get totais() { return this.#totais; }
+  /** O número do documento rejeitado que este substitui. */
+  get corrige() { return this.#corrige; }
+  /** Numa nota de crédito, o número da factura. */
+  get referencia() { return this.#referencia; }
+  /** Numa nota de crédito: 'anulacao' ou 'rectificacao'. */
+  get natureza() { return this.#natureza; }
+  get motivo() { return this.#motivo; }
+  get estado() { return this.#estado; }
+  /** O aviso da AGT num documento válido com penalização. */
+  get aviso() { return this.#aviso; }
+  /** Os erros com que a AGT o rejeitou, com a descrição que ela deu. */
+  get erros() { return this.#erros; }
+
+  // ------------------------------------------------------------------ Estado
+
+  assinar() { this.#estado = this.#estado.assinar(); return this.#estado; }
+  /** A AGT recebeu o pedido. */
+  enviar() { this.#estado = this.#estado.enviar(); return this.#estado; }
+  /** Falta resolver a chave ou a série da escola; o documento está bem. */
+  parar() { this.#estado = this.#estado.parar(); return this.#estado; }
+  retomar() { this.#estado = this.#estado.retomar(); return this.#estado; }
+
+  /** @param {{ aviso?: string|null }} [resposta] aviso: só se a AGT o validou com penalização */
+  validar({ aviso = null } = {}) {
+    this.#estado = this.#estado.validar();
+    this.#aviso = aviso;
+    return this.#estado;
+  }
+
+  /** @param {{ codigo: string, descricao: string }[]} erros os que a AGT devolveu */
+  rejeitar(erros) {
+    if (!erros?.length) throw new TypeError('Um documento rejeitado guarda os erros que a AGT devolveu.');
+    this.#estado = this.#estado.rejeitar();
+    this.#erros = Object.freeze(erros.map((e) => Object.freeze({ codigo: e.codigo, descricao: e.descricao })));
+    return this.#estado;
+  }
+
+  /**
+   * Só uma nota de crédito que o anule todo, já válida na AGT: se ela for rejeitada, este documento continua a valer.
+   * @param {DocumentoFiscal} nota
+   */
+  anular(nota) {
+    if (nota.natureza !== 'anulacao' || nota.referencia !== this.#numero) throw regra(`${nota.numero} não anula ${this.#numero}.`);
+    if (!nota.estado.valido) throw conflito(`A nota de crédito ${nota.numero} ainda não é válida na AGT.`);
+    this.#estado = this.#estado.anular();
+    return this.#estado;
+  }
+}
