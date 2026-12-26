@@ -1,9 +1,14 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { actualizar, inserir } from '../util/sql.js';
 
+// As rubricas que ainda podem ir para uma factura: as activas do ano lectivo activo e, de qualquer ano, as que têm
+// cobranças por pagar (uma dívida antiga factura-se quando for paga)
+const SQL_EM_USO = `((r.activa AND al.activo) OR EXISTS (
+  SELECT 1 FROM cobrancas c WHERE c.escola_id = r.escola_id AND c.rubrica_id = r.id AND c.estado = 'pendente'))`;
+
 /**
  * O SQL da facturação electrónica: o interruptor da escola (escolas.facturacao_electronica), os dados fiscais
- * (fiscal_escolas) e os estabelecimentos (fiscal_estabelecimentos). As mesmas consultas servem fora e dentro de uma
+ * (fiscal_escolas), os estabelecimentos (fiscal_estabelecimentos) e o IVA das rubricas. As mesmas consultas servem fora e dentro de uma
  * transacção. A escola vai sempre como parâmetro, além da RLS. Responsabilidade única: só ler e gravar.
  */
 export class ConsultasFacturacao {
@@ -62,6 +67,32 @@ export class ConsultasFacturacao {
   actualizarEstabelecimento(id, escolaId, linha, utilizadorId) {
     return actualizar(this.#executor, 'fiscal_estabelecimentos', { id, escolaId },
       { ...linha, actualizado_por: utilizadorId, actualizado_em: new Date() });
+  }
+
+  /** As rubricas em uso na escola, das mais recentes para as mais antigas; as propinas primeiro. */
+  rubricasEmUso(escolaId) {
+    return this.#q(`
+      SELECT r.id, r.nome, r.tipo, r.valor, r.tipo_operacao, r.tratamento_iva, al.designacao AS ano_lectivo, cc.designacao AS classe
+      FROM rubricas r JOIN anos_lectivos al ON al.id = r.ano_lectivo_id
+      LEFT JOIN classes cl ON cl.id = r.classe_id LEFT JOIN classes_catalogo cc ON cc.codigo = cl.codigo
+      WHERE r.escola_id = $1 AND ${SQL_EM_USO}
+      ORDER BY al.designacao DESC, r.tipo DESC, r.nome, cc.ordem, r.id`, [escolaId]);
+  }
+
+  /** Quantas rubricas em uso ainda não têm o tipo de operação e o IVA. */
+  async rubricasPorConfirmar(escolaId) {
+    return (await this.#um(`SELECT count(*)::int AS n FROM rubricas r JOIN anos_lectivos al ON al.id = r.ano_lectivo_id
+                            WHERE r.escola_id = $1 AND r.tipo_operacao IS NULL AND ${SQL_EM_USO}`, [escolaId])).n;
+  }
+
+  /** As rubricas pedidas que são da escola, bloqueadas (sempre pela mesma ordem, para duas gravações não se travarem). */
+  rubricasParaAlterar(ids, escolaId) {
+    return this.#q(`SELECT id, nome, tipo_operacao, tratamento_iva FROM rubricas
+                    WHERE id = ANY($1::uuid[]) AND escola_id = $2 ORDER BY id FOR UPDATE`, [ids, escolaId]);
+  }
+
+  gravarFiscalidadeRubrica(id, escolaId, linha) {
+    return actualizar(this.#executor, 'rubricas', { id, escolaId }, linha);
   }
 }
 

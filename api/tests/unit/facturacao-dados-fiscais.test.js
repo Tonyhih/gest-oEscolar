@@ -50,6 +50,7 @@ describe('DadosFiscais', () => {
     expect(DadosFiscais.emFalta(new DadosFiscais(DADOS), [sede()])).toEqual(['codigo_actividade', 'adesao_agt', 'codigo_estabelecimento']);
     expect(DadosFiscais.emFalta(completos, [sede({ codigoAgt: '1', activo: false })])).toEqual(['estabelecimento']);
     expect(DadosFiscais.emFalta(completos, [sede({ codigoAgt: '1' })])).toEqual([]);
+    expect(DadosFiscais.emFalta(completos, [sede({ codigoAgt: '1' })], 2)).toEqual(['rubricas']);
   });
 });
 
@@ -71,6 +72,7 @@ function facturacaoFalsa({ ligada = true, dados = null, estabelecimentos = [] } 
     dadosFiscais: async () => dados,
     gravarDadosFiscais: async (escolaId, linha, por) => { registo.gravados.push({ escolaId, linha, por }); dados = { ...linha, ambiente: 'simulado' }; },
     estabelecimentos: async () => estabelecimentos,
+    rubricasPorConfirmar: async () => 0,
     estabelecimento: async (id) => estabelecimentos.find((e) => e.id === id) ?? null,
     estabelecimentoRepetido: async (_escola, linha, excepto) => estabelecimentos.find((e) => e.id !== excepto
       && (e.nome.toLowerCase() === linha.nome.toLowerCase() || (e.codigo_agt && e.codigo_agt === linha.codigo_agt))) ?? null,

@@ -56,9 +56,10 @@ export class DadosFiscais {
    * O que ainda falta para a escola poder facturar, pela ordem em que se trata. Lista vazia: nada, do lado dos dados.
    * @param {DadosFiscais|null} dados null se a escola ainda não os gravou
    * @param {import('./Estabelecimento.js').Estabelecimento[]} estabelecimentos
+   * @param {number} [rubricasPorConfirmar] rubricas em uso sem o tipo de operação e o IVA
    * @returns {string[]} códigos estáveis para o front-end
    */
-  static emFalta(dados, estabelecimentos) {
+  static emFalta(dados, estabelecimentos, rubricasPorConfirmar = 0) {
     const falta = [];
     if (!dados) falta.push('dados_fiscais');
     else {
@@ -68,6 +69,7 @@ export class DadosFiscais {
     const activos = estabelecimentos.filter((e) => e.activo);
     if (!activos.length) falta.push('estabelecimento');
     else if (!activos.some((e) => e.prontoParaFacturar)) falta.push('codigo_estabelecimento');
+    if (rubricasPorConfirmar) falta.push('rubricas');
     return falta;
   }
 }

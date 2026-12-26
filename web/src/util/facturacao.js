@@ -14,4 +14,26 @@ export const EM_FALTA = {
   adesao_agt: 'Aderir à facturação electrónica na AGT e indicar aqui a data.',
   estabelecimento: 'Registar pelo menos um estabelecimento activo.',
   codigo_estabelecimento: 'Indicar o código que a AGT deu ao estabelecimento.',
+  rubricas: 'Dizer o que é cada rubrica do preçário e que IVA leva.',
 };
+
+/**
+ * O que uma rubrica pode ser: junta o tipo de operação da AGT e o tratamento de IVA numa só escolha, para o director
+ * não ter de conhecer os códigos. São as combinações que a API aceita (dominio/facturacao/FiscalidadeRubrica.js).
+ */
+export const FISCALIDADES = [
+  { tipoOperacao: 'SE', tratamentoIva: 'isento_ensino', texto: 'Ensino (propina, matrícula, emolumento): isento' },
+  { tipoOperacao: 'SE', tratamentoIva: 'taxa_normal', texto: 'Ensino sem direito à isenção: 14%' },
+  { tipoOperacao: 'TB', tratamentoIva: 'isento_livros', texto: 'Livros: isento' },
+  { tipoOperacao: 'TB', tratamentoIva: 'taxa_normal', texto: 'Uniformes, material e outros bens: 14%' },
+  { tipoOperacao: 'STP', tratamentoIva: 'isento_transporte', texto: 'Transporte colectivo de passageiros: isento' },
+  { tipoOperacao: 'STP', tratamentoIva: 'taxa_normal', texto: 'Outro transporte de alunos: 14%' },
+  { tipoOperacao: 'SHS', tratamentoIva: 'taxa_normal', texto: 'Refeições e alojamento: 14%' },
+  { tipoOperacao: 'SG', tratamentoIva: 'taxa_normal', texto: 'Outro serviço: 14%' },
+];
+
+/** O valor da escolha numa lista ('' se a rubrica não tiver). */
+export const chaveFiscalidade = (f) => (f ? `${f.tipoOperacao}|${f.tratamentoIva}` : '');
+
+/** O que a linha da factura vai dizer do IVA. */
+export const textoImposto = (i) => (i.mencao ? `${i.mencao} (${i.codigoIsencao})` : `IVA de ${i.taxa}%`);

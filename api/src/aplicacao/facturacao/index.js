@@ -6,8 +6,10 @@ import { ObterDadosFiscais } from './ObterDadosFiscais.js';
 import { GravarDadosFiscais } from './GravarDadosFiscais.js';
 import { CriarEstabelecimento } from './CriarEstabelecimento.js';
 import { ActualizarEstabelecimento } from './ActualizarEstabelecimento.js';
+import { ListarRubricasFiscais } from './ListarRubricasFiscais.js';
+import { GravarRubricasFiscais } from './GravarRubricasFiscais.js';
 
-export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento };
+export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento, ListarRubricasFiscais, GravarRubricasFiscais };
 
 const UM_DIA = 24 * 60 * 60 * 1000;
 
@@ -27,5 +29,7 @@ export function casosDeUsoFacturacao(ligacao) {
     get gravar() { return new GravarDadosFiscais(deps); },
     get criarEstabelecimento() { return new CriarEstabelecimento(deps); },
     get actualizarEstabelecimento() { return new ActualizarEstabelecimento(deps); },
+    get rubricas() { return new ListarRubricasFiscais(deps); },
+    get gravarRubricas() { return new GravarRubricasFiscais(deps); },
   };
 }

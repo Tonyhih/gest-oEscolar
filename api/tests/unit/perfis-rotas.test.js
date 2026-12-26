@@ -186,6 +186,8 @@ const TABELA = [
   ['PUT', '/facturacao/dados-fiscais', 'facturacao.configurar', ['director']],
   ['POST', '/facturacao/estabelecimentos', 'facturacao.configurar', ['director']],
   ['PATCH', '/facturacao/estabelecimentos/:id', 'facturacao.configurar', ['director']],
+  ['GET', '/facturacao/rubricas', 'facturacao.configurar', ['director']],
+  ['PUT', '/facturacao/rubricas', 'facturacao.configurar', ['director']],
   ['GET', '/pedidos-documentos', 'pedidosDocumentos.gerir', ['director', 'secretaria', 'subdirector_administrativo']],
   ['POST', '/pedidos-documentos', 'pedidosDocumentos.gerir', ['director', 'secretaria', 'subdirector_administrativo']],
   ['PATCH', '/pedidos-documentos/:id', 'pedidosDocumentos.gerir', ['director', 'secretaria', 'subdirector_administrativo']],

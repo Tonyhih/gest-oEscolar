@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { data, texto } from './comum.js';
-import { DadosFiscais } from '../dominio/facturacao/index.js';
+import { data, texto, uuid } from './comum.js';
+import { DadosFiscais, FiscalidadeRubrica } from '../dominio/facturacao/index.js';
 
 // Como nos outros esquemas, os campos desconhecidos descartam-se: «ambiente» ou «escolaId» enviados pelo cliente
 // nunca chegam aos casos de uso. A forma do NIF confirma-a o domínio (Nif).
@@ -20,6 +20,15 @@ export const estabelecimento = z.object({ nome: texto(2, 120), morada: texto(5, 
 export const actualizarEstabelecimento = z.object({
   nome: texto(2, 120).optional(), morada: texto(5, 300).optional(), codigoAgt, activo: z.boolean().optional(),
 }).refine((d) => Object.values(d).some((v) => v !== undefined), 'Indique o que muda.');
+
+/** O tipo de operação e o IVA de uma ou mais rubricas, gravados de uma vez. */
+export const rubricas = z.object({
+  rubricas: z.array(z.object({
+    id: uuid,
+    tipoOperacao: z.enum(FiscalidadeRubrica.TIPOS_OPERACAO, 'Escolha o tipo de operação.'),
+    tratamentoIva: z.enum(FiscalidadeRubrica.TRATAMENTOS, 'Escolha o tratamento de IVA.'),
+  })).min(1).max(500).refine((l) => new Set(l.map((r) => r.id)).size === l.length, 'A mesma rubrica aparece duas vezes.'),
+});
 
 /** O interruptor do módulo numa escola (só a plataforma). */
 export const interruptor = z.object({ ligada: z.boolean() }).strict();

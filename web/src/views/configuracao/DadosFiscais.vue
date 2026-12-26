@@ -4,6 +4,7 @@ import { facturacao as recursoFacturacao } from '@/api/recursos/facturacao.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import RubricasFiscais from '@/views/configuracao/RubricasFiscais.vue';
 import { EM_FALTA, MODOS, REGIMES_IVA } from '@/util/facturacao.js';
 import { vRotulos } from '@/directivas/rotulos.js';
 import { mostrarNoEcra } from '@/util/ecra.js';
@@ -158,6 +159,8 @@ async function alternar(e) {
           </div>
         </form>
       </section>
+
+      <RubricasFiscais :regime="dados.dados?.regimeIva" @gravado="recarregar" />
     </template>
   </EstadoPedido>
 </template>

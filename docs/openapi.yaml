@@ -930,6 +930,40 @@ paths:
         '403': { description: Sem permissão ou módulo desligado nesta escola }
         '404': { description: Não existe nesta escola }
         '409': { description: Nome ou código já usado noutro estabelecimento da escola }
+  /facturacao/rubricas:
+    get:
+      tags: [Facturação electrónica]
+      summary: 'Rubricas em uso (activas do ano lectivo activo e as que têm cobranças por pagar), com o tipo de operação e o IVA: { regimeIva, rubricas: [{ id, nome, tipo, valor, classe, anoLectivo, fiscalidade, sugestao, naFactura }] } (RF107) – DE'
+      responses:
+        '200': { description: 'fiscalidade é null enquanto o director não a confirmar; naFactura ({ taxa, codigoIsencao, mencao }) depende do regime de IVA da escola' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+    put:
+      tags: [Facturação electrónica]
+      summary: 'Gravar o tipo de operação e o IVA de uma ou mais rubricas, todas ou nenhuma; devolve a lista actualizada (RF107) – DE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rubricas]
+              properties:
+                rubricas:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [id, tipoOperacao, tratamentoIva]
+                    properties:
+                      id: { type: string, format: uuid }
+                      tipoOperacao: { type: string, enum: [SE, TB, STP, SHS, SG] }
+                      tratamentoIva: { type: string, enum: [isento_ensino, isento_livros, isento_transporte, taxa_normal] }
+      responses:
+        '200': { description: Gravadas }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { description: Uma das rubricas não existe nesta escola }
+        '422': { description: A isenção não serve para o tipo de operação }
   /plataforma/escolas/{id}/logotipo:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

@@ -11,7 +11,8 @@ export class ObterDadosFiscais extends CasoDeUsoFacturacao {
     return {
       dados: camel(dados),
       estabelecimentos: camel(estabelecimentos),
-      emFalta: DadosFiscais.emFalta(dados && DadosFiscais.daLinha(dados), estabelecimentos.map((e) => Estabelecimento.daLinha(e))),
+      emFalta: DadosFiscais.emFalta(dados && DadosFiscais.daLinha(dados), estabelecimentos.map((e) => Estabelecimento.daLinha(e)),
+        await this.consultas.rubricasPorConfirmar(u.escolaId)),
     };
   }
 }

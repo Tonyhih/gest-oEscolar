@@ -22,4 +22,10 @@ export class FacturacaoController {
   actualizarEstabelecimento = async (req, res) => {
     res.json(await this.#casos(req.bd).actualizarEstabelecimento.executar(req.utilizador, req.dados.params.id, req.dados.body));
   };
+
+  rubricas = async (req, res) => { res.json(await this.#casos(req.bd).rubricas.executar(req.utilizador)); };
+
+  gravarRubricas = async (req, res) => {
+    res.json(await this.#casos(req.bd).gravarRubricas.executar(req.utilizador, req.dados.body.rubricas));
+  };
 }

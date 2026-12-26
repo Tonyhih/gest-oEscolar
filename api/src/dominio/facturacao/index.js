@@ -2,3 +2,4 @@
 export { Nif } from './Nif.js';
 export { DadosFiscais } from './DadosFiscais.js';
 export { Estabelecimento } from './Estabelecimento.js';
+export { FiscalidadeRubrica } from './FiscalidadeRubrica.js';

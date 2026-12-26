@@ -12,6 +12,7 @@ const recurso = {
   gravarDadosFiscais: vi.fn(async (d) => ({ ...structuredClone(resposta), dados: { ...DADOS, ...d } })),
   criarEstabelecimento: vi.fn(async (d) => ({ id: 's2', activo: true, ...d })),
   actualizarEstabelecimento: vi.fn(async (id, d) => ({ ...SEDE, id, ...d })),
+  rubricas: vi.fn(async () => ({ regimeIva: null, rubricas: [] })),
 };
 vi.mock('@/api/recursos/facturacao.js', () => ({ facturacao: recurso }));
 const obterEscola = vi.fn();

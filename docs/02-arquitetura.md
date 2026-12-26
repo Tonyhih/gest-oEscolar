@@ -309,6 +309,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET · PUT | `/facturacao/dados-fiscais` | DE | RF106 | 200, 400, 403 (módulo desligado), 422 |
 | POST | `/facturacao/estabelecimentos` | DE | RF106 | 201, 400, 403, 409 |
 | PATCH | `/facturacao/estabelecimentos/:id` | DE | RF106 | 200, 400, 403, 404, 409 |
+| GET · PUT | `/facturacao/rubricas` | DE | RF107 | 200, 400, 403, 404 (rubrica de outra escola: não grava nenhuma), 422 |
 
 ### Documentos e histórico escolar
 | Método | Caminho | Perfis | RF | Respostas |
@@ -323,7 +324,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET, POST | `/financas/rubricas` | SE / DE | RF57 | 200 / 201, 422 |
-| PATCH | `/financas/rubricas/:id` | DE | RF57 | 200, 404 |
+| PATCH | `/financas/rubricas/:id` | DE | RF57 | 200, 404, 422 (mudar o nome de uma rubrica já facturada) |
 | POST | `/financas/rubricas/:id/gerar` | DE | RF58 | 200, 422 |
 | GET | `/alunos/:id/financas` | SE, DE | RF60 | 200, 404 |
 | POST | `/alunos/:id/cobrancas` | SE, DE | RF59 | 201, 422 |
