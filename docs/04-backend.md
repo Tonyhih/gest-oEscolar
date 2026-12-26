@@ -29,6 +29,7 @@
 | Distribuição e autorizações | `/distribuicao`, `/escola/autorizacao-turmas`, `/utilizadores/importar` | RF101–RF103 |
 | Documentos | mini-pauta, termo, certificados (prévia e rascunho), declarações, histórico escolar, reimpressão | RF46–RF48, RF55, RF56 |
 | Pagamentos | `/financas/rubricas` (+ `/gerar`), `/alunos/:id/financas`, `…/cobrancas`, `…/pagamentos`, `/pagamentos/:id/recibo`, anulações, `/financas/dividas`, `/financas/resumo` | RF57–RF62 |
+| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/plataforma/escolas/:id/facturacao` | RF106 |
 | Portal | `/portal/educandos`, `/portal/alunos/:id`, `/portal/pagamentos/:id/recibo`, `/portal/avisos` | RF51, RF54, RF63, RF66, RF67 |
 | Auditoria | `/auditoria` | RF39 |
 | Estágio e TFC (13.ª) | `/estagios`, `/estagios/:id`, `/estagios/:id/tfc` | RF40–RF43 |

@@ -34,6 +34,7 @@ export class PerfilDirector extends PerfilEquipa {
       ...super.accoes(),
       // Só o director
       'utilizadores.gerir', 'auditoria.ver', 'anosLectivos.activar', 'escola.autorizarTurmas',
+      'facturacao.configurar',
       // Direcção pedagógica
       'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',

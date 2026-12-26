@@ -38,7 +38,8 @@ export class ConsultasEscola {
     return this.#um(`
       SELECT id, nome, codigo, provincia, municipio, natureza, ciclos, decreto_criacao, limite_aviso_faltas,
              propinas_no_portal_aluno, telefone, email_contacto, morada, horario_atendimento, instrucoes_pagamento,
-             subpedagogico_cria_turmas, subadministrativo_cria_turmas, secretaria_cria_planos, visto_nome, formula_cfc_tecnico, certificado_mostra_nascimento
+             subpedagogico_cria_turmas, subadministrativo_cria_turmas, secretaria_cria_planos, visto_nome, formula_cfc_tecnico, certificado_mostra_nascimento,
+             facturacao_electronica
       FROM escolas WHERE id = $1`, [escolaId]);
   }
 

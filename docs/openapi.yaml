@@ -30,6 +30,8 @@ tags:
   - name: Assiduidade
   - name: Estágio
   - name: Pagamentos
+  - name: Facturação electrónica
+    description: Em preparação; só nas escolas com o módulo ligado
   - name: Auditoria
 
 paths:
@@ -845,6 +847,89 @@ paths:
       responses:
         '200': { description: Escola actualizada }
         '400': { description: 'Província fora da lista ou município de outra província' }
+  /plataforma/escolas/{id}/facturacao:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Plataforma]
+      summary: 'Ligar ou desligar a facturação electrónica da escola (RF106), desligada por omissão; desligar não apaga os dados fiscais – só AP. GET /escola e GET /plataforma/escolas devolvem facturacaoElectronica'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ligada], properties: { ligada: { type: boolean } } }
+      responses:
+        '200': { description: '{ escolaId, facturacaoElectronica }' }
+        '404': { description: Escola não encontrada }
+  /facturacao/dados-fiscais:
+    get:
+      tags: [Facturação electrónica]
+      summary: 'Dados fiscais da escola do utilizador, estabelecimentos e o que falta para facturar ({ dados, estabelecimentos, emFalta }) (RF106) – DE'
+      responses:
+        '200': { description: 'dados é null se ainda não foram gravados' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+    put:
+      tags: [Facturação electrónica]
+      summary: 'Gravar os dados fiscais da escola do utilizador; o ambiente (simulado) não se muda aqui (RF106) – DE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nif, nomeFiscal, moradaFiscal, regimeIva]
+              properties:
+                nif: { type: string, description: '10 algarismos ou, em nome individual, o número do B.I.', example: '5000000001' }
+                nomeFiscal: { type: string }
+                moradaFiscal: { type: string }
+                regimeIva: { type: string, enum: [geral, simplificado, exclusao] }
+                codigoActividade: { type: string, nullable: true, example: '85100' }
+                adesaoAgtEm: { type: string, format: date, nullable: true }
+                modo: { type: string, enum: [factura_recibo, factura_e_recibo], default: factura_recibo }
+      responses:
+        '200': { description: 'O mesmo que GET' }
+        '400': { description: Dados inválidos }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '422': { description: NIF sem a forma certa ou adesão no futuro }
+  /facturacao/estabelecimentos:
+    post:
+      tags: [Facturação electrónica]
+      summary: Registar um estabelecimento da escola (RF106) – DE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, morada]
+              properties:
+                nome: { type: string }
+                morada: { type: string }
+                codigoAgt: { type: string, nullable: true }
+      responses:
+        '201': { description: Criado }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '409': { description: Nome ou código já usado noutro estabelecimento da escola }
+  /facturacao/estabelecimentos/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Facturação electrónica]
+      summary: 'Alterar um estabelecimento ou deixar de o usar (activo: false); não se apaga (RF106) – DE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nome: { type: string }
+                morada: { type: string }
+                codigoAgt: { type: string, nullable: true }
+                activo: { type: boolean }
+      responses:
+        '200': { description: Alterado }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { description: Não existe nesta escola }
+        '409': { description: Nome ou código já usado noutro estabelecimento da escola }
   /plataforma/escolas/{id}/logotipo:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

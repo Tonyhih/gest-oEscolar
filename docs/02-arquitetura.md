@@ -302,6 +302,14 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | PUT | `/escola/autorizacao-turmas` | DE | RF102 | 200, 400 |
 | POST | `/utilizadores/importar` | DE | RF101 | 201 (criados e recusadas), 400 |
 
+### Facturação electrónica (em preparação)
+| Método | Caminho | Perfis | RF | Respostas |
+|---|---|---|---|---|
+| PUT | `/plataforma/escolas/:id/facturacao` | AP | RF106 | 200, 400, 404 |
+| GET · PUT | `/facturacao/dados-fiscais` | DE | RF106 | 200, 400, 403 (módulo desligado), 422 |
+| POST | `/facturacao/estabelecimentos` | DE | RF106 | 201, 400, 403, 409 |
+| PATCH | `/facturacao/estabelecimentos/:id` | DE | RF106 | 200, 400, 403, 404, 409 |
+
 ### Documentos e histórico escolar
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|

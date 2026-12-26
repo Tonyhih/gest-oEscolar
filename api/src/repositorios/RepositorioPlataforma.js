@@ -31,7 +31,7 @@ export class ConsultasPlataforma {
   /** Escolas com totais agregados (sem dados pessoais). */
   escolas({ pagina, limite }) {
     return paginar(this.#executor, `
-      SELECT e.id, e.codigo, e.nome, e.provincia, e.municipio, e.natureza, e.ciclos, e.estado,
+      SELECT e.id, e.codigo, e.nome, e.provincia, e.municipio, e.natureza, e.ciclos, e.estado, e.facturacao_electronica,
              EXISTS (SELECT 1 FROM escola_logotipos l WHERE l.escola_id = e.id) AS tem_logotipo,
              (SELECT count(*)::int FROM alunos a WHERE a.escola_id = e.id AND a.estado = 'activo') AS total_alunos,
              (SELECT count(*)::int FROM turmas t JOIN anos_lectivos al ON al.id = t.ano_lectivo_id
@@ -66,6 +66,10 @@ export class ConsultasPlataforma {
   mudarLocal(id, { provincia, municipio }) {
     return this.#um('UPDATE escolas SET provincia = $2, municipio = $3 WHERE id = $1 RETURNING *', [id, provincia, municipio]);
   }
+
+  /** O interruptor da facturação electrónica da escola (null se a escola não existir). */
+  facturacaoDaEscola(id) { return this.#um('SELECT facturacao_electronica AS ligada FROM escolas WHERE id = $1 FOR UPDATE', [id]); }
+  ligarFacturacao(id, ligada) { return this.#q('UPDATE escolas SET facturacao_electronica = $2 WHERE id = $1', [id, ligada]); }
 
   // ---------------------------------------------------------------------- Director e equipa
 

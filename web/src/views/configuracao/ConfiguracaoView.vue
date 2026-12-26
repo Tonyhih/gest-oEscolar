@@ -9,10 +9,15 @@ import PlanosCurriculares from './PlanosCurriculares.vue';
 import DadosEscola from './DadosEscola.vue';
 import CargaHoraria from './CargaHoraria.vue';
 import AutorizacaoTurmas from './AutorizacaoTurmas.vue';
+import DadosFiscais from './DadosFiscais.vue';
 import TurmasView from '@/views/TurmasView.vue';
 import { TURMAS_NA_CONFIGURACAO } from '@/util/menu.js';
+import { escola as recursoEscola } from '@/api/recursos/escola.js';
+import { usePedido } from '@/composables/usePedido.js';
 
 const auth = useAutenticacao();
+// O separador «Dados fiscais» só existe para o director de uma escola com a facturação electrónica ligada
+const escola = usePedido(() => recursoEscola.obter(), { imediato: auth.perfil === 'director' });
 // Direcção pedagógica: ano, avaliação, plano de estudos e carga horária; coordenação: cursos e planos;
 // direcção administrativa: dados da escola (os que saem nos documentos).
 const estrutura = computed(() => auth.pedagogica || auth.perfil === 'coordenador');
@@ -25,6 +30,7 @@ const separadores = computed(() => [
     { id: 'carga', texto: 'Carga horária', comp: CargaHoraria }] : []),
   ...(auth.administrativa ? [{ id: 'escola', texto: 'Dados da escola', comp: DadosEscola }] : []),
   ...(auth.perfil === 'director' ? [{ id: 'permissoes', texto: 'Permissões', comp: AutorizacaoTurmas }] : []),
+  ...(auth.perfil === 'director' && escola.dados.value?.facturacaoElectronica ? [{ id: 'fiscal', texto: 'Dados fiscais', comp: DadosFiscais }] : []),
 ]);
 // O separador fica no endereço (?separador=anos): pode ligar-se directo a ele e não se perde ao recarregar
 const route = useRoute();

@@ -1,0 +1,21 @@
+// Recursos da facturação electrónica: os dados fiscais e os estabelecimentos da escola (só o director, com o módulo
+// ligado). As vistas não conhecem os URLs da API; cada função recebe os identificadores do caminho e passa o resto a
+// api/cliente.js tal como as vistas o passam.
+import { api } from '@/api/cliente.js';
+
+export const facturacao = {
+  /** Os dados fiscais, os estabelecimentos e o que falta para facturar. */
+  dadosFiscais: (...resto) => api.get('/facturacao/dados-fiscais', ...resto),
+  /** Grava os dados fiscais. */
+  gravarDadosFiscais: (...resto) => api.put('/facturacao/dados-fiscais', ...resto),
+  /** Cria um estabelecimento. */
+  criarEstabelecimento: (...resto) => api.post('/facturacao/estabelecimentos', ...resto),
+  /** Muda um estabelecimento (ou deixa de o usar). */
+  actualizarEstabelecimento: (estabelecimentoId, ...resto) => api.patch(`/facturacao/estabelecimentos/${estabelecimentoId}`, ...resto),
+};
+
+/** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
+export const CAMINHOS = Object.freeze([["get", "/facturacao/dados-fiscais"],
+  ["put", "/facturacao/dados-fiscais"],
+  ["post", "/facturacao/estabelecimentos"],
+  ["patch", "/facturacao/estabelecimentos/:"]]);
