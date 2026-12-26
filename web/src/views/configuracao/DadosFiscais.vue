@@ -5,7 +5,8 @@ import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import RubricasFiscais from '@/views/configuracao/RubricasFiscais.vue';
-import { EM_FALTA, MODOS, REGIMES_IVA } from '@/util/facturacao.js';
+import { EM_FALTA, MODOS, REGIMES_IVA, textoProblema } from '@/util/facturacao.js';
+import { dataHora } from '@/util/formatar.js';
 import { vRotulos } from '@/directivas/rotulos.js';
 import { mostrarNoEcra } from '@/util/ecra.js';
 
@@ -65,6 +66,15 @@ async function alternar(e) {
         <strong>Em preparação.</strong> O PJschool ainda não emite facturas e nada do que gravar aqui segue para a AGT.
         Até lá, a escola continua a facturar no programa certificado que já usa.
       </div>
+
+      <section v-if="dados.verificacao && !dados.verificacao.integra" class="alert alert-danger" role="alert" data-verificacao>
+        <h2 class="h6">Há facturas alteradas e a emissão está parada</h2>
+        <p class="small">A verificação de {{ dataHora(dados.verificacao.verificadaEm) }} encontrou {{ dados.verificacao.totalProblemas === 1 ? 'um problema' : `${dados.verificacao.totalProblemas} problemas` }}.
+          Até se resolver, os pagamentos registam-se sem factura. Fale já com a administração do PJschool.</p>
+        <ul class="mb-0 small"><li v-for="(p, i) in dados.verificacao.problemas.slice(0, 10)" :key="i">{{ textoProblema(p) }}</li></ul>
+      </section>
+      <p v-else-if="dados.verificacao" class="small text-body-secondary" data-verificacao>
+        Facturas verificadas a {{ dataHora(dados.verificacao.verificadaEm) }}: {{ dados.verificacao.documentos }}, sem alterações.</p>
 
       <section v-if="dados.emFalta.length" class="card card-body shadow-sm mb-3" aria-labelledby="t-falta" data-em-falta>
         <h2 id="t-falta" class="h6">O que falta preencher</h2>

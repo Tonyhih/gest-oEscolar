@@ -8,8 +8,25 @@ export const MODOS = {
 };
 
 /** Porque é que um pagamento ficou sem factura (dominio/facturacao/FacturaDoPagamento.js). */
-const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pago antes de começar' };
+const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pago antes de começar',
+  emissao_parada: 'a emissão de facturas está parada' };
 export const textoSemFactura = ({ motivos }) => `Sem factura, por emitir: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
+
+/**
+ * O que a verificação das facturas encontrou (dominio/facturacao/CadeiaFiscal.js), uma frase por problema.
+ * @param {{ tipo: string, serie: string, de: number, ate: number }} p
+ */
+export function textoProblema({ tipo, serie, de, ate }) {
+  const numeros = de === ate ? `${serie}/${de}` : `${serie}/${de} a ${ate}`;
+  switch (tipo) {
+    case 'alterado': return `${numeros}: o conteúdo foi alterado depois de emitida.`;
+    case 'ligacao': return `${numeros}: a factura que vem antes desta foi trocada.`;
+    case 'refeito': return `${numeros}: não é a mesma factura que a verificação anterior viu.`;
+    case 'em_falta': return `${numeros}: ${de === ate ? 'falta esta factura' : 'faltam estas facturas'}.`;
+    case 'a_mais': return `${numeros}: a série não deu este número.`;
+    default: return `${numeros}: ${tipo}.`;
+  }
+}
 
 /** O que falta para a escola poder facturar. */
 export const EM_FALTA = {

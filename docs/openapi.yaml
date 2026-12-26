@@ -662,7 +662,7 @@ paths:
       tags: [Pagamentos]
       summary: 'Cobranças, recibos e totais de um aluno (RF60) – SE, DE'
       responses:
-        '200': { description: 'Ficha financeira; numa escola que factura pelo PJschool, também facturacao { estabelecimentos, cliente, semValorFiscal } (RF108)' }
+        '200': { description: 'Ficha financeira; numa escola que factura pelo PJschool, também facturacao { estabelecimentos, cliente, semValorFiscal } (RF108) e, com a emissão parada, emissaoParada: true (RF109)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
   /alunos/{id}/cobrancas:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -703,7 +703,7 @@ paths:
                 estabelecimento: { $ref: '#/components/schemas/Uuid' }
                 nifCliente: { type: string, description: 'NIF do encarregado, para a factura. Só conta numa escola que factura pelo PJschool (RF108), como o estabelecimento' }
       responses:
-        '201': { description: 'Pagamento com numeroTexto (ex.: 1/2026), valorTotal e itens; numa escola que factura pelo PJschool, também factura { id, numero, estado, semValorFiscal } ou, se ficou por facturar, semFactura { motivos (multa, adiantado) } (RF108)' }
+        '201': { description: 'Pagamento com numeroTexto (ex.: 1/2026), valorTotal e itens; numa escola que factura pelo PJschool, também factura { id, numero, estado, semValorFiscal } ou, se ficou por facturar, semFactura { motivos (multa, adiantado, emissao_parada) } (RF108, RF109)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '409': { $ref: '#/components/responses/Conflito' }
         '422': { $ref: '#/components/responses/Regra' }
@@ -867,7 +867,7 @@ paths:
       tags: [Facturação electrónica]
       summary: 'Dados fiscais da escola do utilizador, estabelecimentos e o que falta para facturar ({ dados, estabelecimentos, emFalta }) (RF106) – DE'
       responses:
-        '200': { description: 'dados é null se ainda não foram gravados' }
+        '200': { description: 'dados é null se ainda não foram gravados. Se as facturas já foram verificadas, também verificacao { verificadaEm, documentos, integra, totalProblemas, problemas: [{ tipo (alterado, ligacao, refeito, em_falta, a_mais), serie, de, ate }] } (RF109)' }
         '403': { description: Sem permissão ou módulo desligado nesta escola }
     put:
       tags: [Facturação electrónica]

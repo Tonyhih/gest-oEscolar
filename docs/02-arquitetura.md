@@ -306,7 +306,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | PUT | `/plataforma/escolas/:id/facturacao` | AP | RF106 | 200, 400, 404 |
-| GET · PUT | `/facturacao/dados-fiscais` | DE | RF106 | 200, 400, 403 (módulo desligado), 422 |
+| GET · PUT | `/facturacao/dados-fiscais` | DE | RF106, RF109 | 200, 400, 403 (módulo desligado), 422 |
 | POST | `/facturacao/estabelecimentos` | DE | RF106 | 201, 400, 403, 409 |
 | PATCH | `/facturacao/estabelecimentos/:id` | DE | RF106 | 200, 400, 403, 404, 409 |
 | GET · PUT | `/facturacao/rubricas` | DE | RF107 | 200, 400, 403, 404 (rubrica de outra escola: não grava nenhuma), 422 |
@@ -328,7 +328,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/financas/rubricas/:id/gerar` | DE | RF58 | 200, 422 |
 | GET | `/alunos/:id/financas` | SE, DE | RF60 | 200, 404 |
 | POST | `/alunos/:id/cobrancas` | SE, DE | RF59 | 201, 422 |
-| POST | `/alunos/:id/pagamentos` | SE, DE | RF60, RF108 | 201, 404, 409, 422 |
+| POST | `/alunos/:id/pagamentos` | SE, DE | RF60, RF108, RF109 | 201, 404, 409, 422 |
 | GET | `/pagamentos/:id/recibo` | SE, DE | RF60 | 200 (PDF) |
 | POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200, 409 (também um pagamento com factura-recibo) |
 | GET | `/financas/dividas?turma=`, `/financas/resumo?mes=` | SE, DE | RF62 | 200 |

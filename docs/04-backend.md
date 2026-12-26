@@ -41,6 +41,14 @@
 
 **Factura-recibo (em preparação):** `RegistarPagamento` confirma a factura antes de gravar o pagamento e emite-a no fim, na mesma transacção (`aplicacao/facturacao/FacturacaoDosPagamentos.js`). Os bloqueios seguem sempre esta ordem: cobranças, rubricas, dados fiscais, estabelecimento, escola, série. Os ecrãs do director bloqueiam o que mudam e só depois a escola; ao contrário, os dois podiam travar-se. Um pagamento com multa ou com um mês adiantado fica em `fiscal_por_facturar`, com o motivo, em vez de levar factura.
 
+**Facturas que ninguém pode alterar (em preparação):** a factura grava-se com as linhas e fecha-se logo, ainda com a série bloqueada: `FechoDoDocumento` lê o que ficou na base, tira-lhe o SHA-256 junto com o resumo da factura anterior da série e guarda os dois. Daí em diante os gatilhos da migração 065 só deixam avançar o estado. Como quem é dono das tabelas pode desligar um gatilho, `VerificarFacturas` refaz as contas todas:
+
+- **Comando:** `npm run verificar-facturas` (ou `node scripts/verificar-facturas.js` no contentor da API), com o `DATABASE_URL` da API. Passa por todas as escolas com séries, mesmo com o módulo desligado. Sai com 0 se estiver tudo certo, 1 se não conseguiu verificar alguma e 2 se alguma tiver alterações. Ainda não está agendado: falta decidir onde corre.
+- **O que encontra:** um documento alterado, uma cadeia refeita (compara com o último resumo que a verificação anterior viu), um número em falta, um número a mais.
+- **O que acontece:** o resultado fica em `fiscal_verificacoes`. Com um problema, a emissão da escola pára e os pagamentos ficam em `fiscal_por_facturar` com o motivo `emissao_parada`. Volta quando outra verificação passar, o que obriga a repor o que foi mudado (a partir de uma cópia de segurança); não há botão para ignorar.
+- **O que não cobre:** quem tiver acesso total à base pode alterar a última factura, refazer-lhe o resumo e não ser visto, se o fizer antes da verificação seguinte; ou refazer a cadeia e também as verificações guardadas. Só a assinatura e a cópia na AGT (entregas 7 e 8) fecham isso. O estado do documento não entra no resumo, porque muda.
+- **Uma coluna nova** em `fiscal_documentos` ou `fiscal_linhas` fica protegida pelo gatilho sem mais nada; um teste obriga a decidir se entra no resumo (`dominio/facturacao/ConteudoFiscal.js`).
+
 **Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 
 **Painel:** só números agregados, sem nomes de alunos. Usa as mesmas regras de transição da pauta final.

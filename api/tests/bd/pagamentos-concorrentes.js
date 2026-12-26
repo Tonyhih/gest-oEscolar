@@ -7,7 +7,8 @@ import { hojeEmAngola } from '../../src/util/relogio.js';
 
 // Facturação electrónica, entrega 5: pagamentos com factura-recibo registados ao mesmo tempo, pelos casos de uso da API.
 // Precisa de um PostgreSQL verdadeiro (o PGlite tem uma só sessão). Corre a partir de ligacao-postgres.test.js, depois da
-// numeração: usa a escola A com o módulo ligado e a série de FR que ela deixou aberta.
+// numeração: usa a escola A, que ela deixou com o módulo ligado, com uma série de FR nova. A que a numeração usou não serve:
+// deu números a documentos de ensaio que não estão em fiscal_documentos, e um documento só sai se continuar o anterior (entrega 6).
 
 const ANO = Number(hojeEmAngola().slice(0, 4));
 const PAGAMENTOS = 30;
@@ -28,6 +29,8 @@ export function casosDosPagamentos(preparar) {
       u = { id: (await dono(`SELECT id FROM utilizadores WHERE escola_id = $1 AND perfil = 'director' LIMIT 1`, [id]))[0].id, perfil: 'director', escolaId: id };
       aluno = (await dono('SELECT aluno_id AS id FROM aluno_encarregados WHERE escola_id = $1 LIMIT 1', [id]))[0].id;
       estabelecimento = (await dono('SELECT * FROM fiscal_estabelecimentos WHERE escola_id = $1', [id]))[0];
+      await dono(`UPDATE fiscal_series SET estado = 'F' WHERE escola_id = $1 AND tipo = 'FR' AND estado <> 'F'`, [id]);
+      await naEscola((l) => casosDeUsoFacturacao(l).registarSerie.executar(u, { estabelecimentoId: estabelecimento.id, tipo: 'FR', ano: ANO, codigo: 'FRA3', ultimo: 1000 }));
       rubricas = (await dono(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, valor, tipo_operacao, tratamento_iva)
         SELECT $1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Rubrica ' || n, 'outro', 1000, 'TB', 'taxa_normal'
         FROM generate_series(1, 2) n RETURNING id`, [id])).map((r) => r.id);

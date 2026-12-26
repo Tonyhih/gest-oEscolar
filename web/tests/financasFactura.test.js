@@ -67,6 +67,17 @@ describe('Pagamentos do aluno', () => {
     expect(notificar.mock.calls.flat()).toContain(`Pagamento registado: recibo n.º 1/2027. ${texto}.`);
   });
 
+  it('com a emissão parada, avisa antes de pagar e diz que ficou sem factura', async () => {
+    ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
+    expect((await abrir()).find('[data-emissao-parada]').exists()).toBe(false);
+    ficha.facturacao.emissaoParada = true;
+    recurso.registarPagamento.mockResolvedValueOnce({ ...PAGO, semFactura: { motivos: ['emissao_parada'] } });
+    const w = await abrir();
+    expect(w.find('[data-emissao-parada]').text()).toContain('O pagamento fica registado sem factura.');
+    await pagar(w);
+    expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027. Sem factura, por emitir: a emissão de facturas está parada.');
+  });
+
   it('com dois estabelecimentos escolhe-se onde foi, e um NIF já facturado só se lê', async () => {
     ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }, { id: 'e2', nome: 'Anexo' }], semValorFiscal: true,
       cliente: { nome: 'Maria Exemplo', nif: '5000000077', aceitaNif: true } };

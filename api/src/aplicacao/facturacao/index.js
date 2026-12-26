@@ -2,6 +2,9 @@
 // pedido (req.bd), já no ContextoEscola do utilizador.
 import { ConsultasFacturacao, RepositorioFacturacao } from '../../repositorios/RepositorioFacturacao.js';
 import { ConsultasDocumentosFiscais, RepositorioDocumentosFiscais } from '../../repositorios/RepositorioDocumentosFiscais.js';
+import { ConsultasIntegridadeFiscal, RepositorioIntegridadeFiscal } from '../../repositorios/RepositorioIntegridadeFiscal.js';
+import { ContextoEscola } from '../../infra/contexto-escola.js';
+import { comContexto } from '../../infra/ligacao.js';
 import { publicador } from '../observadores/index.js';
 import { ObterDadosFiscais } from './ObterDadosFiscais.js';
 import { GravarDadosFiscais } from './GravarDadosFiscais.js';
@@ -12,9 +15,13 @@ import { GravarRubricasFiscais } from './GravarRubricasFiscais.js';
 import { RegistarSerie } from './RegistarSerie.js';
 import { Numeracao } from './Numeracao.js';
 import { FacturacaoDosPagamentos } from './FacturacaoDosPagamentos.js';
+import { FechoDoDocumento } from './FechoDoDocumento.js';
+import { VerificarFacturas } from './VerificarFacturas.js';
+import { VerificarTodasAsEscolas } from './VerificarTodasAsEscolas.js';
+import { resumir } from './resumir.js';
 
 export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento, ListarRubricasFiscais, GravarRubricasFiscais,
-  RegistarSerie, Numeracao, FacturacaoDosPagamentos };
+  RegistarSerie, Numeracao, FacturacaoDosPagamentos, FechoDoDocumento, VerificarFacturas, VerificarTodasAsEscolas };
 
 const UM_DIA = 24 * 60 * 60 * 1000;
 
@@ -30,7 +37,8 @@ export function dependenciasFacturacao(ligacao) {
 export function facturacaoDosPagamentos(ligacao) {
   return new FacturacaoDosPagamentos({
     leitura: { facturacao: new RepositorioFacturacao(ligacao, ligacao.contexto).consultas, documentos: new RepositorioDocumentosFiscais(ligacao, ligacao.contexto).consultas },
-    naTransaccao: (cliente) => ({ facturacao: ConsultasFacturacao.de(cliente), documentos: ConsultasDocumentosFiscais.de(cliente) }),
+    naTransaccao: (cliente) => ({ facturacao: ConsultasFacturacao.de(cliente), documentos: ConsultasDocumentosFiscais.de(cliente),
+      fecho: new FechoDoDocumento({ consultas: ConsultasIntegridadeFiscal.de(cliente), resumir }) }),
   });
 }
 
@@ -46,4 +54,17 @@ export function casosDeUsoFacturacao(ligacao) {
     get gravarRubricas() { return new GravarRubricasFiscais(deps); },
     get registarSerie() { return new RegistarSerie(deps); },
   };
+}
+
+/** A verificação das facturas da escola da ligação. */
+export function verificarFacturas(ligacao) {
+  return new VerificarFacturas({ consultas: new RepositorioIntegridadeFiscal(ligacao, ligacao.contexto).consultas, resumir });
+}
+
+/** A verificação diária de todas as escolas (scripts/verificar-facturas.js). Só a lista das escolas se lê fora do contexto de cada uma. */
+export function verificacaoDiaria(bd) {
+  return new VerificarTodasAsEscolas({
+    escolas: () => comContexto(bd, ContextoEscola.plataforma(), (l) => new RepositorioIntegridadeFiscal(l, l.contexto).consultas.escolasAVerificar()),
+    verificar: (id) => comContexto(bd, ContextoEscola.daEscola(id), (l) => verificarFacturas(l).executar(id)),
+  });
 }

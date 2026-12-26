@@ -1,4 +1,4 @@
-import { regra } from '../../dominio/partilhado/erros.js';
+import { conflito, regra } from '../../dominio/partilhado/erros.js';
 import { DadosFiscais, Serie } from '../../dominio/facturacao/index.js';
 import { hojeEmAngola } from '../../util/relogio.js';
 
@@ -26,6 +26,9 @@ export class Numeracao {
    * @returns {Promise<T>}
    */
   async comNumero(escolaId, { tipo, estabelecimentoId, contingencia = false, formacao = false }, emitir) {
+    if (await this.#uow.emissaoParada(escolaId)) {
+      throw conflito('A emissão está parada: a verificação das facturas encontrou uma alteração. Fale com a administração do PJschool.');
+    }
     // Fixos até ao fim: o NIF não muda entre escolher a série e gravar o documento
     const dados = await this.#uow.dadosFiscais(escolaId, { fixar: true });
     if (!dados) throw regra('Faltam os dados fiscais da escola.');

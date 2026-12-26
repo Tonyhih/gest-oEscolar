@@ -39,6 +39,20 @@ describe('Dados fiscais', () => {
     expect(w.find('#f-regime').element.value).toBe('');
   });
 
+  it('mostra a última verificação das facturas e, com alterações, o que foi e que a emissão está parada', async () => {
+    expect((await abrir()).find('[data-verificacao]').exists()).toBe(false);
+    resposta.verificacao = { verificadaEm: '2027-02-05T02:00:00Z', documentos: 12, integra: true, totalProblemas: 0, problemas: [] };
+    expect((await abrir()).find('[data-verificacao]').text()).toMatch(/^Facturas verificadas a .*2027.*: 12, sem alterações\.$/);
+    const p = (tipo, de, ate = de) => ({ tipo, serie: 'FRA1', de, ate });
+    resposta.verificacao = { ...resposta.verificacao, integra: false, totalProblemas: 5, problemas: [p('alterado', 3), p('ligacao', 4), p('em_falta', 6, 8), p('refeito', 9), p('a_mais', 20)] };
+    const aviso = (await abrir()).find('[data-verificacao]');
+    expect(aviso.attributes('role')).toBe('alert');
+    expect(aviso.text()).toContain('a emissão está parada');
+    expect(aviso.text()).toContain('encontrou 5 problemas');
+    expect(aviso.findAll('li').map((l) => l.text())).toEqual(['FRA1/3: o conteúdo foi alterado depois de emitida.', 'FRA1/4: a factura que vem antes desta foi trocada.',
+      'FRA1/6 a 8: faltam estas facturas.', 'FRA1/9: não é a mesma factura que a verificação anterior viu.', 'FRA1/20: a série não deu este número.']);
+  });
+
   it('grava o que o director escreveu, sem ficar na fila de quem está sem rede', async () => {
     const w = await abrir();
     await w.find('#f-nif').setValue('5000000001');

@@ -141,6 +141,8 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
               </table>
             </div>
             <div v-if="facturacao" class="row g-2 mb-2" data-facturacao>
+              <div v-if="facturacao.emissaoParada" class="col-12 small text-warning-emphasis" data-emissao-parada>
+                A emissão de facturas está parada. O pagamento fica registado sem factura.</div>
               <div v-if="variosEstabelecimentos" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-estabelecimento">Onde foi pago</label>
                 <select id="pg-estabelecimento" v-model="estabelecimento" class="form-select form-select-sm" required>
                   <option value="" disabled>Escolha…</option>

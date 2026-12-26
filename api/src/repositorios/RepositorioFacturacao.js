@@ -127,6 +127,15 @@ export class ConsultasFacturacao {
 
   gravarUsoSerie(id, escolaId, uso) { return actualizar(this.#executor, 'fiscal_series', { id, escolaId }, uso); }
 
+  /** A última verificação das facturas da escola (VerificarFacturas), ou null se ainda não houve nenhuma. */
+  ultimaVerificacao(escolaId) {
+    return this.#um(`SELECT verificada_em, documentos, integra, total_problemas, problemas FROM fiscal_verificacoes
+                     WHERE escola_id = $1 ORDER BY verificada_em DESC LIMIT 1`, [escolaId]);
+  }
+
+  /** A última verificação encontrou uma factura alterada: não sai mais nenhuma até outra passar. */
+  async emissaoParada(escolaId) { return (await this.ultimaVerificacao(escolaId))?.integra === false; }
+
   /** A hora do servidor da base de dados neste instante (now() daria a do início da transacção, antes de esperar pela série). */
   async agora() { return (await this.#um('SELECT clock_timestamp() AS agora')).agora; }
 }

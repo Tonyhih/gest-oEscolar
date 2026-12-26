@@ -13,7 +13,8 @@
     "dev:memoria": "node scripts/dev-memoria.js",
     "migrar:producao": "node scripts/migrar.js",
     "criar-admin": "node scripts/criar-admin.js",
-    "primeiro-admin": "node scripts/primeiro-admin.js"
+    "primeiro-admin": "node scripts/primeiro-admin.js",
+    "verificar-facturas": "node scripts/verificar-facturas.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

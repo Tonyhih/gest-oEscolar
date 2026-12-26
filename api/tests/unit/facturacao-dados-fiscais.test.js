@@ -73,6 +73,7 @@ function facturacaoFalsa({ ligada = true, dados = null, estabelecimentos = [] } 
     gravarDadosFiscais: async (escolaId, linha, por) => { registo.gravados.push({ escolaId, linha, por }); dados = { ...linha, ambiente: 'simulado' }; },
     estabelecimentos: async () => estabelecimentos,
     rubricasPorConfirmar: async () => 0,
+    ultimaVerificacao: async () => null,
     estabelecimento: async (id) => estabelecimentos.find((e) => e.id === id) ?? null,
     estabelecimentoRepetido: async (_escola, linha, excepto) => estabelecimentos.find((e) => e.id !== excepto
       && (e.nome.toLowerCase() === linha.nome.toLowerCase() || (e.codigo_agt && e.codigo_agt === linha.codigo_agt))) ?? null,
