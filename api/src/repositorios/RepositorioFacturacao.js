@@ -8,8 +8,8 @@ const SQL_EM_USO = `((r.activa AND al.activo) OR EXISTS (
 
 /**
  * O SQL da facturação electrónica: o interruptor da escola (escolas.facturacao_electronica), os dados fiscais
- * (fiscal_escolas), os estabelecimentos (fiscal_estabelecimentos) e o IVA das rubricas. As mesmas consultas servem fora e dentro de uma
- * transacção. A escola vai sempre como parâmetro, além da RLS. Responsabilidade única: só ler e gravar.
+ * (fiscal_escolas), os estabelecimentos (fiscal_estabelecimentos), o IVA das rubricas e as séries (fiscal_series). As mesmas consultas
+ * servem fora e dentro de uma transacção. A escola vai sempre como parâmetro, além da RLS. Responsabilidade única: só ler e gravar.
  */
 export class ConsultasFacturacao {
   #q;
@@ -26,9 +26,10 @@ export class ConsultasFacturacao {
     return (await this.#um('SELECT facturacao_electronica AS ligada FROM escolas WHERE id = $1', [escolaId]))?.ligada === true;
   }
 
-  dadosFiscais(escolaId, { bloquear = false } = {}) {
+  /** Os dados fiscais da escola. Dentro de uma transacção: bloquear para os mudar; fixar para ninguém os mudar até ao fim. */
+  dadosFiscais(escolaId, { bloquear = false, fixar = false } = {}) {
     return this.#um(`SELECT nif, nome_fiscal, morada_fiscal, regime_iva, codigo_actividade, adesao_agt_em, modo, ambiente
-                     FROM fiscal_escolas WHERE escola_id = $1${bloquear ? ' FOR UPDATE' : ''}`, [escolaId]);
+                     FROM fiscal_escolas WHERE escola_id = $1${bloquear ? ' FOR UPDATE' : fixar ? ' FOR SHARE' : ''}`, [escolaId]);
   }
 
   /** Cria ou substitui os dados fiscais da escola. O ambiente fica como estava. */
@@ -94,6 +95,37 @@ export class ConsultasFacturacao {
   gravarFiscalidadeRubrica(id, escolaId, linha) {
     return actualizar(this.#executor, 'rubricas', { id, escolaId }, linha);
   }
+
+  /** @returns {Promise<{ id: string }|null>} null se já houver uma série por fechar para o mesmo uso, ou o código já for deste NIF */
+  registarSerie(escolaId, linha, utilizadorId) {
+    return this.#um(`
+      INSERT INTO fiscal_series (escola_id, estabelecimento_id, nif, ambiente, tipo, ano, contingencia, formacao, codigo, primeiro, ultimo,
+        proximo, estado, resposta_agt, registada_por)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $10, 'A', $12, $13)
+      ON CONFLICT DO NOTHING RETURNING id`,
+    [escolaId, linha.estabelecimento_id, linha.nif, linha.ambiente, linha.tipo, linha.ano, linha.contingencia, linha.formacao, linha.codigo,
+      linha.primeiro, linha.ultimo, linha.resposta_agt === null ? null : JSON.stringify(linha.resposta_agt), utilizadorId]);
+  }
+
+  /** A série por fechar para este uso (há no máximo uma), ou null. */
+  serieAberta(escolaId, uso) { return this.#serieAberta(escolaId, uso, ''); }
+
+  /** A mesma, bloqueada até ao fim da transacção: quem chegar a seguir espera e lê o número que esta deixar. */
+  serieParaEmitir(escolaId, uso) { return this.#serieAberta(escolaId, uso, ' FOR UPDATE'); }
+
+  #serieAberta(escolaId, { nif, ambiente, estabelecimentoId, tipo, ano, contingencia, formacao }, bloqueio) {
+    return this.#um(`
+      SELECT id, estabelecimento_id, tipo, ano, contingencia, formacao, codigo, primeiro, ultimo, proximo, estado, ultima_emissao_em
+      FROM fiscal_series
+      WHERE escola_id = $1 AND nif = $2 AND ambiente = $3 AND estabelecimento_id = $4 AND tipo = $5 AND ano = $6 AND contingencia = $7
+        AND formacao = $8 AND estado <> 'F'${bloqueio}`,
+    [escolaId, nif, ambiente, estabelecimentoId, tipo, ano, contingencia, formacao]);
+  }
+
+  gravarUsoSerie(id, escolaId, uso) { return actualizar(this.#executor, 'fiscal_series', { id, escolaId }, uso); }
+
+  /** A hora do servidor da base de dados neste instante (now() daria a do início da transacção, antes de esperar pela série). */
+  async agora() { return (await this.#um('SELECT clock_timestamp() AS agora')).agora; }
 }
 
 /** Repositório da facturação electrónica: exige o ContextoEscola e a ligação nesse contexto (RepositorioBase). */

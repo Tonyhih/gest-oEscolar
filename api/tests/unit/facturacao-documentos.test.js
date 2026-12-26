@@ -59,6 +59,21 @@ describe('Serie', () => {
     }
   });
 
+  it('pára se o relógio andar para trás, e aceita a mesma hora ou uma posterior', () => {
+    const s = serie('FR', { proximo: 2, estado: 'U', ultimaEmissaoEm: new Date('2027-02-05T10:00:00.000Z') });
+    expect(erro(() => s.acertarRelogio(new Date('2027-02-05T09:59:59.999Z')))).toMatchObject({ codigo: 'CONFLITO', message: expect.stringMatching(/atrasada/) });
+    expect(s.ultimaEmissaoEm.toISOString()).toBe('2027-02-05T10:00:00.000Z');
+    s.acertarRelogio(new Date('2027-02-05T10:00:00.000Z'));
+    s.acertarRelogio(new Date('2027-02-05T10:00:00.001Z'));
+    expect(s.usoParaLinha()).toEqual({ proximo: 2, estado: 'U', ultima_emissao_em: new Date('2027-02-05T10:00:00.001Z') });
+  });
+
+  it('vai à base de dados e volta igual', () => {
+    const s = serie('NC', { formacao: true, primeiro: 101, ultimo: 200, proximo: 150, estado: 'U', ultimaEmissaoEm: new Date('2027-02-05T10:00:00Z') });
+    expect(Serie.daLinha(s.paraLinha()).paraLinha()).toEqual(s.paraLinha());
+    expect(erro(() => serie('FR', { formacao: true, contingencia: true }))).toBeInstanceOf(TypeError);
+  });
+
   it('recusa dados impossíveis', () => {
     for (const d of [{ codigo: 'F' }, { codigo: 'FR 27/1' }, { ultimo: 0 }, { proximo: 1002 }, { primeiro: 5, proximo: 4 }, { ano: '2027' }, { estado: 'X' }, { tipo: 'FA' }]) {
       expect(erro(() => serie('FR', d))).toBeInstanceOf(TypeError);
