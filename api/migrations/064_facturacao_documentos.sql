@@ -8,6 +8,8 @@
 --    antiga mantém o que tinha.
 -- 2. fiscal_linhas: o que se facturou, com as contas da AGT já feitas.
 -- 3. fiscal_clientes: o NIF com que um encarregado foi facturado. Depois da primeira factura com NIF, nem ele nem o nome mudam.
+-- 4. fiscal_por_facturar: os pagamentos que ficaram sem factura, e porquê. São os que têm multa por atraso ou um mês pago
+--    antes de começar: o responsável escolheu registá-los sem factura até o contabilista dizer como se facturam.
 --
 -- Os únicos são a segunda defesa contra números e facturas repetidos (a primeira são os bloqueios da emissão). Ficam para
 -- as entregas seguintes: os gatilhos de imutabilidade e o resumo encadeado (6), a assinatura e a versão do programa (7), a
@@ -107,6 +109,21 @@ CREATE TABLE fiscal_clientes (
   FOREIGN KEY (escola_id, registado_por)  REFERENCES utilizadores (escola_id, id)
 );
 
+-- Um pagamento está por facturar enquanto tiver aqui a sua linha, continuar válido e não tiver uma factura que conte
+CREATE TABLE fiscal_por_facturar (
+  pagamento_id        uuid PRIMARY KEY,
+  escola_id           uuid NOT NULL REFERENCES escolas (id),
+  motivos             text[] NOT NULL CHECK (cardinality(motivos) > 0 AND motivos <@ ARRAY['multa', 'adiantado']),
+  -- O que a secretaria indicou para a factura, para não o perguntar outra vez
+  estabelecimento_id  uuid,
+  nif                 text CHECK (nif ~ '^([0-9]{10}|[0-9]{9}[A-Z]{2}[0-9]{3})$'),
+  registado_em        timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (escola_id, pagamento_id),
+  FOREIGN KEY (escola_id, pagamento_id)       REFERENCES pagamentos (escola_id, id),
+  FOREIGN KEY (escola_id, estabelecimento_id) REFERENCES fiscal_estabelecimentos (escola_id, id)
+);
+
+CREATE TRIGGER fiscal_por_facturar_so_insercao BEFORE UPDATE OR DELETE ON fiscal_por_facturar FOR EACH ROW EXECUTE FUNCTION impedir_alteracao();
 CREATE TRIGGER fiscal_documentos_sem_delete BEFORE DELETE ON fiscal_documentos FOR EACH ROW EXECUTE FUNCTION impedir_alteracao();
 CREATE TRIGGER fiscal_linhas_sem_delete     BEFORE DELETE ON fiscal_linhas     FOR EACH ROW EXECUTE FUNCTION impedir_alteracao();
 CREATE TRIGGER fiscal_clientes_so_insercao  BEFORE UPDATE OR DELETE ON fiscal_clientes FOR EACH ROW EXECUTE FUNCTION impedir_alteracao();
@@ -123,3 +140,7 @@ ALTER TABLE fiscal_clientes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY escola_do_pedido ON fiscal_clientes
   USING (escola_id = (SELECT escola_do_pedido())) WITH CHECK (escola_id = (SELECT escola_do_pedido()));
 CREATE POLICY plataforma ON fiscal_clientes TO pjschool_plataforma USING (true) WITH CHECK (true);
+ALTER TABLE fiscal_por_facturar ENABLE ROW LEVEL SECURITY;
+CREATE POLICY escola_do_pedido ON fiscal_por_facturar
+  USING (escola_id = (SELECT escola_do_pedido())) WITH CHECK (escola_id = (SELECT escola_do_pedido()));
+CREATE POLICY plataforma ON fiscal_por_facturar TO pjschool_plataforma USING (true) WITH CHECK (true);

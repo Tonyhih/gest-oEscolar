@@ -7,6 +7,10 @@ export const MODOS = {
   factura_e_recibo: 'Factura todos os meses e recibo quando se paga',
 };
 
+/** Porque é que um pagamento ficou sem factura (dominio/facturacao/FacturaDoPagamento.js). */
+const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pago antes de começar' };
+export const textoSemFactura = ({ motivos }) => `Sem factura, por emitir: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
+
 /** O que falta para a escola poder facturar. */
 export const EM_FALTA = {
   dados_fiscais: 'Gravar os dados fiscais da escola.',

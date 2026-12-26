@@ -17,7 +17,7 @@ let ctx, a, b;
 
 const contar = async (tabela, onde = 'true', p = []) => (await ctx.um(`SELECT count(*)::int AS n FROM ${tabela} WHERE ${onde}`, p)).n;
 /** Quantas linhas tem cada tabela que um pagamento pode tocar. */
-const TABELAS = ['pagamentos', 'pagamento_itens', 'auditoria', 'avisos', 'fiscal_documentos', 'fiscal_linhas', 'fiscal_clientes'];
+const TABELAS = ['pagamentos', 'pagamento_itens', 'auditoria', 'avisos', 'fiscal_documentos', 'fiscal_linhas', 'fiscal_clientes', 'fiscal_por_facturar'];
 const contagens = async () => Object.fromEntries(await Promise.all(TABELAS.map(async (t) => [t, await contar(t)])));
 const ligar = (escola, ligada) => ctx.um('UPDATE escolas SET facturacao_electronica = $2 WHERE id = $1', [escola.id, ligada]);
 const serie = (codigo) => ctx.um('SELECT * FROM fiscal_series WHERE codigo = $1', [codigo]);
@@ -53,6 +53,15 @@ async function recusado(escola, cobrancas, d, estado, mensagem, codigoSerie = 'F
   expect([r.status, r.body.mensagem]).toEqual([estado, expect.stringMatching(mensagem)]);
   expect([await contagens(), await serie(codigoSerie)]).toEqual(antes);
   for (const id of cobrancas) expect((await ctx.um('SELECT estado FROM cobrancas WHERE id = $1', [id])).estado).toBe('pendente');
+}
+
+/** Uma escrita na tabela falha de propósito enquanto fn corre. */
+async function comFalhaEm(tabela, quando, fn) {
+  await ctx.um(`CREATE FUNCTION falhar_de_proposito() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha de propósito'; END $$`);
+  try {
+    await ctx.um(`CREATE TRIGGER falhar_de_proposito BEFORE INSERT ON ${tabela} FOR EACH ROW WHEN (${quando}) EXECUTE FUNCTION falhar_de_proposito()`);
+    await fn();
+  } finally { await ctx.um('DROP FUNCTION falhar_de_proposito() CASCADE'); }
 }
 
 beforeAll(async () => {
@@ -190,14 +199,13 @@ describe('Quem recebe a factura', () => {
 });
 
 describe('Ficam gravados o pagamento e a factura, ou nenhum dos dois', () => {
-  it('uma rubrica sem IVA, uma multa, um mês adiantado: recusa e não grava nada', async () => {
+  it('com uma rubrica sem IVA, recusa e não grava nada', async () => {
     const boa = await cobranca(a);
     await recusado(a, [boa, await cobranca(a, { fiscalidade: null })], {}, 422, /ainda não tem o tipo de operação e o IVA/);
-    await recusado(a, [boa, await cobranca(a, { multa: 10, vencimento: '2026-01-10' })], {}, 422, /multa por atraso/);
-    await recusado(a, [boa, await cobranca(a, { mes: `${ANO + 1}-12-01` })], {}, 422, /ainda não começou/);
     // O mês em curso não é adiantado, e uma rubrica com multa paga a tempo também não a leva
     const r = await pagar(a, [boa, await cobranca(a, { mes: `${HOJE.slice(0, 7)}-01`, multa: 10 })]);
     expect(r.status).toBe(201);
+    expect(r.body.factura.numero).toMatch(/^FR FRA1/);
   });
 
   it('em Cabinda, o que leva IVA é recusado e o que é isento segue', async () => {
@@ -219,15 +227,6 @@ describe('Ficam gravados o pagamento e a factura, ou nenhum dos dois', () => {
     }
   });
 
-  /** Uma escrita na tabela falha de propósito enquanto fn corre. */
-  async function comFalhaEm(tabela, quando, fn) {
-    await ctx.um(`CREATE FUNCTION falhar_de_proposito() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha de propósito'; END $$`);
-    try {
-      await ctx.um(`CREATE TRIGGER falhar_de_proposito BEFORE INSERT ON ${tabela} FOR EACH ROW WHEN (${quando}) EXECUTE FUNCTION falhar_de_proposito()`);
-      await fn();
-    } finally { await ctx.um('DROP FUNCTION falhar_de_proposito() CASCADE'); }
-  }
-
   it.each([
     ['a gravar o pagamento', 'pagamento_itens', 'true'],
     ['a gravar as linhas da factura', 'fiscal_linhas', 'NEW.ordem = 1'],
@@ -245,6 +244,55 @@ describe('Ficam gravados o pagamento e a factura, ou nenhum dos dois', () => {
     expect(docs.map((d) => d.sequencia)).toEqual(docs.map((_, i) => i + 1));
     expect(docs.every((d) => d.total === d.valor_total)).toBe(true);
     expect((await serie('FRA1')).proximo).toBe(docs.length + 1);
+  });
+});
+
+describe('Com multa ou com um mês adiantado, o pagamento regista-se sem factura', () => {
+  const atrasada = () => cobranca(a, { multa: 10, vencimento: '2026-01-10' });
+  const adiantada = () => cobranca(a, { mes: `${ANO + 1}-12-01` });
+  const porFacturar = (id) => ctx.um('SELECT * FROM fiscal_por_facturar WHERE pagamento_id = $1', [id]);
+
+  it('fica o pagamento inteiro por facturar, com o motivo guardado, na ficha e na auditoria, sem gastar número', async () => {
+    for (const [cobrancas, motivos, total] of [[[await atrasada()], ['multa'], 1650], [[await cobranca(a), await adiantada()], ['adiantado'], 3000],
+      [[await atrasada(), await adiantada()], ['multa', 'adiantado'], 3150]]) {
+      const antes = [await contagens(), await serie('FRA1')];
+      const r = await pagar(a, cobrancas);
+      expect([r.status, r.body.valorTotal, r.body.semFactura]).toEqual([201, total, { motivos }]);
+      expect(r.body).not.toHaveProperty('factura');
+      expect(await porFacturar(r.body.id)).toMatchObject({ escola_id: a.id, motivos, nif: '5000000077', estabelecimento_id: null });
+      expect((await ficha(a)).pagamentos.find((p) => p.id === r.body.id).semFactura).toEqual({ motivos });
+      const depois = await contagens();
+      expect(depois).toMatchObject({ pagamentos: antes[0].pagamentos + 1, fiscal_por_facturar: antes[0].fiscal_por_facturar + 1, auditoria: antes[0].auditoria + 2,
+        fiscal_documentos: antes[0].fiscal_documentos, fiscal_linhas: antes[0].fiscal_linhas });
+      expect(await serie('FRA1')).toEqual(antes[1]);
+      expect((await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'pagamento_por_facturar' ORDER BY id DESC LIMIT 1`)).depois)
+        .toEqual({ recibo: r.body.numeroTexto, total, motivos });
+    }
+  });
+
+  it('guarda o estabelecimento e o NIF indicados para quando se puder facturar; um NIF errado ou o edifício de outra escola são recusados', async () => {
+    const r = await pagar(a, [await atrasada()], { estabelecimento: a.sede });
+    expect((await porFacturar(r.body.id)).estabelecimento_id).toBe(a.sede);
+    await recusado(a, [await atrasada()], { nifCliente: '5000000078' }, 422, /outro NIF/);
+    await recusado(a, [await atrasada()], { estabelecimento: b.sede }, 404, /Estabelecimento/);
+  });
+
+  it('não depende da série nem da rubrica, que só contam quando se facturar', async () => {
+    await ctx.um(`UPDATE fiscal_escolas SET ambiente = 'testes' WHERE escola_id = $1`, [a.id]);
+    const r = await pagar(a, [await cobranca(a, { multa: 10, vencimento: '2026-01-10', fiscalidade: null })]);
+    await ctx.um(`UPDATE fiscal_escolas SET ambiente = 'simulado' WHERE escola_id = $1`, [a.id]);
+    expect([r.status, r.body.semFactura]).toEqual([201, { motivos: ['multa'] }]);
+  });
+
+  it('sem factura, anula-se como sempre; o registo de que ficou sem ela não muda', async () => {
+    const r = await pagar(a, [await atrasada()]);
+    const x = await ctx.como(a.contaDirector).post(`/pagamentos/${r.body.id}/anular`).send({ motivo: 'Engano' });
+    expect([x.status, x.body.estado]).toEqual([200, 'anulado']);
+    await expect(ctx.bd.query('DELETE FROM fiscal_por_facturar WHERE pagamento_id = $1', [r.body.id])).rejects.toThrow(/só aceita inserções/);
+  });
+
+  it('se não der para guardar o motivo, o pagamento também não fica', async () => {
+    await comFalhaEm('fiscal_por_facturar', 'true', async () => recusado(a, [await atrasada()], {}, 422, /.+/));
   });
 });
 
@@ -322,6 +370,7 @@ describe('Uma escola não vê nem usa os documentos de outra', () => {
       expect((await l.query('SELECT DISTINCT escola_id FROM fiscal_documentos')).rows).toEqual([{ escola_id: b.id }]);
       expect((await l.query('SELECT DISTINCT escola_id FROM fiscal_linhas')).rows).toEqual([{ escola_id: b.id }]);
       expect((await l.query('SELECT 1 FROM fiscal_clientes')).rows).toEqual([]);
+      expect((await l.query('SELECT 1 FROM fiscal_por_facturar')).rows).toEqual([]);
       for (const sql of [`UPDATE fiscal_documentos SET estado = 'anulado' WHERE escola_id = $1`, 'DELETE FROM fiscal_documentos WHERE escola_id = $1',
         'DELETE FROM fiscal_linhas WHERE escola_id = $1', 'DELETE FROM fiscal_clientes WHERE escola_id = $1']) {
         const r = await l.query(sql, [a.id]);

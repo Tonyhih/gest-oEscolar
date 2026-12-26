@@ -53,6 +53,20 @@ describe('Pagamentos do aluno', () => {
     expect(w.find('#pg-nif').element.value).toBe('');
   });
 
+  it('com multa ou adiantado, diz que ficou sem factura e porquê, e esse pagamento continua a poder anular-se', async () => {
+    ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
+    const semFactura = { motivos: ['multa', 'adiantado'] };
+    ficha.pagamentos = [{ ...PAGO, semFactura }];
+    recurso.registarPagamento.mockResolvedValueOnce({ ...PAGO, semFactura });
+    const w = await abrir();
+    const texto = 'Sem factura, por emitir: tem multa por atraso e tem um mês pago antes de começar';
+    expect(w.find('[data-sem-factura]').text()).toBe(texto);
+    expect(w.find('[data-factura]').exists()).toBe(false);
+    expect(w.findAll('button').some((b) => b.text() === 'Anular' && b.classes('btn-outline-danger'))).toBe(true);
+    await pagar(w);
+    expect(notificar.mock.calls.flat()).toContain(`Pagamento registado: recibo n.º 1/2027. ${texto}.`);
+  });
+
   it('com dois estabelecimentos escolhe-se onde foi, e um NIF já facturado só se lê', async () => {
     ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }, { id: 'e2', nome: 'Anexo' }], semValorFiscal: true,
       cliente: { nome: 'Maria Exemplo', nif: '5000000077', aceitaNif: true } };

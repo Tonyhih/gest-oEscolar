@@ -4,6 +4,7 @@ import { api } from '@/api/cliente.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
+import { textoSemFactura } from '@/util/facturacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -72,7 +73,7 @@ async function pagar() {
   const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value, ...daFactura() };
   const p = await accao.correr(() => recursoFinancas.registarPagamento(props.alunoId, corpo));
   if (p) {
-    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${p.factura ? ` ${textoFactura(p.factura)}.` : ''}`;
+    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${p.factura ? ` ${textoFactura(p.factura)}.` : ''}${p.semFactura ? ` ${textoSemFactura(p.semFactura)}.` : ''}`;
     escolhidas.value = [];
     referencia.value = '';
     nifCliente.value = '';
@@ -200,6 +201,7 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <span v-if="p.estado === 'anulado'" class="badge text-bg-secondary ms-1" :title="p.anuladoMotivo">anulado</span>
                 <span class="small text-body-secondary d-block">{{ fData(p.dataPagamento) }} · {{ METODOS[p.metodo] }} · {{ p.itens.map((i) => i.descricao).join(', ') }}</span>
                 <span v-if="p.factura" class="small d-block" data-factura>{{ textoFactura(p.factura) }}</span>
+                <span v-if="p.semFactura" class="small d-block text-warning-emphasis" data-sem-factura>{{ textoSemFactura(p.semFactura) }}</span>
               </span>
               <span class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">PDF</button>

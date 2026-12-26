@@ -22,16 +22,24 @@ describe('FacturaDoPagamento', () => {
       .toEqual([['a', 'Cobrança a', HOJE, 0, 45000], ['b', 'Cobrança b', HOJE, 14, 100]]);
   });
 
-  it('recusa a multa por atraso; sem atraso, a rubrica com multa factura-se', () => {
-    const atrasada = () => [cobranca('a', { multa_percentagem: 10, vencimento: '2027-01-10' })];
-    expect(erro(() => linhas(atrasada(), [rubrica('a')]))).toMatchObject({ codigo: 'REGRA', message: expect.stringMatching(/«Cobrança a» tem multa por atraso/) });
-    expect(linhas(atrasada(), [rubrica('a')], { data: '2027-01-10' })).toHaveLength(1);
+  const motivos = (cobrancas, rubricas, data) => FacturaDoPagamento.motivosSemFactura(pagamento(cobrancas, data), rubricas);
+
+  it('com multa por atraso não há factura; paga a tempo, a mesma cobrança factura-se', () => {
+    const atrasada = () => cobranca('a', { multa_percentagem: 10, vencimento: '2027-01-10' });
+    expect(motivos([atrasada()], [rubrica('a')])).toEqual(['multa']);
+    expect(motivos([atrasada(), cobranca('b')], [rubrica('a'), rubrica('b')])).toEqual(['multa']); // basta uma
+    expect(erro(() => linhas([atrasada()], [rubrica('a')]))).toBeInstanceOf(TypeError);
+    expect(motivos([atrasada()], [rubrica('a')], '2027-01-10')).toEqual([]);
+    expect(linhas([atrasada()], [rubrica('a')], { data: '2027-01-10' })).toHaveLength(1);
   });
 
   it('um mês é adiantado enquanto não começar, no dia do pagamento', () => {
     const mes = [rubrica('a', { mes_referencia: '2027-02-01' })];
-    expect(erro(() => linhas([cobranca('a')], mes, { data: '2027-01-31' }))).toMatchObject({ codigo: 'REGRA', message: expect.stringMatching(/ainda não começou/) });
+    expect(motivos([cobranca('a')], mes, '2027-01-31')).toEqual(['adiantado']);
+    expect(motivos([cobranca('a')], mes, '2027-02-01')).toEqual([]);
     expect(linhas([cobranca('a')], mes, { data: '2027-02-01' })).toHaveLength(1);
+    const dois = [cobranca('a'), cobranca('b', { multa_percentagem: 10, vencimento: '2027-01-10' })];
+    expect(motivos(dois, [...mes, rubrica('b')], '2027-01-31')).toEqual(['multa', 'adiantado']);
   });
 
   it('em Cabinda só passa o que não leva IVA', () => {

@@ -3,7 +3,7 @@ import { inserir } from '../util/sql.js';
 
 /**
  * O SQL dos documentos fiscais: quem factura, a quem e o quê, e o documento com as suas linhas (fiscal_documentos,
- * fiscal_linhas, fiscal_clientes). As mesmas consultas servem fora e dentro da transacção do pagamento. A escola vai
+ * fiscal_linhas, fiscal_clientes), e os pagamentos que ficaram sem factura (fiscal_por_facturar). As mesmas consultas servem fora e dentro da transacção do pagamento. A escola vai
  * sempre como parâmetro, além da RLS. Responsabilidade única: só ler e gravar.
  */
 export class ConsultasDocumentosFiscais {
@@ -82,6 +82,11 @@ export class ConsultasDocumentosFiscais {
       await inserir(this.#executor, 'fiscal_linhas', { escola_id: escolaId, documento_id: id, ordem: i + 1, ...linha.paraLinha() });
     }
     return id;
+  }
+
+  /** Guarda que o pagamento ficou sem factura, porquê, e o que foi indicado para quando se puder facturar. */
+  guardarPorFacturar(escolaId, { pagamentoId, motivos, estabelecimentoId, nif }) {
+    return inserir(this.#executor, 'fiscal_por_facturar', { escola_id: escolaId, pagamento_id: pagamentoId, motivos, estabelecimento_id: estabelecimentoId, nif });
   }
 
   /** O documento que conta para um pagamento (nem rejeitado nem anulado), ou null. */

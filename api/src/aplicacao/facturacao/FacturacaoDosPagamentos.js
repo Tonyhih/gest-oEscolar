@@ -1,5 +1,5 @@
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
-import { conflito, regra } from '../../dominio/partilhado/erros.js';
+import { conflito, naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
 import { ClienteFiscal, DadosFiscais, DocumentoFiscal, FacturaDoPagamento, Nif } from '../../dominio/facturacao/index.js';
 import { hojeEmAngola } from '../../util/relogio.js';
 import { Numeracao } from './Numeracao.js';
@@ -12,7 +12,8 @@ const FR = 'FR';
  *
  * Só factura a escola com o módulo ligado e com alguma série da AGT. Desligado, ou enquanto a escola ainda prepara os dados
  * e não tem série, o pagamento regista-se sem factura, como sempre. A partir da primeira série não há pagamento sem
- * factura: se faltar alguma coisa, o pagamento é recusado e diz o quê.
+ * factura: se faltar alguma coisa, o pagamento é recusado e diz o quê. A excepção são os que têm multa por atraso ou um mês
+ * adiantado: registam-se sem factura, com o motivo guardado, até se saber como se facturam (FacturaDoPagamento).
  */
 export class FacturacaoDosPagamentos {
   #leitura;
@@ -47,13 +48,23 @@ export class FacturacaoDosPagamentos {
    * @param {any} cliente o da transacção do pagamento
    * @param {{ id: string, escolaId: string }} u
    * @param {{ pagamento: import('../../dominio/financas/index.js').Pagamento, alunoId: string, estabelecimentoId?: string, nifCliente?: string }} pedido
-   * @returns {Promise<null | ((eventos: any) => Promise<string>)>} null se a escola não factura; senão, a função que emite
-   *   a factura-recibo, a chamar depois de o pagamento ter id
+   * @returns {Promise<null | ((eventos: any) => Promise<any>)>} null se a escola não factura; senão, a função que emite
+   *   a factura-recibo (ou guarda porque ficou por facturar), a chamar depois de o pagamento ter id
    */
   async preparar(cliente, u, { pagamento, alunoId, estabelecimentoId, nifCliente }) {
     const { facturacao, documentos } = this.#naTransaccao(cliente);
     const escola = await documentos.escolaQueFactura(u.escolaId);
     if (!escola) return null;
+
+    const rubricas = await documentos.rubricasDasCobrancas(pagamento.itens.map((i) => i.cobranca.id), u.escolaId);
+    const aQuem = await documentos.clienteDoAluno(alunoId, u.escolaId);
+    const nif = this.#nif(aQuem, nifCliente);
+    const motivos = FacturaDoPagamento.motivosSemFactura(pagamento, rubricas);
+    if (motivos.length) {
+      // Bloqueia já o estabelecimento, pela mesma razão
+      if (estabelecimentoId && !(await facturacao.estabelecimento(estabelecimentoId, u.escolaId))) throw naoEncontrado('Estabelecimento');
+      return (eventos) => this.#deixarPorFacturar(documentos, eventos, u, { pagamento, alunoId, motivos, estabelecimentoId, nif });
+    }
 
     const dados = await facturacao.dadosFiscais(u.escolaId, { fixar: true });
     if (!dados) throw regra('Faltam os dados fiscais da escola.');
@@ -64,10 +75,7 @@ export class FacturacaoDosPagamentos {
     }
     const ano = await this.#ano(facturacao);
     const estabelecimento = this.#escolher(await documentos.estabelecimentosParaFacturar(u.escolaId, { ...dados, ano }, { fixar: true }), estabelecimentoId, ano);
-    const rubricas = await documentos.rubricasDasCobrancas(pagamento.itens.map((i) => i.cobranca.id), u.escolaId);
     const linhas = FacturaDoPagamento.linhas(pagamento, rubricas, { regimeIva: fiscais.regimeIva, provincia: escola.provincia });
-    const aQuem = await documentos.clienteDoAluno(alunoId, u.escolaId);
-    const nif = this.#nif(aQuem, nifCliente);
 
     return (eventos) => new Numeracao(facturacao).comNumero(u.escolaId, { tipo: FR, estabelecimentoId: estabelecimento.id },
       async ({ serie, serieId, momento, data, escola: emissor }) => {
@@ -85,6 +93,12 @@ export class FacturacaoDosPagamentos {
             iva: documento.totais.imposto.kwanzas, ambiente: dados.ambiente } }));
         return documento.numero;
       });
+  }
+
+  async #deixarPorFacturar(documentos, eventos, u, { pagamento, alunoId, motivos, estabelecimentoId = null, nif }) {
+    await documentos.guardarPorFacturar(u.escolaId, { pagamentoId: pagamento.id, motivos, estabelecimentoId, nif });
+    eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'pagamento_por_facturar',
+      depois: { recibo: pagamento.numeroTexto, total: pagamento.total.kwanzas, motivos } }));
   }
 
   /** Um pagamento com factura não se anula: a factura já existe, e só uma nota de crédito a desfaz. */

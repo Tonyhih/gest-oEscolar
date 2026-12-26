@@ -2,12 +2,12 @@ import { camel } from '../../util/sql.js';
 
 /**
  * Vistas JSON das cobranças e dos pagamentos: o JSON da API não mudou com a fase 4 (valores em Kz). Os campos da facturação
- * (factura, facturacao) só aparecem quando existem: numa escola que não factura pelo PJschool, o JSON é o de sempre.
+ * (factura, semFactura, facturacao) só aparecem quando existem: numa escola que não factura pelo PJschool, o JSON é o de sempre.
  */
 export const ApresentadorFinancas = {
-  pagamento({ factura, ...p }) {
+  pagamento({ factura, sem_factura: semFactura, ...p }) {
     return {
-      ...camel(p), ...(factura ? { factura } : {}), valorTotal: Number(p.valor_total), numeroTexto: `${p.numero}/${p.ano}`,
+      ...camel(p), ...(factura ? { factura } : {}), ...(semFactura ? { semFactura } : {}), valorTotal: Number(p.valor_total), numeroTexto: `${p.numero}/${p.ano}`,
       itens: p.itens.map((i) => ({ ...i, valor: Number(i.valor), multa: Number(i.multa) })),
     };
   },

@@ -15,7 +15,7 @@ const PAGAMENTOS = 30;
 /** @param {() => { escolaA: string, criarBd: (poolMax: number) => any, comoDono: (fn: (c: any) => Promise<any>) => Promise<any> }} preparar */
 export function casosDosPagamentos(preparar) {
   describe('Pagamentos com factura-recibo ao mesmo tempo', () => {
-    let p, bd, u, aluno, rubricas, estabelecimento;
+    let p, bd, u, aluno, rubricas, comMulta, estabelecimento;
     const dono = (sql, v) => p.comoDono(async (c) => (await c.query(sql, v)).rows);
 
     beforeAll(async () => {
@@ -31,13 +31,18 @@ export function casosDosPagamentos(preparar) {
       rubricas = (await dono(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, valor, tipo_operacao, tratamento_iva)
         SELECT $1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Rubrica ' || n, 'outro', 1000, 'TB', 'taxa_normal'
         FROM generate_series(1, 2) n RETURNING id`, [id])).map((r) => r.id);
+      comMulta = (await dono(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, valor, multa_percentagem, tipo_operacao, tratamento_iva)
+        VALUES ($1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Com multa', 'outro', 1000, 10, 'TB', 'taxa_normal') RETURNING id`, [id]))[0].id;
     });
     afterAll(async () => { await bd?.fechar(); });
 
     const cobrancas = async (quantas, rubrica = rubricas[0]) => (await dono(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, criado_por)
       SELECT $1, $2, $3, 'Uniforme ' || n, 1000, '${ANO + 1}-12-31', $4 FROM generate_series(1, $5::int) n RETURNING id`, [u.escolaId, aluno, rubrica, u.id, quantas])).map((r) => r.id);
     const naEscola = (fn) => comContexto(bd, ContextoEscola.daEscola(u.escolaId), fn);
-    const pagar = (ids) => naEscola((l) => casosDeUsoFinancas(l).registarPagamento.executar(u, { alunoId: aluno, cobrancas: ids, metodo: 'numerario' }));
+    const pagar = (ids) => naEscola((l) => casosDeUsoFinancas(l).registarPagamento.executar(u, { alunoId: aluno, cobrancas: ids, metodo: 'numerario', estabelecimento: estabelecimento.id }));
+    /** Uma cobrança com multa: o pagamento fica por facturar, com o estabelecimento indicado. */
+    const atrasadas = async (quantas) => (await dono(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, criado_por)
+      SELECT $1, $2, $3, 'Atrasada ' || n, 1000, '2026-01-10', $4 FROM generate_series(1, $5::int) n RETURNING id`, [u.escolaId, aluno, comMulta, u.id, quantas])).map((r) => r.id);
     const erros = (r) => r.filter((x) => x.status === 'rejected').map((x) => x.reason);
     const documentos = () => dono('SELECT sequencia, pagamento_id FROM fiscal_documentos WHERE escola_id = $1 ORDER BY sequencia', [u.escolaId]);
     const seguidos = (docs) => docs.map((d) => d.sequencia - docs[0].sequencia);
@@ -75,9 +80,11 @@ export function casosDosPagamentos(preparar) {
       });
       const r = await Promise.allSettled([
         ...x.map((c, i) => pagar(i % 2 ? [c, y[i]] : [y[i], c])),
+        ...(await atrasadas(10)).map((c) => pagar([c])),
         ...Array.from({ length: 10 }, (_, i) => director(i)),
       ]);
       expect(erros(r).map((e) => e.message)).toEqual([]);
+      expect((await dono('SELECT count(*)::int AS n FROM fiscal_por_facturar WHERE escola_id = $1', [u.escolaId]))[0].n).toBe(10);
       const docs = await documentos();
       expect(seguidos(docs)).toEqual(docs.map((_, i) => i));
     });

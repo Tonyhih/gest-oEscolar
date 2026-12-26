@@ -703,7 +703,7 @@ paths:
                 estabelecimento: { $ref: '#/components/schemas/Uuid' }
                 nifCliente: { type: string, description: 'NIF do encarregado, para a factura. Só conta numa escola que factura pelo PJschool (RF108), como o estabelecimento' }
       responses:
-        '201': { description: 'Pagamento com numeroTexto (ex.: 1/2026), valorTotal e itens; numa escola que factura pelo PJschool, também factura { id, numero, estado, semValorFiscal } (RF108)' }
+        '201': { description: 'Pagamento com numeroTexto (ex.: 1/2026), valorTotal e itens; numa escola que factura pelo PJschool, também factura { id, numero, estado, semValorFiscal } ou, se ficou por facturar, semFactura { motivos (multa, adiantado) } (RF108)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '409': { $ref: '#/components/responses/Conflito' }
         '422': { $ref: '#/components/responses/Regra' }
