@@ -84,6 +84,27 @@ html:not(.app) body { margin: 0; }
 }
 .pi-relacionadas a:hover { border-color: var(--pi-azul); }
 
+/* Página comercial: frase de abertura, história, antes e depois, e o pedido de demonstração por WhatsApp */
+.pi-sobretitulo { display: block; margin: 0 0 0.75rem; font-size: 1rem; line-height: 1.4; font-weight: 700; color: var(--pi-amarelo); }
+.pi-heroi .pi-nota { margin: 0.75rem 0 0; font-size: 0.9375rem; }
+.pi-ja-usa { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1.75rem; font-size: 0.9375rem; color: #e3f2fd; }
+.pi-ja-usa a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; text-underline-offset: 3px; }
+.pi-historia { max-width: 44rem; font-size: 1.0625rem; }
+.pi-historia p { margin: 0 0 1rem; color: var(--pi-texto-2); }
+.pi-historia .pi-viragem { margin: 1.5rem 0 0; padding-left: 1rem; border-left: 4px solid var(--pi-amarelo); font-weight: 700; color: var(--pi-texto); }
+.pi-antes-depois th, .pi-antes-depois td { width: 50%; vertical-align: top; }
+.pi-antes-depois td:first-child { color: var(--pi-texto-2); }
+.pi-antes-depois td:last-child { font-weight: 600; }
+.pi-seccao.pi-promocao { background: var(--pi-amarelo); color: #0d2a52; }
+.pi-promocao .pi-intro { color: #0d2a52; font-size: 1.0625rem; margin-bottom: 0.75rem; }
+.pi-promocao .pi-botao { background: #0d2a52; color: #fff !important; }
+.pi-promocao .pi-botao:focus-visible { outline-color: #0d2a52; }
+.pi-promo-linha { max-width: 44rem; margin: 0 0 1.5rem; padding-left: 1rem; border-left: 4px solid var(--pi-amarelo); font-weight: 700; }
+.pi-accoes-seccao { margin: 1.75rem 0 0; }
+.pi-final .pi-accoes-seccao { margin: 0 0 1.75rem; }
+.pi-ligacao { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; color: var(--pi-azul) !important; text-underline-offset: 3px; }
+[data-bs-theme='dark'] .pi-ligacao { color: #90caf9 !important; }
+
 @media (max-width: 575.98px) {
   .pi-topo .pi-botao { padding: 0.5rem 1rem; }
   /* «school» grande ao lado do símbolo, para se ler «PJschool» */

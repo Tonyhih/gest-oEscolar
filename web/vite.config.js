@@ -23,6 +23,9 @@ const paginasFuncionalidades = Object.fromEntries(
     .map((d) => [`funcionalidade-${d.name}`, `${pastaFuncionalidades}/${d.name}/index.html`]),
 );
 
+// Página pública «Quem somos» (https://pjschool.tech/quem-somos/)
+const paginaQuemSomos = fileURLToPath(new URL('./quem-somos/index.html', import.meta.url));
+
 export default defineConfig({
   plugins: [
     vue(),
@@ -39,7 +42,7 @@ export default defineConfig({
     target: ALVOS,
     cssTarget: ALVOS,
     chunkSizeWarningLimit: 300,
-    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), ...paginasFuncionalidades } },
+    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), 'quem-somos': paginaQuemSomos, ...paginasFuncionalidades } },
   },
   test: { environment: 'jsdom' },
 });

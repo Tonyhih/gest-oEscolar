@@ -101,7 +101,7 @@ let processoKiala = '';
     let p = await novaPagina(browser);
     await p.goto(URL);
     // Página inicial pública (sem sessão): o texto para o Google e o botão «Entrar», que abre a aplicação
-    await p.getByRole('heading', { level: 1, name: 'PJschool: gestão escolar para escolas em Angola' }).waitFor();
+    await p.getByRole('heading', { level: 1, name: 'PJschool: o melhor, mais simples, eficiente e moderno sistema de gestão escolar angolano' }).waitFor();
     await p.locator('.pi-topo').getByRole('link', { name: 'Entrar' }).click();
     ok('a página inicial pública abre sem sessão e o «Entrar» leva à aplicação');
     // Landing: perfis, «Iniciar sessão» → escolher o perfil → formulário e «Como aceder»
@@ -1273,7 +1273,7 @@ let processoKiala = '';
     // 8. Landing no telemóvel: menu à esquerda em ecrã inteiro, sem scroll horizontal
     p = await novaPagina(browser, { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await p.goto(URL);
-    await p.getByRole('heading', { level: 1, name: 'PJschool: gestão escolar para escolas em Angola' }).waitFor();
+    await p.getByRole('heading', { level: 1, name: 'PJschool: o melhor, mais simples, eficiente e moderno sistema de gestão escolar angolano' }).waitFor();
     if ((await p.evaluate(() => document.documentElement.scrollWidth)) > 360) throw new Error('A página inicial pública tem scroll horizontal');
     await p.screenshot({ path: `${OUT}/00-pagina-inicial-telemovel.png`, fullPage: true });
     await p.goto(`${URL}#/entrar`);
