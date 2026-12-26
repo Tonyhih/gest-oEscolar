@@ -201,7 +201,7 @@ describe('Nota de crédito', () => {
 
   it('em parte, rectifica a linha com o imposto da factura e não a anula', () => {
     const doc = valido(factura({ linhas: [propina(), uniforme(1000, { quantidade: 2 })] }));
-    const nc = nota(doc, { partes: [{ ordem: 2, quantidade: 1 }, { ordem: 1, precoBase: kz(5000) }] });
+    const nc = nota(doc, { partes: [{ ordem: 2, quantidade: 1 }, { ordem: 1, preco: kz(5000) }] });
     expect([nc.natureza, nc.totais.liquido.kwanzas, nc.totais.imposto.kwanzas]).toEqual(['rectificacao', 6000, 140]);
     expect(nc.linhas.map((l) => [l.ordemOriginal, l.imposto.taxa])).toEqual([[2, 14], [1, 0]]);
     expect(erro(() => doc.anular(valido(nc)))).toMatchObject({ codigo: 'REGRA' });
@@ -209,18 +209,27 @@ describe('Nota de crédito', () => {
 
   it('nunca devolve mais do que cada linha tem, somando as notas anteriores', () => {
     const doc = valido(factura({ linhas: [propina(1000), uniforme(1000, { quantidade: 2 })] }));
-    const primeira = nota(doc, { partes: [{ ordem: 1, precoBase: kz(700) }] });
-    for (const partes of [[{ ordem: 1, precoBase: kz(300.01) }], [{ ordem: 1, precoBase: kz(200) }, { ordem: 1, precoBase: kz(200) }], [{ ordem: 2, quantidade: 3 }],
-      [{ ordem: 2, precoBase: kz(1000.01) }]]) {
+    const primeira = nota(doc, { partes: [{ ordem: 1, preco: kz(700) }] });
+    for (const partes of [[{ ordem: 1, preco: kz(300.01) }], [{ ordem: 1, preco: kz(200) }, { ordem: 1, preco: kz(200) }], [{ ordem: 2, quantidade: 3 }],
+      [{ ordem: 2, preco: kz(1140.01) }]]) {
       expect(erro(() => nota(doc, { partes, anteriores: [primeira] }))).toMatchObject({ codigo: 'REGRA', message: expect.stringMatching(/mais do que a linha/) });
     }
-    expect(nota(doc, { partes: [{ ordem: 1, precoBase: kz(300) }, { ordem: 2 }], anteriores: [primeira] }).totais.liquido.kwanzas).toBe(2300);
+    expect(nota(doc, { partes: [{ ordem: 1, preco: kz(300) }, { ordem: 2 }], anteriores: [primeira] }).totais.liquido.kwanzas).toBe(2300);
     expect(erro(() => nota(doc, { partes: [{ ordem: 3 }] }))).toBeInstanceOf(TypeError);
+  });
+
+  it('devolve-se em preços com IVA e várias notas somam ao cêntimo o que o encarregado pagou', () => {
+    const rubrica = { id: 'r2', nome: 'Uniforme', tipo_operacao: 'TB', tratamento_iva: 'taxa_normal' };
+    const doc = valido(factura({ linhas: [LinhaFiscal.daRubrica(rubrica, { regimeIva: 'geral', preco: kz(100) })] }));
+    const notas = [];
+    for (const preco of [33.33, 33.33, 33.34]) notas.push(nota(doc, { partes: [{ ordem: 1, preco: kz(preco) }], anteriores: [...notas] }));
+    expect(notas.map((n) => n.totais.total.kwanzas)).toEqual([33.33, 33.33, 33.34]);
+    expect(erro(() => nota(doc, { partes: [{ ordem: 1, preco: kz(0.01) }], anteriores: notas }))).toMatchObject({ codigo: 'REGRA' });
   });
 
   it('com uma nota em vigor não se anula a factura; com uma rejeitada, sim', () => {
     const doc = valido(factura());
-    const parcial = nota(doc, { partes: [{ ordem: 1, precoBase: kz(1000) }] });
+    const parcial = nota(doc, { partes: [{ ordem: 1, preco: kz(1000) }] });
     expect(erro(() => nota(doc, { anteriores: [parcial] }))).toMatchObject({ codigo: 'CONFLITO', message: expect.stringMatching(/trate primeiro/) });
     expect(erro(() => nota(doc, { anteriores: [nota(doc)] }))).toMatchObject({ codigo: 'CONFLITO' });
     const recusada = rejeitado(nota(doc));
@@ -253,7 +262,7 @@ describe('Recibo', () => {
 
   it('abate as notas de crédito e recusa quando nada fica por receber', () => {
     const [f1, f2] = facturas();
-    const parcial = nota(f2, { partes: [{ ordem: 1, precoBase: kz(400) }] });
+    const parcial = nota(f2, { partes: [{ ordem: 1, preco: kz(456) }] });
     const r = recibo([f1, f2], { notasCredito: [parcial] });
     expect([r.totais.liquido.kwanzas, r.totais.imposto.kwanzas, r.documentos[2].totais.liquido.kwanzas]).toEqual([45600, 84, -400]);
     expect(erro(() => recibo([f2], { notasCredito: [nota(f2)] }))).toMatchObject({ codigo: 'REGRA', message: expect.stringMatching(/Não há nada/) });

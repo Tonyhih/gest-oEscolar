@@ -1,5 +1,4 @@
 import { conflito, regra } from '../partilhado/erros.js';
-import { Dinheiro } from '../partilhado/Dinheiro.js';
 import { ClienteFiscal } from './ClienteFiscal.js';
 import { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
 import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
@@ -122,12 +121,11 @@ export class DocumentoFiscal {
 
   /**
    * Uma nota de crédito sobre uma factura válida. Sem «partes», anula-a toda; com elas, rectifica para menos.
-   * O limite conta-se linha a linha e sem o imposto, como na AGT: o IVA de cada devolução arredonda para cima, por isso
-   * o de várias notas parciais pode passar em cêntimos o da factura.
+   * O limite conta-se linha a linha, somando as notas anteriores, no líquido (é o que a AGT confere) e no total com IVA.
    * @param {{ serie: import('./Serie.js').Serie, data: string, escola: import('./DadosFiscais.js').DadosFiscais, original: DocumentoFiscal,
-   *   motivo: string, partes?: { ordem: number, quantidade?: number, precoBase?: Dinheiro }[]|null, anteriores?: DocumentoFiscal[],
+   *   motivo: string, partes?: { ordem: number, quantidade?: number, preco?: import('../partilhado/Dinheiro.js').Dinheiro }[]|null, anteriores?: DocumentoFiscal[],
    *   corrige?: DocumentoFiscal|null }} dados
-   *   ordem: a posição da linha na factura, a contar de 1; anteriores: todas as notas de crédito já passadas sobre a factura
+   *   ordem: a posição da linha na factura, a contar de 1; preco: quanto se devolve por unidade, com IVA; anteriores: todas as notas de crédito já passadas sobre a factura
    */
   static emitirNotaCredito({ serie, data, escola, original, motivo, partes = null, anteriores = [], corrige = null }) {
     if (!original.tipo.factura) throw regra(`Só uma factura leva nota de crédito, e ${original.numero} não é.`);
@@ -148,8 +146,9 @@ export class DocumentoFiscal {
       return linha.paraCredito(ordem, parte);
     });
     original.linhas.forEach((linha, i) => {
-      const devolvido = [...contam.flatMap((n) => n.linhas), ...linhas].filter((l) => l.ordemOriginal === i + 1).map((l) => l.totais.liquido);
-      if (Dinheiro.somar(devolvido).centimos > linha.totais.liquido.centimos) {
+      const devolvido = [...contam.flatMap((n) => n.linhas), ...linhas].filter((l) => l.ordemOriginal === i + 1).map((l) => l.totais);
+      const { liquido, total } = TotaisFiscais.somar(devolvido);
+      if (liquido.centimos > linha.totais.liquido.centimos || total.centimos > linha.totais.total.centimos) {
         throw regra(`As notas de crédito não podem devolver mais do que a linha «${linha.descricao}» tem na factura.`);
       }
     });

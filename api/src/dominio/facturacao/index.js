@@ -8,6 +8,7 @@ export { EstadoSerie } from './EstadoSerie.js';
 export { Serie } from './Serie.js';
 export { ClienteFiscal } from './ClienteFiscal.js';
 export { TotaisFiscais } from './TotaisFiscais.js';
+export { PrecoUnitario } from './PrecoUnitario.js';
 export { LinhaFiscal } from './LinhaFiscal.js';
 export { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
 export { DocumentoFiscal } from './DocumentoFiscal.js';

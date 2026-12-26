@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Dinheiro } from '../../src/dominio/partilhado/Dinheiro.js';
-import { LinhaFiscal, TotaisFiscais } from '../../src/dominio/facturacao/index.js';
+import { LinhaFiscal, PrecoUnitario, TotaisFiscais } from '../../src/dominio/facturacao/index.js';
 
 // Facturação electrónica, entrega 3: as contas de cada linha, com os arredondamentos da AGT (Registar Factura,
 // esquema 2.0): o líquido corta-se ao cêntimo e o imposto arredonda sempre para cima.
@@ -49,7 +49,7 @@ describe('LinhaFiscal: líquido e imposto', () => {
   it('com desconto, corta o líquido e calcula o imposto antes do corte', () => {
     // 100,01 com 33% = 67,0067: líquido 67,00 e imposto 9,380938 → 9,39 (sobre 67,00 seriam 9,38)
     const l = linha({ precoBase: Dinheiro.kwanzas(100.01), desconto: 33 });
-    expect(l.precoUnitario).toBe('67.006700');
+    expect(String(l.precoUnitario)).toBe('67.0067');
     expect([l.totais.liquido.kwanzas, l.totais.imposto.kwanzas]).toEqual([67, 9.39]);
     expect(l.valorDesconto.kwanzas).toBe(33.01);
     // 5,9999 corta para 5,99
@@ -65,8 +65,8 @@ describe('LinhaFiscal: líquido e imposto', () => {
 
   it('aguenta o maior valor que a base de dados guarda', () => {
     expect(contas(9999999999.99, iva(14))).toEqual([9999999999.99, 1400000000, 11399999999.99]);
-    expect(linha({ precoBase: Dinheiro.kwanzas(9999999999.99) }).precoUnitario).toBe('9999999999.990000');
-    expect(linha({ precoBase: Dinheiro.kwanzas(0.01), desconto: 50 }).precoUnitario).toBe('0.005000');
+    expect(String(linha({ precoBase: Dinheiro.kwanzas(9999999999.99) }).precoUnitario)).toBe('9999999999.99');
+    expect(String(linha({ precoBase: Dinheiro.kwanzas(0.01), desconto: 50 }).precoUnitario)).toBe('0.005');
   });
 });
 
@@ -94,19 +94,27 @@ describe('LinhaFiscal: o que recusa', () => {
 describe('LinhaFiscal.daRubrica', () => {
   const propina = { id: 'r-propina', nome: 'Propina 7.ª classe', tipo_operacao: 'SE', tratamento_iva: 'isento_ensino' };
   const uniforme = { id: 'r-uniforme', nome: 'Uniforme', tipo_operacao: 'TB', tratamento_iva: 'taxa_normal' };
-  const dados = { regimeIva: 'geral', precoBase: Dinheiro.kwanzas(20000) };
+  const dados = { regimeIva: 'geral', preco: Dinheiro.kwanzas(1140) };
 
   it('leva a operação e o imposto que o director confirmou', () => {
     const l = LinhaFiscal.daRubrica(propina, { ...dados, descricao: 'Propina de Fevereiro, Ana', cobrancaId: 'c1', dataServico: '2027-02-05' });
     expect([l.codigo, l.descricao, l.tipoOperacao, l.imposto.codigoIsencao, l.cobrancaId, l.dataServico])
       .toEqual(['r-propina', 'Propina de Fevereiro, Ana', 'SE', 'M21', 'c1', '2027-02-05']);
-    expect(LinhaFiscal.daRubrica(uniforme, dados).totais.imposto.kwanzas).toBe(2800);
+  });
+
+  it('o preço do preçário já inclui o IVA: o total é o que o encarregado paga', () => {
+    const { totais: t } = LinhaFiscal.daRubrica(uniforme, dados);
+    expect([t.liquido.kwanzas, t.imposto.kwanzas, t.total.kwanzas]).toEqual([1000, 140, 1140]);
+    const cem = LinhaFiscal.daRubrica(uniforme, { ...dados, preco: Dinheiro.kwanzas(100) });
+    expect(String(cem.precoBase)).toBe('87.719298');
+    expect([cem.totais.liquido.kwanzas, cem.totais.imposto.kwanzas, cem.valorDesconto.kwanzas]).toEqual([87.71, 12.29, 0]);
+    expect(LinhaFiscal.daRubrica(propina, dados).totais.total.kwanzas).toBe(1140);
   });
 
   it('fora do Regime Geral, nada leva IVA e a menção é a do regime', () => {
     for (const [regimeIva, codigo] of [['simplificado', 'M00'], ['exclusao', 'M04']]) {
       const l = LinhaFiscal.daRubrica(uniforme, { ...dados, regimeIva });
-      expect([l.totais.imposto.kwanzas, l.imposto.codigoIsencao]).toEqual([0, codigo]);
+      expect([l.totais.liquido.kwanzas, l.totais.imposto.kwanzas, l.imposto.codigoIsencao]).toEqual([1140, 0, codigo]);
     }
   });
 
@@ -114,6 +122,28 @@ describe('LinhaFiscal.daRubrica', () => {
     expect(erro(() => LinhaFiscal.daRubrica({ ...propina, tipo_operacao: null, tratamento_iva: null }, dados)))
       .toMatchObject({ codigo: 'REGRA', message: expect.stringMatching(/ainda não tem/) });
     for (const regimeIva of [undefined, null, 'caixa']) expect(erro(() => LinhaFiscal.daRubrica(uniforme, { ...dados, regimeIva }))).toBeInstanceOf(TypeError);
+  });
+});
+
+describe('PrecoUnitario', () => {
+  it('tirado o IVA de dentro do preço, líquido mais imposto voltam a dar esse preço, ao cêntimo', () => {
+    const falhas = [];
+    const confirmar = (centimos, taxa) => {
+      const p = PrecoUnitario.semIva(new Dinheiro(centimos), taxa);
+      if (p.vezes(1).centimos + p.impostoDe(1, taxa).centimos !== centimos) falhas.push([centimos, taxa]);
+    };
+    for (const taxa of [0, 100, 200, 250, 500, 700, 1400]) {
+      for (let c = 1; c <= 20000; c += 1) confirmar(c, taxa);
+      for (const c of [4500000, 99999999, 123456789, 999999999999]) confirmar(c, taxa);
+    }
+    expect(falhas).toEqual([]);
+  });
+
+  it('lê-se do texto da base de dados e escreve-se igual, sem perder casas', () => {
+    for (const t of ['87.719298', '1000.00', '0.01', '9999999999.999999']) expect(String(PrecoUnitario.de(t))).toBe(t);
+    expect(String(PrecoUnitario.de('87.7192980000'))).toBe('87.719298');
+    expect(PrecoUnitario.de('10.02').maiorQue(PrecoUnitario.de(Dinheiro.kwanzas(10.01)))).toBe(true);
+    for (const t of ['-1', '1,5', '', 'x', '1.12345678901', null]) expect(erro(() => PrecoUnitario.de(t))).toBeInstanceOf(TypeError);
   });
 });
 

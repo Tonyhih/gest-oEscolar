@@ -2,6 +2,7 @@ import { regra } from '../partilhado/erros.js';
 import { Dinheiro } from '../partilhado/Dinheiro.js';
 import { DadosFiscais } from './DadosFiscais.js';
 import { FiscalidadeRubrica } from './FiscalidadeRubrica.js';
+import { PrecoUnitario } from './PrecoUnitario.js';
 import { TotaisFiscais } from './TotaisFiscais.js';
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,8 +30,8 @@ function texto(campo, valor) {
  * - líquido = quantidade × preço unitário, cortado ao cêntimo;
  * - imposto = taxa × (quantidade × preço unitário, antes do corte), arredondado para cima ao cêntimo.
  *
- * As contas fazem-se em inteiros (milionésimos de kwanza): em vírgula flutuante, 14% de 50 Kz podia dar mais um cêntimo.
- * O preço base é sem IVA. A quantidade é inteira (meses, uniformes). Value Object imutável.
+ * As contas fazem-se em inteiros (PrecoUnitario): em vírgula flutuante, 14% de 50 Kz podia dar mais um cêntimo. O preço
+ * base é sem IVA; o do preçário já o inclui e passa por daRubrica. A quantidade é inteira. Value Object imutável.
  */
 export class LinhaFiscal {
   #codigo;
@@ -44,11 +45,11 @@ export class LinhaFiscal {
   #cobrancaId;
   #dataServico;
   #ordemOriginal;
-  #precoMilionesimos;
+  #precoUnitario;
   #totais;
 
   /**
-   * @param {{ codigo: string, descricao: string, tipoOperacao: string, quantidade?: number, unidade?: string, precoBase: Dinheiro,
+   * @param {{ codigo: string, descricao: string, tipoOperacao: string, quantidade?: number, unidade?: string, precoBase: Dinheiro|PrecoUnitario|string,
    *   desconto?: number, imposto: { taxa: number, codigoIsencao: string|null, mencao: string|null }, cobrancaId?: string|null,
    *   dataServico?: string|null, ordemOriginal?: number|null }} dados desconto em percentagem; dataServico em aaaa-mm-dd;
    *   ordemOriginal, numa nota de crédito: a posição da linha que rectifica na factura
@@ -60,7 +61,8 @@ export class LinhaFiscal {
     this.#unidade = texto('unidade', unidade);
     if (!FiscalidadeRubrica.TIPOS_OPERACAO.includes(tipoOperacao)) throw new TypeError(`Tipo de operação desconhecido: ${tipoOperacao}`);
     if (!Number.isSafeInteger(quantidade)) throw new TypeError(`Quantidade inválida: ${quantidade}`);
-    if (quantidade < 1 || !precoBase.positivo) throw regra(`A linha «${this.#descricao}» tem de ter quantidade e preço acima de zero.`);
+    const base = PrecoUnitario.de(precoBase);
+    if (quantidade < 1 || !base.positivo) throw regra(`A linha «${this.#descricao}» tem de ter quantidade e preço acima de zero.`);
     const descontoC = centesimos(desconto);
     if (descontoC === null) throw regra(`O desconto da linha «${this.#descricao}» tem de ficar entre 0 e 100%, com duas casas decimais.`);
     const taxaC = centesimos(imposto.taxa);
@@ -71,35 +73,34 @@ export class LinhaFiscal {
     if (dataServico !== null && !DATA.test(dataServico)) throw new TypeError(`Data do serviço inválida: ${dataServico}`);
     this.#tipoOperacao = tipoOperacao;
     this.#quantidade = quantidade;
-    this.#precoBase = precoBase;
+    this.#precoBase = base;
     this.#desconto = descontoC / 100;
     this.#imposto = Object.freeze({ taxa: taxaC / 100, codigoIsencao: imposto.codigoIsencao ?? null, mencao: imposto.mencao ?? null });
     this.#cobrancaId = cobrancaId;
     this.#dataServico = dataServico;
     this.#ordemOriginal = ordemOriginal;
 
-    this.#precoMilionesimos = BigInt(precoBase.centimos) * BigInt(10000 - descontoC);
-    const produto = this.#precoMilionesimos * BigInt(quantidade);
-    const DIVISOR = 100_000_000n; // milionésimos × centésimos de percentagem → cêntimos
-    this.#totais = new TotaisFiscais({
-      liquido: new Dinheiro(Number(produto / 10_000n)),
-      imposto: new Dinheiro(Number((produto * BigInt(taxaC) + DIVISOR - 1n) / DIVISOR)),
-    });
+    this.#precoUnitario = base.comDesconto(descontoC);
+    this.#totais = new TotaisFiscais({ liquido: this.#precoUnitario.vezes(quantidade), imposto: this.#precoUnitario.impostoDe(quantidade, taxaC) });
     Object.freeze(this);
   }
 
   /**
-   * A linha de uma rubrica do preçário, com o imposto do regime de IVA da escola. Uma rubrica sem o tipo de operação e o
-   * IVA é recusada. Não há linha sem rubrica: a multa por atraso só se factura quando se souber que IVA leva.
+   * A linha do que se cobra por uma rubrica do preçário: uma unidade, com o imposto do regime de IVA da escola. O preço já
+   * inclui o IVA (decisão de 26 dez 2026), por isso o total da linha é exactamente o que o encarregado paga. Uma linha por
+   * cobrança: juntar várias numa quantidade podia falhar um cêntimo.
+   *
+   * Uma rubrica sem o tipo de operação e o IVA é recusada. Não há linha sem rubrica: a multa por atraso só se factura
+   * quando se souber que IVA leva.
    * @param {{ id: string, nome: string, tipo_operacao: string|null, tratamento_iva: string|null }} rubrica
-   * @param {{ regimeIva: string, descricao?: string, quantidade?: number, precoBase: Dinheiro, desconto?: number, cobrancaId?: string|null,
-   *   dataServico?: string|null }} dados
+   * @param {{ regimeIva: string, preco: Dinheiro, descricao?: string, cobrancaId?: string|null, dataServico?: string|null }} dados
    */
-  static daRubrica(rubrica, { regimeIva, descricao = rubrica.nome, ...resto }) {
+  static daRubrica(rubrica, { regimeIva, preco, descricao = rubrica.nome, cobrancaId = null, dataServico = null }) {
     if (!DadosFiscais.REGIMES.includes(regimeIva)) throw new TypeError(`Regime de IVA desconhecido: ${regimeIva}`);
     const fiscalidade = FiscalidadeRubrica.paraFacturar(rubrica);
-    return new LinhaFiscal({ ...resto, descricao, codigo: rubrica.id, tipoOperacao: fiscalidade.tipoOperacao,
-      imposto: fiscalidade.impostoNo(/** @type {'geral'|'simplificado'|'exclusao'} */ (regimeIva)) });
+    const imposto = fiscalidade.impostoNo(/** @type {'geral'|'simplificado'|'exclusao'} */ (regimeIva));
+    return new LinhaFiscal({ codigo: rubrica.id, descricao, tipoOperacao: fiscalidade.tipoOperacao, imposto, cobrancaId, dataServico,
+      precoBase: PrecoUnitario.semIva(preco, centesimos(imposto.taxa)) });
   }
 
   get codigo() { return this.#codigo; }
@@ -109,14 +110,13 @@ export class LinhaFiscal {
   get unidade() { return this.#unidade; }
   /** O preço de uma unidade sem desconto e sem IVA. */
   get precoBase() { return this.#precoBase; }
-  /** O preço de uma unidade já com o desconto, sem IVA: texto exacto com seis casas, porque pode não caber em cêntimos. */
-  get precoUnitario() {
-    const t = String(this.#precoMilionesimos).padStart(7, '0');
-    return `${t.slice(0, -6)}.${t.slice(-6)}`;
-  }
+  /** O preço de uma unidade já com o desconto, sem IVA. */
+  get precoUnitario() { return this.#precoUnitario; }
   get desconto() { return this.#desconto; }
   /** O que se descontou na linha inteira: a diferença para o líquido, para as contas fecharem ao cêntimo. */
-  get valorDesconto() { return this.#precoBase.vezes(this.#quantidade).mais(this.#totais.liquido.vezes(-1)); }
+  get valorDesconto() {
+    return this.#desconto ? this.#precoBase.vezes(this.#quantidade).mais(this.#totais.liquido.vezes(-1)) : Dinheiro.ZERO;
+  }
   /** @returns {{ taxa: number, codigoIsencao: string|null, mencao: string|null }} */
   get imposto() { return this.#imposto; }
   get cobrancaId() { return this.#cobrancaId; }
@@ -125,17 +125,18 @@ export class LinhaFiscal {
   get totais() { return this.#totais; }
 
   /**
-   * A linha de uma nota de crédito que devolve esta, toda ou em parte. O código, a operação, o desconto e o imposto são os
-   * da factura, mesmo que a rubrica tenha mudado entretanto.
+   * A linha de uma nota de crédito que devolve esta, toda ou em parte. O código, a operação e o imposto são os da factura,
+   * mesmo que a rubrica tenha mudado entretanto.
    * @param {number} ordem a posição desta linha na factura, a contar de 1
-   * @param {{ quantidade?: number, precoBase?: Dinheiro }} [parte]
+   * @param {{ quantidade?: number, preco?: Dinheiro|null }} [parte] preco: quanto se devolve por unidade, com o IVA incluído
    */
-  paraCredito(ordem, { quantidade = this.#quantidade, precoBase = this.#precoBase } = {}) {
-    if (quantidade > this.#quantidade || precoBase.centimos > this.#precoBase.centimos) {
+  paraCredito(ordem, { quantidade = this.#quantidade, preco = null } = {}) {
+    const unitario = preco && PrecoUnitario.semIva(preco, centesimos(this.#imposto.taxa));
+    if (quantidade > this.#quantidade || unitario?.maiorQue(this.#precoUnitario)) {
       throw regra(`A nota de crédito não pode devolver mais do que a linha «${this.#descricao}» tem na factura.`);
     }
     return new LinhaFiscal({ codigo: this.#codigo, descricao: this.#descricao, tipoOperacao: this.#tipoOperacao, quantidade,
-      unidade: this.#unidade, precoBase, desconto: this.#desconto, imposto: this.#imposto, cobrancaId: this.#cobrancaId,
-      dataServico: this.#dataServico, ordemOriginal: ordem });
+      unidade: this.#unidade, precoBase: unitario ?? this.#precoBase, desconto: unitario ? 0 : this.#desconto, imposto: this.#imposto,
+      cobrancaId: this.#cobrancaId, dataServico: this.#dataServico, ordemOriginal: ordem });
   }
 }
