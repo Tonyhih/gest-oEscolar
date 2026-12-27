@@ -495,8 +495,8 @@ describe('Com a AGT simulada a conferir e a obedecer', () => {
   it('só há ligação para as escolas em ensaio', () => { expect([...ligacoes.keys()]).toEqual(['simulado']); });
 
   it('dois meses de propina isenta, um uniforme com IVA e o NIF do encarregado: a factura é válida, e continua sem valor fiscal', async () => {
-    const { id: propina } = await ctx.um(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, valor, tipo_operacao, tratamento_iva)
-      VALUES ($1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Propina de ensaio', 'propina', 45000.55, 'SE', 'isento_ensino') RETURNING id`, [a.id]);
+    const { id: propina } = await ctx.um(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, meses, valor, tipo_operacao, tratamento_iva)
+      VALUES ($1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Propina de ensaio', 'propina', '{10,11}', 45000.55, 'SE', 'isento_ensino') RETURNING id`, [a.id]);
     const cobrar = async (rubrica, descricao, valor, mes) => (await ctx.um(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, mes_referencia, criado_por)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, [a.id, a.aluno, rubrica, descricao, valor, HOJE, mes, a.director.id])).id;
     const cobrancas = [await cobrar(propina, 'Propina 1', 45000.55, `${ANO - 1}-10-01`), await cobrar(propina, 'Propina 2', 45000.55, `${ANO - 1}-11-01`), await cobrar(a.rubrica, 'Uniforme', 7333.33, null)];
