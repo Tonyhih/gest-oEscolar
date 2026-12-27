@@ -1,5 +1,6 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { actualizar, inserir } from '../util/sql.js';
+import { ConsultasChavesFiscais } from './RepositorioChavesFiscais.js';
 
 // As rubricas que ainda podem ir para uma factura: as activas do ano lectivo activo e, de qualquer ano, as que têm
 // cobranças por pagar (uma dívida antiga factura-se quando for paga)
@@ -44,6 +45,12 @@ export class ConsultasFacturacao {
         regime_iva = EXCLUDED.regime_iva, codigo_actividade = EXCLUDED.codigo_actividade, adesao_agt_em = EXCLUDED.adesao_agt_em,
         modo = EXCLUDED.modo, actualizado_por = EXCLUDED.actualizado_por, actualizado_em = now()`,
     [escolaId, d.nif, d.nome_fiscal, d.morada_fiscal, d.regime_iva, d.codigo_actividade, d.adesao_agt_em, d.modo, utilizadorId]);
+  }
+
+  /** A chave com que a escola assina neste NIF e ambiente, sem a chave: só o que a identifica. null se ainda não a guardou. */
+  chaveEmVigor(escolaId, { nif, ambiente }) {
+    return this.#um(`SELECT c.impressao_digital, c.inicio, u.nome AS registada_por FROM fiscal_chaves c LEFT JOIN utilizadores u ON u.id = c.registada_por
+                     WHERE c.escola_id = $1 AND c.nif = $2 AND c.ambiente = $3 AND c.fim IS NULL`, [escolaId, nif, ambiente]);
   }
 
   /** Os estabelecimentos da escola: os activos primeiro. */
@@ -146,8 +153,8 @@ export class RepositorioFacturacao extends RepositorioBase {
 
   get consultas() { return this.#consultas; }
 
-  /** @param {(uow: ConsultasFacturacao, eventos: any) => Promise<any>} fn */
+  /** @param {(uow: ConsultasFacturacao, eventos: any, outras: { chaves: ConsultasChavesFiscais }) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente, eventos) => fn(ConsultasFacturacao.de(cliente), eventos));
+    return this.transaccao((cliente, eventos) => fn(ConsultasFacturacao.de(cliente), eventos, { chaves: ConsultasChavesFiscais.de(cliente) }));
   }
 }

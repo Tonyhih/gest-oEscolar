@@ -29,7 +29,7 @@
 | Distribuição e autorizações | `/distribuicao`, `/escola/autorizacao-turmas`, `/utilizadores/importar` | RF101–RF103 |
 | Documentos | mini-pauta, termo, certificados (prévia e rascunho), declarações, histórico escolar, reimpressão | RF46–RF48, RF55, RF56 |
 | Pagamentos | `/financas/rubricas` (+ `/gerar`), `/alunos/:id/financas`, `…/cobrancas`, `…/pagamentos`, `/pagamentos/:id/recibo`, anulações, `/financas/dividas`, `/financas/resumo` | RF57–RF62 |
-| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/plataforma/escolas/:id/facturacao` | RF106, RF107 |
+| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/facturacao/chave`, `/plataforma/escolas/:id/facturacao` | RF106, RF107, RF110 |
 | Portal | `/portal/educandos`, `/portal/alunos/:id`, `/portal/pagamentos/:id/recibo`, `/portal/avisos` | RF51, RF54, RF63, RF66, RF67 |
 | Auditoria | `/auditoria` | RF39 |
 | Estágio e TFC (13.ª) | `/estagios`, `/estagios/:id`, `/estagios/:id/tfc` | RF40–RF43 |
@@ -44,10 +44,26 @@
 **Facturas que ninguém pode alterar (em preparação):** a factura grava-se com as linhas e fecha-se logo, ainda com a série bloqueada: `FechoDoDocumento` lê o que ficou na base, tira-lhe o SHA-256 junto com o resumo da factura anterior da série e guarda os dois. Daí em diante os gatilhos da migração 065 só deixam avançar o estado. Como quem é dono das tabelas pode desligar um gatilho, `VerificarFacturas` refaz as contas todas:
 
 - **Comando:** `npm run verificar-facturas` (ou `node scripts/verificar-facturas.js` no contentor da API), com o `DATABASE_URL` da API. Passa por todas as escolas com séries, mesmo com o módulo desligado. Sai com 0 se estiver tudo certo, 1 se não conseguiu verificar alguma e 2 se alguma tiver alterações. Não está agendado: corre à mão até à entrega 8, que o põe a correr todos os dias com o enviador (decisão de 27 dez 2026).
-- **O que encontra:** um documento alterado, uma cadeia refeita (compara com o último resumo que a verificação anterior viu), um número em falta, um número a mais.
+- **O que encontra:** um documento alterado, uma assinatura que não é da chave da escola ou não corresponde ao documento, uma cadeia refeita (compara com o último resumo que a verificação anterior viu), um número em falta, um número a mais.
 - **O que acontece:** o resultado fica em `fiscal_verificacoes`. Com um problema, a emissão da escola pára e os pagamentos ficam em `fiscal_por_facturar` com o motivo `emissao_parada`. Volta quando outra verificação passar, o que obriga a repor o que foi mudado (a partir de uma cópia de segurança); não há botão para ignorar.
-- **O que não cobre:** quem tiver acesso total à base pode alterar a última factura, refazer-lhe o resumo e não ser visto, se o fizer antes da verificação seguinte; ou refazer a cadeia e também as verificações guardadas. Só a assinatura e a cópia na AGT (entregas 7 e 8) fecham isso. O estado do documento não entra no resumo, porque muda.
+- **O que não cobre:** quem tiver acesso total à base pode alterar a última factura e refazer-lhe o resumo antes da verificação seguinte. Numa já assinada, a assinatura denuncia-o, porque a base não chega para assinar outra vez, a menos que troquem também a chave pública guardada; só a cópia na AGT (entrega 8) fecha isso. A assinatura cobre os oito campos da AGT (número, NIF, tipo, data, cliente e totais), não as linhas. O estado do documento não entra no resumo, porque muda.
 - **Uma coluna nova** em `fiscal_documentos` ou `fiscal_linhas` fica protegida pelo gatilho sem mais nada; um teste obriga a decidir se entra no resumo (`dominio/facturacao/ConteudoFiscal.js`).
+
+**Chaves e assinatura (em preparação):** cada escola assina com a chave privada que a AGT lhe deu. Quem a tiver pode facturar em nome da escola, por isso há dois lados que nunca se juntam:
+
+- **A API só sabe guardar.** `GuardarChave` lê a chave colada (`infra/facturacao/ChavePrivada.js`), cifra-a com `CofreFechado` e grava-a em `fiscal_chaves`. O cofre fechado só tem a chave pública do cofre: nem com a base inteira se volta a obter a chave. O envelope está preso à escola, ao NIF e ao ambiente, e copiado para outra escola não abre. A chave passa uma vez pela memória do processo, no pedido em que é guardada; não vai para a auditoria (só a impressão digital), para os registos nem para as mensagens de erro.
+- **O enviador assina** (entrega 8, por aprovar e por criar): `assinarDocumentos(ligacao, { cofre })`, com um `CofreAberto`. Reserva os documentos por assinar (`FOR UPDATE SKIP LOCKED`), refaz o resumo de cada um, assina e passa-o a `por_enviar`. Um documento alterado não se assina. Nenhuma rota usa este caso de uso, e há um teste que o confirma. Até o enviador existir, as facturas ficam `por_assinar`.
+- **Formato** (`infra/facturacao/jws.js`, `camposAgt.js`): JWS compacto com RS256, como manda a documentação da AGT, versão 2 (Portal do Parceiro, «Estrutura das Assinaturas Digitais», lida a 27 dez 2026). O cabeçalho leva `typ: JWT`; os exemplos da AGT trazem `JOSE`, e muda-se em `Assinador`. O limite de 256 caracteres que uma tabela da AGT indica contradiz o texto e o exemplo dela, e não se aplica.
+- **Trocar a chave:** gerar chaves novas no portal da AGT inutiliza as antigas. Guardar a nova termina a anterior e pára o que estava assinado e por enviar; o enviador assina-o outra vez. O que já foi enviado fica como está.
+- **Em ensaio** (`simulado`), a chave não vem da AGT: o enviador cria uma por NIF. Uma chave verdadeira é recusada, para nenhum ensaio sair assinado com ela.
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `FACTURACAO_COFRE_PUBLICA` | API | A chave pública do cofre (RSA de 3072 bits ou mais), numa linha de base64. Sem ela, a API não aceita chaves de escolas |
+| `FACTURACAO_COFRE_PRIVADA` | **Só no enviador**, com cópia fora do servidor | Abre as chaves das escolas. Perdê-la obriga todas as escolas a guardar a chave outra vez |
+| `FACTURACAO_PROGRAMA_PRIVADA` | **Só no enviador** | A chave do produtor, com que se assina a identificação do programa |
+
+A API recusa arrancar se encontrar uma das duas privadas no seu ambiente. Nenhuma das três está hoje no servidor.
 
 **Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 

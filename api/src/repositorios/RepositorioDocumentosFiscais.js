@@ -73,11 +73,11 @@ export class ConsultasDocumentosFiscais {
    * Grava o documento e as linhas, na série que lhe deu o número.
    * @param {string} escolaId
    * @param {import('../dominio/facturacao/index.js').DocumentoFiscal} documento
-   * @param {{ serieId: string, sequencia: number, ambiente: string, momento: Date, pagamentoId: string, utilizadorId: string }} ligacoes
+   * @param {{ serieId: string, sequencia: number, ambiente: string, momento: Date, pagamentoId: string, utilizadorId: string, versaoPrograma: string }} ligacoes
    */
-  async gravar(escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, utilizadorId }) {
+  async gravar(escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, utilizadorId, versaoPrograma }) {
     const { id } = await inserir(this.#executor, 'fiscal_documentos', { escola_id: escolaId, serie_id: serieId, sequencia, ambiente, emitido_em: momento,
-      pagamento_id: pagamentoId, emitido_por: utilizadorId, ...documento.paraLinha() });
+      pagamento_id: pagamentoId, emitido_por: utilizadorId, versao_programa: versaoPrograma, ...documento.paraLinha() });
     for (const [i, linha] of documento.linhas.entries()) {
       await inserir(this.#executor, 'fiscal_linhas', { escola_id: escolaId, documento_id: id, ordem: i + 1, ...linha.paraLinha() });
     }

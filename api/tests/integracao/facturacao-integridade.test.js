@@ -2,7 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { criarContexto, A, B } from './contexto.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { comContexto } from '../../src/infra/ligacao.js';
-import { casosDeUsoFacturacao, verificacaoDiaria, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { casosDeUsoFacturacao, verificacaoDiaria, verificarFacturas, VerificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { resumir } from '../../src/aplicacao/facturacao/resumir.js';
+import { ConsultasIntegridadeFiscal } from '../../src/repositorios/RepositorioIntegridadeFiscal.js';
 import { ConteudoFiscal, EstadoDocumentoFiscal } from '../../src/dominio/facturacao/index.js';
 import { hojeEmAngola } from '../../src/util/relogio.js';
 
@@ -79,9 +81,9 @@ describe('Cada factura sai fechada e ligada à anterior', () => {
     expect(await verificar(b)).toEqual({ integra: true, documentos: 2, problemas: [] });
   });
 
-  it('todas as colunas entram no resumo, menos o estado e os resumos; uma coluna nova obriga a decidir', async () => {
+  it('todas as colunas entram no resumo, menos o estado, a assinatura e os resumos; uma coluna nova obriga a decidir', async () => {
     const colunas = async (t) => (await ctx.todos(`SELECT column_name AS c FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1`, [t])).map((r) => r.c).sort();
-    expect(await colunas('fiscal_documentos')).toEqual([...ConteudoFiscal.COLUNAS, 'estado', 'resumo', 'resumo_anterior'].sort());
+    expect(await colunas('fiscal_documentos')).toEqual([...ConteudoFiscal.COLUNAS, 'estado', 'resumo', 'resumo_anterior', 'chave_id', 'assinatura', 'assinado_em'].sort());
     expect(await colunas('fiscal_linhas')).toEqual([...ConteudoFiscal.COLUNAS_LINHA].sort());
   });
 
@@ -144,6 +146,12 @@ describe('A base de dados recusa', () => {
 
   it('só deixa avançar o estado, pelas mesmas transições do domínio, e isso não estraga o resumo', async () => {
     const [d] = await documentos(a);
+    // Assinado primeiro: sem assinatura não se sai de «por assinar» (facturacao-chaves.test.js)
+    const { id: chave } = await ctx.um(`INSERT INTO fiscal_chaves (escola_id, nif, ambiente, publica, impressao_digital, cofre, chave_envolvida, vetor, marca, cifrado)
+      VALUES ($1, '5000000001', 'simulado', 'x', repeat('a', 64), repeat('b', 64), '\\x00', repeat('v', 12)::bytea, repeat('m', 16)::bytea, '\\x00') RETURNING id`, [a.id]);
+    const ASSINAR = `chave_id = CASE WHEN estado = 'por_assinar' THEN '${chave}'::uuid ELSE chave_id END,
+      assinatura = CASE WHEN estado = 'por_assinar' THEN 'a.b.c' ELSE assinatura END, assinado_em = CASE WHEN estado = 'por_assinar' THEN now() ELSE assinado_em END`;
+    const mudar = (tx, estado) => tx.query(`UPDATE fiscal_documentos SET estado = $2, ${ASSINAR} WHERE id = $1`, [d.id, estado]);
     const metodos = ['assinar', 'enviar', 'parar', 'retomar', 'validar', 'rejeitar', 'anular'];
     const estados = EstadoDocumentoFiscal.valores;
     const dominio = estados.flatMap((de) => metodos.flatMap((m) => { try { return [`${de} → ${EstadoDocumentoFiscal.de(de)[m]().valor}`]; } catch { return []; } }));
@@ -153,8 +161,8 @@ describe('A base de dados recusa', () => {
     for (const de of estados) {
       for (const para of estados.filter((e) => e !== de)) {
         const erro = await ctx.bd.transaccao(async (tx) => {
-          for (const e of caminho[de]) await tx.query('UPDATE fiscal_documentos SET estado = $2 WHERE id = $1', [d.id, e]);
-          await tx.query('UPDATE fiscal_documentos SET estado = $2 WHERE id = $1', [d.id, para]);
+          for (const e of caminho[de]) await mudar(tx, e);
+          await mudar(tx, para);
           throw new Error('aceite');
         }).catch((e) => e);
         if (erro.message === 'aceite') aceites.push(`${de} → ${para}`);
@@ -162,8 +170,13 @@ describe('A base de dados recusa', () => {
       }
     }
     expect(aceites.sort()).toEqual(dominio.sort());
-    await ctx.um(`UPDATE fiscal_documentos SET estado = 'por_enviar' WHERE id = $1`, [d.id]);
-    expect(await verificar(a)).toMatchObject({ integra: true });
+    // Avançar não toca no resumo: a verificação só estranha a assinatura inventada
+    await ctx.bd.transaccao(async (tx) => {
+      await mudar(tx, 'por_enviar');
+      const v = await new VerificarFacturas({ consultas: ConsultasIntegridadeFiscal.de(tx), resumir, assinaturaConfere: () => true }).executar(a.id);
+      expect(v).toMatchObject({ integra: true });
+      throw new Error('desfazer');
+    }).catch((e) => { if (e.message !== 'desfazer') throw e; });
   });
 });
 
@@ -209,9 +222,7 @@ describe('Alterada por fora, a verificação encontra', () => {
 
   it('a cadeia inteira refeita com os resumos certos, porque a verificação anterior guardou o último', async () => {
     const antes = await ctx.todos('SELECT id, liquido, total, resumo, resumo_anterior FROM fiscal_documentos WHERE escola_id = $1 ORDER BY sequencia', [a.id]);
-    const { ConsultasIntegridadeFiscal } = await import('../../src/repositorios/RepositorioIntegridadeFiscal.js');
     const { CadeiaFiscal } = await import('../../src/dominio/facturacao/index.js');
-    const { resumir } = await import('../../src/aplicacao/facturacao/resumir.js');
     const consultas = new ConsultasIntegridadeFiscal(ctx.todos);
     let anterior = null;
     for (const [i, { id }] of antes.entries()) {

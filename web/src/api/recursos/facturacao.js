@@ -1,4 +1,4 @@
-// Recursos da facturação electrónica: os dados fiscais, os estabelecimentos e o IVA das rubricas da escola (só o director, com o módulo
+// Recursos da facturação electrónica: os dados fiscais, os estabelecimentos, o IVA das rubricas e a chave da escola (só o director, com o módulo
 // ligado). As vistas não conhecem os URLs da API; cada função recebe os identificadores do caminho e passa o resto a
 // api/cliente.js tal como as vistas o passam.
 import { api } from '@/api/cliente.js';
@@ -16,6 +16,8 @@ export const facturacao = {
   rubricas: (...resto) => api.get('/facturacao/rubricas', ...resto),
   /** Grava o tipo de operação e o IVA de uma ou mais rubricas. */
   gravarRubricas: (...resto) => api.put('/facturacao/rubricas', ...resto),
+  /** Guarda a chave privada da escola, ou troca-a. Sempre com { fila: false }: nunca pode ficar no telemóvel. */
+  guardarChave: (...resto) => api.put('/facturacao/chave', ...resto),
 };
 
 /** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
@@ -24,4 +26,5 @@ export const CAMINHOS = Object.freeze([["get", "/facturacao/dados-fiscais"],
   ["post", "/facturacao/estabelecimentos"],
   ["patch", "/facturacao/estabelecimentos/:"],
   ["get", "/facturacao/rubricas"],
-  ["put", "/facturacao/rubricas"]]);
+  ["put", "/facturacao/rubricas"],
+  ["put", "/facturacao/chave"]]);

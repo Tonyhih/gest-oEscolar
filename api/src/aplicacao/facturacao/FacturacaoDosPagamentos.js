@@ -1,6 +1,6 @@
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 import { conflito, naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
-import { ClienteFiscal, DadosFiscais, DocumentoFiscal, FacturaDoPagamento, Nif } from '../../dominio/facturacao/index.js';
+import { ClienteFiscal, DadosFiscais, DocumentoFiscal, FacturaDoPagamento, Nif, ProgramaFiscal } from '../../dominio/facturacao/index.js';
 import { hojeEmAngola } from '../../util/relogio.js';
 import { Numeracao } from './Numeracao.js';
 
@@ -78,6 +78,10 @@ export class FacturacaoDosPagamentos {
     }
     const ano = await this.#ano(facturacao);
     const estabelecimento = this.#escolher(await documentos.estabelecimentosParaFacturar(u.escolaId, { ...dados, ano }, { fixar: true }), estabelecimentoId, ano);
+    // Em ensaio a chave cria-a o programa. A sério, sem a da AGT a factura ficava por assinar e não se podia entregar
+    if (dados.ambiente !== 'simulado' && !(await facturacao.chaveEmVigor(u.escolaId, dados))) {
+      throw regra('A escola ainda não pode facturar: falta a chave da AGT. O director guarda-a em Configuração › Dados fiscais.');
+    }
     const linhas = FacturaDoPagamento.linhas(pagamento, rubricas, { regimeIva: fiscais.regimeIva, provincia: escola.provincia });
 
     return (eventos) => new Numeracao(facturacao).comNumero(u.escolaId, { tipo: FR, estabelecimentoId: estabelecimento.id },
@@ -88,7 +92,8 @@ export class FacturacaoDosPagamentos {
         if (!documento.totais.total.igual(pagamento.total)) {
           throw new Error(`A factura dá ${documento.totais.total} e o pagamento ${pagamento.total}.`);
         }
-        const id = await documentos.gravar(u.escolaId, documento, { serieId, sequencia, ambiente: dados.ambiente, momento, pagamentoId: pagamento.id, utilizadorId: u.id });
+        const id = await documentos.gravar(u.escolaId, documento, { serieId, sequencia, ambiente: dados.ambiente, momento, pagamentoId: pagamento.id, utilizadorId: u.id,
+          versaoPrograma: ProgramaFiscal.VERSAO });
         await fecho.executar(u.escolaId, id);
         await documentos.marcarRubricasFacturadas([...new Set(rubricas.map((r) => r.id))], u.escolaId, momento);
         if (nif && !aQuem.nif) await documentos.guardarNifDoCliente(u.escolaId, { encarregadoId: aQuem.encarregado_id, nif, nome: documento.cliente.nome }, u.id);

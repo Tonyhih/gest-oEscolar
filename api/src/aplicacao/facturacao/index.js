@@ -3,6 +3,9 @@
 import { ConsultasFacturacao, RepositorioFacturacao } from '../../repositorios/RepositorioFacturacao.js';
 import { ConsultasDocumentosFiscais, RepositorioDocumentosFiscais } from '../../repositorios/RepositorioDocumentosFiscais.js';
 import { ConsultasIntegridadeFiscal, RepositorioIntegridadeFiscal } from '../../repositorios/RepositorioIntegridadeFiscal.js';
+import { RepositorioChavesFiscais } from '../../repositorios/RepositorioChavesFiscais.js';
+import { Assinador } from '../../infra/facturacao/Assinador.js';
+import { ChavePrivada } from '../../infra/facturacao/ChavePrivada.js';
 import { ContextoEscola } from '../../infra/contexto-escola.js';
 import { comContexto } from '../../infra/ligacao.js';
 import { publicador } from '../observadores/index.js';
@@ -12,6 +15,8 @@ import { CriarEstabelecimento } from './CriarEstabelecimento.js';
 import { ActualizarEstabelecimento } from './ActualizarEstabelecimento.js';
 import { ListarRubricasFiscais } from './ListarRubricasFiscais.js';
 import { GravarRubricasFiscais } from './GravarRubricasFiscais.js';
+import { GuardarChave } from './GuardarChave.js';
+import { AssinarDocumentos } from './AssinarDocumentos.js';
 import { RegistarSerie } from './RegistarSerie.js';
 import { Numeracao } from './Numeracao.js';
 import { FacturacaoDosPagamentos } from './FacturacaoDosPagamentos.js';
@@ -21,13 +26,19 @@ import { VerificarTodasAsEscolas } from './VerificarTodasAsEscolas.js';
 import { resumir } from './resumir.js';
 
 export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento, ListarRubricasFiscais, GravarRubricasFiscais,
-  RegistarSerie, Numeracao, FacturacaoDosPagamentos, FechoDoDocumento, VerificarFacturas, VerificarTodasAsEscolas };
+  RegistarSerie, Numeracao, FacturacaoDosPagamentos, FechoDoDocumento, VerificarFacturas, VerificarTodasAsEscolas,
+  GuardarChave, AssinarDocumentos };
 
 const UM_DIA = 24 * 60 * 60 * 1000;
 
-/** As dependências dos casos de uso da facturação, sobre a ligação do pedido. */
-export function dependenciasFacturacao(ligacao) {
+/**
+ * As dependências dos casos de uso da facturação, sobre a ligação do pedido.
+ * @param {any} ligacao
+ * @param {{ cofre?: import('../../infra/facturacao/CofreFechado.js').CofreFechado|null }} [opcoes] onde se guardam as chaves das escolas; a API só o tem fechado
+ */
+export function dependenciasFacturacao(ligacao, { cofre = null } = {}) {
   return {
+    cofre,
     repositorio: new RepositorioFacturacao(ligacao, ligacao.contexto, { publicador }),
     relogio: { limite: () => new Date(Date.now() + UM_DIA).toISOString().slice(0, 10) },
   };
@@ -43,8 +54,8 @@ export function facturacaoDosPagamentos(ligacao) {
 }
 
 /** Os casos de uso da facturação de um pedido. Cada um é criado só quando é pedido. */
-export function casosDeUsoFacturacao(ligacao) {
-  const deps = dependenciasFacturacao(ligacao);
+export function casosDeUsoFacturacao(ligacao, opcoes = undefined) {
+  const deps = dependenciasFacturacao(ligacao, opcoes);
   return {
     get obter() { return new ObterDadosFiscais(deps); },
     get gravar() { return new GravarDadosFiscais(deps); },
@@ -52,13 +63,15 @@ export function casosDeUsoFacturacao(ligacao) {
     get actualizarEstabelecimento() { return new ActualizarEstabelecimento(deps); },
     get rubricas() { return new ListarRubricasFiscais(deps); },
     get gravarRubricas() { return new GravarRubricasFiscais(deps); },
+    get guardarChave() { return new GuardarChave({ ...deps, lerChave: ChavePrivada.ler }); },
     get registarSerie() { return new RegistarSerie(deps); },
   };
 }
 
 /** A verificação das facturas da escola da ligação. */
 export function verificarFacturas(ligacao) {
-  return new VerificarFacturas({ consultas: new RepositorioIntegridadeFiscal(ligacao, ligacao.contexto).consultas, resumir });
+  return new VerificarFacturas({ consultas: new RepositorioIntegridadeFiscal(ligacao, ligacao.contexto).consultas, resumir,
+    assinaturaConfere: Assinador.confere });
 }
 
 /** A verificação diária de todas as escolas (scripts/verificar-facturas.js). Só a lista das escolas se lê fora do contexto de cada uma. */
@@ -67,4 +80,14 @@ export function verificacaoDiaria(bd) {
     escolas: () => comContexto(bd, ContextoEscola.plataforma(), (l) => new RepositorioIntegridadeFiscal(l, l.contexto).consultas.escolasAVerificar()),
     verificar: (id) => comContexto(bd, ContextoEscola.daEscola(id), (l) => verificarFacturas(l).executar(id)),
   });
+}
+
+/**
+ * A assinatura das facturas da escola da ligação. Só para o enviador (entrega 8), o processo que tem o cofre aberto: nenhuma
+ * rota da API a usa, e um teste confirma-o.
+ * @param {any} ligacao
+ * @param {{ cofre: import('../../infra/facturacao/CofreAberto.js').CofreAberto, assinador?: Assinador }} opcoes
+ */
+export function assinarDocumentos(ligacao, { cofre, assinador = new Assinador() }) {
+  return new AssinarDocumentos({ repositorio: new RepositorioChavesFiscais(ligacao, ligacao.contexto), cofre, assinador, resumir, gerarChave: () => ChavePrivada.gerar() });
 }

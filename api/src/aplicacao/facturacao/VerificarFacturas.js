@@ -5,7 +5,7 @@ const PROBLEMAS_GUARDADOS = 100;
 
 /**
  * Confere todas as facturas de uma escola: refaz o resumo de cada documento, confirma que cada um continua o anterior e que
- * não falta nem sobra nenhum número. Grava sempre o resultado. Com algum problema, a emissão da escola pára (Numeracao e
+ * não falta nem sobra nenhum número, e confere as assinaturas das que já a têm. Grava sempre o resultado. Com algum problema, a emissão da escola pára (Numeracao e
  * FacturacaoDosPagamentos lêem a última verificação) e só volta quando outra verificação passar.
  *
  * Não tem utilizador: corre pelo comando (scripts/verificar-facturas.js), à mão até a entrega 8 a agendar todos os dias. Corre também com o módulo desligado, porque as facturas continuam lá.
@@ -13,11 +13,13 @@ const PROBLEMAS_GUARDADOS = 100;
 export class VerificarFacturas {
   #consultas;
   #resumir;
+  #assinaturaConfere;
 
-  /** @param {{ consultas: import('../../repositorios/RepositorioIntegridadeFiscal.js').ConsultasIntegridadeFiscal, resumir: (texto: string) => string }} dependencias */
-  constructor({ consultas, resumir }) {
+  /** @param {{ consultas: import('../../repositorios/RepositorioIntegridadeFiscal.js').ConsultasIntegridadeFiscal, resumir: (texto: string) => string, assinaturaConfere: (documento: any) => boolean }} dependencias */
+  constructor({ consultas, resumir, assinaturaConfere }) {
     this.#consultas = consultas;
     this.#resumir = resumir;
+    this.#assinaturaConfere = assinaturaConfere;
   }
 
   /** @returns {Promise<{ integra: boolean, documentos: number, problemas: import('../../dominio/facturacao/CadeiaFiscal.js').ProblemaFiscal[] }>} */
@@ -41,7 +43,7 @@ export class VerificarFacturas {
   }
 
   async #conferir(escolaId, serie, ponta = null) {
-    const cadeia = new CadeiaFiscal(serie, { resumir: this.#resumir, ponta });
+    const cadeia = new CadeiaFiscal(serie, { resumir: this.#resumir, assinaturaConfere: this.#assinaturaConfere, ponta });
     // Só até ao maior número visto com a série: o que se emitir entretanto fica para a verificação seguinte
     for (let depoisDe = 0; depoisDe < (serie.maior ?? 0);) {
       const parte = await this.#consultas.documentosDaSerie(escolaId, serie.id, { depoisDe, ate: serie.maior, limite: POR_VEZ });

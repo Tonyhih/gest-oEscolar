@@ -867,7 +867,7 @@ paths:
       tags: [Facturação electrónica]
       summary: 'Dados fiscais da escola do utilizador, estabelecimentos e o que falta para facturar ({ dados, estabelecimentos, emFalta }) (RF106) – DE'
       responses:
-        '200': { description: 'dados é null se ainda não foram gravados. Se as facturas já foram verificadas, também verificacao { verificadaEm, documentos, integra, totalProblemas, problemas: [{ tipo (alterado, ligacao, refeito, em_falta, a_mais), serie, de, ate }] } (RF109)' }
+        '200': { description: 'dados é null se ainda não foram gravados. Se as facturas já foram verificadas, também verificacao { verificadaEm, documentos, integra, totalProblemas, problemas: [{ tipo (alterado, ligacao, refeito, assinatura, em_falta, a_mais), serie, de, ate }] } (RF109). Fora do ensaio, também chave { podeGuardar, emVigor: { impressaoDigital, inicio, registadaPor } ou null } (RF110); a chave em si nunca vem' }
         '403': { description: Sem permissão ou módulo desligado nesta escola }
     put:
       tags: [Facturação electrónica]
@@ -932,6 +932,25 @@ paths:
         '403': { description: Sem permissão ou módulo desligado nesta escola }
         '404': { description: Não existe nesta escola }
         '409': { description: Nome ou código já usado noutro estabelecimento da escola }
+  /facturacao/chave:
+    put:
+      tags: [Facturação electrónica]
+      summary: 'Guardar ou trocar a chave privada com que a escola assina as facturas; fica cifrada e nunca é devolvida (RF110) – DE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chave]
+              properties:
+                chave: { type: string, writeOnly: true, maxLength: 20000, description: 'A chave privada RSA (2048 bits ou mais) em PEM, tal como o portal da AGT a dá' }
+      responses:
+        '200': { description: 'O mesmo que GET /facturacao/dados-fiscais' }
+        '400': { description: Sem chave ou texto a mais }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '409': { description: Esta chave já está guardada }
+        '422': { description: 'Não é uma chave privada que sirva, faltam os dados fiscais, a facturação está em ensaio ou o servidor não tem o cofre preparado' }
   /facturacao/rubricas:
     get:
       tags: [Facturação electrónica]

@@ -69,14 +69,16 @@ export class DadosFiscais {
    * @param {DadosFiscais|null} dados null se a escola ainda não os gravou
    * @param {import('./Estabelecimento.js').Estabelecimento[]} estabelecimentos
    * @param {number} [rubricasPorConfirmar] rubricas em uso sem o tipo de operação e o IVA
+   * @param {boolean} [semChave] falta a chave da AGT com que a escola assina (em ensaio não é precisa)
    * @returns {string[]} códigos estáveis para o front-end
    */
-  static emFalta(dados, estabelecimentos, rubricasPorConfirmar = 0) {
+  static emFalta(dados, estabelecimentos, rubricasPorConfirmar = 0, semChave = false) {
     const falta = [];
     if (!dados) falta.push('dados_fiscais');
     else {
       if (!dados.#codigoActividade) falta.push('codigo_actividade');
       if (!dados.#adesaoAgtEm) falta.push('adesao_agt');
+      if (semChave) falta.push('chave');
     }
     const activos = estabelecimentos.filter((e) => e.activo);
     if (!activos.length) falta.push('estabelecimento');

@@ -14,4 +14,5 @@ export { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
 export { DocumentoFiscal } from './DocumentoFiscal.js';
 export { FacturaDoPagamento } from './FacturaDoPagamento.js';
 export { ConteudoFiscal } from './ConteudoFiscal.js';
+export { ProgramaFiscal } from './ProgramaFiscal.js';
 export { CadeiaFiscal } from './CadeiaFiscal.js';

@@ -30,5 +30,10 @@ export const rubricas = z.object({
   })).min(1).max(500).refine((l) => new Set(l.map((r) => r.id)).size === l.length, 'A mesma rubrica aparece duas vezes.'),
 });
 
+/** A chave privada da escola, colada do portal da AGT. A mensagem nunca repete o que foi enviado. */
+export const chave = z.object({
+  chave: z.string('Cole a chave privada da escola.').trim().min(1, 'Cole a chave privada da escola.').max(20000, 'É texto a mais para ser uma chave.'),
+});
+
 /** O interruptor do módulo numa escola (só a plataforma). */
 export const interruptor = z.object({ ligada: z.boolean() }).strict();

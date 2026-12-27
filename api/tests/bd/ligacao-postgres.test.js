@@ -10,6 +10,7 @@ import { casosDoContrato } from './contrato-ligacao.js';
 import { casosDaNumeracao } from './numeracao-concorrente.js';
 import { casosDosPagamentos } from './pagamentos-concorrentes.js';
 import { casosDaCadeia } from './cadeia-concorrente.js';
+import { casosDaAssinatura } from './assinatura-concorrente.js';
 
 // A ligação por pedido num PostgreSQL verdadeiro (o PGlite dos outros testes tem uma só sessão).
 // Precisa de um servidor descartável: TESTE_PG_URL com um superutilizador (no CI, um contentor postgres).
@@ -165,4 +166,5 @@ describe.skipIf(!URL_ADMIN)('Ligação por pedido no PostgreSQL (RLS)', { timeou
   casosDaNumeracao(servidor);
   casosDosPagamentos(servidor);
   casosDaCadeia(servidor);
+  casosDaAssinatura(() => ({ ...servidor(), escolaB }));
 });

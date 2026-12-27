@@ -317,7 +317,7 @@ describe('Pedidos repetidos', () => {
     const copia = (mudar) => ctx.bd.query(`INSERT INTO fiscal_documentos SELECT (jsonb_populate_record(d, $2::jsonb)).* FROM fiscal_documentos d WHERE d.pagamento_id = $1`,
       [r.body.id, JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', ...mudar })]);
     await expect(copia({ sequencia: 900, numero: 'FR FRA1/900' })).rejects.toThrow(/fiscal_documentos_um_por_pagamento/);
-    await expect(copia({ estado: 'rejeitado' })).rejects.toThrow(/serie_id_sequencia/); // o número de outro documento
+    await expect(copia({ estado: 'rejeitado', chave_id: '00000000-0000-4000-8000-000000000002', assinatura: 'a.b.c', assinado_em: '2026-12-27T00:00:00Z' })).rejects.toThrow(/serie_id_sequencia/); // o número de outro documento
   });
 });
 

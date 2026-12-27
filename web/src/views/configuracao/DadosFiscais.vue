@@ -4,6 +4,7 @@ import { facturacao as recursoFacturacao } from '@/api/recursos/facturacao.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import ChaveDaEscola from '@/views/configuracao/ChaveDaEscola.vue';
 import RubricasFiscais from '@/views/configuracao/RubricasFiscais.vue';
 import { EM_FALTA, MODOS, REGIMES_IVA, textoProblema } from '@/util/facturacao.js';
 import { dataHora } from '@/util/formatar.js';
@@ -38,10 +39,10 @@ function abrir(e = null) {
   mostrarNoEcra('est-titulo');
 }
 // Só os estabelecimentos e o que falta: o que o director estiver a escrever nos dados fiscais não se perde
+const actualizar = ({ estabelecimentos, emFalta, chave }) => Object.assign(dados.value, { estabelecimentos, emFalta, chave });
 async function recarregar() {
   try {
-    const { estabelecimentos, emFalta } = await recursoFacturacao.dadosFiscais();
-    Object.assign(dados.value, { estabelecimentos, emFalta });
+    actualizar(await recursoFacturacao.dadosFiscais());
   } catch { /* a alteração ficou gravada; a lista actualiza-se na próxima vez que abrir a página */ }
 }
 async function gravarEstabelecimento() {
@@ -169,6 +170,8 @@ async function alternar(e) {
           </div>
         </form>
       </section>
+
+      <ChaveDaEscola v-if="dados.dados" :chave="dados.chave" @gravado="actualizar" />
 
       <RubricasFiscais :regime="dados.dados?.regimeIva" @gravado="recarregar" />
     </template>

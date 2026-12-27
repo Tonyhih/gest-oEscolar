@@ -22,6 +22,7 @@ export function textoProblema({ tipo, serie, de, ate }) {
     case 'alterado': return `${numeros}: o conteúdo foi alterado depois de emitida.`;
     case 'ligacao': return `${numeros}: a factura que vem antes desta foi trocada.`;
     case 'refeito': return `${numeros}: não é a mesma factura que a verificação anterior viu.`;
+    case 'assinatura': return `${numeros}: a assinatura não corresponde à factura.`;
     case 'em_falta': return `${numeros}: ${de === ate ? 'falta esta factura' : 'faltam estas facturas'}.`;
     case 'a_mais': return `${numeros}: a série não deu este número.`;
     default: return `${numeros}: ${tipo}.`;
@@ -33,6 +34,7 @@ export const EM_FALTA = {
   dados_fiscais: 'Gravar os dados fiscais da escola.',
   codigo_actividade: 'Indicar o código de actividade.',
   adesao_agt: 'Aderir à facturação electrónica na AGT e indicar aqui a data.',
+  chave: 'Guardar a chave que a AGT deu à escola.',
   estabelecimento: 'Registar pelo menos um estabelecimento activo.',
   codigo_estabelecimento: 'Indicar o código que a AGT deu ao estabelecimento.',
   rubricas: 'Dizer o que é cada rubrica do preçário e que IVA leva.',

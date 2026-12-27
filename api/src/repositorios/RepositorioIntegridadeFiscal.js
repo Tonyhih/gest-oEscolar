@@ -13,6 +13,7 @@ const emTexto = (tabela, coluna) => (ESPECIAIS[coluna] ?? ((c) => `${c}::text`))
 
 const SQL_DOCUMENTO = `
   SELECT ${ConteudoFiscal.COLUNAS.map((c) => `${emTexto('d', c)} AS ${c}`).join(', ')}, d.resumo, d.resumo_anterior,
+         d.assinatura, (SELECT c.publica FROM fiscal_chaves c WHERE c.id = d.chave_id) AS chave_publica,
          coalesce((SELECT json_agg(json_build_object(${ConteudoFiscal.COLUNAS_LINHA.map((c) => `'${c}', ${emTexto('l', c)}`).join(', ')}) ORDER BY l.ordem)
                    FROM fiscal_linhas l WHERE l.documento_id = d.id), '[]') AS linhas
   FROM fiscal_documentos d`;

@@ -20,7 +20,7 @@ export const mesLectivo = (k) => `${CAL.mes(k).nome} ${CAL.mes(k).ano}`;
  * Cria uma API completa com uma base de dados PostgreSQL em memória, migrada e com o seed.
  * Devolve helpers para pedidos autenticados.
  */
-export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
+export async function criarContexto({ limiteLogin = 1000, demonstracao = false, cofrePublico = null,
   limiteGeral = { limite: 1e6, janelaMs: 60000 }, limiteCaros = { limite: 1e6, janelaMs: 60000 } } = {}) {
   const pglite = new PGlite({ parsers: { 1700: (v) => (v === null ? null : Number(v)), 1082: (v) => v } });
   await aplicarMigracoes(pglite);
@@ -45,6 +45,7 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
     limitePedidos: limiteLogin,
     limiteGeral,
     limiteCaros,
+    facturacao: { cofrePublico },
   };
   let app = criarApp({ bd: bdApp, config });
   // F0.3: com MEDIR_AUDITORIA, regista que escritas acrescentam linhas à auditoria (medir-auditoria.js)

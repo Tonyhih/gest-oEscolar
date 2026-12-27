@@ -51,7 +51,7 @@ describe('Conteúdo do documento, de onde sai o resumo', () => {
   });
 
   it('o resumo é sempre o mesmo para o mesmo documento: mudar a forma de o escrever invalidava as facturas já fechadas', () => {
-    expect(CadeiaFiscal.resumoDe(documento(1, { emissor_nome: 'Colégio Fictício' }), null, resumir)).toBe('4e3f5bae49ff77cf002b1e8ed4b8205d373951d29752707a722818c95d126693');
+    expect(CadeiaFiscal.resumoDe(documento(1, { emissor_nome: 'Colégio Fictício' }), null, resumir)).toBe('392c855db728fd79955bb355c234d309828c0bca05d8c9ff329b084bbdba538a');
   });
 });
 
@@ -83,6 +83,13 @@ describe('Cadeia de uma série', () => {
     expect(problemas(refeita)).toEqual([]); // sem a ponta, passava
     expect(problemas(refeita, { ponta })).toEqual(['refeito 4']);
     expect(problemas(docs, { ponta })).toEqual([]);
+  });
+
+  it('confere a assinatura das que já a têm, e só dessas', () => {
+    const docs = serie(4).map((d, i) => (i === 0 ? d : { ...d, assinatura: i === 2 ? 'má' : 'boa' }));
+    const c = new CadeiaFiscal({ codigo: 'FRA1', primeiro: 1, proximo: 5 }, { resumir, assinaturaConfere: (d) => d.assinatura === 'boa' });
+    docs.forEach((d) => c.conferir(d));
+    expect(c.terminar().problemas).toEqual([{ tipo: 'assinatura', serie: 'FRA1', de: 3, ate: 3 }]);
   });
 
   it('aponta os números sem documento, no princípio, a meio e no fim', () => {

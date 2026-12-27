@@ -4,9 +4,9 @@ import { casosDeUsoFacturacao } from '../aplicacao/facturacao/index.js';
 export class FacturacaoController {
   #casos;
 
-  /** @param {{ casosDeUso?: typeof casosDeUsoFacturacao }} [dependencias] */
-  constructor({ casosDeUso = casosDeUsoFacturacao } = {}) {
-    this.#casos = casosDeUso;
+  /** @param {{ casosDeUso?: typeof casosDeUsoFacturacao, cofre?: any }} [dependencias] cofre: onde se guardam as chaves das escolas (CofreFechado) */
+  constructor({ casosDeUso = casosDeUsoFacturacao, cofre = null } = {}) {
+    this.#casos = (bd) => casosDeUso(bd, { cofre });
   }
 
   dadosFiscais = async (req, res) => { res.json(await this.#casos(req.bd).obter.executar(req.utilizador)); };
@@ -28,4 +28,6 @@ export class FacturacaoController {
   gravarRubricas = async (req, res) => {
     res.json(await this.#casos(req.bd).gravarRubricas.executar(req.utilizador, req.dados.body.rubricas));
   };
+
+  guardarChave = async (req, res) => { res.json(await this.#casos(req.bd).guardarChave.executar(req.utilizador, req.dados.body)); };
 }
