@@ -32,6 +32,7 @@ defineExpose({ imprimir });
       <h2>Recibo provisório {{ recibo.codigo }}</h2>
       <p class="aviso">Pagamento registado sem internet em {{ quando(recibo.registadoEm) }}. O recibo definitivo, com número,
         sai quando o pagamento chegar ao servidor; peça-o à secretaria.</p>
+      <p v-if="recibo.naoServeDeFactura"><strong>Este documento não serve de factura.</strong></p>
       <p>Aluno: <strong>{{ recibo.aluno || '—' }}</strong><template v-if="recibo.numeroProcesso"> · N.º de processo {{ recibo.numeroProcesso }}</template></p>
       <p>Data do pagamento: {{ fData(recibo.data) }} · {{ METODOS[recibo.metodo] ?? recibo.metodo }}<template v-if="recibo.referencia"> · Ref. {{ recibo.referencia }}</template></p>
       <table>

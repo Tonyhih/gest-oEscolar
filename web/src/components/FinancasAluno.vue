@@ -4,7 +4,7 @@ import { api } from '@/api/cliente.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { textoSemFactura } from '@/util/facturacao.js';
+import { nomeFactura, textoSemFactura } from '@/util/facturacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -59,7 +59,7 @@ function imprimirProvisorio(item) {
   const a = ficha.dados.value?.aluno ?? {};
   reciboProvisorio.value?.imprimir(dadosReciboProvisorio(item, ficha.dados.value?.cobrancas ?? [], {
     escola: auth.utilizador?.escola?.nome ?? '', aluno: a.nome ?? '', numeroProcesso: a.numeroProcesso ?? a.numero_processo ?? '',
-    operador: auth.utilizador?.nome ?? '',
+    operador: auth.utilizador?.nome ?? '', naoServeDeFactura: Boolean(facturacao.value),
   }));
 }
 // Quando o pagamento chega ao servidor, a ficha (com o recibo definitivo) volta a ser pedida
@@ -68,6 +68,7 @@ watch(() => pagamentosNaFila.value.length, (n) => { if (n < antes) ficha.executa
 
 const nomeRecibo = (p) => `recibo-${p.numeroTexto.replace('/', '-')}.pdf`;
 const recibo = (p) => accao.correr(() => recursoFinancas.reciboPdf(p.id, nomeRecibo(p)));
+const imprimirFactura = (f, formato) => accao.correr(() => recursoFinancas.facturaPdf(f.id, nomeFactura(f.numero, formato), undefined, { formato }));
 
 async function pagar() {
   const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value, ...daFactura() };
@@ -78,7 +79,8 @@ async function pagar() {
     referencia.value = '';
     nifCliente.value = '';
     await ficha.executar();
-    await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
+    // Com factura, é ela que se entrega: o recibo fica como comprovativo interno e só sai se o pedirem
+    if (!p.factura) await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
   } else if (accao.sucesso.value) {
     // Sem internet: ficou na fila (o recibo definitivo sai quando for enviado); limpa a escolha para não pagar duas
     // vezes e entrega já o recibo provisório
@@ -205,8 +207,12 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <span v-if="p.factura" class="small d-block" data-factura>{{ textoFactura(p.factura) }}</span>
                 <span v-if="p.semFactura" class="small d-block text-warning-emphasis" data-sem-factura>{{ textoSemFactura(p.semFactura) }}</span>
               </span>
-              <span class="d-flex gap-2">
-                <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">PDF</button>
+              <span class="d-flex flex-wrap gap-2">
+                <template v-if="p.factura">
+                  <button type="button" class="btn btn-sm btn-primary" :aria-label="`Factura ${p.factura.numero} em A4`" :disabled="accao.ocupado.value" data-factura-a4 @click="imprimirFactura(p.factura, 'a4')">Factura A4</button>
+                  <button type="button" class="btn btn-sm btn-primary" :aria-label="`Factura ${p.factura.numero} em talão`" :disabled="accao.ocupado.value" data-factura-talao @click="imprimirFactura(p.factura, 'talao')">Talão</button>
+                </template>
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">{{ p.factura ? 'Recibo interno' : 'PDF' }}</button>
                 <button v-if="ehDirector && p.estado === 'valido' && !p.factura" type="button" class="btn btn-sm btn-outline-danger" @click="anular('pagamento', p)">Anular</button>
               </span>
             </li>

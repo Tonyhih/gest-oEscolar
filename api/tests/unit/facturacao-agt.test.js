@@ -94,13 +94,16 @@ describe('Perguntar o resultado', () => {
 });
 
 describe('Nada sai para a internet', () => {
-  it('a ligação é abstracta, só existe a simulada, e o código não conhece nenhum endereço da AGT nem abre ligações', () => {
+  it('a ligação é abstracta, só existe a simulada, e o código não abre ligações nem conhece outro endereço da AGT além do que o código QR imprime', () => {
     expect(() => new LigacaoAgt({ programa, assinador: new Assinador() })).toThrow(/abstracta/);
     const src = new URL('../../src/', import.meta.url).pathname;
     const js = readdirSync(src, { recursive: true }).filter((f) => f.endsWith('.js'));
     const com = (re, ficheiros = js) => ficheiros.filter((f) => re.test(readFileSync(src + f, 'utf8')));
     expect(com(/extends LigacaoAgt\b/)).toEqual(['infra/facturacao/agt/LigacaoAgtSimulada.js']);
-    expect(com(/minfin\.gov\.ao/)).toEqual([]);
-    expect(com(/fetch\(|node:https?|node:net|https?:\/\//, js.filter((f) => /facturacao|nviador/.test(f)))).toEqual([]);
+    // Só o texto que o código QR leva para o papel (entrega 10): esse ficheiro nem importa nem abre nada
+    const doQr = 'infra/facturacao/consultaAgt.js';
+    expect(com(/minfin\.gov\.ao/)).toEqual([doQr]);
+    expect(com(/^import|import\(|fetch\(/m, [doQr])).toEqual([]);
+    expect(com(/fetch\(|node:https?|node:net|https?:\/\//, js.filter((f) => /facturacao|nviador/.test(f) && f !== doQr))).toEqual([]);
   });
 });

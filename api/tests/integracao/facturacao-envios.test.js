@@ -133,7 +133,7 @@ describe('O caminho normal', () => {
       numberOfEntries: 1, documents: [{
         documentNo: d.numero, documentStatus: 'N', jwsDocumentSignature: d.assinatura, documentDate: d.data, documentType: 'FR', systemEntryDate: expect.stringMatching(/Z$/),
         customerCountry: 'AO', customerTaxID: '999999999', companyName: d.cliente_nome,
-        lines: [{ lineNumber: 1, operationType: 'TB', operationDate: d.data, productCode: expect.any(String), productDescription: expect.any(String), quantity: 1, unitOfMeasure: 'UN',
+        lines: [{ lineNumber: 1, operationType: 'TB', operationDate: HOJE, productCode: expect.any(String), productDescription: expect.any(String), quantity: 1, unitOfMeasure: 'UN',
           unitPriceBase: 1315.789473, unitPrice: 1315.789473, creditAmount: 1315.78, settlementAmount: 0,
           taxes: [{ taxType: 'IVA', taxCountryRegion: 'AO', taxCode: 'NOR', taxPercentage: 14, taxContribution: 184.22 }] }],
         documentTotals: { taxPayable: 184.22, netTotal: 1315.78, grossTotal: 1500 } }] });

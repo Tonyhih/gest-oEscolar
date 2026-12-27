@@ -131,7 +131,7 @@ No dia em que houver ordem para o ligar:
    ```bash
    openssl pkey -in cofre.pem -pubout -outform DER | base64 -w0
    ```
-4. **Num PR próprio**, passar o serviço `enviador` para o `docker-compose.yml`, juntar as cinco variáveis ao `publicar.mjs` e ao `vps.yml`, e exigir três contentores a correr em vez de dois. As duas chaves privadas ocupam cerca de 4 KB dos 8192 caracteres do `.env` que a API da Hostinger aceita: confirmar que cabe.
+4. **Num PR próprio**, passar o serviço `enviador` para o `docker-compose.yml`, juntar as cinco variáveis ao `publicar.mjs` e ao `vps.yml` (o nome e a validação do programa também vão para a API, para o rodapé das facturas), e exigir três contentores a correr em vez de dois. As duas chaves privadas ocupam cerca de 4 KB dos 8192 caracteres do `.env` que a API da Hostinger aceita: confirmar que cabe.
 5. **Publicar e ver os registos** do contentor `enviador`: «Enviador a trabalhar. Envia facturas nos ambientes: simulado». Se faltar uma variável, o contentor sai com a lista do que falta, e a publicação falha.
 6. **Ver o consumo do Neon**, que deixa de adormecer porque o enviador pergunta de meio em meio segundo. `ENVIADOR_PAUSA_MS` aumenta o intervalo.
 

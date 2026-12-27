@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { data, texto, uuid } from './comum.js';
-import { DadosFiscais, FiscalidadeRubrica } from '../dominio/facturacao/index.js';
+import { DadosFiscais, FiscalidadeRubrica, ImpressaoFiscal } from '../dominio/facturacao/index.js';
 
 // Como nos outros esquemas, os campos desconhecidos descartam-se: «ambiente» ou «escolaId» enviados pelo cliente
 // nunca chegam aos casos de uso. A forma do NIF confirma-a o domínio (Nif).
@@ -34,6 +34,9 @@ export const rubricas = z.object({
 export const chave = z.object({
   chave: z.string('Cole a chave privada da escola.').trim().min(1, 'Cole a chave privada da escola.').max(20000, 'É texto a mais para ser uma chave.'),
 });
+
+/** Em que papel sai a factura. */
+export const impressao = z.object({ formato: z.enum(ImpressaoFiscal.FORMATOS, 'Escolha A4 ou talão.').default('a4') });
 
 /** O interruptor do módulo numa escola (só a plataforma). */
 export const interruptor = z.object({ ligada: z.boolean() }).strict();

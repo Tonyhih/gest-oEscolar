@@ -1,12 +1,19 @@
 import { casosDeUsoFacturacao } from '../aplicacao/facturacao/index.js';
+import { casosDeUsoImpressao } from '../aplicacao/facturacao/impressao/index.js';
 
-/** Controller da facturação electrónica: lê o pedido validado, chama o caso de uso e responde em JSON. Sem regras nem SQL. */
+/** Controller da facturação electrónica: lê o pedido validado, chama o caso de uso e responde em JSON ou com o PDF. Sem regras nem SQL. */
 export class FacturacaoController {
   #casos;
 
-  /** @param {{ casosDeUso?: typeof casosDeUsoFacturacao, cofre?: any }} [dependencias] cofre: onde se guardam as chaves das escolas (CofreFechado) */
-  constructor({ casosDeUso = casosDeUsoFacturacao, cofre = null } = {}) {
+  #impressao;
+
+  /**
+   * @param {{ casosDeUso?: typeof casosDeUsoFacturacao, impressao?: typeof casosDeUsoImpressao, cofre?: any, programa?: { nome: string, validacao: string }|null }} [dependencias]
+   *   cofre: onde se guardam as chaves das escolas (CofreFechado); programa: como está registado na AGT
+   */
+  constructor({ casosDeUso = casosDeUsoFacturacao, impressao = casosDeUsoImpressao, cofre = null, programa = null } = {}) {
     this.#casos = (bd) => casosDeUso(bd, { cofre });
+    this.#impressao = (bd) => impressao(bd, { programa });
   }
 
   dadosFiscais = async (req, res) => { res.json(await this.#casos(req.bd).obter.executar(req.utilizador)); };
@@ -30,4 +37,14 @@ export class FacturacaoController {
   };
 
   guardarChave = async (req, res) => { res.json(await this.#casos(req.bd).guardarChave.executar(req.utilizador, req.dados.body)); };
+
+  imprimir = (req, res) => this.#enviarFactura(this.#impressao(req.bd).imprimir, req, res);
+
+  imprimirDoPortal = (req, res) => this.#enviarFactura(this.#impressao(req.bd).imprimirDoPortal, req, res);
+
+  async #enviarFactura(caso, req, res) {
+    const { params, body } = req.dados;
+    const { nome, pdf } = await caso.executar(req.utilizador, { documentoId: params.id, formato: body.formato });
+    res.type('application/pdf').attachment(nome).send(pdf);
+  }
 }

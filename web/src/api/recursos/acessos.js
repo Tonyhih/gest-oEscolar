@@ -39,6 +39,8 @@ export const portal = {
   boletimPdf: (alunoId, ...resto) => descarregar(`/portal/alunos/${alunoId}/boletim`, ...resto),
   /** O recibo de um pagamento no portal (nome do ficheiro). */
   reciboPdf: (pagamentoId, ...resto) => descarregar(`/portal/pagamentos/${pagamentoId}/recibo`, ...resto),
+  /** A factura em PDF, no portal (nome do ficheiro, query, { formato }). */
+  facturaPdf: (facturaId, ...resto) => descarregar(`/portal/facturas/${facturaId}/impressoes`, ...resto),
 };
 
 /** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
@@ -55,4 +57,5 @@ export const CAMINHOS = Object.freeze([["post", "/auth/activar"],
   ["get", "/pedidos-acesso"],
   ["post", "/pedidos-acesso/:"],
   ["ficheiro", "/portal/alunos/:/boletim"],
-  ["ficheiro", "/portal/pagamentos/:/recibo"]]);
+  ["ficheiro", "/portal/pagamentos/:/recibo"],
+  ["ficheiro", "/portal/facturas/:/impressoes"]]);

@@ -311,6 +311,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | PATCH | `/facturacao/estabelecimentos/:id` | DE | RF106 | 200, 400, 403, 404, 409 |
 | GET · PUT | `/facturacao/rubricas` | DE | RF107 | 200, 400, 403, 404 (rubrica de outra escola: não grava nenhuma), 422 |
 | PUT | `/facturacao/chave` | DE | RF110 | 200, 400, 403, 409 (a mesma chave), 422 (não é uma chave que sirva, em ensaio ou sem o cofre preparado) |
+| POST | `/facturacao/facturas/:id/impressoes` | SE, DE | RF112 | 200 (PDF), 400, 404, 409 (por assinar, rejeitada ou alterada) |
+| POST | `/portal/facturas/:id/impressoes` | EE, AL | RF112 | 200 (PDF), 400, 404, 409 |
 
 ### Documentos e histórico escolar
 | Método | Caminho | Perfis | RF | Respostas |

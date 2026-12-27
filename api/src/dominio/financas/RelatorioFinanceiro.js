@@ -122,7 +122,7 @@ export const RelatorioFinanceiro = {
       numeroTexto: `${p.numero}/${p.ano}`, data: String(p.data_pagamento).slice(0, 10), metodo: p.metodo, referencia: p.referencia,
       valorTotal: kz(p.valor_total), anulado: p.estado === 'anulado', anuladoMotivo: p.anulado_motivo,
       registadoPor: p.registado_por_nome, aluno: { nome: p.aluno_nome, numeroProcesso: p.numero_processo, turma: turma ?? null },
-      pagador: encarregado ?? p.aluno_nome,
+      pagador: encarregado ?? p.aluno_nome, naoServeDeFactura: p.escola_factura === true,
       itens: itens.map((i) => ({ ...i, valor: kz(i.valor), multa: kz(i.multa) })),
     };
   },

@@ -16,5 +16,6 @@ export { FacturaDoPagamento } from './FacturaDoPagamento.js';
 export { ConteudoFiscal } from './ConteudoFiscal.js';
 export { ProgramaFiscal } from './ProgramaFiscal.js';
 export { CadeiaFiscal } from './CadeiaFiscal.js';
+export { ImpressaoFiscal } from './ImpressaoFiscal.js';
 export { MotivoDeParagem } from './MotivoDeParagem.js';
 export { Espera } from './Espera.js';

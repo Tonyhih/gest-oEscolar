@@ -9,10 +9,13 @@ import { FacturacaoController } from '../controladores/FacturacaoController.js';
  * Rotas da facturação electrónica: os dados fiscais da escola, os estabelecimentos, o IVA das rubricas e a chave da AGT. Só o director, e só na escola
  * que tem o módulo ligado (PUT /plataforma/escolas/:id/facturacao, em routes/plataforma.js).
  * @param {import('express').Router} r
- * @param {{ auth: Function, cofrePublico?: string|null }} opcoes cofrePublico: a chave pública do cofre das chaves (FACTURACAO_COFRE_PUBLICA)
+ *
+ * E as facturas em PDF, para a secretaria e para o portal. Imprimir é um POST: gasta o original, e a vez seguinte é 2.ª via.
+ * @param {{ auth: Function, caro: Function, cofrePublico?: string|null, programa?: { nome: string, validacao: string }|null }} opcoes
+ *   cofrePublico: a chave pública do cofre das chaves (FACTURACAO_COFRE_PUBLICA); programa: como está registado na AGT
  */
-export function rotasFacturacao(r, { auth, cofrePublico = null }) {
-  const FE = new FacturacaoController({ cofre: cofrePublico ? CofreFechado.daConfiguracao(cofrePublico) : null });
+export function rotasFacturacao(r, { auth, caro, cofrePublico = null, programa = null }) {
+  const FE = new FacturacaoController({ cofre: cofrePublico ? CofreFechado.daConfiguracao(cofrePublico) : null, programa });
   const director = [auth, pode('facturacao.configurar')];
   r.get('/facturacao/dados-fiscais', ...director, FE.dadosFiscais);
   r.put('/facturacao/dados-fiscais', ...director, v({ body: E.dadosFiscais }), FE.gravarDadosFiscais);
@@ -21,4 +24,6 @@ export function rotasFacturacao(r, { auth, cofrePublico = null }) {
   r.get('/facturacao/rubricas', ...director, FE.rubricas);
   r.put('/facturacao/rubricas', ...director, v({ body: E.rubricas }), FE.gravarRubricas);
   r.put('/facturacao/chave', ...director, v({ body: E.chave }), FE.guardarChave);
+  r.post('/facturacao/facturas/:id/impressoes', auth, pode('financas.registar'), v({ params: paramsId, body: E.impressao }), caro, FE.imprimir);
+  r.post('/portal/facturas/:id/impressoes', auth, pode('portal.ver'), v({ params: paramsId, body: E.impressao }), caro, FE.imprimirDoPortal);
 }

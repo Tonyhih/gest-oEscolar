@@ -20,6 +20,9 @@ const esquema = z.object({
   // Facturação electrónica: a chave PÚBLICA do cofre onde ficam as chaves das escolas (docs/04-backend.md), numa linha de
   // base64. Sem ela, a API não aceita chaves. A privada é só do enviador
   FACTURACAO_COFRE_PUBLICA: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
+  // O nome e o número com que a AGT validou o programa: vão no rodapé das facturas. Não são segredo. Só fazem falta em produção
+  FACTURACAO_PROGRAMA_NOME: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
+  FACTURACAO_PROGRAMA_VALIDACAO: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
 });
 
 /** Os segredos do enviador (o processo que assina e envia as facturas): neste processo, que atende a internet, não podem estar. */
@@ -30,6 +33,9 @@ export function problemasFacturacao(e, env = {}) {
   const problemas = SO_DO_ENVIADOR.filter((n) => env[n]?.trim()).map((n) => `${n}: é só do enviador e não pode estar no ambiente da API`);
   if (e.FACTURACAO_COFRE_PUBLICA) {
     try { CofreFechado.daConfiguracao(e.FACTURACAO_COFRE_PUBLICA); } catch (erro) { problemas.push(`FACTURACAO_COFRE_PUBLICA: ${erro.message}`); }
+  }
+  if (Boolean(e.FACTURACAO_PROGRAMA_NOME) !== Boolean(e.FACTURACAO_PROGRAMA_VALIDACAO)) {
+    problemas.push('FACTURACAO_PROGRAMA_NOME e FACTURACAO_PROGRAMA_VALIDACAO: ou estão as duas ou nenhuma');
   }
   return problemas;
 }
@@ -83,7 +89,8 @@ export function lerAmbiente(env = process.env) {
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     email: { chave: e.RESEND_API_KEY || null, remetente: e.EMAIL_REMETENTE },
     urlApp: (e.APP_URL ?? e.CORS_ORIGENS.split(',')[0].trim()).replace(/\/+$/, ''),
-    facturacao: { cofrePublico: e.FACTURACAO_COFRE_PUBLICA ?? null },
+    facturacao: { cofrePublico: e.FACTURACAO_COFRE_PUBLICA ?? null,
+      programa: e.FACTURACAO_PROGRAMA_NOME ? { nome: e.FACTURACAO_PROGRAMA_NOME, validacao: e.FACTURACAO_PROGRAMA_VALIDACAO } : null },
     // Tentativas falhadas por IP em 15 min, somando login, activação e recuperação. Muitas famílias e escolas
     // saem para a Internet pelo mesmo IP (rede da escola, rede móvel): o bloqueio fino é por conta,
     // ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo (aplicacao/tentativas e dominio/autenticacao/BloqueioEntrada.js).

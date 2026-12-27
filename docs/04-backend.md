@@ -29,7 +29,7 @@
 | Distribuição e autorizações | `/distribuicao`, `/escola/autorizacao-turmas`, `/utilizadores/importar` | RF101–RF103 |
 | Documentos | mini-pauta, termo, certificados (prévia e rascunho), declarações, histórico escolar, reimpressão | RF46–RF48, RF55, RF56 |
 | Pagamentos | `/financas/rubricas` (+ `/gerar`), `/alunos/:id/financas`, `…/cobrancas`, `…/pagamentos`, `/pagamentos/:id/recibo`, anulações, `/financas/dividas`, `/financas/resumo` | RF57–RF62 |
-| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/facturacao/chave`, `/plataforma/escolas/:id/facturacao` | RF106, RF107, RF110 |
+| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/facturacao/chave`, `/facturacao/facturas/:id/impressoes`, `/portal/facturas/:id/impressoes`, `/plataforma/escolas/:id/facturacao` | RF106, RF107, RF110, RF112 |
 | Portal | `/portal/educandos`, `/portal/alunos/:id`, `/portal/pagamentos/:id/recibo`, `/portal/avisos` | RF51, RF54, RF63, RF66, RF67 |
 | Auditoria | `/auditoria` | RF39 |
 | Estágio e TFC (13.ª) | `/estagios`, `/estagios/:id`, `/estagios/:id/tfc` | RF40–RF43 |
@@ -63,7 +63,7 @@
 | `FACTURACAO_COFRE_PRIVADA` | **Só no enviador**, com cópia fora do servidor | Abre as chaves das escolas. Perdê-la obriga todas as escolas a guardar a chave outra vez |
 | `FACTURACAO_PROGRAMA_PRIVADA` | **Só no enviador** | A chave do produtor, com que se assina a identificação do programa |
 
-| `FACTURACAO_PROGRAMA_NOME`, `FACTURACAO_PROGRAMA_VALIDACAO` | Enviador | O nome e o número de validação com que o programa está registado na AGT |
+| `FACTURACAO_PROGRAMA_NOME`, `FACTURACAO_PROGRAMA_VALIDACAO` | Enviador e API | O nome e o número de validação com que o programa está registado na AGT. Na API vão no rodapé das facturas: as duas ou nenhuma, e só fazem falta em produção |
 | `ENVIADOR_PAUSA_MS` | Enviador, opcional | Quanto descansa quando não há nada para fazer. Por omissão, 500 |
 
 A API recusa arrancar se encontrar uma das duas privadas no seu ambiente. Nenhuma destas variáveis está hoje no servidor.
@@ -85,6 +85,14 @@ A API recusa arrancar se encontrar uma das duas privadas no seu ambiente. Nenhum
 - **Módulo desligado:** não há facturas novas, mas as já emitidas seguem até ao fim, porque a lei as obriga a chegar à AGT.
 - **Registos:** só o código da escola, os números das facturas e os códigos de erro. Um aviso às 2 horas sem resposta e outro, «URGENTE», às 12. Ainda ninguém os recebe fora dos registos do contentor: o ecrã do director é da entrega 11.
 - **Custo:** pergunta à base de dados de meio em meio segundo, por isso o Neon deixa de adormecer enquanto o enviador estiver ligado.
+
+**Factura em papel (em preparação):** `ImprimirFactura` (`aplicacao/facturacao/impressao/`) dá o PDF em A4 ou em talão de 80 mm. `ImpressaoFiscal` (domínio) decide o que o papel diz e `pdf/documentos/factura.js` só desenha.
+
+- **Original e 2.ª via:** imprimir é um `POST`, porque gasta o original. O PDF faz-se primeiro e só depois se regista em `fiscal_impressoes`: se ele falhar, o original não se perde. Dois pedidos ao mesmo tempo dão um original e uma 2.ª via. O registo quer dizer que o PDF saiu do servidor, não que alguém o imprimiu.
+- **Quando sai:** depois de assinada. Enquanto o enviador não estiver ligado no servidor, as facturas ficam `por_assinar` e não há PDF.
+- **Antes de imprimir** refaz o resumo e confere a assinatura. Funciona com o módulo desligado, para as facturas já emitidas.
+- **Código QR** (`pdf/qr.js`, `infra/facturacao/consultaAgt.js`): o endereço da consulta no Quiosque da AGT, com o NIF e o número, na menor versão em que cabe, correcção M, desenhado em vectores. O decreto manda a versão 4, onde só cabem 62 caracteres, e o endereço tem mais de 100. Falta o logótipo da AGT ao centro, que ela tem de fornecer.
+- **Rodapé:** os caracteres 1, 11, 21 e 31 da assinatura e o programa. É a regra do regime antigo, por confirmar. «Processado por programa validado» só em produção.
 
 **Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 

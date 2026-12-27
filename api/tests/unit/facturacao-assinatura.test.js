@@ -122,8 +122,9 @@ describe('O cofre das chaves', () => {
 describe('A configuração da API', () => {
   const env = (d = {}) => ({ DATABASE_URL: 'x', JWT_SECRET: 'x'.repeat(32), ...d });
   it('sem nada configurado, tudo como antes', () => {
-    expect(lerAmbiente(env()).facturacao).toEqual({ cofrePublico: null });
-    expect(lerAmbiente(env({ FACTURACAO_COFRE_PUBLICA: ' ' })).facturacao).toEqual({ cofrePublico: null });
+    expect(lerAmbiente(env()).facturacao).toEqual({ cofrePublico: null, programa: null });
+    expect(lerAmbiente(env({ FACTURACAO_COFRE_PUBLICA: ' ' })).facturacao).toEqual({ cofrePublico: null, programa: null });
+    expect(lerAmbiente(env({ FACTURACAO_PROGRAMA_NOME: 'Nome', FACTURACAO_PROGRAMA_VALIDACAO: 'N/1' })).facturacao.programa).toEqual({ nome: 'Nome', validacao: 'N/1' });
   });
   it('recusa os segredos do enviador e uma chave do cofre que não serve, sem os escrever', () => {
     const privada = pem(cofre.privateKey);

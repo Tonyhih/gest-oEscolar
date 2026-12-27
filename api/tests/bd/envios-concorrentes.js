@@ -3,6 +3,7 @@ import { it, expect, beforeAll, afterAll, describe } from 'vitest';
 import { casosDeUsoFinancas } from '../../src/aplicacao/financas/index.js';
 import { casosDeUsoFacturacao, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
 import { criarEnviador, ligacoesAgt } from '../../src/aplicacao/facturacao/envio/index.js';
+import { casosDeUsoImpressao } from '../../src/aplicacao/facturacao/impressao/index.js';
 import { ProgramaFiscal } from '../../src/dominio/facturacao/index.js';
 import { ChavePrivada } from '../../src/infra/facturacao/ChavePrivada.js';
 import { CofreAberto } from '../../src/infra/facturacao/CofreAberto.js';
@@ -107,6 +108,14 @@ export function casosDosEnvios(preparar) {
         WHERE d.emissor_nif = $1 AND x.resultado = 'valido'`, [NIF]);
       expect(decisoes).toEqual([{ n: FACTURAS, docs: FACTURAS }]);
       expect((await naEscola((l) => verificarFacturas(l).executar(u.escolaId))).problemas).toEqual([]);
+    });
+
+    it('a mesma factura impressa em quatro sítios ao mesmo tempo tem um só original (entrega 10)', async () => {
+      for (const { id } of (await documentos()).slice(0, 3)) {
+        await Promise.all(Array.from({ length: 4 }, () => naEscola((l) => casosDeUsoImpressao(l).imprimir.executar(u, { documentoId: id, formato: 'talao' }))));
+        const l = await dono('SELECT ordem, complementos IS NOT NULL AS original FROM fiscal_impressoes WHERE documento_id = $1 ORDER BY ordem', [id]);
+        expect(l).toEqual([1, 2, 3, 4].map((ordem) => ({ ordem, original: ordem === 1 })));
+      }
     });
   });
 }

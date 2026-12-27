@@ -951,6 +951,33 @@ paths:
         '403': { description: Sem permissão ou módulo desligado nesta escola }
         '409': { description: Esta chave já está guardada }
         '422': { description: 'Não é uma chave privada que sirva, faltam os dados fiscais, a facturação está em ensaio ou o servidor não tem o cofre preparado' }
+  /facturacao/facturas/{id}/impressoes:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Facturação electrónica]
+      summary: 'Factura em PDF; a primeira vez sai o original e as seguintes a 2.ª via (RF112) – SE, DE'
+      requestBody: &corpoImpressao
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                formato: { type: string, enum: [a4, talao], default: a4 }
+      responses: &respostasImpressao
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { description: 'Ainda por assinar, rejeitada pela AGT ou alterada depois de emitida' }
+  /portal/facturas/{id}/impressoes:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Facturação electrónica]
+      summary: 'Factura de um educando em PDF, nas mesmas condições (RF112) – encarregado, aluno'
+      requestBody: *corpoImpressao
+      responses: *respostasImpressao
   /facturacao/rubricas:
     get:
       tags: [Facturação electrónica]

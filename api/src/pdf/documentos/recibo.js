@@ -5,7 +5,7 @@ import { cabecalhoEscola } from './comum.js';
 // ======================================================================
 // Recibo de pagamento
 // ======================================================================
-const METODOS = { numerario: 'Numerário', transferencia: 'Transferência bancária', multicaixa: 'Multicaixa Express', deposito: 'Depósito bancário', outro: 'Outro' };
+export const METODOS = { numerario: 'Numerário', transferencia: 'Transferência bancária', multicaixa: 'Multicaixa Express', deposito: 'Depósito bancário', outro: 'Outro' };
 
 export function recibo(d) {
   const doc = novoDocumento({ titulo: `Recibo ${d.numeroTexto}`, margem: 50 });
@@ -13,6 +13,8 @@ export function recibo(d) {
   cabecalhoEscola(doc, d.escola);
   doc.moveDown(0.4);
   doc.font('Times-Bold').fontSize(16).text(`RECIBO N.º ${d.numeroTexto}`, { align: 'center' });
+  // Numa escola que factura pelo PJschool, quem comprova é a factura
+  if (d.naoServeDeFactura) doc.font('Times-Bold').fontSize(10).text('Comprovativo interno. Este documento não serve de factura.', { align: 'center' });
   doc.moveDown(0.8);
   const larg = doc.page.width - 100;
   doc.font('Times-Roman').fontSize(11.5).text(

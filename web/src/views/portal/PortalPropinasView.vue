@@ -1,8 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { portal as recursoPortal } from '@/api/recursos/acessos.js';
+import MensagemAccao from '@/components/MensagemAccao.vue';
+import { useAccao } from '@/composables/usePedido.js';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import { data as fData, kz } from '@/util/formatar.js';
+import { nomeFactura } from '@/util/facturacao.js';
 import { dividirPropinas } from '@/util/portal.js';
 
 // Propinas: as em atraso, a próxima, as seguintes, os recibos em PDF e como pagar.
@@ -11,6 +14,8 @@ const { r, ehAluno } = useDadosPortal();
 const propinas = computed(() => dividirPropinas(r.value?.financas?.pendentes ?? []));
 const verFuturas = ref(false);
 const recibo = (p) => recursoPortal.reciboPdf(p.id, `recibo-${p.numeroTexto.replace('/', '-')}.pdf`);
+const accao = useAccao();
+const factura = (f) => accao.correr(() => recursoPortal.facturaPdf(f.id, nomeFactura(f.numero, 'a4'), undefined, { formato: 'a4' }));
 </script>
 
 <template>
@@ -46,10 +51,13 @@ const recibo = (p) => recursoPortal.reciboPdf(p.id, `recibo-${p.numeroTexto.repl
       </div>
       <div v-if="r.financas.pagamentos.length" class="card shadow-sm mt-3">
         <div class="card-header"><h2 class="h6 mb-0">Recibos</h2></div>
+        <MensagemAccao :erro="accao.erro.value" />
         <ul class="list-group list-group-flush">
           <li v-for="p in r.financas.pagamentos" :key="p.id" class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
             <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}</span>
-            <button type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Recibo n.º ${p.numeroTexto} em PDF`" @click="recibo(p)">PDF</button>
+            <!-- Numa escola que factura pelo PJschool, o que se entrega é a factura -->
+            <button v-if="p.factura" type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Factura ${p.factura.numero} em PDF`" :disabled="accao.ocupado.value" @click="factura(p.factura)">Factura</button>
+            <button v-else type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Recibo n.º ${p.numeroTexto} em PDF`" @click="recibo(p)">PDF</button>
           </li>
         </ul>
       </div>

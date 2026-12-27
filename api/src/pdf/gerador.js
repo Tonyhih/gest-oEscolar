@@ -25,6 +25,7 @@ export const DOCUMENTOS = Object.freeze([
   'listaCredenciais',
   'relatorioFinanceiro',
   'boletim',
+  'factura',
 ]);
 
 /**

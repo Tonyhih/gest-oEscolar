@@ -8,6 +8,9 @@ services:
     environment:
       # Só com a pública a API aceita as chaves das escolas; nunca as consegue abrir
       FACTURACAO_COFRE_PUBLICA: ${FACTURACAO_COFRE_PUBLICA:?falta FACTURACAO_COFRE_PUBLICA}
+      # Para o rodapé das facturas
+      FACTURACAO_PROGRAMA_NOME: ${FACTURACAO_PROGRAMA_NOME:?falta FACTURACAO_PROGRAMA_NOME}
+      FACTURACAO_PROGRAMA_VALIDACAO: ${FACTURACAO_PROGRAMA_VALIDACAO:?falta FACTURACAO_PROGRAMA_VALIDACAO}
 
   enviador:
     image: ghcr.io/tonyhih/pjschool-api:${VERSAO:-main}

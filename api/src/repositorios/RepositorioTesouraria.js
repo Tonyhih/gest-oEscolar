@@ -124,8 +124,9 @@ export class ConsultasTesouraria {
 
   async pagamento(pagamentoId, escolaId) {
     return (await this.#q(`
-    SELECT p.*, us.nome AS registado_por_nome, a.nome AS aluno_nome, a.numero_processo
-    FROM pagamentos p JOIN utilizadores us ON us.id = p.registado_por JOIN alunos a ON a.id = p.aluno_id
+    SELECT p.*, us.nome AS registado_por_nome, a.nome AS aluno_nome, a.numero_processo,
+           (e.facturacao_electronica AND EXISTS (SELECT 1 FROM fiscal_series s WHERE s.escola_id = p.escola_id AND NOT s.formacao)) AS escola_factura
+    FROM pagamentos p JOIN utilizadores us ON us.id = p.registado_por JOIN alunos a ON a.id = p.aluno_id JOIN escolas e ON e.id = p.escola_id
     WHERE p.id = $1 AND p.escola_id = $2`, [pagamentoId, escolaId]))[0];
   }
 

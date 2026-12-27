@@ -9,7 +9,7 @@ const FACTURA = { id: 'd1', numero: 'FR FRA1/1', estado: 'por_assinar', semValor
 let ficha;
 const recurso = {
   fichaDoAluno: vi.fn(async () => structuredClone(ficha)), rubricas: vi.fn(async () => []),
-  registarPagamento: vi.fn(async () => ({ ...PAGO, ...(ficha.facturacao ? { factura: FACTURA } : {}) })), reciboPdf: vi.fn(async () => {}),
+  registarPagamento: vi.fn(async () => ({ ...PAGO, ...(ficha.facturacao ? { factura: FACTURA } : {}) })), reciboPdf: vi.fn(async () => {}), facturaPdf: vi.fn(async () => {}),
 };
 vi.mock('@/api/recursos/financas.js', () => ({ financas: recurso }));
 const notificar = vi.fn();
@@ -36,6 +36,27 @@ describe('Pagamentos do aluno', () => {
     await pagar(w);
     expect(Object.keys(corpo()).sort()).toEqual(['cobrancas', 'dataPagamento', 'metodo']);
     expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027.');
+    expect(recurso.reciboPdf).toHaveBeenCalledTimes(1); // o recibo sai logo, como sempre
+    expect(w.find('[data-factura-a4]').exists()).toBe(false);
+  });
+
+  it('com factura, imprime-se em A4 ou em talão, e o recibo passa a interno e só sai se o pedirem (entrega 10)', async () => {
+    ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
+    ficha.pagamentos = [{ ...PAGO, factura: FACTURA }];
+    const w = await abrir();
+    await pagar(w);
+    expect(recurso.reciboPdf).not.toHaveBeenCalled();
+    await w.find('[data-factura-a4]').trigger('click');
+    await flushPromises();
+    await w.find('[data-factura-talao]').trigger('click');
+    await flushPromises();
+    expect(recurso.facturaPdf.mock.calls).toEqual([['d1', 'factura-FR-FRA1-1.pdf', undefined, { formato: 'a4' }], ['d1', 'factura-FR-FRA1-1-talao.pdf', undefined, { formato: 'talao' }]]);
+    // Ainda por assinar: a API recusa e o ecrã diz porquê
+    recurso.facturaPdf.mockRejectedValueOnce(new Error('A factura FR FRA1/1 ainda está a ser assinada. Tente de novo dentro de instantes.'));
+    await w.find('[data-factura-a4]').trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('ainda está a ser assinada');
+    expect(w.findAll('button').some((b) => b.text() === 'Recibo interno')).toBe(true);
   });
 
   it('com o módulo ligado, aceita o NIF e mostra a factura como ensaio; esse pagamento já não se anula ali', async () => {

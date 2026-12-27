@@ -199,8 +199,8 @@ export function criarRotas(config) {
   r.get('/financas/relatorio', auth, pode('financas.ver'), v({ query: E.queryMes }), FC.relatorio);
   r.get('/financas/relatorio/pdf', auth, pode('financas.ver'), v({ query: E.queryMes }), caro, FC.relatorioPdf);
 
-  // Facturação electrónica: os dados fiscais da escola (só com o módulo ligado): routes/facturacao.js
-  rotasFacturacao(r, { auth, cofrePublico: config.facturacao?.cofrePublico });
+  // Facturação electrónica: os dados fiscais da escola (só com o módulo ligado) e as facturas em PDF: routes/facturacao.js
+  rotasFacturacao(r, { auth, caro, cofrePublico: config.facturacao?.cofrePublico, programa: config.facturacao?.programa });
 
   // Pedidos de documentos à secretaria
   const PD = new PedidosDocumentosController();

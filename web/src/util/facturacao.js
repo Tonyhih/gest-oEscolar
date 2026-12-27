@@ -12,6 +12,9 @@ const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pag
   emissao_parada: 'a emissão de facturas está parada' };
 export const textoSemFactura = ({ motivos }) => `Sem factura, por emitir: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
 
+/** O nome do ficheiro da factura: 'factura-FR-FRA1-42.pdf', ou com «-talao». */
+export const nomeFactura = (numero, formato) => `factura-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
+
 /**
  * O que a verificação das facturas encontrou (dominio/facturacao/CadeiaFiscal.js), uma frase por problema.
  * @param {{ tipo: string, serie: string, de: number, ate: number }} p

@@ -45,7 +45,7 @@ export class ResumoAluno extends CasoDeUsoPortal {
       totais: f.totais,
       pendentes: f.cobrancas.filter((x) => x.estado === 'pendente'),
       pagamentos: f.pagamentos.filter((p) => p.estado === 'valido').slice(0, 12)
-        .map(({ id, numeroTexto, dataPagamento, valorTotal, itens }) => ({ id, numeroTexto, dataPagamento, valorTotal, itens })),
+        .map(({ id, numeroTexto, dataPagamento, valorTotal, itens, factura }) => ({ id, numeroTexto, dataPagamento, valorTotal, itens, ...(factura ? { factura } : {}) })),
     };
     return r;
   }

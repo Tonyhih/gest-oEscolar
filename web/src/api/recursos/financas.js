@@ -31,6 +31,8 @@ export const financas = {
   registarPagamento: (alunoId, ...resto) => api.post(`/alunos/${alunoId}/pagamentos`, ...resto),
   /** O recibo de um pagamento em PDF (nome do ficheiro). */
   reciboPdf: (pagamentoId, ...resto) => descarregar(`/pagamentos/${pagamentoId}/recibo`, ...resto),
+  /** A factura em PDF (nome do ficheiro, query, { formato: 'a4' | 'talao' }). A primeira vez sai o original. */
+  facturaPdf: (facturaId, ...resto) => descarregar(`/facturacao/facturas/${facturaId}/impressoes`, ...resto),
 };
 
 /** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
@@ -46,4 +48,5 @@ export const CAMINHOS = Object.freeze([["get", "/financas/rubricas"],
   ["get", "/alunos/:/financas"],
   ["post", "/alunos/:/cobrancas"],
   ["post", "/alunos/:/pagamentos"],
-  ["ficheiro", "/pagamentos/:/recibo"]]);
+  ["ficheiro", "/pagamentos/:/recibo"],
+  ["ficheiro", "/facturacao/facturas/:/impressoes"]]);
