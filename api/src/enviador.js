@@ -18,7 +18,7 @@ try {
 }
 
 const bd = criarBdPostgres({ databaseUrl: config.databaseUrl, producao: config.producao, poolMax: 6 });
-const ligacoes = ligacoesAgt(config);
+const ligacoes = ligacoesAgt({ ...config, bd });
 const enviador = criarEnviador({ bd, cofre: config.cofre, ligacoes });
 
 // Encerramento limpo: acaba o que tem em mãos. O que ficar a meio, outro arranque retoma

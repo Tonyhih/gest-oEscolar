@@ -110,6 +110,15 @@ export class ConsultasChavesFiscais {
                      FROM fiscal_chaves WHERE id = $1 AND escola_id = $2`, [id, escolaId]);
   }
 
+  // ------------------------------------------------------------------ Ensaio
+
+  /**
+   * As chaves públicas de um NIF, em todas as escolas, e quais valem agora: o que a AGT verdadeira teria dele. É para a
+   * simulada conferir as assinaturas, por isso deixa as de produção de fora. Só no contexto da plataforma.
+   * @returns {Promise<{ publica: string, vale: boolean }[]>}
+   */
+  publicasDoNif(nif) { return this.#q(`SELECT publica, fim IS NULL AS vale FROM fiscal_chaves WHERE nif = $1 AND ambiente <> 'producao' ORDER BY inicio DESC`, [nif]); }
+
   gravarAssinatura(id, escolaId, { chaveId, assinatura, estado }) {
     return this.#q(`UPDATE fiscal_documentos SET chave_id = $3, assinatura = $4, estado = $5, assinado_em = clock_timestamp()
                     WHERE id = $1 AND escola_id = $2`, [id, escolaId, chaveId, assinatura, estado]);

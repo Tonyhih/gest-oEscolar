@@ -23,14 +23,21 @@ export { AssinarDocumentos, PrepararEnvio, TratarEnvio, RegistarResposta, Retoma
 
 const HORA_DA_VERIFICACAO = 2; // da manhã, em Angola: ninguém está a emitir
 
+/** Uma leitura de todas as escolas, com as consultas de um repositório. */
+const naPlataforma = (bd, Repositorio, fn) => comContexto(bd, ContextoEscola.plataforma(), (l) => fn(new Repositorio(l, l.contexto).consultas));
+
 /**
  * As ligações à AGT, por ambiente. Hoje só há a simulada, para as escolas em ensaio: nos outros ambientes as facturas
  * assinam-se e esperam. Ligar à AGT verdadeira precisa de uma ordem do responsável.
- * @param {{ programa: import('../../../dominio/facturacao/index.js').ProgramaFiscal, chaveDoPrograma: ChavePrivada, assinador?: Assinador }} dados
+ *
+ * A simulada confere as assinaturas com as chaves públicas guardadas na base, porque não há portal da AGT onde as ir buscar.
+ * @param {{ programa: import('../../../dominio/facturacao/index.js').ProgramaFiscal, chaveDoPrograma: ChavePrivada, bd: any, assinador?: Assinador,
+ *   simulada?: Record<string, any> }} dados simulada: o que muda na simulada (as regras por confirmar, o relógio, as chaves que ela conhece)
  */
-export function ligacoesAgt({ programa, chaveDoPrograma, assinador = new Assinador() }) {
+export function ligacoesAgt({ programa, chaveDoPrograma, bd, assinador = new Assinador(), simulada = {} }) {
   const softwareInfo = { softwareInfoDetail: camposDoPrograma(programa), jwsSoftwareSignature: assinador.programa(programa, chaveDoPrograma) };
-  return new Map([['simulado', new LigacaoAgtSimulada({ programa: softwareInfo, assinador })]]);
+  const chavesDoNif = (nif) => naPlataforma(bd, RepositorioChavesFiscais, (c) => c.publicasDoNif(nif));
+  return new Map([['simulado', new LigacaoAgtSimulada({ programa: softwareInfo, assinador, chaveDoPrograma: chaveDoPrograma.publica, chavesDoNif, ...simulada })]]);
 }
 
 /** A assinatura das facturas da escola da ligação. */
@@ -57,12 +64,11 @@ export function retomarEnvios(ligacao) {
 
 /** O que há para fazer em todas as escolas. É a única parte que se lê fora do contexto de cada uma. */
 export function filaDosEnvios(bd, { ambientes }) {
-  const daPlataforma = (Repositorio, fn) => comContexto(bd, ContextoEscola.plataforma(), (l) => fn(new Repositorio(l, l.contexto).consultas));
   return {
-    porAssinar: (excepto) => daPlataforma(RepositorioChavesFiscais, (c) => c.escolasPorAssinar(excepto)),
-    porPreparar: (excepto) => daPlataforma(RepositorioEnviosFiscais, (c) => c.porPreparar(ambientes, excepto)),
-    porTratar: (limite) => daPlataforma(RepositorioEnviosFiscais, (c) => c.porTratar(ambientes, limite)),
-    atrasados: (horas) => daPlataforma(RepositorioEnviosFiscais, (c) => c.atrasados(horas)),
+    porAssinar: (excepto) => naPlataforma(bd, RepositorioChavesFiscais, (c) => c.escolasPorAssinar(excepto)),
+    porPreparar: (excepto) => naPlataforma(bd, RepositorioEnviosFiscais, (c) => c.porPreparar(ambientes, excepto)),
+    porTratar: (limite) => naPlataforma(bd, RepositorioEnviosFiscais, (c) => c.porTratar(ambientes, limite)),
+    atrasados: (horas) => naPlataforma(bd, RepositorioEnviosFiscais, (c) => c.atrasados(horas)),
   };
 }
 

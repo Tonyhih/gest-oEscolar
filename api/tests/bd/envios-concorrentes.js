@@ -25,6 +25,8 @@ export function casosDosEnvios(preparar) {
     const registos = [];
     // Os testes anteriores deixam nesta base uma factura alterada de propósito e uma chave de outro cofre: o enviador dá por elas
     const deOutrosTestes = /FRA3\/7 foi alterada|guardada noutro cofre/;
+    // A chave mudou entre assinar a pergunta e a AGT a conferir: volta-se a perguntar com a nova
+    const perguntaComAChaveDeHaPouco = /não aceitou a pergunta sobre um envio \(E40\)/;
     const recebidas = new Map(); // a assinatura com que a AGT recebeu cada factura da primeira vez
     const dono = (sql, v) => p.comoDono(async (c) => (await c.query(sql, v)).rows);
     const naEscola = (fn) => comContexto(bd, ContextoEscola.daEscola(u.escolaId), fn);
@@ -49,7 +51,10 @@ export function casosDosEnvios(preparar) {
       const id = p.escolaB;
       bd = p.criarBd(30);
       cofre = new CofreAberto(generateKeyPairSync('rsa', { modulusLength: 3072 }).privateKey);
-      const [simulada] = ligacoesAgt({ programa: new ProgramaFiscal({ nome: 'Ensaio', validacao: '0' }), chaveDoPrograma: await ChavePrivada.gerar() }).values();
+      // A chave muda quatro vezes com pedidos pelo caminho: aqui a AGT aceita as facturas assinadas com a anterior. O que
+      // acontece se ela não aceitar está nos testes de integração
+      const [simulada] = ligacoesAgt({ programa: new ProgramaFiscal({ nome: 'Ensaio', validacao: '0' }), chaveDoPrograma: await ChavePrivada.gerar(), bd,
+        simulada: { regras: { aceitaChaveAnterior: true } } }).values();
       agt = simulada;
       ligacoes = new Map([['testes', agt]]);
       u = { id: (await dono(`SELECT id FROM utilizadores WHERE escola_id = $1 AND perfil = 'director' LIMIT 1`, [id]))[0].id, perfil: 'director', escolaId: id };
@@ -94,7 +99,7 @@ export function casosDosEnvios(preparar) {
       const docs = await documentos();
       expect(docs).toHaveLength(FACTURAS);
       expect(falhas).toBeGreaterThan(0);
-      expect(registos.filter((t) => !deOutrosTestes.test(t))).toEqual([]); // nem bloqueios cruzados, nem facturas às voltas
+      expect(registos.filter((t) => !deOutrosTestes.test(t) && !perguntaComAChaveDeHaPouco.test(t))).toEqual([]); // nem bloqueios cruzados, nem facturas às voltas
       expect(recebidas.size).toBeGreaterThanOrEqual(FACTURAS);
       // O que está guardado é o que a AGT recebeu: ninguém assinou outra vez uma factura que ela já tinha
       expect(docs.filter((d) => recebidas.get(d.numero) !== d.assinatura)).toEqual([]);

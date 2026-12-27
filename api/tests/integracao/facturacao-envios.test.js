@@ -75,10 +75,11 @@ const comDocumentos = (fn, resultCode = '1') => (tratar) => {
 const caiu = () => { throw new Error('fetch failed'); };
 const recebeuMasCaiu = (tratar) => { tratar(); throw new Error('socket hang up'); };
 
-function novoEnviador() {
+/** @param {Record<string, any>} [simulada] o que muda na AGT simulada: as regras por confirmar, as chaves que ela conhece */
+function novoEnviador(simulada = {}) {
   registos = [];
   const guardar = (nivel) => (texto) => registos.push(`${nivel} ${texto}`);
-  ligacoes = ligacoesAgt({ programa, chaveDoPrograma });
+  ligacoes = ligacoesAgt({ programa, chaveDoPrograma, bd: ctx.bdApp, simulada });
   agt = ligacoes.get('simulado');
   enviador = criarEnviador({ bd: ctx.bdApp, cofre, ligacoes, registo: { log: guardar('log'), warn: guardar('warn'), error: guardar('error') } });
 }
@@ -490,6 +491,87 @@ describe('Um pedido recusado inteiro', () => {
   });
 });
 
+describe('Com a AGT simulada a conferir e a obedecer', () => {
+  it('só há ligação para as escolas em ensaio', () => { expect([...ligacoes.keys()]).toEqual(['simulado']); });
+
+  it('dois meses de propina isenta, um uniforme com IVA e o NIF do encarregado: a factura é válida, e continua sem valor fiscal', async () => {
+    const { id: propina } = await ctx.um(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, valor, tipo_operacao, tratamento_iva)
+      VALUES ($1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Propina de ensaio', 'propina', 45000.55, 'SE', 'isento_ensino') RETURNING id`, [a.id]);
+    const cobrar = async (rubrica, descricao, valor, mes) => (await ctx.um(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, mes_referencia, criado_por)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, [a.id, a.aluno, rubrica, descricao, valor, HOJE, mes, a.director.id])).id;
+    const cobrancas = [await cobrar(propina, 'Propina 1', 45000.55, `${ANO - 1}-10-01`), await cobrar(propina, 'Propina 2', 45000.55, `${ANO - 1}-11-01`), await cobrar(a.rubrica, 'Uniforme', 7333.33, null)];
+    const r = await ctx.como(a.secretaria).post(`/alunos/${a.aluno}/pagamentos`).send({ cobrancas, metodo: 'numerario', nifCliente: '5000000077' });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    await trabalhar();
+    expect(await estados(a)).toEqual(['valido']);
+    const [enviada] = JSON.parse((await envios(a))[0].corpo).documents;
+    expect(enviada).toMatchObject({ customerTaxID: '5000000077', documentTotals: { grossTotal: 97334.43 } });
+    expect(enviada.lines.map((l) => l.taxes[0].taxCode).sort()).toEqual(['ISE', 'ISE', 'NOR']);
+    const ficha = (await ctx.como(a.secretaria).get(`/alunos/${a.aluno}/financas`)).body;
+    expect(ficha.pagamentos.find((p) => p.id === r.body.id).factura).toMatchObject({ estado: 'valido', semValorFiscal: true });
+  });
+
+  it.each([[true], [false]])('o programa assinado com a chave errada: param os envios de todas, seja dito na hora (%s) ou só ao perguntar', async (recusaNaHora) => {
+    novoEnviador({ chaveDoPrograma: (await ChavePrivada.gerar()).publica, regras: { recusaNaHora } });
+    await facturar(a);
+    await trabalhar(4);
+    expect((await estados(a))[0]).toBe(recusaNaHora ? 'parado' : 'enviado'); // sem poder perguntar, não se adivinha
+    expect(await paragens(a)).toEqual([{ motivo: 'programa', codigo: 'E08', serie_id: null, fim: null }]);
+    await facturar(b);
+    await trabalhar(3);
+    expect(await envios(b)).toEqual([]);
+  });
+
+  it.each(['em_curso', 'prematura', 'E96', 'E97'])('demora a decidir (%s): pergunta-se outra vez, sem enviar de novo', async (como) => {
+    await facturar(a);
+    agt.ordens.demorar(3, { como });
+    await trabalhar();
+    expect(await estados(a)).toEqual(['valido']);
+    expect(await envios(a)).toMatchObject([{ entregas: 1, consultas: 4 }]);
+    expect(registos).toEqual([]);
+  });
+
+  it('cai, cala-se, pede para esperar e recebe duas vezes: cada factura entra uma só vez', async () => {
+    novoEnviador({ tempoMaximo: 500 });
+    await provarChave();
+    await facturar(a, 3);
+    agt.ordens.cairAntes('registarFactura').esperar('registarFactura').cairDepois('registarFactura').calar('registarFactura').repetir('registarFactura')
+      .cairAntes('obterEstado').calar('obterEstado').esperar('obterEstado').repetir('obterEstado');
+    await trabalhar(20);
+    expect(await estados(a)).toEqual(Array(4).fill('valido'));
+    expect(await envios(a)).toHaveLength(2);
+    expect((await envios(a)).at(-1)).toMatchObject({ estado: 'concluido', entregas: 5, validos: 3 });
+    expect(await ctx.todos('SELECT resultado, count(*)::int AS n FROM fiscal_envio_documentos GROUP BY 1')).toEqual([{ resultado: 'valido', n: 4 }]);
+  });
+
+  it('cancela um pedido que tinha aceitado: as facturas seguem noutro, com o mesmo número', async () => {
+    await provarChave();
+    await facturar(a, 2);
+    agt.ordens.cancelar();
+    await trabalhar();
+    expect((await envios(a)).map((e) => e.estado)).toEqual(['concluido', 'cancelado', 'concluido']);
+    expect(numerosDe((await envios(a))[2])).toEqual(numerosDe((await envios(a))[1]));
+    expect(await estados(a)).toEqual(['valido', 'valido', 'valido']);
+  });
+
+  it('rejeita uma e penaliza outra: a rejeitada nunca mais segue, nem quando se retomam os envios, e a seguinte leva um número novo', async () => {
+    await provarChave();
+    await facturar(a, 3);
+    await enviador.assinar();
+    const [, ma, tarde] = await documentos(a);
+    agt.ordens.rejeitar('E11', { documento: ma.numero }).penalizar('P01', { documento: tarde.numero });
+    await trabalhar();
+    expect(await estados(a)).toEqual(['valido', 'rejeitado', 'valido', 'valido']);
+    expect(registos).toEqual([`warn LDA-101: a AGT rejeitou a factura ${ma.numero} (E11).`, `warn LDA-101: a AGT aceitou a factura ${tarde.numero} com penalização.`]);
+    await naEscola(a, (l) => retomarEnvios(l).executar(a.id));
+    await facturar(a);
+    await trabalhar();
+    expect(await estados(a)).toEqual(['valido', 'rejeitado', 'valido', 'valido', 'valido']);
+    expect((await envios(a)).flatMap(numerosDe).filter((n) => n === ma.numero)).toHaveLength(1);
+    expect((await documentos(a)).map((d) => Number(d.sequencia))).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
 describe('A chave da escola', () => {
   /** Com o ambiente «testes» ligado ao simulador, para se poder trocar a chave como a sério. */
   async function comChaveVerdadeira(fn) {
@@ -544,6 +626,40 @@ describe('A chave da escola', () => {
       await trabalhar();
       expect(await envios(a)).toHaveLength(1);
       expect((await documentos(a))[0]).toMatchObject({ estado: 'valido', assinatura });
+    });
+  });
+
+  // Daqui para baixo não se inventa a resposta: a AGT simulada confere mesmo as assinaturas
+  it('diferente da que está no portal da AGT: a primeira factura espera, as outras não seguem, e só ela se perde quando se corrige', async () => {
+    let noPortal = (await ChavePrivada.gerar()).publica;
+    novoEnviador({ chavesDoNif: async () => [{ publica: noPortal, vale: true }] });
+    await comChaveVerdadeira(async (guardar) => {
+      await facturar(a, 4);
+      await trabalhar(4);
+      expect(await estados(a)).toEqual(['enviado', 'por_enviar', 'por_enviar', 'por_enviar']); // nem a pergunta ela aceita
+      expect(await paragens(a)).toEqual([{ motivo: 'chave', codigo: 'E40', serie_id: null, fim: null }]);
+      await guardar();
+      noPortal = (await ctx.um('SELECT publica FROM fiscal_chaves WHERE escola_id = $1 AND fim IS NULL', [a.id])).publica;
+      await trabalhar();
+      expect(await estados(a)).toEqual(['rejeitado', 'valido', 'valido', 'valido']);
+    });
+  });
+
+  it.each([[false, 'rejeitado'], [true, 'valido']])('trocada com um envio que não chegou à AGT: se ela aceita a chave anterior (%s), a factura fica «%s» e as seguintes entram', async (aceitaChaveAnterior, estado) => {
+    novoEnviador({ regras: { aceitaChaveAnterior } });
+    await comChaveVerdadeira(async (guardar) => {
+      await facturar(a);
+      agt.ordens.cairAntes('registarFactura');
+      await enviador.assinar();
+      await enviador.enviar();
+      await guardar(); // daqui não se sabe se o pedido chegou: repete-se igual
+      await trabalhar();
+      expect(await estados(a)).toEqual([estado]);
+      expect(await envios(a)).toHaveLength(1);
+      await facturar(a);
+      await trabalhar();
+      expect(await estados(a)).toEqual([estado, 'valido']);
+      expect((await paragens(a)).filter((p) => !p.fim)).toEqual([]);
     });
   });
 });

@@ -1,86 +1,118 @@
 import { LigacaoAgt } from './LigacaoAgt.js';
-import { MAXIMO_POR_ENVIO } from './mensagensAgt.js';
-import { JA_REGISTADO } from './errosAgt.js';
+import { ConferenciaAgt } from './simulador/ConferenciaAgt.js';
+import { OrdensDeEnsaio } from './simulador/OrdensDeEnsaio.js';
 
 const GUARDADOS = 5000; // pedidos de que se lembra
-const OBRIGATORIOS = ['documentNo', 'documentStatus', 'jwsDocumentSignature', 'documentDate', 'documentType', 'systemEntryDate', 'customerCountry',
-  'customerTaxID', 'companyName', 'lines', 'documentTotals'];
+const DESCRICAO_MAXIMA = 100; // errorDescription, ao perguntar o resultado
 
 /**
- * Uma AGT de brincar, dentro do próprio processo: nada sai para a internet. Recebe e responde em JSON, como a verdadeira, e
- * serve as escolas em ensaio e os testes.
+ * Uma AGT de brincar, dentro do próprio processo: nada sai para a internet, e o que ela aceita não tem valor fiscal. Recebe e
+ * responde em JSON, como a verdadeira, e serve as escolas em ensaio e os testes.
  *
- * Só faz o necessário para o enviador trabalhar: aceita, reconhece um pedido repetido e um documento que já tem, e dá tudo
- * por válido. Não confere assinaturas nem contas. As falhas a pedido fazem-se com `naSeguinte`. A entrega 9 completa-a.
+ * Confere cada pedido (ConferenciaAgt) e faz o que se lhe mandar (ordens): rejeitar, demorar, cair. A forma do pedido vê-se
+ * na hora; as assinaturas e as contas, ao decidir cada factura, e só se sabem ao perguntar. Uma factura decidida não se
+ * decide outra vez: se foi aceite, já lá está (E09); se foi rejeitada, o número está gasto (E46).
  *
  * Esquece tudo quando o processo reinicia. Aos pedidos de que não se lembra responde que foram cancelados, e o enviador
  * volta a enviar esses documentos.
  */
 export class LigacaoAgtSimulada extends LigacaoAgt {
-  #pedidos = new Map();     // referência → { nif, documentos }
-  #submissoes = new Map();  // submissionUUID → referência
-  #registados = new Map();  // NIF e número do documento → referência
-  #seguintes = { registarFactura: [], obterEstado: [] };
+  #conferencia;
+  #chavesDoNif;
+  #agora;
+  #ordens = new OrdensDeEnsaio();
+  #pedidos = new Map();     // referência → { nif, submissao, documentos, erros, cancelado, faltam, como }
+  #submissoes = new Map();  // NIF e submissionUUID → referência
+  #registados = new Map();  // NIF e número do documento → { referencia, valido }
   #conta = 0;
   #inicio = Date.now().toString(36).toUpperCase();
 
   /**
-   * O que acontece no próximo pedido a um serviço, em vez do normal.
-   * @param {'registarFactura'|'obterEstado'} servico
-   * @param {(tratar: () => { estado: number, corpo: string }, corpo: any) => any} fn tratar faz o normal; para a rede cair, falha antes ou depois de o chamar
+   * @param {{ programa: Record<string, any>, assinador: import('../Assinador.js').Assinador, tempoMaximo?: number, chaveDoPrograma: string,
+   *   chavesDoNif: (nif: string) => Promise<import('./simulador/ConferenciaAgt.js').ChaveDoNif[]>,
+   *   regras?: Partial<typeof import('./simulador/regrasDaAgt.js').REGRAS>, agora?: () => number }} dependencias
+   *   chaveDoPrograma e chavesDoNif: as chaves públicas que a AGT verdadeira já teria, do produtor e de cada contribuinte
    */
+  constructor({ chaveDoPrograma, chavesDoNif, regras, agora = Date.now, ...ligacao }) {
+    super(ligacao);
+    this.#conferencia = new ConferenciaAgt({ chaveDoPrograma, regras });
+    this.#chavesDoNif = chavesDoNif;
+    this.#agora = agora;
+  }
+
+  /** O que se manda fazer nos próximos pedidos. */
+  get ordens() { return this.#ordens; }
+
+  /** O mesmo que ordens.seguinte, mas devolve a ligação. */
   naSeguinte(servico, fn) {
-    this.#seguintes[servico].push(fn);
+    this.#ordens.seguinte(servico, fn);
     return this;
   }
 
   async pedir(servico, corpo) {
     const pedido = JSON.parse(corpo);
-    const tratar = () => (servico === 'registarFactura' ? this.#registar(pedido) : this.#estado(pedido));
-    const fn = this.#seguintes[servico].shift();
+    const fn = this.#ordens.proximo(servico);
+    // Antes de tudo o resto: daqui para baixo não se espera por nada, e dois pedidos nunca se misturam
+    const chaves = await this.#chavesDoNif(String(pedido.taxRegistrationNumber));
+    const tratar = () => (servico === 'registarFactura' ? this.#registar(pedido, chaves) : this.#estado(pedido, chaves));
     return fn ? fn(tratar, pedido) : tratar();
   }
 
-  #registar(p) {
-    const conhecida = this.#submissoes.get(p.submissionUUID);
+  // ------------------------------------------------------------------ Registar
+
+  #registar(p, chaves) {
+    const submissao = `${p.taxRegistrationNumber} ${p.submissionUUID}`;
+    const conhecida = this.#submissoes.get(submissao);
     if (conhecida) return resposta(400, { requestID: conhecida, errorList: [{ idError: 'REPETIDO', descriptionError: 'Pedido repetido.' }] });
-    const erros = this.#malFeito(p);
-    if (erros.length) return resposta(400, { requestID: '', errorList: erros });
+    const forma = this.#conferencia.forma(p);
+    if (forma.length) return recusado(forma);
+    const erros = this.#conferencia.pedido(p, chaves, this.#agora());
+    if (erros.length && this.#conferencia.regras.recusaNaHora) return recusado(erros);
+
     const referencia = `S${this.#inicio}${(this.#conta += 1).toString().padStart(5, '0')}`;
-    this.#submissoes.set(p.submissionUUID, referencia);
-    this.#pedidos.set(referencia, { nif: p.taxRegistrationNumber, submissao: p.submissionUUID, documentos: p.documents.map((d) => this.#julgar(p.taxRegistrationNumber, d, referencia)) });
+    const { consultas, como } = this.#ordens.demora();
+    const cancelado = this.#ordens.cancela();
+    this.#submissoes.set(submissao, referencia);
+    this.#pedidos.set(referencia, { nif: p.taxRegistrationNumber, submissao, erros, cancelado, faltam: consultas, como,
+      documentos: erros.length || cancelado ? [] : p.documents.map((d) => this.#julgar(p.taxRegistrationNumber, d, referencia, chaves)) });
     this.#esquecer();
     return resposta(200, { requestID: referencia, errorList: [] });
   }
 
-  #julgar(nif, { documentNo }, referencia) {
-    const documento = `${nif} ${documentNo}`;
-    const antes = this.#registados.get(documento);
-    if (antes) return { original: antes, documentNo, documentStatus: 'I', errorList: [{ errorCode: JA_REGISTADO, errorDescription: 'Documento já registado.' }] };
-    this.#registados.set(documento, referencia);
-    return { documentNo, documentStatus: 'V', errorList: [] };
+  #julgar(nif, d, referencia, chaves) {
+    const { documentNo } = d;
+    const antes = this.#registados.get(`${nif} ${documentNo}`);
+    if (antes) {
+      return antes.valido ? { original: antes.referencia, documentNo, documentStatus: 'I', errorList: [erroDoResultado({ codigo: 'E09', descricao: `Factura (${documentNo}) já consta no repositório do sistema` })] }
+        : { documentNo, documentStatus: 'I', errorList: [erroDoResultado({ codigo: 'E46', descricao: `O número (${documentNo}) é de um documento rejeitado: a correcção leva um número novo` })] };
+    }
+    const ordem = this.#ordens.decisao(documentNo);
+    const erros = ordem ? [ordem.erro] : this.#conferencia.documento(nif, d, chaves);
+    const documentStatus = ordem?.estado ?? (erros.length ? 'I' : 'V');
+    this.#registados.set(`${nif} ${documentNo}`, { referencia, valido: documentStatus !== 'I' });
+    return { documentNo, documentStatus, errorList: erros.map(erroDoResultado) };
   }
 
-  #malFeito(p) {
-    const docs = Array.isArray(p.documents) ? p.documents : [];
-    const erro = (descriptionError, documentNo) => ({ idError: 'E96', descriptionError, ...(documentNo ? { documentNo } : {}) });
-    if (!p.submissionUUID || !p.taxRegistrationNumber || !p.softwareInfo?.jwsSoftwareSignature) return [erro('Faltam campos no pedido.')];
-    if (!docs.length || docs.length > MAXIMO_POR_ENVIO || docs.length !== p.numberOfEntries) return [erro('O número de documentos não serve.')];
-    return docs.flatMap((d) => OBRIGATORIOS.filter((c) => d[c] === undefined || d[c] === null).map((c) => erro(`Falta ${c}.`, d.documentNo)));
-  }
+  // ------------------------------------------------------------------ Perguntar o resultado
 
-  #estado(p) {
+  #estado(p, chaves) {
+    const mal = this.#conferencia.pergunta(p, chaves);
+    if (mal) return resposta(400, { errorEntry: erroDoResultado(mal) });
     const pedido = this.#pedidos.get(p.requestID);
-    if (!pedido) return this.#statusResult(p, '9', []);
-    if (pedido.nif !== p.taxRegistrationNumber) return resposta(422, { errorEntry: { errorCode: 'E95', errorDescription: 'O pedido é de outro contribuinte.' } });
+    if (!pedido || pedido.cancelado) return this.#resultado(p, 9);
+    if (pedido.nif !== p.taxRegistrationNumber) return resposta(422, { errorEntry: { errorCode: 'E95', errorDescription: 'Erro na chamada, NIF emissor diferente' } });
+    if (pedido.faltam > 0) {
+      pedido.faltam -= 1;
+      return OrdensDeEnsaio.aindaNao(pedido.como, p);
+    }
     const validos = pedido.documentos.filter((d) => d.documentStatus !== 'I').length;
-    const codigo = validos === pedido.documentos.length ? '0' : validos ? '1' : '2';
-    return this.#statusResult(p, codigo, pedido.documentos.map(({ original, ...d }) => d), pedido.documentos.find((d) => d.original)?.original);
+    return this.#resultado(p, !validos ? 2 : validos === pedido.documentos.length ? 0 : 1, { documentStatusList: pedido.documentos.map(({ original, ...d }) => d),
+      requestErrorList: pedido.erros.map(erroDoResultado), successRequestID: pedido.documentos.find((d) => d.original)?.original });
   }
 
-  #statusResult(p, resultCode, documentStatusList, successRequestID) {
-    return resposta(200, { statusResult: { requestID: p.requestID, resultCode, taxRegistrationNumber: p.taxRegistrationNumber, documentStatusList, requestErrorList: [],
-      ...(successRequestID ? { successRequestID } : {}) } });
+  /** Um campo a undefined não segue no JSON. */
+  #resultado(p, resultCode, { documentStatusList = [], requestErrorList = [], successRequestID = undefined } = {}) {
+    return resposta(200, { statusResult: { requestID: p.requestID, resultCode, taxRegistrationNumber: p.taxRegistrationNumber, documentStatusList, requestErrorList, successRequestID } });
   }
 
   #esquecer() {
@@ -88,8 +120,11 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
     const [referencia, { nif, submissao, documentos }] = this.#pedidos.entries().next().value;
     this.#pedidos.delete(referencia);
     this.#submissoes.delete(submissao);
-    for (const { documentNo } of documentos) if (this.#registados.get(`${nif} ${documentNo}`) === referencia) this.#registados.delete(`${nif} ${documentNo}`);
+    for (const { documentNo } of documentos) if (this.#registados.get(`${nif} ${documentNo}`)?.referencia === referencia) this.#registados.delete(`${nif} ${documentNo}`);
   }
 }
 
 const resposta = (estado, dados) => ({ estado, corpo: JSON.stringify(dados) });
+// Os nomes dos campos do erro mudam de serviço para serviço
+const recusado = (erros) => resposta(400, { requestID: '', errorList: erros.map((e) => ({ idError: e.codigo, descriptionError: e.descricao, ...(e.numero ? { documentNo: e.numero } : {}) })) });
+const erroDoResultado = (e) => ({ errorCode: e.codigo, errorDescription: e.descricao.slice(0, DESCRICAO_MAXIMA) });

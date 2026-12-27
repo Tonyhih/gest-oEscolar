@@ -3,10 +3,10 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { Assinador } from '../../src/infra/facturacao/Assinador.js';
 import { ChavePrivada } from '../../src/infra/facturacao/ChavePrivada.js';
 import { LigacaoAgt } from '../../src/infra/facturacao/agt/LigacaoAgt.js';
-import { LigacaoAgtSimulada } from '../../src/infra/facturacao/agt/LigacaoAgtSimulada.js';
 
 // O que se percebe de cada resposta da AGT. Os exemplos são da documentação dela, versão 2 (Portal do Parceiro, «Solicitar
-// Registo de Documento» e «Obter Estado», lida a 27 dez 2026), com números e NIF inventados.
+// Registo de Documento» e «Obter Estado», lida a 27 dez 2026), com números e NIF inventados. A AGT simulada tem os seus testes
+// (facturacao-simulador.test.js).
 
 const NIF = '5000000001';
 const programa = { softwareInfoDetail: { productId: 'x', productVersion: '1', softwareValidationNumber: '1' }, jwsSoftwareSignature: 'a.b.c' };
@@ -90,29 +90,6 @@ describe('Perguntar o resultado', () => {
     ['503', () => json(503, {}), 'sem_resposta'],
   ])('%s: %s', async (_, responder, tipo) => {
     expect((await consultar(responder)).tipo).toBe(tipo);
-  });
-});
-
-describe('A ligação simulada', () => {
-  it('aceita, dá por válido, reconhece um pedido repetido e um documento que já tem', async () => {
-    const agt = new LigacaoAgtSimulada({ programa, assinador: new Assinador() });
-    const documento = { numero: 'FR X/1', emissor_nif: NIF, tipo: 'FR', data: '2026-12-27', cliente_nif: null, cliente_nome: 'Cliente', imposto: '0', liquido: '100', total: '100', assinatura: 'a.b.c', assinado_em: '2026-12-27T10:00:00Z',
-      linhas: [{ ordem: '1', tipo_operacao: 'SE', quantidade: '2', unidade: 'UN', codigo: 'P', descricao: 'Propina', preco_base: '62.5', preco_unitario: '50', desconto: '20', taxa: '0', codigo_isencao: 'M21', liquido: '100', imposto: '0', data_servico: null }] };
-    const corpo = agt.escrever({ submissao: 'u1', nif: NIF, documentos: [documento] });
-    // Desconto e isenção
-    expect(JSON.parse(corpo).documents[0].lines).toEqual([{ lineNumber: 1, operationType: 'SE', productCode: 'P', productDescription: 'Propina', quantity: 2, unitOfMeasure: 'UN', unitPriceBase: 62.5, unitPrice: 50,
-      creditAmount: 100, settlementAmount: 25, taxes: [{ taxType: 'IVA', taxCountryRegion: 'AO', taxCode: 'ISE', taxPercentage: 0, taxContribution: 0, taxExemptionCode: 'M21' }] }]);
-    const { referencia } = await agt.entregar(corpo);
-    expect(referencia.length).toBeLessThanOrEqual(15);
-    expect(await agt.entregar(corpo)).toEqual({ tipo: 'aceite', referencia });
-    expect(await agt.consultar({ nif: NIF, referencia, chave })).toMatchObject({ documentos: [{ numero: 'FR X/1', resultado: 'valido' }] });
-    expect(await agt.consultar({ nif: '5000000002', referencia, chave })).toMatchObject({ tipo: 'consulta_recusada' });
-    expect(await agt.consultar({ nif: NIF, referencia: 'outra', chave })).toEqual({ tipo: 'cancelado' });
-    const outra = await agt.entregar(agt.escrever({ submissao: 'u2', nif: NIF, documentos: [documento] }));
-    expect(await agt.consultar({ nif: NIF, referencia: outra.referencia, chave })).toMatchObject({ referenciaOriginal: referencia, documentos: [{ resultado: 'repetido' }] });
-    expect(await agt.entregar(agt.escrever({ submissao: 'u3', nif: NIF, documentos: Array(31).fill(documento) }))).toMatchObject({ tipo: 'recusado' });
-    expect(await agt.entregar(agt.escrever({ submissao: 'u4', nif: NIF, documentos: [{ ...documento, assinatura: null }] }))).toMatchObject({ tipo: 'recusado', erros: [{ numero: 'FR X/1' }] });
-    expect(() => agt.escrever({ submissao: 'u5', nif: NIF, documentos: [{ ...documento, tipo: 'NC' }] })).toThrow(/entrega 11/);
   });
 });
 
