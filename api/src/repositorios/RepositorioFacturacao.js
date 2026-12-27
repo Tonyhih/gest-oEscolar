@@ -1,6 +1,7 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { actualizar, inserir } from '../util/sql.js';
 import { ConsultasChavesFiscais } from './RepositorioChavesFiscais.js';
+import { ConsultasEnviosFiscais } from './RepositorioEnviosFiscais.js';
 
 // As rubricas que ainda podem ir para uma factura: as activas do ano lectivo activo e, de qualquer ano, as que têm
 // cobranças por pagar (uma dívida antiga factura-se quando for paga)
@@ -153,8 +154,9 @@ export class RepositorioFacturacao extends RepositorioBase {
 
   get consultas() { return this.#consultas; }
 
-  /** @param {(uow: ConsultasFacturacao, eventos: any, outras: { chaves: ConsultasChavesFiscais }) => Promise<any>} fn */
+  /** @param {(uow: ConsultasFacturacao, eventos: any, outras: { chaves: ConsultasChavesFiscais, envios: ConsultasEnviosFiscais }) => Promise<any>} fn */
   emTransaccao(fn) {
-    return this.transaccao((cliente, eventos) => fn(ConsultasFacturacao.de(cliente), eventos, { chaves: ConsultasChavesFiscais.de(cliente) }));
+    return this.transaccao((cliente, eventos) => fn(ConsultasFacturacao.de(cliente), eventos,
+      { chaves: ConsultasChavesFiscais.de(cliente), envios: ConsultasEnviosFiscais.de(cliente) }));
   }
 }

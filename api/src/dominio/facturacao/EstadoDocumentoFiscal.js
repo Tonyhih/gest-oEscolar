@@ -5,8 +5,10 @@ import { conflito } from '../partilhado/erros.js';
  *
  *   por assinar → por enviar → enviado → válido → anulado
  *                 por enviar ⇄ parado    enviado → rejeitado
+ *                                        enviado → parado
  *
- * Parado não é culpa do documento: falta resolver a chave ou a série, e depois volta à fila. Rejeitado é final: não
+ * Parado não é culpa do documento: falta resolver a chave ou a série, e depois volta à fila. Um enviado só pára se a AGT
+ * recusar ou cancelar o pedido inteiro sem decidir os documentos: assim não se perde o número dele. Rejeitado é final: não
  * volta atrás, nasce outro documento com outro número. Válido «com penalização» é um válido com um aviso, e a
  * contingência é uma marca do documento e da série: nenhum dos dois é um estado.
  */
@@ -66,6 +68,7 @@ class Parado extends EstadoDocumentoFiscal {
 }
 class Enviado extends EstadoDocumentoFiscal {
   get valor() { return 'enviado'; }
+  parar() { return EstadoDocumentoFiscal.de('parado'); }
   validar() { return EstadoDocumentoFiscal.de('valido'); }
   rejeitar() { return EstadoDocumentoFiscal.de('rejeitado'); }
 }

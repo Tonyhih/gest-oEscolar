@@ -1,12 +1,14 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { describe, it, expect, beforeAll } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { criarContexto, A, B } from './contexto.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { comContexto } from '../../src/infra/ligacao.js';
 import { CofreAberto } from '../../src/infra/facturacao/CofreAberto.js';
-import { assinarDocumentos, casosDeUsoFacturacao, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { casosDeUsoFacturacao, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { assinarDocumentos } from '../../src/aplicacao/facturacao/envio/index.js';
 import { resumir } from '../../src/aplicacao/facturacao/resumir.js';
 import { CadeiaFiscal } from '../../src/dominio/facturacao/index.js';
 import { ConsultasIntegridadeFiscal } from '../../src/repositorios/RepositorioIntegridadeFiscal.js';
@@ -262,11 +264,33 @@ describe('Uma factura alterada', () => {
 });
 
 describe('Quem assina', () => {
-  it('nada do que a API serve à internet assina ou abre o cofre', () => {
-    const src = new URL('../../src/', import.meta.url).pathname;
-    const js = readdirSync(src, { recursive: true }).filter((f) => f.endsWith('.js'));
-    const com = (re) => js.filter((f) => re.test(readFileSync(src + f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))).sort();
-    expect(com(/CofreAberto/)).toEqual(['infra/facturacao/CofreAberto.js']);
-    expect(com(/assinarDocumentos|AssinarDocumentos/)).toEqual(['aplicacao/facturacao/AssinarDocumentos.js', 'aplicacao/facturacao/index.js']);
+  // Segue os import a partir de um ficheiro e devolve todos os que ele chega a carregar
+  function alcanca(entrada) {
+    const vistos = new Set();
+    const ver = (ficheiro) => {
+      if (vistos.has(ficheiro)) return;
+      vistos.add(ficheiro);
+      const codigo = readFileSync(ficheiro, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+      for (const [, , alvo] of codigo.matchAll(/(from\s+|import\s*\(?\s*)['"](\.[^'"]+)['"]/g)) ver(resolve(dirname(ficheiro), alvo));
+    };
+    ver(resolve(SRC, entrada));
+    return [...vistos].map((f) => relative(SRC, f));
+  }
+  const SRC = new URL('../../src/', import.meta.url).pathname;
+  const SO_DO_ENVIADOR = /^(aplicacao\/facturacao\/envio\/|infra\/facturacao\/(CofreAberto\.js|agt\/)|config\/ambienteEnviador\.js|enviador\.js)/;
+
+  it('nada do que a API carrega assina, envia ou abre o cofre', () => {
+    const api = alcanca('servidor.js');
+    expect(api).toContain('aplicacao/facturacao/index.js');
+    expect(api.length).toBeGreaterThan(200);
+    expect(api.filter((f) => SO_DO_ENVIADOR.test(f))).toEqual([]);
+    // Os trabalhadores dos PDF são outro ponto de entrada da API
+    for (const f of readdirSync(SRC, { recursive: true }).filter((x) => /trabalhador.*\.js$/i.test(x))) expect(alcanca(f).filter((x) => SO_DO_ENVIADOR.test(x)), f).toEqual([]);
+  });
+
+  it('e o enviador não atende ninguém: não carrega o servidor nem as rotas', () => {
+    const enviador = alcanca('enviador.js');
+    expect(enviador).toEqual(expect.arrayContaining(['infra/facturacao/CofreAberto.js', 'aplicacao/facturacao/envio/AssinarDocumentos.js']));
+    expect(enviador.filter((f) => /^(app|servidor)\.js|^(routes|controladores|controllers|middleware)\//.test(f))).toEqual([]);
   });
 });

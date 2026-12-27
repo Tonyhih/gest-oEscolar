@@ -1,7 +1,8 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { it, expect, beforeAll, afterAll, describe } from 'vitest';
 import { casosDeUsoFinancas } from '../../src/aplicacao/financas/index.js';
-import { assinarDocumentos, casosDeUsoFacturacao, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { casosDeUsoFacturacao, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { assinarDocumentos } from '../../src/aplicacao/facturacao/envio/index.js';
 import { CofreAberto } from '../../src/infra/facturacao/CofreAberto.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { comContexto } from '../../src/infra/ligacao.js';

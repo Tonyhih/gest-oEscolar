@@ -136,7 +136,7 @@ describe('EstadoDocumentoFiscal', () => {
     por_assinar: { assinar: 'por_enviar' },
     por_enviar: { enviar: 'enviado', parar: 'parado' },
     parado: { retomar: 'por_enviar' },
-    enviado: { validar: 'valido', rejeitar: 'rejeitado' },
+    enviado: { validar: 'valido', rejeitar: 'rejeitado', parar: 'parado' },
     valido: { anular: 'anulado' },
     rejeitado: {},
     anulado: {},

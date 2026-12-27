@@ -1,9 +1,9 @@
-// Casos de uso da facturação electrónica: raiz de composição do módulo. Cada pedido monta os seus sobre a ligação do
+// Casos de uso da facturação electrónica: raiz de composição do módulo na API. Assinar e enviar não é daqui, é do enviador
+// (envio/index.js), e nada do que a API usa lá chega. Cada pedido monta os seus sobre a ligação do
 // pedido (req.bd), já no ContextoEscola do utilizador.
 import { ConsultasFacturacao, RepositorioFacturacao } from '../../repositorios/RepositorioFacturacao.js';
 import { ConsultasDocumentosFiscais, RepositorioDocumentosFiscais } from '../../repositorios/RepositorioDocumentosFiscais.js';
 import { ConsultasIntegridadeFiscal, RepositorioIntegridadeFiscal } from '../../repositorios/RepositorioIntegridadeFiscal.js';
-import { RepositorioChavesFiscais } from '../../repositorios/RepositorioChavesFiscais.js';
 import { Assinador } from '../../infra/facturacao/Assinador.js';
 import { ChavePrivada } from '../../infra/facturacao/ChavePrivada.js';
 import { ContextoEscola } from '../../infra/contexto-escola.js';
@@ -16,7 +16,6 @@ import { ActualizarEstabelecimento } from './ActualizarEstabelecimento.js';
 import { ListarRubricasFiscais } from './ListarRubricasFiscais.js';
 import { GravarRubricasFiscais } from './GravarRubricasFiscais.js';
 import { GuardarChave } from './GuardarChave.js';
-import { AssinarDocumentos } from './AssinarDocumentos.js';
 import { RegistarSerie } from './RegistarSerie.js';
 import { Numeracao } from './Numeracao.js';
 import { FacturacaoDosPagamentos } from './FacturacaoDosPagamentos.js';
@@ -27,7 +26,7 @@ import { resumir } from './resumir.js';
 
 export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento, ListarRubricasFiscais, GravarRubricasFiscais,
   RegistarSerie, Numeracao, FacturacaoDosPagamentos, FechoDoDocumento, VerificarFacturas, VerificarTodasAsEscolas,
-  GuardarChave, AssinarDocumentos };
+  GuardarChave };
 
 const UM_DIA = 24 * 60 * 60 * 1000;
 
@@ -74,20 +73,15 @@ export function verificarFacturas(ligacao) {
     assinaturaConfere: Assinador.confere });
 }
 
-/** A verificação diária de todas as escolas (scripts/verificar-facturas.js). Só a lista das escolas se lê fora do contexto de cada uma. */
-export function verificacaoDiaria(bd) {
+/**
+ * A verificação diária: as escolas com facturas, uma de cada vez. Corre no enviador (envio/index.js) e pelo comando
+ * (scripts/verificar-facturas.js). Só a lista das escolas se lê fora do contexto de cada uma.
+ * @param {any} bd
+ * @param {{ semVerificacaoDesde?: Date|null }} [opcoes] só as que não foram verificadas desde então; sem isto, todas
+ */
+export function verificacaoDiaria(bd, { semVerificacaoDesde = null } = {}) {
   return new VerificarTodasAsEscolas({
-    escolas: () => comContexto(bd, ContextoEscola.plataforma(), (l) => new RepositorioIntegridadeFiscal(l, l.contexto).consultas.escolasAVerificar()),
+    escolas: () => comContexto(bd, ContextoEscola.plataforma(), (l) => new RepositorioIntegridadeFiscal(l, l.contexto).consultas.escolasAVerificar(semVerificacaoDesde)),
     verificar: (id) => comContexto(bd, ContextoEscola.daEscola(id), (l) => verificarFacturas(l).executar(id)),
   });
-}
-
-/**
- * A assinatura das facturas da escola da ligação. Só para o enviador (entrega 8), o processo que tem o cofre aberto: nenhuma
- * rota da API a usa, e um teste confirma-o.
- * @param {any} ligacao
- * @param {{ cofre: import('../../infra/facturacao/CofreAberto.js').CofreAberto, assinador?: Assinador }} opcoes
- */
-export function assinarDocumentos(ligacao, { cofre, assinador = new Assinador() }) {
-  return new AssinarDocumentos({ repositorio: new RepositorioChavesFiscais(ligacao, ligacao.contexto), cofre, assinador, resumir, gerarChave: () => ChavePrivada.gerar() });
 }

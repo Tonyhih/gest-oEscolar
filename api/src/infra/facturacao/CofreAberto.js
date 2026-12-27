@@ -1,9 +1,9 @@
-import { constants, createDecipheriv, createPublicKey, privateDecrypt } from 'node:crypto';
+import { constants, createDecipheriv, createPrivateKey, createPublicKey, privateDecrypt } from 'node:crypto';
 import { CofreFechado, ligacaoAoDono } from './CofreFechado.js';
 import { ChavePrivada } from './ChavePrivada.js';
 
 /**
- * O cofre com a chave privada: o único que devolve a chave de uma escola. Só o enviador o pode ter (entrega 8). A API recusa
+ * O cofre com a chave privada: o único que devolve a chave de uma escola. Só o enviador o pode ter (config/ambienteEnviador.js). A API recusa
  * arrancar com a chave privada do cofre no ambiente (config/ambiente.js).
  */
 export class CofreAberto extends CofreFechado {
@@ -13,6 +13,20 @@ export class CofreAberto extends CofreFechado {
   constructor(privada) {
     super(createPublicKey(privada));
     this.#privada = privada;
+  }
+
+  /**
+   * Da configuração do enviador: a chave privada do cofre (PKCS#8 ou PKCS#1), em PEM ou só o miolo. O erro não repete o que lá está.
+   * @param {string} texto
+   */
+  static daConfiguracao(texto) {
+    const der = Buffer.from(texto.replace(/-----[A-Z ]+-----/g, '').replace(/\\n|\s/g, ''), 'base64');
+    for (const type of /** @type {const} */ (['pkcs8', 'pkcs1'])) {
+      let privada;
+      try { privada = createPrivateKey({ key: der, format: 'der', type }); } catch { continue; }
+      return new CofreAberto(privada);
+    }
+    throw new TypeError('Não é a chave privada do cofre.');
   }
 
   /**

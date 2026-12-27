@@ -110,6 +110,33 @@ No hPanel, **Docker Manager → pjschool → Registos** mostra o arranque da API
 - «Permissões do papel pjschool_app actualizadas»
 - «API à escuta»
 
+## 3-A. Ligar o enviador das facturas (por fazer; só com ordem expressa do responsável)
+
+O enviador (docs/04-backend.md) usa a imagem da API com outro comando. Juntar o código ao `main` **não o liga**: a publicação só envia o `docker-compose.yml`, que não o conhece. Está descrito em `deploy/docker-compose.enviador.yml`, que ninguém lê. Um teste confirma as duas coisas.
+
+No dia em que houver ordem para o ligar:
+
+1. **Gerar as duas chaves num computador seguro**, fora do servidor e do GitHub: a do cofre (RSA de 3072 bits) e a do programa (RSA de 2048 bits, cuja pública se regista na AGT).
+   ```bash
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out cofre.pem
+   ```
+   ```bash
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out programa.pem
+   ```
+2. **Guardar uma cópia das duas fora do servidor** (por exemplo, numa pen num cofre). Se a do cofre se perder, todas as escolas têm de guardar a chave da AGT outra vez.
+3. **Pô-las nos Secrets do GitHub**, numa linha de base64 sem BEGIN nem END: `FACTURACAO_COFRE_PRIVADA`, `FACTURACAO_PROGRAMA_PRIVADA` e `FACTURACAO_COFRE_PUBLICA`. Nas Variables, `FACTURACAO_PROGRAMA_NOME` e `FACTURACAO_PROGRAMA_VALIDACAO`. Nunca por mensagem ou email.
+   ```bash
+   openssl pkey -in cofre.pem -outform DER | base64 -w0
+   ```
+   ```bash
+   openssl pkey -in cofre.pem -pubout -outform DER | base64 -w0
+   ```
+4. **Num PR próprio**, passar o serviço `enviador` para o `docker-compose.yml`, juntar as cinco variáveis ao `publicar.mjs` e ao `vps.yml`, e exigir três contentores a correr em vez de dois. As duas chaves privadas ocupam cerca de 4 KB dos 8192 caracteres do `.env` que a API da Hostinger aceita: confirmar que cabe.
+5. **Publicar e ver os registos** do contentor `enviador`: «Enviador a trabalhar. Envia facturas nos ambientes: simulado». Se faltar uma variável, o contentor sai com a lista do que falta, e a publicação falha.
+6. **Ver o consumo do Neon**, que deixa de adormecer porque o enviador pergunta de meio em meio segundo. `ENVIADOR_PAUSA_MS` aumenta o intervalo.
+
+Para o parar: `docker stop` do contentor `enviador`, ou tirar o serviço do compose e publicar. Nada se perde: as facturas esperam e seguem quando voltar.
+
 ## 4. Passagem do Render para a VPS (feita a 19/12/2026)
 1. Primeira publicação na VPS: os certificados HTTPS foram emitidos para `pjschool.tech`, `www.pjschool.tech` e `69-62-123-181.sslip.io`, e a API ligou-se ao Neon como `pjschool_app`.
 2. O serviço `gestao-escolar-api` foi **suspenso** no Render. Não foi apagado: para o reactivar, abra **Render → gestao-escolar-api → Resume Service**.

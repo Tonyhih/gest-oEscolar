@@ -3,12 +3,14 @@
 //
 //   npm run verificar-facturas        (com DATABASE_URL no ambiente, como a API)
 //
-// Por agora corre à mão; a entrega 8 põe-na a correr todos os dias.
+// Todos os dias, depois das 2 da manhã, é o enviador que a corre (src/enviador.js). Este comando é para a correr já, ou
+// enquanto o enviador não estiver ligado no servidor.
 //
 // Sai com 0 se estiver tudo certo, 1 se não conseguiu verificar alguma escola e 2 se alguma tiver alterações. Os registos
 // só levam o código da escola e os números das facturas: nem nomes, nem NIF, nem valores.
 import { criarBdPostgres } from '../src/config/bd.js';
 import { verificacaoDiaria } from '../src/aplicacao/facturacao/index.js';
+import { relatarVerificacao } from '../src/aplicacao/facturacao/relatarVerificacao.js';
 
 const { DATABASE_URL, NODE_ENV } = process.env;
 if (!DATABASE_URL) {
@@ -19,14 +21,7 @@ if (!DATABASE_URL) {
 const bd = criarBdPostgres({ databaseUrl: DATABASE_URL, producao: NODE_ENV === 'production', poolMax: 2 });
 try {
   const resultados = await verificacaoDiaria(bd).executar();
-  for (const { codigo, erro, integra, documentos, problemas } of resultados) {
-    if (erro) console.error(`${codigo}: não foi possível verificar (${erro.message}).`);
-    else if (integra) console.log(`${codigo}: ${documentos} documento(s) conferido(s), sem alterações.`);
-    else {
-      console.error(`${codigo}: ${problemas.length} problema(s) em ${documentos} documento(s). A emissão desta escola fica parada.`);
-      for (const p of problemas.slice(0, 20)) console.error(`  ${p.tipo}: ${p.serie}/${p.de}${p.ate === p.de ? '' : ` a ${p.ate}`}`);
-    }
-  }
+  for (const { problema, texto } of relatarVerificacao(resultados)) console[problema ? 'error' : 'log'](texto);
   if (!resultados.length) console.log('Nenhuma escola com facturas para verificar.');
   process.exitCode = resultados.some((r) => r.integra === false) ? 2 : resultados.some((r) => r.erro) ? 1 : 0;
 } catch (erro) {

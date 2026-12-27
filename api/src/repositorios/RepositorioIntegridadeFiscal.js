@@ -72,10 +72,14 @@ export class ConsultasIntegridadeFiscal {
       problemas: JSON.stringify(problemas), pontas: JSON.stringify(pontas) });
   }
 
-  /** As escolas com séries ou já verificadas, mesmo que alguém tenha apagado tudo. Só no contexto da plataforma. */
-  escolasAVerificar() {
-    return this.#q(`SELECT e.id, e.codigo FROM escolas e WHERE EXISTS (SELECT 1 FROM fiscal_series s WHERE s.escola_id = e.id)
-                      OR EXISTS (SELECT 1 FROM fiscal_verificacoes v WHERE v.escola_id = e.id) ORDER BY e.codigo`);
+  /**
+   * As escolas com séries ou já verificadas, mesmo que alguém tenha apagado tudo. Só no contexto da plataforma.
+   * @param {Date|null} [semVerificacaoDesde] deixa de fora as que já foram verificadas desde então
+   */
+  escolasAVerificar(semVerificacaoDesde = null) {
+    return this.#q(`SELECT e.id, e.codigo FROM escolas e WHERE (EXISTS (SELECT 1 FROM fiscal_series s WHERE s.escola_id = e.id)
+                      OR EXISTS (SELECT 1 FROM fiscal_verificacoes v WHERE v.escola_id = e.id))
+                      AND NOT EXISTS (SELECT 1 FROM fiscal_verificacoes v WHERE v.escola_id = e.id AND v.verificada_em >= $1::timestamptz) ORDER BY e.codigo`, [semVerificacaoDesde]);
   }
 }
 

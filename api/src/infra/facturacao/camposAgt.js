@@ -1,6 +1,6 @@
 /**
  * Os objectos que se assinam, com os nomes e a ordem da documentação da AGT (versão 2.0, «Estrutura das Assinaturas
- * Digitais», lida a 27 dez 2026). O que segue no envio tem de ser igual ao que se assinou: a entrega 8 tira-o também daqui.
+ * Digitais», lida a 27 dez 2026). O que segue no envio tem de ser igual ao que se assinou: as mensagens (agt/mensagensAgt.js) tiram-no também daqui.
  */
 
 /** O NIF que a AGT manda pôr quando quem compra não se identifica. */

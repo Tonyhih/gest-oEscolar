@@ -8,7 +8,7 @@ const PROBLEMAS_GUARDADOS = 100;
  * não falta nem sobra nenhum número, e confere as assinaturas das que já a têm. Grava sempre o resultado. Com algum problema, a emissão da escola pára (Numeracao e
  * FacturacaoDosPagamentos lêem a última verificação) e só volta quando outra verificação passar.
  *
- * Não tem utilizador: corre pelo comando (scripts/verificar-facturas.js), à mão até a entrega 8 a agendar todos os dias. Corre também com o módulo desligado, porque as facturas continuam lá.
+ * Não tem utilizador: corre todos os dias no enviador (envio/Enviador.js), ou à mão pelo comando (scripts/verificar-facturas.js). Corre também com o módulo desligado, porque as facturas continuam lá.
  */
 export class VerificarFacturas {
   #consultas;

@@ -1,0 +1,107 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { it, expect, beforeAll, afterAll, describe } from 'vitest';
+import { casosDeUsoFinancas } from '../../src/aplicacao/financas/index.js';
+import { casosDeUsoFacturacao, verificarFacturas } from '../../src/aplicacao/facturacao/index.js';
+import { criarEnviador, ligacoesAgt } from '../../src/aplicacao/facturacao/envio/index.js';
+import { ProgramaFiscal } from '../../src/dominio/facturacao/index.js';
+import { ChavePrivada } from '../../src/infra/facturacao/ChavePrivada.js';
+import { CofreAberto } from '../../src/infra/facturacao/CofreAberto.js';
+import { ContextoEscola } from '../../src/infra/contexto-escola.js';
+import { comContexto } from '../../src/infra/ligacao.js';
+import { hojeEmAngola } from '../../src/util/relogio.js';
+
+// Facturação electrónica, entrega 8: três enviadores a trabalhar ao mesmo tempo que se emite e se troca a chave, com a rede a
+// falhar. Precisa de um PostgreSQL verdadeiro. Corre a partir de ligacao-postgres.test.js, na escola B, com um NIF só seu. A AGT
+// é a simulada e as chaves são de ensaio.
+
+const ANO = Number(hojeEmAngola().slice(0, 4));
+const FACTURAS = Number(process.env.TESTE_ENVIOS_FACTURAS ?? 150);
+const NIF = '5000000088';
+
+/** @param {() => { escolaB: string, criarBd: (poolMax: number) => any, comoDono: (fn: (c: any) => Promise<any>) => Promise<any> }} preparar */
+export function casosDosEnvios(preparar) {
+  describe('Vários enviadores ao mesmo tempo', () => {
+    let p, bd, u, aluno, rubrica, estabelecimento, cofre, agt, ligacoes;
+    const registos = [];
+    // Os testes anteriores deixam nesta base uma factura alterada de propósito e uma chave de outro cofre: o enviador dá por elas
+    const deOutrosTestes = /FRA3\/7 foi alterada|guardada noutro cofre/;
+    const recebidas = new Map(); // a assinatura com que a AGT recebeu cada factura da primeira vez
+    const dono = (sql, v) => p.comoDono(async (c) => (await c.query(sql, v)).rows);
+    const naEscola = (fn) => comContexto(bd, ContextoEscola.daEscola(u.escolaId), fn);
+    const enviador = () => criarEnviador({ bd, cofre, ligacoes, registo: { log() {}, warn: (t) => registos.push(t), error: (t) => registos.push(t) } });
+    const guardar = () => naEscola((l) => casosDeUsoFacturacao(l, { cofre }).guardarChave.executar(u, {
+      chave: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
+    const documentos = () => dono('SELECT id, numero, estado, assinatura FROM fiscal_documentos WHERE emissor_nif = $1 ORDER BY sequencia', [NIF]);
+    const pagar = async (quantos) => {
+      const ids = (await dono(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, criado_por)
+        SELECT $1, $2, $3, 'Material ' || n, 1000 + n, '${ANO + 1}-12-31', $4 FROM generate_series(1, $5::int) n RETURNING id`, [u.escolaId, aluno, rubrica, u.id, quantos])).map((r) => r.id);
+      // Oito caixas a cobrar
+      await Promise.all(Array.from({ length: 8 }, async () => {
+        while (ids.length) { const c = ids.pop(); await naEscola((l) => casosDeUsoFinancas(l).registarPagamento.executar(u, { alunoId: aluno, cobrancas: [c], metodo: 'numerario', estabelecimento })); }
+      }));
+    };
+    // As esperas entre tentativas são de segundos: aqui corta-se-lhes o tempo, sem tocar nas reservas de quem está a trabalhar
+    const cortarEsperas = () => dono(`UPDATE fiscal_envios SET proxima_em = now() - interval '1 second' WHERE terminado_em IS NULL AND proxima_em > now()
+      AND id IN (SELECT id FROM fiscal_envios WHERE terminado_em IS NULL FOR UPDATE SKIP LOCKED)`);
+
+    beforeAll(async () => {
+      p = preparar();
+      const id = p.escolaB;
+      bd = p.criarBd(30);
+      cofre = new CofreAberto(generateKeyPairSync('rsa', { modulusLength: 3072 }).privateKey);
+      const [simulada] = ligacoesAgt({ programa: new ProgramaFiscal({ nome: 'Ensaio', validacao: '0' }), chaveDoPrograma: await ChavePrivada.gerar() }).values();
+      agt = simulada;
+      ligacoes = new Map([['testes', agt]]);
+      u = { id: (await dono(`SELECT id FROM utilizadores WHERE escola_id = $1 AND perfil = 'director' LIMIT 1`, [id]))[0].id, perfil: 'director', escolaId: id };
+      aluno = (await dono('SELECT aluno_id AS id FROM aluno_encarregados WHERE escola_id = $1 LIMIT 1', [id]))[0].id;
+      await dono('UPDATE escolas SET facturacao_electronica = true WHERE id = $1', [id]);
+      await dono(`INSERT INTO fiscal_escolas (escola_id, nif, nome_fiscal, morada_fiscal, regime_iva, codigo_actividade, adesao_agt_em, ambiente)
+        VALUES ($1, $2, 'Colégio Fictício', 'Rua Inventada, 8', 'geral', '85200', '2026-01-01', 'testes')
+        ON CONFLICT (escola_id) DO UPDATE SET nif = EXCLUDED.nif, ambiente = 'testes'`, [id, NIF]);
+      estabelecimento = (await dono(`INSERT INTO fiscal_estabelecimentos (escola_id, nome, morada, codigo_agt) VALUES ($1, 'Envios', 'Rua Inventada, 8', '88') RETURNING id`, [id]))[0].id;
+      await naEscola((l) => casosDeUsoFacturacao(l).registarSerie.executar(u, { estabelecimentoId: estabelecimento, tipo: 'FR', ano: ANO, codigo: 'FRENV', ultimo: 100000 }));
+      rubrica = (await dono(`INSERT INTO rubricas (escola_id, ano_lectivo_id, nome, tipo, valor, tipo_operacao, tratamento_iva)
+        VALUES ($1, (SELECT id FROM anos_lectivos WHERE escola_id = $1 AND activo), 'Envios', 'outro', 1000, 'TB', 'taxa_normal') RETURNING id`, [id]))[0].id;
+      await guardar();
+    });
+    afterAll(async () => { await bd?.fechar(); });
+
+    it('cada factura chega à AGT com um só resultado, por mais que a rede falhe e a chave mude', async () => {
+      const sorte = (() => { let s = 7; return () => { s = (s * 48271) % 2147483647; return s / 2147483647; }; })(); // sempre a mesma sequência
+      const original = agt.pedir.bind(agt);
+      let falhas = 0;
+      let porAcabar = true;
+      agt.pedir = async (servico, corpo) => {
+        const azar = sorte();
+        if (porAcabar && azar < 0.15) { falhas += 1; throw new Error('a rede caiu à ida'); }
+        const r = await original(servico, corpo);
+        if (servico === 'registarFactura') for (const d of JSON.parse(corpo).documents) if (!recebidas.has(d.documentNo)) recebidas.set(d.documentNo, d.jwsDocumentSignature);
+        if (porAcabar && azar > 0.85) { falhas += 1; throw new Error('a rede caiu à volta'); }
+        return r;
+      };
+      const parar = new AbortController();
+      const aCorrer = [enviador(), enviador(), enviador()].map((e) => e.correr(parar.signal, { pausa: 5 }));
+      const cortar = setInterval(() => { cortarEsperas().catch(() => {}); }, 40);
+      try {
+        await Promise.all([pagar(FACTURAS), (async () => { for (let i = 0; i < 4; i++) { await new Promise((r) => { setTimeout(r, 250); }); await guardar(); } })()]);
+        porAcabar = false;
+        await expect.poll(async () => (await documentos()).filter((d) => d.estado !== 'valido').length, { timeout: 60000, interval: 100 }).toBe(0);
+      } finally {
+        clearInterval(cortar);
+        parar.abort();
+        await Promise.all(aCorrer);
+      }
+      const docs = await documentos();
+      expect(docs).toHaveLength(FACTURAS);
+      expect(falhas).toBeGreaterThan(0);
+      expect(registos.filter((t) => !deOutrosTestes.test(t))).toEqual([]); // nem bloqueios cruzados, nem facturas às voltas
+      expect(recebidas.size).toBeGreaterThanOrEqual(FACTURAS);
+      // O que está guardado é o que a AGT recebeu: ninguém assinou outra vez uma factura que ela já tinha
+      expect(docs.filter((d) => recebidas.get(d.numero) !== d.assinatura)).toEqual([]);
+      const decisoes = await dono(`SELECT count(*)::int AS n, count(DISTINCT x.documento_id)::int AS docs FROM fiscal_envio_documentos x JOIN fiscal_documentos d ON d.id = x.documento_id
+        WHERE d.emissor_nif = $1 AND x.resultado = 'valido'`, [NIF]);
+      expect(decisoes).toEqual([{ n: FACTURAS, docs: FACTURAS }]);
+      expect((await naEscola((l) => verificarFacturas(l).executar(u.escolaId))).problemas).toEqual([]);
+    });
+  });
+}
