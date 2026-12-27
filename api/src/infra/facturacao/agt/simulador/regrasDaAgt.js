@@ -18,6 +18,10 @@ export const REGRAS = Object.freeze({
   aceitaChaveAnterior: false,
   /** A regra de cálculo da linha usa unitPrice (com o desconto); o texto do erro E21 fala em unitPriceBase (sem ele). */
   precoDaLinha: 'unitPrice',
+  /** O débito de uma linha: a tabela dos campos manda arredondá-lo para cima ao cêntimo, e a regra de cálculo cortá-lo como o crédito. */
+  debitoPorExcesso: false,
+  /** Diz que confere se o número corrigido (rejectedDocumentNo) foi mesmo rejeitado, mas não com que código o recusa. */
+  codigoDoCorrigido: 'E99',
   /** Não há código para um imposto de linha mal calculado: vai o de «outro erro não detalhado». */
   codigoDoImposto: 'E99',
   /** Os erros do pedido inteiro (programa, contribuinte, data) tanto podem vir na hora como só ao perguntar o resultado. */

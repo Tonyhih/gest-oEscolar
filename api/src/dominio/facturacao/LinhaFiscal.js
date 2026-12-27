@@ -103,6 +103,13 @@ export class LinhaFiscal {
       precoBase: PrecoUnitario.semIva(preco, centesimos(imposto.taxa)) });
   }
 
+  /** A linha tal como está na base de dados, com as colunas em texto (ConsultasIntegridadeFiscal). @param {Record<string, any>} l */
+  static daLinha(l) {
+    return new LinhaFiscal({ codigo: l.codigo, descricao: l.descricao, tipoOperacao: l.tipo_operacao, quantidade: Number(l.quantidade), unidade: l.unidade,
+      precoBase: l.preco_base, desconto: Number(l.desconto), imposto: { taxa: Number(l.taxa), codigoIsencao: l.codigo_isencao, mencao: l.mencao },
+      cobrancaId: l.cobranca_id, dataServico: l.data_servico, ordemOriginal: l.ordem_original === null ? null : Number(l.ordem_original) });
+  }
+
   get codigo() { return this.#codigo; }
   get descricao() { return this.#descricao; }
   get tipoOperacao() { return this.#tipoOperacao; }

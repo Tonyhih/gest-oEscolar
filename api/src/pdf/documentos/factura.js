@@ -4,7 +4,7 @@ import { dataCurta, dataHoraAngola, kwanzas, kwanzasPorExtenso } from '../../uti
 import { METODOS } from './recibo.js';
 
 // ======================================================================
-// Factura-recibo e factura, em A4 e em talão de 80 mm. Os dados vêm de dominio/facturacao/ImpressaoFiscal.js: aqui só se
+// Factura-recibo, factura e nota de crédito, em A4 e em talão de 80 mm. Os dados vêm de dominio/facturacao/ImpressaoFiscal.js: aqui só se
 // desenha. As duas folhas dizem o mesmo.
 // ======================================================================
 export function factura(d) { return d.formato === 'talao' ? talao(d) : a4(d); }
@@ -20,7 +20,15 @@ const iva = (l) => (l.codigoIsencao ? `0% ${l.codigoIsencao}` : percentagem(l.ta
 const nifDoCliente = (d) => d.cliente.nif ?? 'Consumidor final';
 const pagoPor = ({ pagamento: p }) => `${METODOS[p.metodo] ?? p.metodo}${p.referencia ? `, ref. ${p.referencia}` : ''}`;
 const localDaEscola = ({ estabelecimento: e, emissor }) => (e.morada === emissor.morada ? e.nome : `${e.nome}, ${e.morada}`);
-const legendaQr = (d) => (d.semValorFiscal ? 'Código de ensaio: a AGT não tem esta factura.' : 'Leia o código com o telemóvel para confirmar esta factura na AGT.');
+const esta = (d) => (d.credito ? 'esta nota de crédito' : 'esta factura');
+const legendaQr = (d) => (d.semValorFiscal ? `Código de ensaio: a AGT não tem ${esta(d)}.` : `Leia o código com o telemóvel para confirmar ${esta(d)} na AGT.`);
+/** O que uma nota de crédito faz à factura. */
+const efeito = ({ credito: c }) => (c.anula ? `Anula por inteiro a factura ${c.factura}.` : `Devolve parte da factura ${c.factura}.`);
+// A lei das facturas (artigo 8.º) pede prova de que o cliente soube da nota de crédito: a escola guarda a folha assinada
+const CONHECIMENTO = 'Tomei conhecimento desta nota de crédito.';
+
+/** As frases que dizem que documento é este, quando não basta o título. */
+const notas = (d) => [...(d.credito ? [efeito(d)] : []), ...(d.substitui ? [`Substitui ${d.substitui}, que não foi aceite pela AGT.`] : [])];
 
 // ---------------------------------------------------------------------- A4
 function a4(d) {
@@ -75,9 +83,11 @@ function a4(d) {
     return cy;
   };
   const fimCliente = ficha(M, 'CLIENTE', [['Nome', d.cliente.nome], ['NIF', nifDoCliente(d)], ['Morada', d.cliente.morada]]);
-  const fimPagamento = ficha(M + coluna + 16, 'PAGAMENTO', [['Aluno', d.aluno.nome], ['Processo n.º', d.aluno.numeroProcesso],
+  const fimPagamento = d.credito ? ficha(M + coluna + 16, 'FACTURA A QUE DIZ RESPEITO', [['Número', d.credito.factura], ['Motivo', d.credito.motivo],
+    ['Aluno', d.aluno.nome], ['Processo n.º', d.aluno.numeroProcesso], ['Recibo n.º', d.recibo]]) : ficha(M + coluna + 16, 'PAGAMENTO', [['Aluno', d.aluno.nome], ['Processo n.º', d.aluno.numeroProcesso],
     ['Data', dataCurta(d.pagamento.data)], ['Forma', pagoPor(d)], ['Recibo n.º', d.recibo]]);
   y = Math.max(fimCliente, fimPagamento) + 10;
+  for (const nota of notas(d)) y = escrever(nota, M, y, largura, { negrito: true, tamanho: 9.5 }) + 8;
 
   // As linhas
   const comDesconto = d.linhas.some((l) => l.desconto);
@@ -118,6 +128,14 @@ function a4(d) {
   y = caber(y, LADO);
   desenharQr(doc, d.enderecoConsulta, { x: M, y, tamanho: LADO });
   escrever(legendaQr(d), M + LADO + 12, y + LADO / 2 - 8, 240, { tamanho: 8.5, cor: '#333' });
+
+  if (d.credito) {
+    y = caber(y + LADO + 26, 50);
+    escrever(CONHECIMENTO, M, y, largura);
+    doc.moveTo(M, y + 40).lineTo(M + 300, y + 40).moveTo(M + 330, y + 40).lineTo(direita, y + 40).lineWidth(0.6).stroke('#000');
+    escrever('Assinatura do cliente', M, y + 44, 300, { tamanho: 8, cor: '#555' });
+    escrever('Data', M + 330, y + 44, 100, { tamanho: 8, cor: '#555' });
+  }
 
   // O rodapé fiscal, em todas as páginas. Escreve-se por baixo da margem: anula-se para o pdfkit não abrir outra página
   const { start, count } = doc.bufferedPageRange();
@@ -195,6 +213,8 @@ function desenharTalao(doc, d) {
   if (d.cliente.morada) escrever(`Morada: ${d.cliente.morada}`);
   escrever(`Aluno: ${d.aluno.nome}`);
   escrever(`Processo n.º ${d.aluno.numeroProcesso}`);
+  for (const nota of notas(d)) escrever(nota, { negrito: true, antes: 2 });
+  if (d.credito) escrever(`Motivo: ${d.credito.motivo}`);
   risco();
   for (const l of d.linhas) {
     escrever(l.descricao, { negrito: true });
@@ -212,12 +232,18 @@ function desenharTalao(doc, d) {
     if (i.mencao) escrever(i.mencao, { tamanho: 7 });
   }
   risco();
-  escrever(`Pago a ${dataCurta(d.pagamento.data)}: ${pagoPor(d)}`);
+  if (!d.credito) escrever(`Pago a ${dataCurta(d.pagamento.data)}: ${pagoPor(d)}`);
   escrever(`Recibo n.º ${d.recibo}`);
   const LADO = 40 * MM;
   desenharQr(doc, d.enderecoConsulta, { x: (PAPEL - LADO) / 2, y: y + 4, tamanho: LADO });
   y += LADO + 6;
   centro(legendaQr(d), { tamanho: 7.5 });
   centro(d.rodape, { tamanho: 7.5, antes: 5 });
+  if (d.credito) {
+    escrever(CONHECIMENTO, { antes: 10 });
+    y += 26;
+    doc.moveTo(BORDA, y).lineTo(BORDA + w, y).lineWidth(0.6).stroke('#000');
+    escrever('Assinatura do cliente e data', { tamanho: 7.5, antes: 3 });
+  }
   return y;
 }

@@ -261,6 +261,14 @@ describe('Nota de crédito', () => {
     expect(erro(() => nota(doc, { anteriores: [nota(valido(factura({ serie: serie('FR', { proximo: 9 }) })))] }))).toBeInstanceOf(TypeError);
   });
 
+  it('diz o que falta devolver de cada linha, sem contar as notas rejeitadas', () => {
+    const doc = valido(factura({ linhas: [propina(1000), uniforme(1000)] }));
+    const parte = (preco, d) => nota(doc, { partes: [{ ordem: 2, preco: kz(preco) }], ...d });
+    const notas = [parte(140), rejeitado(parte(500))];
+    expect(doc.porDevolver(notas).map((d) => d.kwanzas)).toEqual([1000, 1000]);
+    expect(doc.porDevolver([]).map((d) => d.kwanzas)).toEqual([1000, 1140]);
+  });
+
   it('uma factura não leva linhas de nota de crédito', () => {
     expect(erro(() => factura({ linhas: [propina().paraCredito(1)] }))).toMatchObject({ codigo: 'REGRA' });
   });

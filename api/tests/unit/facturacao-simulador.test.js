@@ -56,12 +56,12 @@ describe('As facturas do PJschool', () => {
       factura([linha()], { cliente_nif: '5000000009', cliente_nome: 'Encarregado' })])).toEqual(['V', 'V', 'V', 'V']);
   });
 
-  it('uma linha com desconto e isenção segue com os campos que a AGT pede; uma nota de crédito ainda não se escreve', async () => {
+  it('uma linha com desconto e isenção segue com os campos que a AGT pede; um recibo ainda não se escreve', async () => {
     const f = factura([linha({ precoBase: '62.5', quantidade: 2, desconto: 20 })]);
     expect(JSON.parse(pedido([f])).documents[0].lines).toEqual([{ lineNumber: 1, operationType: 'SE', productCode: 'P', productDescription: 'Propina', quantity: 2, unitOfMeasure: 'UN',
       unitPriceBase: 62.5, unitPrice: 50, creditAmount: 100, settlementAmount: 25, taxes: [{ taxType: 'IVA', taxCountryRegion: 'AO', taxCode: 'ISE', taxPercentage: 0, taxContribution: 0, taxExemptionCode: 'M21' }] }]);
     expect(await decisoes([f])).toEqual(['V']);
-    expect(() => pedido([{ ...f, tipo: 'NC' }])).toThrow(/entrega 11/);
+    expect(() => pedido([{ ...f, tipo: 'RG' }])).toThrow(/Ainda não se envia/);
   });
 
   it('as contas do domínio e as do simulador, feitas à parte, dão o mesmo ao cêntimo em 3000 facturas ao acaso', async () => {
@@ -77,6 +77,64 @@ describe('As facturas do PJschool', () => {
       expect(new Set(resultado)).toEqual(new Set(['V']));
     }
   }, 60000);
+});
+
+describe('Notas de crédito e correcções', () => {
+  const uniforme = (preco = 114000) => linha({ codigo: 'U', descricao: 'Uniforme', tipoOperacao: 'TB', imposto: NORMAL, precoBase: PrecoUnitario.semIva(new Dinheiro(preco), 1400) });
+  const nota = (original, linhas, mudar = {}) => factura(linhas, { numero: `NC NCX/${++conta}`, tipo: 'NC', referencia_numero: original.numero, motivo: 'Pagamento anulado', ...mudar });
+
+  it('uma nota debita e diz a factura e o motivo; uma correcção diz o número rejeitado', async () => {
+    const f = factura([linha(), uniforme()]);
+    const nc = nota(f, [linha(), uniforme()]);
+    const [doc] = JSON.parse(pedido([nc])).documents;
+    expect(doc).toMatchObject({ documentType: 'NC', documentStatus: 'N' });
+    expect(doc).not.toHaveProperty('rejectedDocumentNo');
+    expect(doc.lines.map((l) => [l.debitAmount, l.creditAmount, l.referenceInfo])).toEqual(
+      [1500, 1000].map((v) => [v, undefined, { reference: f.numero, reason: 'Pagamento anulado' }]));
+    expect(await decisoes([f])).toEqual(['V']);
+    expect(await decisoes([nc])).toEqual(['V']);
+    const [corrigida] = JSON.parse(pedido([factura([linha()], { corrige_numero: 'FR FRX/9' })])).documents;
+    expect(corrigida).toMatchObject({ documentStatus: 'C', rejectedDocumentNo: 'FR FRX/9' });
+    expect(JSON.parse(pedido([f])).documents[0].lines[0]).not.toHaveProperty('referenceInfo');
+  });
+
+  it('nunca aceita mais do que a factura tem, somando as notas; uma rejeitada não conta', async () => {
+    const f = factura([uniforme(11400)]);
+    expect(await decisoes([f])).toEqual(['V']);
+    agt.ordens.rejeitar('E99');
+    expect(await decisoes([nota(f, [uniforme(11400)])])).toEqual(['E99']);
+    expect(await decisoes([nota(f, [uniforme(5700)]), nota(f, [uniforme(5700)]), nota(f, [uniforme(114)])])).toEqual(['V', 'V', 'E42']);
+  });
+
+  it('sobre uma factura rejeitada não há nota (E14), nem sobre uma que não conhece se ela se lembrar de tudo', async () => {
+    const f = factura([linha()], {}, { chave: outra });
+    expect(await decisoes([f])).toEqual(['E40']);
+    expect(await decisoes([nota(f, [linha()])])).toEqual(['E14']);
+    const estranha = nota({ numero: 'FR FRX/9999' }, [linha()]);
+    expect(await decisoes([estranha])).toEqual(['V']); // a de ensaio esquece ao reiniciar
+    expect(await decisoes([estranha], null, simulador({ lembraTudo: true }))).toEqual(['E14']);
+  });
+
+  it('só se corrige o que ela rejeitou', async () => {
+    const [boa, ma] = [factura(), factura([linha()], {}, { chave: outra })];
+    expect(await decisoes([boa, ma])).toEqual(['V', 'E40']);
+    expect(await decisoes([factura([linha()], { corrige_numero: ma.numero }), factura([linha()], { corrige_numero: boa.numero })])).toEqual(['V', 'E99']);
+    expect(await decisoes([factura([linha()], { corrige_numero: 'FR FRX/9999' })], null, simulador({ lembraTudo: true }))).toEqual(['E99']);
+  });
+
+  it('o débito corta-se ao cêntimo como o crédito; se a AGT o quiser para cima, muda-se a regra e vê-se logo', async () => {
+    const f = factura([uniforme(100)]); // 0,877193 Kz sem IVA
+    const nc = () => nota(f, [uniforme(100)]);
+    expect(await decisoes([nc()])).toEqual(['V']);
+    expect(await decisoes([nc()], null, simulador({ regras: { debitoPorExcesso: true } }))).toEqual(['E21']);
+  });
+
+  it.each([
+    ['sem a factura', (p) => { delete p.documents[0].lines[0].referenceInfo.reference; }, 'E01'],
+    ['com um motivo de mais de 60 caracteres', (p) => { p.documents[0].lines[0].referenceInfo.reason = 'x'.repeat(61); }, 'E02'],
+  ])('uma referência %s: %s', async (_, mexer, codigo) => {
+    expect(await agt.entregar(pedido([nota({ numero: 'FR FRX/1' }, [linha()])], mexer))).toMatchObject({ tipo: 'recusado', erros: [{ codigo }] });
+  });
 });
 
 describe('A forma do pedido vê-se na hora', () => {

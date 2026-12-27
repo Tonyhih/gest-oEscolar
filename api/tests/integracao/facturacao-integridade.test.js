@@ -152,6 +152,9 @@ describe('A base de dados recusa', () => {
     const ASSINAR = `chave_id = CASE WHEN estado = 'por_assinar' THEN '${chave}'::uuid ELSE chave_id END,
       assinatura = CASE WHEN estado = 'por_assinar' THEN 'a.b.c' ELSE assinatura END, assinado_em = CASE WHEN estado = 'por_assinar' THEN now() ELSE assinado_em END`;
     const mudar = (tx, estado) => tx.query(`UPDATE fiscal_documentos SET estado = $2, ${ASSINAR} WHERE id = $1`, [d.id, estado]);
+    // Só uma nota de crédito válida, da factura toda, a anula (069): aqui faz-se de conta que há uma
+    const comNotaValida = (tx) => tx.query(`INSERT INTO fiscal_documentos SELECT (jsonb_populate_record(x, $2::jsonb)).* FROM fiscal_documentos x WHERE x.id = $1`, [d.id, JSON.stringify({
+      id: '00000000-0000-4000-8000-000000000009', sequencia: 900, numero: 'NC X/900', tipo: 'NC', pagamento_id: null, referencia_documento_id: d.id, natureza: 'anulacao', motivo: 'Engano' })]);
     const metodos = ['assinar', 'enviar', 'parar', 'retomar', 'validar', 'rejeitar', 'anular'];
     const estados = EstadoDocumentoFiscal.valores;
     const dominio = estados.flatMap((de) => metodos.flatMap((m) => { try { return [`${de} → ${EstadoDocumentoFiscal.de(de)[m]().valor}`]; } catch { return []; } }));
@@ -161,7 +164,11 @@ describe('A base de dados recusa', () => {
     for (const de of estados) {
       for (const para of estados.filter((e) => e !== de)) {
         const erro = await ctx.bd.transaccao(async (tx) => {
-          for (const e of caminho[de]) await mudar(tx, e);
+          for (const e of caminho[de]) {
+            if (e === 'anulado') await comNotaValida(tx);
+            await mudar(tx, e);
+          }
+          if (de === 'valido') await comNotaValida(tx);
           await mudar(tx, para);
           throw new Error('aceite');
         }).catch((e) => e);

@@ -18,6 +18,14 @@ export const facturacao = {
   gravarRubricas: (...resto) => api.put('/facturacao/rubricas', ...resto),
   /** Guarda a chave privada da escola, ou troca-a. Sempre com { fila: false }: nunca pode ficar no telemóvel. */
   guardarChave: (...resto) => api.put('/facturacao/chave', ...resto),
+  /** O que a AGT recusou ou ainda não recebeu, as notas de crédito e os pagamentos sem factura. */
+  acompanhamento: (...resto) => api.get('/facturacao/acompanhamento', ...resto),
+  /** Uma factura com as linhas e o que ainda se pode devolver de cada uma. */
+  factura: (facturaId, ...resto) => api.get(`/facturacao/facturas/${facturaId}`, ...resto),
+  /** Passa uma nota de crédito que devolve parte de uma factura. */
+  passarNotaDeCredito: (facturaId, ...resto) => api.post(`/facturacao/facturas/${facturaId}/notas-credito`, ...resto),
+  /** Emite outro documento no lugar de um que a AGT rejeitou. */
+  substituir: (documentoId, ...resto) => api.post(`/facturacao/facturas/${documentoId}/substituir`, ...resto),
 };
 
 /** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
@@ -27,4 +35,8 @@ export const CAMINHOS = Object.freeze([["get", "/facturacao/dados-fiscais"],
   ["patch", "/facturacao/estabelecimentos/:"],
   ["get", "/facturacao/rubricas"],
   ["put", "/facturacao/rubricas"],
-  ["put", "/facturacao/chave"]]);
+  ["put", "/facturacao/chave"],
+  ["get", "/facturacao/acompanhamento"],
+  ["get", "/facturacao/facturas/:"],
+  ["post", "/facturacao/facturas/:/notas-credito"],
+  ["post", "/facturacao/facturas/:/substituir"]]);

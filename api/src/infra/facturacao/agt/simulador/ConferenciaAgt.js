@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { lerJws } from '../../jws.js';
 import { errosDoRegisto, perguntaBemFeita } from './formatoAgt.js';
-import { centimos, impostoDaLinha, montanteDaLinha } from './contasAgt.js';
+import { centimos, impostoDaLinha, montanteDaLinha, montantePorExcesso } from './contasAgt.js';
 import { regrasCom } from './regrasDaAgt.js';
 
 const HORA = 60 * 60 * 1000;
@@ -97,7 +97,8 @@ export class ConferenciaAgt {
       const preco = l[this.#regras.precoDaLinha];
       const campo = montante(l);
       const valor = l[campo] ?? 0;
-      if (centimos(valor) !== montanteDaLinha(l.quantity, preco)) {
+      const conta = campo === 'debitAmount' && this.#regras.debitoPorExcesso ? montantePorExcesso : montanteDaLinha;
+      if (centimos(valor) !== conta(l.quantity, preco)) {
         erros.push(erro('E21', `Valor do campo ${campo} (${valor}) não coincide com a aplicação da fórmula: quantity * ${this.#regras.precoDaLinha}`));
       }
       for (const t of impostosDe(l)) {

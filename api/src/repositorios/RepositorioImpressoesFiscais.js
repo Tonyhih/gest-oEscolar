@@ -15,12 +15,13 @@ export class ConsultasImpressoesFiscais {
 
   async #um(sql, p) { return (await this.#q(sql, p))[0] ?? null; }
 
-  /** O estado da factura e o que se imprime com ela: o aluno, o recibo e o estabelecimento. null se não for desta escola. */
+  /** O estado do documento e o que se imprime com ele: o aluno, o recibo e o estabelecimento (numa nota de crédito, os da factura). null se não for desta escola. */
   factura(id, escolaId) {
     return this.#um(`
       SELECT d.numero, d.tipo, d.estado, d.ambiente, p.aluno_id, a.nome AS aluno_nome, a.numero_processo, p.numero AS recibo_numero, p.ano AS recibo_ano,
              p.metodo, p.referencia, to_char(p.data_pagamento, 'YYYY-MM-DD') AS data_pagamento, e.nome AS estabelecimento_nome, e.morada AS estabelecimento_morada
-      FROM fiscal_documentos d JOIN pagamentos p ON p.id = d.pagamento_id JOIN alunos a ON a.id = p.aluno_id
+      FROM fiscal_documentos d LEFT JOIN fiscal_documentos r ON r.id = d.referencia_documento_id
+      JOIN pagamentos p ON p.id = coalesce(d.pagamento_id, r.pagamento_id) JOIN alunos a ON a.id = p.aluno_id
       JOIN fiscal_estabelecimentos e ON e.id = d.estabelecimento_id
       WHERE d.id = $1 AND d.escola_id = $2`, [id, escolaId]);
   }

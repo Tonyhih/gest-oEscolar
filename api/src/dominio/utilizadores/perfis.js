@@ -47,7 +47,7 @@ export class PerfilDirector extends PerfilEquipa {
       'portal.darAcesso', 'pedidosAcesso.gerir', 'codigosAcesso.gerar',
     ];
   }
-  blocos() { return BLOCOS_SECRETARIA; }
+  blocos() { return [...BLOCOS_SECRETARIA, 'facturasPorResolver']; }
   paginas() {
     return [
       ...super.paginas(), 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal', 'matriculas',

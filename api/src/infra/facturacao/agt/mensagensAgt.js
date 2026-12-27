@@ -9,10 +9,12 @@ const ESQUEMA = '2.0';
 export const MAXIMO_POR_ENVIO = 30;
 
 const TAXAS = new Map([[14, 'NOR'], [7, 'INT'], [5, 'RED'], [0, 'ISE']]);
-// Facturas e recibos creditam; a nota de crédito debita
-const CREDITAM = ['FR', 'FT', 'RG'];
+// O que o PJschool já emite. Facturas creditam; a nota de crédito debita
+const CREDITAM = ['FR', 'FT'];
+const DEBITAM = ['NC'];
 
-function linha(l, credita) {
+/** @param {any} l @param {boolean} credita @param {{ reference: string, reason: string }|null} origem numa nota de crédito, a factura e o motivo */
+function linha(l, credita, origem) {
   const taxa = Number(l.taxa);
   return {
     lineNumber: Number(l.ordem),
@@ -24,6 +26,7 @@ function linha(l, credita) {
     unitOfMeasure: l.unidade,
     unitPriceBase: Number(l.preco_base),
     unitPrice: Number(l.preco_unitario),
+    ...(origem ? { referenceInfo: origem } : {}),
     [credita ? 'creditAmount' : 'debitAmount']: Number(l.liquido),
     taxes: [{ taxType: 'IVA', taxCountryRegion: 'AO', taxCode: TAXAS.get(taxa) ?? 'OUT', taxPercentage: taxa, taxContribution: Number(l.imposto),
       ...(l.codigo_isencao ? { taxExemptionCode: l.codigo_isencao } : {}) }],
@@ -39,12 +42,15 @@ function desconto(l) {
 
 /** @param {Record<string, any> & { linhas: any[], assinado_em: string }} d como sai de ConsultasIntegridadeFiscal, com a hora da assinatura */
 function documento(d) {
-  if (!CREDITAM.includes(d.tipo)) throw new TypeError(`Ainda não se envia um documento do tipo ${d.tipo}: a nota de crédito entra com as correcções (entrega 11).`);
+  if (![...CREDITAM, ...DEBITAM].includes(d.tipo)) throw new TypeError(`Ainda não se envia um documento do tipo ${d.tipo}.`);
   // Os campos assinados saem do mesmo sítio que a assinatura: o que segue é o que se assinou
   const { taxRegistrationNumber, documentNo, ...assinados } = camposDoDocumento(d);
-  return { documentNo, documentStatus: 'N', jwsDocumentSignature: d.assinatura, ...assinados, systemEntryDate: d.assinado_em,
-    lines: d.linhas.map((l) => linha(l, true)) };
+  return { documentNo, ...situacao(d), jwsDocumentSignature: d.assinatura, ...assinados, systemEntryDate: d.assinado_em,
+    lines: d.linhas.map((l) => linha(l, CREDITAM.includes(d.tipo), d.tipo === 'NC' ? { reference: d.referencia_numero, reason: d.motivo } : null)) };
 }
+
+/** Um documento normal, ou a correcção de um que ela rejeitou, com o número dele. */
+const situacao = (d) => (d.corrige_numero ? { documentStatus: 'C', rejectedDocumentNo: d.corrige_numero } : { documentStatus: 'N' });
 
 const cabecalho = (programa, { submissao, nif, instante }) =>
   ({ schemaVersion: ESQUEMA, submissionUUID: submissao, taxRegistrationNumber: nif, submissionTimeStamp: instante, softwareInfo: programa });

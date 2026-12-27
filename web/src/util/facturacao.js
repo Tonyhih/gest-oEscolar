@@ -12,8 +12,30 @@ const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pag
   emissao_parada: 'a emissão de facturas está parada' };
 export const textoSemFactura = ({ motivos }) => `Sem factura, por emitir: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
 
-/** O nome do ficheiro da factura: 'factura-FR-FRA1-42.pdf', ou com «-talao». */
-export const nomeFactura = (numero, formato) => `factura-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
+/** O nome do ficheiro: 'factura-FR-FRA1-42.pdf', com «-talao», ou 'nota-credito-NC-NCA1-3.pdf'. */
+export const nomeFactura = (numero, formato) => `${numero.startsWith('NC ') ? 'nota-credito' : 'factura'}-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
+
+/** O motivo de uma nota de crédito vai para a AGT, que não aceita mais do que isto. */
+export const MOTIVO_MAXIMO = 60;
+
+/** Em que passo está um documento que ainda não tem resposta da AGT. */
+export const PASSOS = { por_assinar: 'por assinar', por_enviar: 'por enviar', parado: 'parado', enviado: 'enviado, à espera da resposta' };
+
+/** O que dizer de uma factura além do número, na ficha e no portal: vazio enquanto não houver nada de especial. */
+export function situacaoFactura({ estado, substitui }) {
+  if (estado === 'anulado') return 'Anulada por uma nota de crédito.';
+  if (estado === 'rejeitado') return 'A AGT não a aceitou: não se pode entregar. A direcção emite outra no lugar dela.';
+  return substitui ? `Substitui a ${substitui}, que a AGT não aceitou.` : '';
+}
+
+/** Porque é que os envios à AGT pararam, em palavras do director. */
+export const PARAGENS = {
+  chave: 'A chave da AGT guardada no PJschool não serve. Confirme-a no portal da AGT e guarde-a de novo em Configuração › Dados fiscais.',
+  adesao: 'A AGT diz que a escola ainda não aderiu à facturação electrónica, ou que o NIF não está activo. Trate disso no portal da AGT e avise depois a equipa do PJschool.',
+  programa: 'A AGT não está a reconhecer o PJschool. A equipa do PJschool está a tratar disso.',
+  serie: 'Uma das séries de facturação não serve. A equipa do PJschool está a tratar disso.',
+  tecnico: 'A AGT recusou um pedido. A equipa do PJschool está a tratar disso.',
+};
 
 /**
  * O que a verificação das facturas encontrou (dominio/facturacao/CadeiaFiscal.js), uma frase por problema.

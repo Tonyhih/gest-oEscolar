@@ -184,7 +184,8 @@ describe('Quem recebe a factura', () => {
     await recusado(a, [await cobranca(a)], { nifCliente: '999999999X' }, 422, /NIF inválido/);
     expect((await pagar(a, [await cobranca(a)], { nifCliente: '5000000077' })).status).toBe(201);
     expect(await contar('fiscal_clientes')).toBe(1);
-    await expect(ctx.bd.query(`UPDATE fiscal_clientes SET nif = '5000000078'`)).rejects.toThrow(/só aceita inserções/);
+    await expect(ctx.bd.query(`UPDATE fiscal_clientes SET nif = '5000000078'`)).rejects.toThrow(/já tem documentos que contam/);
+    await expect(ctx.bd.query('DELETE FROM fiscal_clientes')).rejects.toThrow(/já tem documentos que contam/);
   });
 
   it('sem encarregado, sai em nome do aluno, e com NIF pede para o registar', async () => {
@@ -336,16 +337,18 @@ describe('Estabelecimentos', () => {
 });
 
 describe('Anular um pagamento com factura', () => {
-  it('é recusado: a factura só se desfaz com uma nota de crédito', async () => {
+  // O resto está em facturacao-correccoes.test.js: aqui ninguém envia, e a AGT nunca responde
+  it('é recusado enquanto a AGT não responder; desligado o módulo, uma factura de ensaio não o impede', async () => {
     const r = await pagar(a, [await cobranca(a)]);
     const antes = await contagens();
     const x = await ctx.como(a.contaDirector).post(`/pagamentos/${r.body.id}/anular`).send({ motivo: 'Engano' });
-    expect([x.status, x.body.mensagem]).toEqual([409, expect.stringMatching(/nota de crédito/)]);
+    expect([x.status, x.body.mensagem]).toEqual([409, expect.stringMatching(/ainda espera pela AGT/)]);
     expect(await contagens()).toEqual(antes);
     expect((await ctx.um('SELECT estado FROM pagamentos WHERE id = $1', [r.body.id])).estado).toBe('valido');
-    // Mesmo que o módulo seja desligado entretanto
     await ligar(a, false);
-    expect((await ctx.como(a.contaDirector).post(`/pagamentos/${r.body.id}/anular`).send({ motivo: 'Engano' })).status).toBe(409);
+    const y = await ctx.como(a.contaDirector).post(`/pagamentos/${r.body.id}/anular`).send({ motivo: 'Engano' });
+    expect([y.status, y.body]).toEqual([200, { id: r.body.id, estado: 'anulado' }]);
+    expect(await contar('fiscal_documentos')).toBe(antes.fiscal_documentos);
     await ligar(a, true);
   });
 });
@@ -388,7 +391,17 @@ describe('Uma escola não vê nem usa os documentos de outra', () => {
 });
 
 describe('Na base de dados, o que já fica pronto para as entregas seguintes', () => {
-  const inserir = (d) => ctx.bd.transaccao(async (tx) => {
+  // Aqui as facturas passam a decididas sem ninguém as assinar; a regra da assinatura prova-se em facturacao-assinatura.test.js.
+  // São os últimos testes do ficheiro, e a base de dados morre com ele.
+  beforeAll(() => ctx.um('ALTER TABLE fiscal_documentos DROP CONSTRAINT fiscal_documentos_assinatura'));
+  /** Copia a primeira factura, como se a AGT já a tivesse decidido, com outros dados e sem deixar nada gravado. */
+  const inserir = async (d, estado = 'valido') => {
+    await ctx.um('ALTER TABLE fiscal_documentos DISABLE TRIGGER fiscal_documentos_guardar');
+    await ctx.um('UPDATE fiscal_documentos SET estado = $1', [estado]);
+    await ctx.um('ALTER TABLE fiscal_documentos ENABLE TRIGGER fiscal_documentos_guardar');
+    return copiar(d);
+  };
+  const copiar = (d) => ctx.bd.transaccao(async (tx) => {
     const base = (await tx.query(`SELECT * FROM fiscal_documentos WHERE escola_id = $1 ORDER BY sequencia LIMIT 1`, [a.id])).rows[0];
     for (const [i, x] of [d].flat().entries()) {
       await tx.query('INSERT INTO fiscal_documentos SELECT (jsonb_populate_record(x, $2::jsonb)).* FROM fiscal_documentos x WHERE x.id = $1',
@@ -399,9 +412,10 @@ describe('Na base de dados, o que já fica pronto para as entregas seguintes', (
   const nc = { tipo: 'NC', sobre: 'referencia_documento_id', natureza: 'anulacao', motivo: 'Engano' };
 
   it('um rejeitado só se substitui uma vez; uma nota de crédito diz sempre a factura, a natureza e o motivo', async () => {
-    const ft = { tipo: 'FT', sobre: 'corrige_documento_id' };
-    await expect(inserir(ft)).rejects.toThrow('aceite');
-    await expect(inserir([ft, ft])).rejects.toThrow(/corrige_documento_id/);
+    const { pagamento_id: pagamento } = await ctx.um('SELECT pagamento_id FROM fiscal_documentos WHERE escola_id = $1 ORDER BY sequencia LIMIT 1', [a.id]);
+    const outra = { sobre: 'corrige_documento_id', pagamento_id: pagamento, estado: 'rejeitado' };
+    await expect(inserir(outra, 'rejeitado')).rejects.toThrow('aceite');
+    await expect(inserir([outra, outra], 'rejeitado')).rejects.toThrow(/corrige_documento_id/);
     await expect(inserir(nc)).rejects.toThrow('aceite');
     await expect(inserir({ ...nc, motivo: null })).rejects.toThrow(/nota_de_credito/);
     await expect(inserir({ ...nc, tipo: 'FT' })).rejects.toThrow(/nota_de_credito/);

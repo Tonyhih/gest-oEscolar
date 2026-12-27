@@ -29,7 +29,7 @@
 | Distribuição e autorizações | `/distribuicao`, `/escola/autorizacao-turmas`, `/utilizadores/importar` | RF101–RF103 |
 | Documentos | mini-pauta, termo, certificados (prévia e rascunho), declarações, histórico escolar, reimpressão | RF46–RF48, RF55, RF56 |
 | Pagamentos | `/financas/rubricas` (+ `/gerar`), `/alunos/:id/financas`, `…/cobrancas`, `…/pagamentos`, `/pagamentos/:id/recibo`, anulações, `/financas/dividas`, `/financas/resumo` | RF57–RF62 |
-| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/facturacao/chave`, `/facturacao/facturas/:id/impressoes`, `/portal/facturas/:id/impressoes`, `/plataforma/escolas/:id/facturacao` | RF106, RF107, RF110, RF112 |
+| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/facturacao/chave`, `/facturacao/facturas/:id`, `/facturacao/facturas/:id/impressoes`, `/facturacao/facturas/:id/notas-credito`, `/facturacao/facturas/:id/substituir`, `/facturacao/acompanhamento`, `/portal/facturas/:id/impressoes`, `/plataforma/escolas/:id/facturacao` | RF106, RF107, RF110, RF112, RF113, RF114 |
 | Portal | `/portal/educandos`, `/portal/alunos/:id`, `/portal/pagamentos/:id/recibo`, `/portal/avisos` | RF51, RF54, RF63, RF66, RF67 |
 | Auditoria | `/auditoria` | RF39 |
 | Estágio e TFC (13.ª) | `/estagios`, `/estagios/:id`, `/estagios/:id/tfc` | RF40–RF43 |
@@ -83,7 +83,7 @@ A API recusa arrancar se encontrar uma das duas privadas no seu ambiente. Nenhum
   - Não dá valor fiscal a nada: uma factura «válida» para ele continua `simulado` e a sair como «sem valor fiscal». Esquece tudo quando o processo reinicia.
 - **Diferença para o projecto:** o E06 é «data do pedido fora do período permitido» na documentação da AGT, e não «a escola não aderiu» (esse é o E28). Um pedido antigo faz-se de novo com a hora certa; se era recente, o relógio está errado e os envios param.
 - **Módulo desligado:** não há facturas novas, mas as já emitidas seguem até ao fim, porque a lei as obriga a chegar à AGT.
-- **Registos:** só o código da escola, os números das facturas e os códigos de erro. Um aviso às 2 horas sem resposta e outro, «URGENTE», às 12. Ainda ninguém os recebe fora dos registos do contentor: o ecrã do director é da entrega 11.
+- **Registos:** só o código da escola, os números das facturas e os códigos de erro. Um aviso às 2 horas sem resposta e outro, «URGENTE», às 12. Ficam nos registos do contentor, para a equipa. O director vê o mesmo no ecrã dele, que não depende do enviador.
 - **Custo:** pergunta à base de dados de meio em meio segundo, por isso o Neon deixa de adormecer enquanto o enviador estiver ligado.
 
 **Factura em papel (em preparação):** `ImprimirFactura` (`aplicacao/facturacao/impressao/`) dá o PDF em A4 ou em talão de 80 mm. `ImpressaoFiscal` (domínio) decide o que o papel diz e `pdf/documentos/factura.js` só desenha.
@@ -93,6 +93,16 @@ A API recusa arrancar se encontrar uma das duas privadas no seu ambiente. Nenhum
 - **Antes de imprimir** refaz o resumo e confere a assinatura. Funciona com o módulo desligado, para as facturas já emitidas.
 - **Código QR** (`pdf/qr.js`, `infra/facturacao/consultaAgt.js`): o endereço da consulta no Quiosque da AGT, com o NIF e o número, na menor versão em que cabe, correcção M, desenhado em vectores. O decreto manda a versão 4, onde só cabem 62 caracteres, e o endereço tem mais de 100. Falta o logótipo da AGT ao centro, que ela tem de fornecer.
 - **Rodapé:** os caracteres 1, 11, 21 e 31 da assinatura e o programa. É a regra do regime antigo, por confirmar. «Processado por programa validado» só em produção.
+
+**Anular e corrigir (em preparação):** `CorreccaoDeDocumentos` (`aplicacao/facturacao/`) emite as notas de crédito e os documentos que ficam no lugar de um rejeitado, com a mesma `EmissaoFiscal` das facturas: número, resumo, assinatura e envio são os de qualquer documento.
+
+- **Anular um pagamento** (`financas/Anulacoes.js`): sem factura, ou com uma que a AGT recusou, é como antes. Com uma válida, a nota de crédito do valor todo sai na mesma transacção. Com uma que ainda espera resposta, recusa, porque não se sabe o que há para desfazer. Uma factura de ensaio, de quando a escola experimentava, não prende o pagamento.
+- **A factura só passa a `anulado` quando a AGT aceita a nota.** Se a recusar, a factura continua válida e a nota aparece ao director, que emite outra.
+- **Devolver parte** é por linha da factura, com o IVA dentro. O que falta devolver de cada linha conta-se das notas que não foram recusadas. Não muda o pagamento nem as cobranças: espera pelo contabilista. Devolver tudo de uma vez recusa-se, porque isso é anular.
+- **Substituir** refaz as linhas com as rubricas de hoje, porque o erro podia ser delas, e confere que o total é o do pagamento.
+- **Pedidos ao mesmo tempo:** cada caso de uso bloqueia primeiro a factura e só depois pergunta o que já existe. A base de dados confere tudo outra vez (migração 069).
+- **Ecrã do director** (`AcompanharFacturas`): lê o estado na altura, sem guardar avisos. `infra/facturacao/explicacaoAgt.js` traduz os códigos da AGT e diz de quem é o passo seguinte.
+- **Por confirmar na AGT:** se `debitAmount` se arredonda para cima ou se corta (a documentação diz as duas coisas; cortamos), e com que código recusa um `rejectedDocumentNo` errado. Estão em `regrasDaAgt.js`.
 
 **Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 

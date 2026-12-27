@@ -3,9 +3,12 @@
 // pedido (req.bd), já no ContextoEscola do utilizador.
 import { ConsultasFacturacao, RepositorioFacturacao } from '../../repositorios/RepositorioFacturacao.js';
 import { ConsultasDocumentosFiscais, RepositorioDocumentosFiscais } from '../../repositorios/RepositorioDocumentosFiscais.js';
+import { RepositorioAcompanhamentoFiscal } from '../../repositorios/RepositorioAcompanhamentoFiscal.js';
 import { ConsultasIntegridadeFiscal, RepositorioIntegridadeFiscal } from '../../repositorios/RepositorioIntegridadeFiscal.js';
 import { Assinador } from '../../infra/facturacao/Assinador.js';
 import { ChavePrivada } from '../../infra/facturacao/ChavePrivada.js';
+import { motivoDoCodigo } from '../../infra/facturacao/codigosAgt.js';
+import { explicarRejeicao } from '../../infra/facturacao/explicacaoAgt.js';
 import { ContextoEscola } from '../../infra/contexto-escola.js';
 import { comContexto } from '../../infra/ligacao.js';
 import { publicador } from '../observadores/index.js';
@@ -19,6 +22,10 @@ import { GuardarChave } from './GuardarChave.js';
 import { RegistarSerie } from './RegistarSerie.js';
 import { Numeracao } from './Numeracao.js';
 import { FacturacaoDosPagamentos } from './FacturacaoDosPagamentos.js';
+import { CorreccaoDeDocumentos } from './CorreccaoDeDocumentos.js';
+import { AcompanharFacturas } from './AcompanharFacturas.js';
+import { ObterFactura } from './ObterFactura.js';
+import { PassarNotaDeCredito, SubstituirDocumento } from './Correccoes.js';
 import { FechoDoDocumento } from './FechoDoDocumento.js';
 import { VerificarFacturas } from './VerificarFacturas.js';
 import { VerificarTodasAsEscolas } from './VerificarTodasAsEscolas.js';
@@ -26,7 +33,7 @@ import { resumir } from './resumir.js';
 
 export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento, ListarRubricasFiscais, GravarRubricasFiscais,
   RegistarSerie, Numeracao, FacturacaoDosPagamentos, FechoDoDocumento, VerificarFacturas, VerificarTodasAsEscolas,
-  GuardarChave };
+  GuardarChave, CorreccaoDeDocumentos, AcompanharFacturas, ObterFactura, PassarNotaDeCredito, SubstituirDocumento };
 
 const UM_DIA = 24 * 60 * 60 * 1000;
 
@@ -47,10 +54,27 @@ export function dependenciasFacturacao(ligacao, { cofre = null } = {}) {
 export function facturacaoDosPagamentos(ligacao) {
   return new FacturacaoDosPagamentos({
     leitura: { facturacao: new RepositorioFacturacao(ligacao, ligacao.contexto).consultas, documentos: new RepositorioDocumentosFiscais(ligacao, ligacao.contexto).consultas },
-    naTransaccao: (cliente) => ({ facturacao: ConsultasFacturacao.de(cliente), documentos: ConsultasDocumentosFiscais.de(cliente),
-      fecho: new FechoDoDocumento({ consultas: ConsultasIntegridadeFiscal.de(cliente), resumir }) }),
+    naTransaccao,
   });
 }
+
+/** As consultas da emissão sobre o cliente de uma transacção já aberta. */
+const naTransaccao = (cliente) => {
+  const integridade = ConsultasIntegridadeFiscal.de(cliente);
+  return { facturacao: ConsultasFacturacao.de(cliente), documentos: ConsultasDocumentosFiscais.de(cliente), integridade,
+    fecho: new FechoDoDocumento({ consultas: integridade, resumir }) };
+};
+
+/** As notas de crédito e os documentos que substituem os rejeitados. Trabalha sempre dentro da transacção de quem chama. */
+export function correccaoDeDocumentos() { return new CorreccaoDeDocumentos({ naTransaccao }); }
+
+/** O que a AGT recusou ou ainda não recebeu, em números, para o início do director; null se não houver nada ou o módulo estiver desligado. */
+export function facturasPorResolver(ligacao, escolaId) {
+  return new AcompanharFacturas(dependenciasAcompanhamento(ligacao)).porResolver(escolaId);
+}
+
+const dependenciasAcompanhamento = (ligacao) => ({ ...dependenciasFacturacao(ligacao), acompanhamento: new RepositorioAcompanhamentoFiscal(ligacao, ligacao.contexto).consultas,
+  explicar: (erros) => explicarRejeicao(erros, motivoDoCodigo) });
 
 /** Os casos de uso da facturação de um pedido. Cada um é criado só quando é pedido. */
 export function casosDeUsoFacturacao(ligacao, opcoes = undefined) {
@@ -64,6 +88,11 @@ export function casosDeUsoFacturacao(ligacao, opcoes = undefined) {
     get gravarRubricas() { return new GravarRubricasFiscais(deps); },
     get guardarChave() { return new GuardarChave({ ...deps, lerChave: ChavePrivada.ler }); },
     get registarSerie() { return new RegistarSerie(deps); },
+    get acompanhar() { return new AcompanharFacturas(dependenciasAcompanhamento(ligacao)); },
+    get factura() { return new ObterFactura({ ...deps, documentos: new RepositorioDocumentosFiscais(ligacao, ligacao.contexto).consultas,
+      integridade: new RepositorioIntegridadeFiscal(ligacao, ligacao.contexto).consultas }); },
+    get passarNota() { return new PassarNotaDeCredito({ ...deps, correccao: correccaoDeDocumentos() }); },
+    get substituir() { return new SubstituirDocumento({ ...deps, correccao: correccaoDeDocumentos() }); },
   };
 }
 

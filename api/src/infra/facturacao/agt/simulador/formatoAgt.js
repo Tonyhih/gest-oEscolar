@@ -58,9 +58,11 @@ const LINHA = {
   unitPrice: numero,
   debitAmount: opcional(numero),
   creditAmount: opcional(numero),
+  referenceInfo: opcional(objecto),
   taxes: opcional(lista),
   settlementAmount: numero,
 };
+const REFERENCIA = { reference: texto(1, 60), reason: opcional(texto(1, 60)) };
 const IMPOSTO = {
   taxType: umDe('IVA', 'IS', 'IEC', 'CEOC', 'NS'),
   taxCountryRegion: texto(2, 6),
@@ -103,7 +105,7 @@ function doCabecalho(p, regras) {
 function doDocumento(d, regras) {
   const linhas = elementos(d.lines);
   const erros = [...campos(d, DOCUMENTO), ...dentro(d.documentTotals, TOTAIS, 'documentTotals'), ...naoObjectos(linhas, 'lines'),
-    ...linhas.flatMap((l) => [...dentro(l, LINHA, 'lines'), ...naoObjectos(l?.taxes, 'taxes'), ...elementos(l?.taxes).flatMap((t) => dentro(t, IMPOSTO, 'taxes'))])];
+    ...linhas.flatMap((l) => [...dentro(l, LINHA, 'lines'), ...dentro(l?.referenceInfo, REFERENCIA, 'referenceInfo'), ...naoObjectos(l?.taxes, 'taxes'), ...elementos(l?.taxes).flatMap((t) => dentro(t, IMPOSTO, 'taxes'))])];
   if (d.documentStatus === 'C' && !d.rejectedDocumentNo) erros.push(erro('E01', 'rejectedDocumentNo'));
   if (regras.limiteDaAssinatura && d.jwsDocumentSignature?.length > regras.limiteDaAssinatura) erros.push(erro('E02', 'jwsDocumentSignature', d.jwsDocumentSignature));
   return erros.map((e) => ({ ...e, numero: typeof d.documentNo === 'string' ? d.documentNo : null }));

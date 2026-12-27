@@ -11,33 +11,37 @@ const DESCRICAO_MAXIMA = 100; // errorDescription, ao perguntar o resultado
  *
  * Confere cada pedido (ConferenciaAgt) e faz o que se lhe mandar (ordens): rejeitar, demorar, cair. A forma do pedido vê-se
  * na hora; as assinaturas e as contas, ao decidir cada factura, e só se sabem ao perguntar. Uma factura decidida não se
- * decide outra vez: se foi aceite, já lá está (E09); se foi rejeitada, o número está gasto (E46).
+ * decide outra vez: se foi aceite, já lá está (E09); se foi rejeitada, o número está gasto (E46). Uma nota de crédito tem de
+ * indicar uma factura que ela aceitou (E14) e não pode devolver mais do que falta (E42); uma correcção, um número que ela rejeitou.
  *
  * Esquece tudo quando o processo reinicia. Aos pedidos de que não se lembra responde que foram cancelados, e o enviador
- * volta a enviar esses documentos.
+ * volta a enviar esses documentos. Pela mesma razão, aceita as referências a documentos de que não se lembra, a não ser que se
+ * lhe diga que se lembra de tudo (lembraTudo).
  */
 export class LigacaoAgtSimulada extends LigacaoAgt {
   #conferencia;
   #chavesDoNif;
   #agora;
+  #lembraTudo;
   #ordens = new OrdensDeEnsaio();
   #pedidos = new Map();     // referência → { nif, submissao, documentos, erros, cancelado, faltam, como }
   #submissoes = new Map();  // NIF e submissionUUID → referência
-  #registados = new Map();  // NIF e número do documento → { referencia, valido }
+  #registados = new Map();  // NIF e número do documento → { referencia, valido, liquido, devolvido }, em cêntimos
   #conta = 0;
   #inicio = Date.now().toString(36).toUpperCase();
 
   /**
    * @param {{ programa: Record<string, any>, assinador: import('../Assinador.js').Assinador, tempoMaximo?: number, chaveDoPrograma: string,
    *   chavesDoNif: (nif: string) => Promise<import('./simulador/ConferenciaAgt.js').ChaveDoNif[]>,
-   *   regras?: Partial<typeof import('./simulador/regrasDaAgt.js').REGRAS>, agora?: () => number }} dependencias
+   *   regras?: Partial<typeof import('./simulador/regrasDaAgt.js').REGRAS>, agora?: () => number, lembraTudo?: boolean }} dependencias
    *   chaveDoPrograma e chavesDoNif: as chaves públicas que a AGT verdadeira já teria, do produtor e de cada contribuinte
    */
-  constructor({ chaveDoPrograma, chavesDoNif, regras, agora = Date.now, ...ligacao }) {
+  constructor({ chaveDoPrograma, chavesDoNif, regras, agora = Date.now, lembraTudo = false, ...ligacao }) {
     super(ligacao);
     this.#conferencia = new ConferenciaAgt({ chaveDoPrograma, regras });
     this.#chavesDoNif = chavesDoNif;
     this.#agora = agora;
+    this.#lembraTudo = lembraTudo;
   }
 
   /** O que se manda fazer nos próximos pedidos. */
@@ -87,10 +91,29 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
         : { documentNo, documentStatus: 'I', errorList: [erroDoResultado({ codigo: 'E46', descricao: `O número (${documentNo}) é de um documento rejeitado: a correcção leva um número novo` })] };
     }
     const ordem = this.#ordens.decisao(documentNo);
-    const erros = ordem ? [ordem.erro] : this.#conferencia.documento(nif, d, chaves);
+    const erros = ordem ? [ordem.erro] : [...this.#conferencia.documento(nif, d, chaves), ...this.#ligacoes(nif, d)];
     const documentStatus = ordem?.estado ?? (erros.length ? 'I' : 'V');
-    this.#registados.set(`${nif} ${documentNo}`, { referencia, valido: documentStatus !== 'I' });
+    const valido = documentStatus !== 'I';
+    this.#registados.set(`${nif} ${documentNo}`, { referencia, valido, liquido: emCentimos(d.documentTotals.netTotal), devolvido: 0 });
+    if (valido) for (const [numero, valor] of devolucoes(d)) { const f = this.#registados.get(`${nif} ${numero}`); if (f) f.devolvido += valor; }
     return { documentNo, documentStatus, errorList: erros.map(erroDoResultado) };
+  }
+
+  /** O que um documento diz de outros: a factura que uma nota de crédito devolve e o rejeitado que uma correcção substitui. */
+  #ligacoes(nif, d) {
+    const erros = [];
+    for (const [numero, valor] of devolucoes(d)) {
+      const f = this.#registados.get(`${nif} ${numero}`);
+      if (f ? !f.valido : this.#lembraTudo) erros.push({ codigo: 'E14', descricao: `Documento de facturação de referência desconhecido do sistema (${numero})` });
+      else if (f && f.devolvido + valor > f.liquido) erros.push({ codigo: 'E42', descricao: `O valor a anular ou devolver excede o que falta da factura (${numero})` });
+    }
+    if (d.documentStatus === 'C') {
+      const rejeitado = this.#registados.get(`${nif} ${d.rejectedDocumentNo}`);
+      if (rejeitado ? rejeitado.valido : this.#lembraTudo) {
+        erros.push({ codigo: this.#conferencia.regras.codigoDoCorrigido, descricao: `Outro erro não detalhado rejectedDocumentNo (${d.rejectedDocumentNo})` });
+      }
+    }
+    return erros;
   }
 
   // ------------------------------------------------------------------ Perguntar o resultado
@@ -124,6 +147,15 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
   }
 }
 
+const emCentimos = (valor) => Math.round(valor * 100);
+/** Quanto um documento devolve de cada factura que refere. @returns {Map<string, number>} */
+function devolucoes(d) {
+  const porFactura = new Map();
+  for (const { referenceInfo: r, debitAmount } of d.documentType === 'NC' ? d.lines ?? [] : []) {
+    if (r?.reference) porFactura.set(r.reference, (porFactura.get(r.reference) ?? 0) + emCentimos(debitAmount ?? 0));
+  }
+  return porFactura;
+}
 const resposta = (estado, dados) => ({ estado, corpo: JSON.stringify(dados) });
 // Os nomes dos campos do erro mudam de serviço para serviço
 const recusado = (erros) => resposta(400, { requestID: '', errorList: erros.map((e) => ({ idError: e.codigo, descriptionError: e.descricao, ...(e.numero ? { documentNo: e.numero } : {}) })) });

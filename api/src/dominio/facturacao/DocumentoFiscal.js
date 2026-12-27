@@ -1,6 +1,7 @@
 import { conflito, regra } from '../partilhado/erros.js';
 import { ClienteFiscal } from './ClienteFiscal.js';
 import { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
+import { LinhaFiscal } from './LinhaFiscal.js';
 import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
 import { TotaisFiscais } from './TotaisFiscais.js';
 
@@ -79,6 +80,21 @@ export class DocumentoFiscal {
     this.#estado = EstadoDocumentoFiscal.de(estado);
     this.#aviso = aviso;
     this.#erros = Object.freeze(erros.map((e) => Object.freeze({ codigo: e.codigo, descricao: e.descricao })));
+  }
+
+  /**
+   * O documento tal como está na base de dados, para lhe passar uma nota de crédito ou o substituir. As contas fazem-se outra
+   * vez e têm de dar o que lá está.
+   * @param {Record<string, any> & { linhas: Record<string, any>[] }} d as colunas em texto (ConsultasIntegridadeFiscal.documento)
+   */
+  static daLinha(d) {
+    const documento = new DocumentoFiscal({ tipo: d.tipo, numero: d.numero, data: d.data, estabelecimentoId: d.estabelecimento_id,
+      contingencia: d.contingencia === 'true', formacao: d.formacao === 'true', emissor: { nif: d.emissor_nif, nome: d.emissor_nome, morada: d.emissor_morada },
+      cliente: new ClienteFiscal({ nome: d.cliente_nome, morada: d.cliente_morada, nif: d.cliente_nif }), linhas: d.linhas.map((l) => LinhaFiscal.daLinha(l)),
+      corrige: d.corrige_numero, referencia: d.referencia_numero, natureza: d.natureza, motivo: d.motivo, estado: d.estado });
+    const { liquido, imposto } = documento.totais;
+    if (liquido.kwanzas !== Number(d.liquido) || imposto.kwanzas !== Number(d.imposto)) throw new Error(`As contas de ${d.numero} não dão o que está gravado.`);
+    return documento;
   }
 
   // ------------------------------------------------------------------ Emitir
@@ -174,6 +190,12 @@ export class DocumentoFiscal {
 
   #exigirAntesDe(data) {
     if (this.#data > data) throw regra(`A data não pode ser anterior à de ${this.#numero} (${this.#data}).`);
+  }
+
+  /** O que ainda se pode devolver de cada linha, com IVA, depois das notas de crédito que contam. @param {DocumentoFiscal[]} notas @returns {import('../partilhado/Dinheiro.js').Dinheiro[]} */
+  porDevolver(notas) {
+    const linhas = notas.filter((n) => n.referencia === this.#numero && n.estado.activo).flatMap((n) => n.linhas);
+    return this.#linhas.map((linha, i) => linhas.filter((l) => l.ordemOriginal === i + 1).reduce((s, l) => s.mais(l.totais.total.vezes(-1)), linha.totais.total));
   }
 
   #exigirDaEscola(escola) {

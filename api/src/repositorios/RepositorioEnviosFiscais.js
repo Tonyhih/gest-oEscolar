@@ -102,7 +102,7 @@ export class ConsultasEnviosFiscais {
 
   /** Os documentos do envio que a AGT ainda não decidiu, bloqueados. devolvido: quantas vezes já voltaram para trás. */
   porDecidir(id, escolaId) {
-    return this.#q(`SELECT d.id, d.numero, d.serie_id, d.estado,
+    return this.#q(`SELECT d.id, d.numero, d.tipo, d.natureza, d.referencia_documento_id, d.serie_id, d.estado,
                            (SELECT count(*)::int FROM fiscal_envio_documentos x WHERE x.documento_id = d.id AND x.resultado = 'devolvido') AS devolvido
                     FROM fiscal_envio_documentos e JOIN fiscal_documentos d ON d.id = e.documento_id
                     WHERE e.envio_id = $1 AND e.escola_id = $2 AND e.resultado IS NULL ORDER BY d.emitido_em, d.id FOR UPDATE OF d`, [id, escolaId]);
@@ -122,6 +122,11 @@ export class ConsultasEnviosFiscais {
   terminar(id, escolaId, { estado, erros = null, falha = null, validos = 0 }) {
     return this.#q(`UPDATE fiscal_envios SET estado = $3, erros = $4, ultima_falha = $5, validos = validos + $6, terminado_em = clock_timestamp(), proxima_em = NULL,
                       reserva = NULL, reservado_ate = NULL WHERE id = $1 AND escola_id = $2`, [id, escolaId, estado, erros && JSON.stringify(erros), falha, validos]);
+  }
+
+  /** Outro documento, bloqueado: a factura que uma nota de crédito anula. */
+  documento(id, escolaId) {
+    return this.#um('SELECT id, numero, estado FROM fiscal_documentos WHERE id = $1 AND escola_id = $2 FOR UPDATE', [id, escolaId]);
   }
 
   estadoDoDocumento(id, escolaId, estado) { return this.#q('UPDATE fiscal_documentos SET estado = $3 WHERE id = $1 AND escola_id = $2', [id, escolaId, estado]); }

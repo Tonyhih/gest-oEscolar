@@ -1386,6 +1386,35 @@ let processoKiala = '';
     ok('turmas: nova turma só com o nível e a classe do catálogo; uma turma vazia apaga-se; as que têm alunos não mostram «Apagar»');
     await p.close();
 
+    // 11. Facturas do director (facturação electrónica): o módulo está desligado em todas as escolas e aqui não há enviador, por
+    //     isso as respostas da API são fingidas. Prova-se o ecrã: que cabe no telemóvel e que as janelas funcionam no browser
+    p = await novaPagina(browser, { viewport: { width: 390, height: 844 } });
+    const recusada = { id: 'f1', numero: 'FR FRA1/7', tipo: 'FR', data: '2027-02-05', total: 45000, estado: 'rejeitado', semValorFiscal: true, factura: null, natureza: null, motivo: null,
+      clienteNome: 'Maria Exemplo', clienteNif: '5000000077', alunoId: 'a1', alunoNome: 'João Exemplo', recibo: '7/2027', accao: 'nif',
+      erros: [{ codigo: 'E11', descricao: 'NIF desconhecido' }], explicacao: 'A AGT não aceitou o NIF de quem compra.' };
+    let porResolver = true;
+    await p.route(/\/api\/v1\/escola$/, async (rota) => { const r = await rota.fetch(); await rota.fulfill({ response: r, json: { ...(await r.json()), facturacaoElectronica: true } }); });
+    await p.route(/\/api\/v1\/facturacao\/acompanhamento$/, (rota) => rota.fulfill({ json: {
+      totais: { rejeitados: porResolver ? 1 : 0, aEspera: 1, atrasados: porResolver ? 1 : 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 1, valorPorFacturar: 46500 },
+      rejeitados: porResolver ? [recusada] : [], atrasados: porResolver ? [{ ...recusada, id: 'f2', numero: 'FR FRA1/8', estado: 'enviado', horas: 3, grave: false }] : [], paragens: [], comAviso: [],
+      notasCredito: [{ ...recusada, id: 'n1', numero: 'NC NCA1/1', tipo: 'NC', factura: 'FR FRA1/5', natureza: 'anulacao', motivo: 'Pagamento em duplicado', estado: 'valido' }],
+      porFacturar: [{ pagamentoId: 'p1', recibo: '9/2027', data: '2027-02-06', total: 46500, motivos: ['multa'], alunoId: 'a1', alunoNome: 'João Exemplo' }] } }));
+    await p.route(/\/api\/v1\/facturacao\/facturas\/f1\/substituir$/, (rota) => { porResolver = false; return rota.fulfill({ json: { id: 'f9', numero: 'FR FRA1/9' } }); });
+    await entrar(p, 'director@lda101.test');
+    await p.goto(`${URL}#/pagamentos?separador=facturas`);
+    await p.getByRole('heading', { name: 'Recusadas pela AGT (1)' }).waitFor();
+    if ((await p.evaluate(() => document.documentElement.scrollWidth)) > 390) throw new Error('As facturas do director têm scroll horizontal no telemóvel');
+    await p.screenshot({ path: `${OUT}/34-facturas-director.png`, fullPage: true });
+    await p.getByRole('button', { name: 'Emitir outra no lugar da FR FRA1/7' }).click();
+    const outraFactura = p.getByRole('dialog', { name: 'Emitir outra factura' });
+    await outraFactura.getByLabel('NIF certo').fill('5000000078');
+    await p.screenshot({ path: `${OUT}/35-emitir-outra.png` });
+    await outraFactura.getByRole('button', { name: 'Emitir a factura' }).click();
+    await p.getByText('Saiu a FR FRA1/9 no lugar da FR FRA1/7.').first().waitFor();
+    await p.locator('[data-tudo-em-dia]').waitFor();
+    ok('facturas do director: a recusada explica-se e emite-se outra com o NIF certo, no telemóvel e sem scroll horizontal');
+    await p.close();
+
     // XSS guardado (revisão de segurança, etapa 27): nomes com código ficam texto em todo o lado
     p = await novaPagina(browser);
     await entrar(p, 'secretaria@lda101.test');

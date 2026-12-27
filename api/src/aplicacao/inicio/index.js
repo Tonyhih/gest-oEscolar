@@ -3,6 +3,7 @@ import { RepositorioInicio } from '../../repositorios/RepositorioInicio.js';
 import { listarTurmas } from '../turmas/index.js';
 import { contarPedidos } from '../acessos/index.js';
 import { contarAbertos } from '../pedidosDocumentos/index.js';
+import { facturasPorResolver } from '../facturacao/index.js';
 import { Perfil } from '../../dominio/utilizadores/index.js';
 import { camel } from '../../util/sql.js';
 import { InicioDaEscola } from './Inicio.js';
@@ -17,6 +18,7 @@ export function dependenciasInicio(ligacao) {
     repositorio: new RepositorioInicio(ligacao, ligacao.contexto),
     turmas: { listar: (u) => listarTurmas(ligacao, u, {}) },
     pedidos: { acesso: (escolaId) => contarPedidos(ligacao, escolaId), documentos: (escolaId) => contarAbertos(ligacao, escolaId) },
+    facturas: (escolaId) => facturasPorResolver(ligacao, escolaId),
     perfil: { blocos: (u) => Perfil.de(u).painel().blocos },
     camel,
     hoje,

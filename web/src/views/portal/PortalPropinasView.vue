@@ -5,7 +5,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import { useAccao } from '@/composables/usePedido.js';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import { data as fData, kz } from '@/util/formatar.js';
-import { nomeFactura } from '@/util/facturacao.js';
+import { nomeFactura, situacaoFactura } from '@/util/facturacao.js';
 import { dividirPropinas } from '@/util/portal.js';
 
 // Propinas: as em atraso, a próxima, as seguintes, os recibos em PDF e como pagar.
@@ -54,9 +54,14 @@ const factura = (f) => accao.correr(() => recursoPortal.facturaPdf(f.id, nomeFac
         <MensagemAccao :erro="accao.erro.value" />
         <ul class="list-group list-group-flush">
           <li v-for="p in r.financas.pagamentos" :key="p.id" class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
-            <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}</span>
+            <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}
+              <span v-if="p.factura && situacaoFactura(p.factura)" class="d-block text-body-secondary" data-situacao-factura>{{ situacaoFactura(p.factura) }}</span></span>
             <!-- Numa escola que factura pelo PJschool, o que se entrega é a factura -->
-            <button v-if="p.factura" type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Factura ${p.factura.numero} em PDF`" :disabled="accao.ocupado.value" @click="factura(p.factura)">Factura</button>
+            <span v-if="p.factura" class="d-flex flex-wrap justify-content-end gap-2">
+              <button v-if="p.factura.estado !== 'rejeitado'" type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Factura ${p.factura.numero} em PDF`" :disabled="accao.ocupado.value" @click="factura(p.factura)">Factura</button>
+              <button v-for="n in (p.factura.notasCredito ?? []).filter((x) => x.estado !== 'rejeitado')" :key="n.id" type="button" class="btn btn-sm btn-outline-primary"
+                      :aria-label="`Nota de crédito ${n.numero} em PDF`" :disabled="accao.ocupado.value" @click="factura(n)">Nota de crédito</button>
+            </span>
             <button v-else type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Recibo n.º ${p.numeroTexto} em PDF`" @click="recibo(p)">PDF</button>
           </li>
         </ul>

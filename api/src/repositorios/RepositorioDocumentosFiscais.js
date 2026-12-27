@@ -53,11 +53,13 @@ export class ConsultasDocumentosFiscais {
 
   /**
    * A quem se factura: o encarregado principal ou, sem encarregado, o próprio aluno. Se o encarregado já foi facturado
-   * com NIF, vêm o NIF e o nome dessa factura.
+   * com NIF, vêm o NIF e o nome dessa factura. nif_fixo: algum documento com esse NIF conta, e por isso ele já não muda;
+   * nome_actual: o que está hoje na ficha.
    */
   clienteDoAluno(alunoId, escolaId) {
     return this.#um(`
-      SELECT coalesce(f.nome, e.nome, a.nome) AS nome, a.morada, f.nif, e.id AS encarregado_id
+      SELECT coalesce(f.nome, e.nome, a.nome) AS nome, a.morada, f.nif, e.id AS encarregado_id, coalesce(e.nome, a.nome) AS nome_actual,
+             EXISTS (SELECT 1 FROM fiscal_documentos d WHERE d.escola_id = $2 AND d.cliente_nif = f.nif AND d.estado <> 'rejeitado') AS nif_fixo
       FROM alunos a
       LEFT JOIN LATERAL (SELECT x.id, x.nome FROM aluno_encarregados ae JOIN encarregados x ON x.id = ae.encarregado_id
                          WHERE ae.aluno_id = a.id ORDER BY ae.principal DESC, x.nome, x.id LIMIT 1) e ON true
@@ -69,15 +71,22 @@ export class ConsultasDocumentosFiscais {
     return inserir(this.#executor, 'fiscal_clientes', { escola_id: escolaId, encarregado_id: encarregadoId, nif, nome, registado_por: utilizadorId });
   }
 
+  /** Tira o NIF guardado de um encarregado. A base só o deixa enquanto nenhum documento com ele contar. */
+  esquecerNifDoCliente(encarregadoId, escolaId) {
+    return this.#q('DELETE FROM fiscal_clientes WHERE encarregado_id = $1 AND escola_id = $2', [encarregadoId, escolaId]);
+  }
+
   /**
    * Grava o documento e as linhas, na série que lhe deu o número.
    * @param {string} escolaId
    * @param {import('../dominio/facturacao/index.js').DocumentoFiscal} documento
-   * @param {{ serieId: string, sequencia: number, ambiente: string, momento: Date, pagamentoId: string, utilizadorId: string, versaoPrograma: string }} ligacoes
+   * @param {{ serieId: string, sequencia: number, ambiente: string, momento: Date, pagamentoId: string|null, corrigeId: string|null, referenciaId: string|null,
+   *   utilizadorId: string, versaoPrograma: string }} ligacoes
    */
-  async gravar(escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, utilizadorId, versaoPrograma }) {
+  async gravar(escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, corrigeId, referenciaId, utilizadorId, versaoPrograma }) {
     const { id } = await inserir(this.#executor, 'fiscal_documentos', { escola_id: escolaId, serie_id: serieId, sequencia, ambiente, emitido_em: momento,
-      pagamento_id: pagamentoId, emitido_por: utilizadorId, versao_programa: versaoPrograma, ...documento.paraLinha() });
+      pagamento_id: pagamentoId, corrige_documento_id: corrigeId, referencia_documento_id: referenciaId, natureza: documento.natureza, motivo: documento.motivo,
+      emitido_por: utilizadorId, versao_programa: versaoPrograma, ...documento.paraLinha() });
     for (const [i, linha] of documento.linhas.entries()) {
       await inserir(this.#executor, 'fiscal_linhas', { escola_id: escolaId, documento_id: id, ordem: i + 1, ...linha.paraLinha() });
     }
@@ -89,10 +98,49 @@ export class ConsultasDocumentosFiscais {
     return inserir(this.#executor, 'fiscal_por_facturar', { escola_id: escolaId, pagamento_id: pagamentoId, motivos, estabelecimento_id: estabelecimentoId, nif });
   }
 
-  /** O documento que conta para um pagamento (nem rejeitado nem anulado), ou null. */
+  // ------------------------------------------------------------------ Corrigir e anular
+
+  /** O documento que conta para um pagamento (nem rejeitado nem anulado), bloqueado, ou null. */
   documentoDoPagamento(pagamentoId, escolaId) {
-    return this.#um(`SELECT id, numero FROM fiscal_documentos
-                     WHERE pagamento_id = $1 AND escola_id = $2 AND estado NOT IN ('rejeitado', 'anulado')`, [pagamentoId, escolaId]);
+    return this.#um(`SELECT id, numero, estado, ambiente FROM fiscal_documentos
+                     WHERE pagamento_id = $1 AND escola_id = $2 AND estado NOT IN ('rejeitado', 'anulado') FOR UPDATE`, [pagamentoId, escolaId]);
+  }
+
+  /**
+   * Um documento, bloqueado, com o que é preciso para o corrigir: de que pagamento e aluno é (numa nota de crédito, os da
+   * factura).
+   */
+  paraCorrigir(id, escolaId) {
+    return this.#um(`
+      SELECT d.id, d.numero, d.tipo, d.estado, d.ambiente, d.estabelecimento_id, d.referencia_documento_id, d.natureza, d.motivo,
+             p.id AS pagamento_id, p.aluno_id, p.estado AS pagamento_estado
+      FROM fiscal_documentos d LEFT JOIN fiscal_documentos r ON r.id = d.referencia_documento_id
+      JOIN pagamentos p ON p.id = coalesce(d.pagamento_id, r.pagamento_id)
+      WHERE d.id = $1 AND d.escola_id = $2 FOR UPDATE OF d`, [id, escolaId]);
+  }
+
+  /**
+   * O número do documento que já está no lugar deste, ou null. É uma pergunta à parte, feita depois do bloqueio: dentro dele a
+   * base responderia com o que via antes de esperar, e dois pedidos ao mesmo tempo julgavam os dois que não havia nenhum.
+   */
+  async substitutoDe(id, escolaId) {
+    return (await this.#um('SELECT numero FROM fiscal_documentos WHERE corrige_documento_id = $1 AND escola_id = $2', [id, escolaId]))?.numero ?? null;
+  }
+
+  /** As notas de crédito de uma factura que contam, da mais antiga para a mais recente. @returns {Promise<{ id: string }[]>} */
+  notasDaFactura(facturaId, escolaId) {
+    return this.#q(`SELECT id FROM fiscal_documentos WHERE referencia_documento_id = $1 AND escola_id = $2 AND estado NOT IN ('rejeitado', 'anulado')
+                    ORDER BY emitido_em, id`, [facturaId, escolaId]);
+  }
+
+  /** Um pagamento e o que ele pagou, para lhe fazer outra vez a factura. */
+  pagamentoComItens(id, escolaId) {
+    return this.#um(`
+      SELECT p.id, p.estado, p.numero, p.ano, to_char(p.data_pagamento, 'YYYY-MM-DD') AS data, p.metodo,
+             (SELECT json_agg(json_build_object('id', c.id, 'descricao', c.descricao, 'vencimento', to_char(c.vencimento, 'YYYY-MM-DD'), 'estado', c.estado,
+                                                'valor', i.valor::text, 'multa', i.multa::text))
+              FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id WHERE i.pagamento_id = p.id) AS itens
+      FROM pagamentos p WHERE p.id = $1 AND p.escola_id = $2 FOR UPDATE OF p`, [id, escolaId]);
   }
 }
 

@@ -978,6 +978,70 @@ paths:
       summary: 'Factura de um educando em PDF, nas mesmas condições (RF112) – encarregado, aluno'
       requestBody: *corpoImpressao
       responses: *respostasImpressao
+  /facturacao/acompanhamento:
+    get:
+      tags: [Facturação electrónica]
+      summary: 'O que a AGT recusou, o que está atrasado ou parado, as notas de crédito e os pagamentos sem factura (RF114) – DE'
+      responses:
+        '200': { description: '{ totais, rejeitados, atrasados, paragens, comAviso, notasCredito, porFacturar }; cada lista traz no máximo 50, e totais diz quantos são' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+  /facturacao/facturas/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Facturação electrónica]
+      summary: 'Uma factura e o que ainda se pode devolver de cada linha (RF113) – DE'
+      responses:
+        '200': { description: '{ id, numero, tipo, data, estado, total, cliente: { nome, nif }, linhas: [{ ordem, descricao, total, porDevolver }] }' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /facturacao/facturas/{id}/notas-credito:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Facturação electrónica]
+      summary: 'Nota de crédito de parte de uma factura (RF113) – DE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo, linhas]
+              properties:
+                motivo: { type: string, minLength: 3, maxLength: 60 }
+                linhas:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [ordem, valor]
+                    properties:
+                      ordem: { type: integer, minimum: 1 }
+                      valor: { type: number, description: 'Em kwanzas, com o IVA incluído' }
+      responses:
+        '201': { description: '{ id, numero } da nota de crédito' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { description: A factura não está válida ou o pagamento já foi anulado }
+        '422': { description: 'Mais do que falta devolver, ou a factura toda (para isso anula-se o pagamento)' }
+  /facturacao/facturas/{id}/substituir:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Facturação electrónica]
+      summary: 'Outro documento, com número novo, no lugar de um que a AGT recusou (RF113) – DE'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nif: { type: [string, 'null'], description: 'Só numa factura: outro NIF, ou null para consumidor final; sem este campo fica o mesmo' }
+                motivo: { type: string, minLength: 3, maxLength: 60, description: Só numa nota de crédito }
+      responses:
+        '201': { description: '{ id, numero } do documento novo' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { description: Não foi recusado pela AGT ou já tem outro no lugar }
+        '422': { description: 'NIF inválido, ou com outros documentos que contam' }
   /facturacao/rubricas:
     get:
       tags: [Facturação electrónica]

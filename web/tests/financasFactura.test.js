@@ -13,8 +13,11 @@ const recurso = {
 };
 vi.mock('@/api/recursos/financas.js', () => ({ financas: recurso }));
 const notificar = vi.fn();
+let perfil = 'director';
+const post = vi.fn(async () => ({ id: 'p1', estado: 'anulado' }));
+vi.mock('@/api/cliente.js', () => ({ api: { post } }));
 vi.mock('@/util/notificacoes.js', () => ({ notificar }));
-vi.mock('@/stores/autenticacao.js', () => ({ useAutenticacao: () => ({ administrativa: true, utilizador: {} }) }));
+vi.mock('@/stores/autenticacao.js', () => ({ useAutenticacao: () => ({ administrativa: true, perfil, utilizador: {} }) }));
 const FinancasAluno = (await import('@/components/FinancasAluno.vue')).default;
 const abrir = async () => { const w = mount(FinancasAluno, { props: { alunoId: 'a1' } }); await flushPromises(); return w; };
 const pagar = async (w) => { await w.find('#cb-c1').setValue(true); await w.find('form').trigger('submit'); await flushPromises(); };
@@ -59,7 +62,7 @@ describe('Pagamentos do aluno', () => {
     expect(w.findAll('button').some((b) => b.text() === 'Recibo interno')).toBe(true);
   });
 
-  it('com o módulo ligado, aceita o NIF e mostra a factura como ensaio; esse pagamento já não se anula ali', async () => {
+  it('com o módulo ligado, aceita o NIF e mostra a factura como ensaio; esse pagamento não se anula antes de a AGT responder', async () => {
     ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
     ficha.pagamentos = [{ ...PAGO, factura: FACTURA }];
     const w = await abrir();
@@ -109,5 +112,51 @@ describe('Pagamentos do aluno', () => {
     await w.find('#pg-estabelecimento').setValue('e2');
     await pagar(w);
     expect(corpo().estabelecimento).toBe('e2');
+  });
+
+  describe('anular e corrigir (entrega 11)', () => {
+    const LIGADA = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
+    const com = async (factura, d = {}) => { ficha.facturacao = LIGADA; ficha.pagamentos = [{ ...PAGO, ...d, factura: { ...FACTURA, ...factura } }]; return abrir(); };
+    const botaoAnular = (w) => w.findAll('button').find((b) => b.text() === 'Anular' && b.classes('btn-outline-danger'));
+    beforeEach(() => { perfil = 'director'; vi.stubGlobal('prompt', vi.fn(() => 'Pagou duas vezes')); });
+
+    it('com a factura válida, avisa que sai uma nota de crédito e diz qual saiu', async () => {
+      post.mockResolvedValueOnce({ id: 'p1', estado: 'anulado', notaCredito: { id: 'n1', numero: 'NC NCA1/1' } });
+      const w = await com({ estado: 'valido' });
+      await botaoAnular(w).trigger('click');
+      await flushPromises();
+      expect(prompt.mock.calls[0][0]).toMatch(/sai uma nota de crédito que anula a factura FR FRA1\/1.*até 60 caracteres/);
+      expect(post).toHaveBeenCalledWith('/pagamentos/p1/anular', { motivo: 'Pagou duas vezes' });
+      expect(notificar.mock.calls.flat()).toContain('Recibo anulado. Saiu a nota de crédito NC NCA1/1.');
+    });
+
+    it('só se anula com a resposta da AGT; com o módulo desligado, uma factura antiga não o impede', async () => {
+      for (const estado of ['por_assinar', 'por_enviar', 'parado', 'enviado']) expect(botaoAnular(await com({ estado })), estado).toBeUndefined();
+      expect(botaoAnular(await com({ estado: 'rejeitado' }))).toBeDefined();
+      delete ficha.facturacao;
+      ficha.pagamentos = [{ ...PAGO, factura: FACTURA }];
+      expect(botaoAnular(await abrir())).toBeDefined();
+    });
+
+    it('devolver uma parte é só do director, e só de uma factura válida', async () => {
+      expect((await com({ estado: 'valido' })).find('[data-devolver]').exists()).toBe(true);
+      expect((await com({ estado: 'enviado' })).find('[data-devolver]').exists()).toBe(false);
+      expect((await com({ estado: 'anulado' }, { estado: 'anulado' })).find('[data-devolver]').exists()).toBe(false);
+      perfil = 'subdirector_administrativo';
+      const w = await com({ estado: 'valido' });
+      expect([w.find('[data-devolver]').exists(), Boolean(botaoAnular(w))]).toEqual([false, true]);
+    });
+
+    it('a ficha diz o que aconteceu à factura e dá a nota de crédito em PDF; uma recusada não se imprime', async () => {
+      const w = await com({ estado: 'anulado', notasCredito: [{ id: 'n1', numero: 'NC NCA1/1', natureza: 'anulacao', estado: 'valido', total: 1500 }] }, { estado: 'anulado' });
+      expect(w.find('[data-situacao-factura]').text()).toBe('Anulada por uma nota de crédito.');
+      await w.find('[data-nota] button').trigger('click');
+      expect(recurso.facturaPdf.mock.calls).toEqual([['n1', 'nota-credito-NC-NCA1-1.pdf', undefined, { formato: 'a4' }]]);
+      const recusada = await com({ estado: 'rejeitado' });
+      expect(recusada.find('[data-situacao-factura]').text()).toMatch(/A AGT não a aceitou/);
+      expect(recusada.find('[data-factura-a4]').exists()).toBe(false);
+      expect((await com({ estado: 'valido', substitui: 'FR FRA1/0' })).find('[data-situacao-factura]').text()).toBe('Substitui a FR FRA1/0, que a AGT não aceitou.');
+      expect((await com({ estado: 'valido' })).find('[data-situacao-factura]').exists()).toBe(false);
+    });
   });
 });

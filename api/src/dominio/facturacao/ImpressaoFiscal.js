@@ -7,10 +7,12 @@ const FORMATOS = Object.freeze(['a4', 'talao']);
 /** As posições da assinatura que se escrevem no rodapé: as da regra antiga da AGT (Decreto Executivo 74/19), por confirmar no modelo novo. */
 const POSICOES = Object.freeze([1, 11, 21, 31]);
 
+/** @param {string} tipo */
+const nomeDe = (tipo) => (TipoDocumentoFiscal.de(tipo).credito ? 'A nota de crédito' : 'A factura');
 const kz = (texto) => Dinheiro.kwanzas(texto);
 
 /**
- * Uma impressão de uma factura: o que o papel tem de dizer, igual em A4 e em talão. Recebe a factura tal como está na base de
+ * Uma impressão de uma factura ou de uma nota de crédito: o que o papel tem de dizer, igual em A4 e em talão. Recebe-a tal como está na base de
  * dados, em texto (ConteudoFiscal), e não volta a fazer as contas dela.
  *
  * A primeira é o original; as seguintes são 2.ª via. Enquanto a factura não for de produção, ou for de formação, o papel diz
@@ -38,14 +40,15 @@ export class ImpressaoFiscal {
   }
 
   /**
-   * Recusa imprimir o que não se pode entregar: uma factura ainda sem assinatura ou rejeitada pela AGT. Não espera pela
+   * Recusa imprimir o que não se pode entregar: um documento ainda sem assinatura ou rejeitado pela AGT. Não espera pela
    * resposta da AGT: a lei manda entregar primeiro.
    * @param {{ tipo: string, numero: string, estado: string }} documento
    */
   static exigirImprimivel({ tipo, numero, estado }) {
-    if (!TipoDocumentoFiscal.de(tipo).factura) throw regra(`O PJschool ainda só imprime facturas, e ${numero} não é uma.`);
-    if (estado === 'por_assinar') throw conflito(`A factura ${numero} ainda está a ser assinada. Tente de novo dentro de instantes.`);
-    if (estado === 'rejeitado') throw conflito(`A AGT rejeitou a factura ${numero}: não se pode entregar. É preciso emitir outra no lugar dela.`);
+    if (TipoDocumentoFiscal.de(tipo).recibo) throw regra(`O PJschool ainda só imprime facturas e notas de crédito, e ${numero} não é uma.`);
+    const nome = nomeDe(tipo);
+    if (estado === 'por_assinar') throw conflito(`${nome} ${numero} ainda está a ser assinada. Tente de novo dentro de instantes.`);
+    if (estado === 'rejeitado') throw conflito(`A AGT rejeitou ${nome.toLowerCase()} ${numero}: não se pode entregar. É preciso emitir outra no lugar dela.`);
   }
 
   /**
@@ -116,14 +119,17 @@ export class ImpressaoFiscal {
       emissor: { nome: d.emissor_nome, nif: d.emissor_nif, morada: d.emissor_morada }, estabelecimento,
       cliente: { nome: d.cliente_nome, nif: d.cliente_nif, morada: d.cliente_morada },
       aluno, recibo, pagamento,
+      // Numa nota de crédito, a factura e o motivo; num documento que veio no lugar de um rejeitado, o número dele
+      credito: d.referencia_numero ? { factura: d.referencia_numero, motivo: d.motivo, anula: d.natureza === 'anulacao' } : null,
+      substitui: d.corrige_numero ?? null,
       linhas: d.linhas.map((l) => ({ descricao: l.descricao, quantidade: Number(l.quantidade), unidade: l.unidade, preco: Number(l.preco_base),
         desconto: Number(l.desconto), taxa: Number(l.taxa), codigoIsencao: l.codigo_isencao, liquido: Number(l.liquido) })),
       impostos: this.impostos, liquido: Number(d.liquido), imposto: Number(d.imposto), total: Number(d.total),
     };
   }
 
-  /** 'factura-FR-FRA1-42.pdf', ou 'factura-FR-FRA1-42-talao.pdf'. */
+  /** 'factura-FR-FRA1-42.pdf', 'factura-FR-FRA1-42-talao.pdf' ou 'nota-credito-NC-NCA1-3.pdf'. */
   static nomeDoFicheiro(numero, formato) {
-    return `factura-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
+    return `${numero.startsWith('NC ') ? 'nota-credito' : 'factura'}-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
   }
 }

@@ -5,13 +5,15 @@ const RECENTE_SEGUNDOS = 60 * 60;
 /** Um documento que volta para trás tantas vezes precisa de alguém que o veja. */
 const DEVOLUCOES_MAXIMO = 5;
 
+const nomeDe = (d) => (d.tipo === 'NC' ? 'a nota de crédito' : 'a factura');
 const resumido = (erros) => erros.map(({ codigo, descricao }) => ({ codigo, descricao }));
 
 /**
  * Guarda o que a AGT respondeu a um envio, numa só transacção, e decide o que acontece aos documentos:
  *
  * - aceite: ficam «enviados» e pergunta-se o resultado daí a pouco;
- * - decididos: válido, válido com um aviso, ou rejeitado, cada um com os erros que a AGT deu;
+ * - decididos: válido, válido com um aviso, ou rejeitado, cada um com os erros que a AGT deu. Quando ela valida a nota de
+ *   crédito que anula uma factura, é aí que a factura fica anulada;
  * - o pedido recusado ou cancelado inteiro: voltam à fila com o mesmo número, ou ficam parados se for preciso alguém agir;
  * - sem resposta: o envio fica como está e repete-se igual, cada vez com mais tempo de espera.
  *
@@ -82,17 +84,23 @@ export class RegistarResposta {
       await uow.envios.estadoDoDocumento(d.id, escolaId, (r.resultado === 'rejeitado' ? estado.rejeitar() : estado.validar()).valor);
       await uow.envios.decidir(envio.id, d.id, escolaId, { resultado: r.resultado, erros: resumido(r.erros) });
       if (r.resultado === 'rejeitado') {
-        avisos.push(`a AGT rejeitou a factura ${d.numero} (${r.erros.map((e) => e.codigo).join(', ')})`);
+        avisos.push(`a AGT rejeitou ${nomeDe(d)} ${d.numero} (${r.erros.map((e) => e.codigo).join(', ')})`);
         paragens.push(...r.erros.filter((e) => e.motivo && e.motivo !== 'prazo').map((e) => ({ ...e, serieId: d.serie_id })));
       } else {
         validos += 1;
-        if (r.resultado === 'valido_com_aviso') avisos.push(`a AGT aceitou a factura ${d.numero} com penalização`);
+        if (r.resultado === 'valido_com_aviso') avisos.push(`a AGT aceitou ${nomeDe(d)} ${d.numero} com penalização`);
+        if (d.natureza === 'anulacao') await this.#anularFactura(uow, escolaId, d.referencia_documento_id);
       }
     }
     await this.#parar(a, paragens);
     if (faltam) return this.#adiar(a, `A AGT ainda não respondeu sobre ${faltam} documento(s).`, validos);
     await uow.envios.terminar(envio.id, escolaId, { estado: 'concluido', validos });
     return 'concluido';
+  }
+
+  async #anularFactura(uow, escolaId, facturaId) {
+    const factura = await uow.envios.documento(facturaId, escolaId);
+    await uow.envios.estadoDoDocumento(factura.id, escolaId, EstadoDocumentoFiscal.de(factura.estado).anular().valor);
   }
 
   // ------------------------------------------------------------------ O pedido inteiro recusado ou cancelado

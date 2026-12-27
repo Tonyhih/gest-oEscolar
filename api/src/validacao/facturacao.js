@@ -35,6 +35,20 @@ export const chave = z.object({
   chave: z.string('Cole a chave privada da escola.').trim().min(1, 'Cole a chave privada da escola.').max(20000, 'É texto a mais para ser uma chave.'),
 });
 
+const motivoFiscal = texto(3, 60);
+/** Uma nota de crédito que devolve parte de uma factura: quanto, com IVA, em cada linha. */
+export const notaDeCredito = z.object({
+  motivo: motivoFiscal,
+  linhas: z.array(z.object({
+    ordem: z.number().int().min(1).max(500),
+    valor: z.number('Indique o valor a devolver.').positive('O valor a devolver tem de ser maior do que zero.').max(9_999_999_999)
+      .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-4, 'O valor tem no máximo duas casas decimais.'),
+  })).min(1, 'Escolha pelo menos uma linha.').max(500).refine((l) => new Set(l.map((x) => x.ordem)).size === l.length, 'A mesma linha aparece duas vezes.'),
+});
+
+/** O documento no lugar de um rejeitado. nif: o certo, ou null para consumidor final; se não vier, fica o que estava. */
+export const substituicao = z.object({ nif: z.union([z.null(), texto(1, 30)]).optional(), motivo: motivoFiscal.optional() });
+
 /** Em que papel sai a factura. */
 export const impressao = z.object({ formato: z.enum(ImpressaoFiscal.FORMATOS, 'Escolha A4 ou talão.').default('a4') });
 

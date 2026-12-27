@@ -61,12 +61,42 @@ describe('O que o papel diz', () => {
       { nome: 'Sem IVA (M21)', mencao: MENCAO, base: 45000.3, imposto: 0 }, { nome: 'IVA 14%', mencao: null, base: 87.71, imposto: 12.29 }]);
   });
 
-  it('não se imprime sem assinatura, rejeitada pela AGT ou se não for factura; à espera da AGT, sim', () => {
+  it('não se imprime sem assinatura, rejeitada pela AGT ou se for um recibo; à espera da AGT, sim', () => {
     const exigir = (d) => () => ImpressaoFiscal.exigirImprimivel({ ...REGISTO, ...d });
     expect(exigir({ estado: 'por_assinar' })).toThrow(/a ser assinada/);
     expect(exigir({ estado: 'rejeitado' })).toThrow(/rejeitou/);
-    expect(exigir({ tipo: 'NC' })).toThrow(/só imprime facturas/);
+    expect(exigir({ tipo: 'RG' })).toThrow(/só imprime facturas e notas de crédito/);
+    expect(exigir({ tipo: 'NC' })).not.toThrow();
+    expect(exigir({ tipo: 'NC', numero: 'NC NCA1/3', estado: 'rejeitado' })).toThrow('A AGT rejeitou a nota de crédito NC NCA1/3');
     for (const estado of ['por_enviar', 'parado', 'enviado', 'valido', 'anulado']) expect(exigir({ estado })).not.toThrow();
+  });
+});
+
+describe('Nota de crédito e documento que substitui outro', () => {
+  const NC = { numero: 'NC NCA1/3', tipo: 'NC', referencia_numero: 'FR FRA1/42', natureza: 'anulacao', motivo: 'Pagamento em duplicado' };
+
+  it.each(['a4', 'talao'])('em %s diz a factura, o motivo e o que lhe faz, e tem onde o cliente assinar', async (formato) => {
+    const nota = await texto({ d: NC }, formato);
+    for (const t of ['NOTA DE CRÉDITO', 'NC NCA1/3', 'Anula por inteiro a factura FR FRA1/42.', 'Pagamento em duplicado', 'Tomei conhecimento desta nota de crédito.',
+      'Assinatura do cliente', 'SEM VALOR FISCAL', 'a AGT não tem esta nota de crédito']) expect(nota).toContain(semEspacos(t));
+    expect(nota).not.toContain(semEspacos('Multicaixa'));
+    expect(await texto({ d: { ...NC, natureza: 'rectificacao' } }, formato)).toContain(semEspacos('Devolve parte da factura FR FRA1/42.'));
+  });
+
+  it.each(['a4', 'talao'])('em %s, a factura nova diz qual substitui, e as outras não dizem nada disso', async (formato) => {
+    expect(await texto({ d: { corrige_numero: 'FR FRA1/41' } }, formato)).toContain(semEspacos('Substitui FR FRA1/41, que não foi aceite pela AGT.'));
+    const normal = await texto({}, formato);
+    for (const t of ['Substitui', 'Tomei conhecimento', 'Anula por inteiro']) expect(normal).not.toContain(semEspacos(t));
+  });
+
+  it('cabe numa página de A4, e uma com muitas linhas não parte a assinatura', async () => {
+    expect(paginas(await factura(paraPdf({ d: NC })))).toBe(1);
+    const linhas = Array.from({ length: 24 }, (_, i) => linha({ ordem: String(i + 1) }));
+    expect(paginas(await factura(paraPdf({ d: { ...NC, linhas } })))).toBe(2);
+  });
+
+  it('o ficheiro tem o nome do que é', () => {
+    expect(ImpressaoFiscal.nomeDoFicheiro('NC NCA1/3', 'a4')).toBe('nota-credito-NC-NCA1-3.pdf');
   });
 });
 

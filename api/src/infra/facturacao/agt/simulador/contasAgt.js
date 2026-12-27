@@ -24,6 +24,9 @@ const produto = (a, b) => (decimal(a) * decimal(b)) / UM;
 /** quantity × preço, cortado ao cêntimo. @returns {bigint} */
 export const montanteDaLinha = (quantidade, preco) => produto(quantidade, preco) / POR_CENTIMO;
 
+/** O mesmo, arredondado para cima ao cêntimo. @returns {bigint} */
+export const montantePorExcesso = (quantidade, preco) => (produto(quantidade, preco) + POR_CENTIMO - 1n) / POR_CENTIMO;
+
 /** taxPercentage × (quantity × unitPrice), arredondado para cima ao cêntimo. @returns {bigint} */
 export function impostoDaLinha(quantidade, preco, taxa) {
   const divisor = POR_CENTIMO * UM * 100n;

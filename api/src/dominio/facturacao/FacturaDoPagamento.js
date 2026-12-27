@@ -47,4 +47,10 @@ export class FacturaDoPagamento {
       return linha;
     });
   }
+
+  /** A factura-recibo tem de dar o que se recebeu, ao cêntimo. @param {import('../financas/Pagamento.js').Pagamento} pagamento @param {import('./DocumentoFiscal.js').DocumentoFiscal} factura */
+  static conferir(pagamento, factura) {
+    if (!factura.totais.total.igual(pagamento.total)) throw new Error(`A factura dá ${factura.totais.total} e o pagamento ${pagamento.total}.`);
+    return factura;
+  }
 }

@@ -83,6 +83,13 @@ const atencao = computed(() => {
                  texto: [pd.pendentes ? plural(pd.pendentes, 'pendente', 'pendentes') : '', pd.prontos ? `${plural(pd.prontos, 'pronto', 'prontos')} por entregar` : '']
                    .filter(Boolean).join(' · ') + '.' });
   }
+  const f = p.facturas; // só o director, e só com a facturação electrónica ligada
+  if (f) {
+    itens.push({ chave: 'facturas', icone: 'pagamentos', cor: 'disc-cor-3', to: { name: 'pagamentos', query: { separador: 'facturas' } },
+                 titulo: 'Facturas por resolver na AGT',
+                 texto: [f.rejeitados ? plural(f.rejeitados, 'recusada', 'recusadas') : '', f.atrasados ? `${f.atrasados} há mais de 12 horas sem resposta` : '',
+                   f.paragens ? 'os envios estão parados' : ''].filter(Boolean).join(' · ') + '.' });
+  }
   if (x.financas?.alunosEmDivida) {
     itens.push({ chave: 'dividas', icone: 'pagamentos', cor: 'disc-cor-3', to: { name: 'pagamentos' },
                  titulo: 'Propinas em atraso',

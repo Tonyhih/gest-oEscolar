@@ -312,6 +312,10 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET · PUT | `/facturacao/rubricas` | DE | RF107 | 200, 400, 403, 404 (rubrica de outra escola: não grava nenhuma), 422 |
 | PUT | `/facturacao/chave` | DE | RF110 | 200, 400, 403, 409 (a mesma chave), 422 (não é uma chave que sirva, em ensaio ou sem o cofre preparado) |
 | POST | `/facturacao/facturas/:id/impressoes` | SE, DE | RF112 | 200 (PDF), 400, 404, 409 (por assinar, rejeitada ou alterada) |
+| GET | `/facturacao/acompanhamento` | DE | RF114 | 200, 403 |
+| GET | `/facturacao/facturas/:id` | DE | RF113 | 200, 403, 404 |
+| POST | `/facturacao/facturas/:id/notas-credito` | DE | RF113 | 201, 400, 403, 404, 409 (sem resposta da AGT ou já anulada), 422 (mais do que falta devolver) |
+| POST | `/facturacao/facturas/:id/substituir` | DE | RF113 | 201, 400, 403, 404, 409 (não foi recusada ou já tem outra no lugar), 422 |
 | POST | `/portal/facturas/:id/impressoes` | EE, AL | RF112 | 200 (PDF), 400, 404, 409 |
 
 ### Documentos e histórico escolar
@@ -333,7 +337,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | POST | `/alunos/:id/cobrancas` | SE, DE | RF59 | 201, 422 |
 | POST | `/alunos/:id/pagamentos` | SE, DE | RF60, RF108, RF109 | 201, 404, 409, 422 |
 | GET | `/pagamentos/:id/recibo` | SE, DE | RF60 | 200 (PDF) |
-| POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200, 409 (também um pagamento com factura-recibo) |
+| POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200 (com `notaCredito` se tinha factura), 409 (também um pagamento cuja factura espera pela AGT) |
 | GET | `/financas/dividas?turma=`, `/financas/resumo?mes=` | SE, DE | RF62 | 200 |
 | GET | `/financas/dividas/pdf?turma=` (lista de devedores com o encarregado e o telefone) | SE, DI, SA | RF79 | 200 (PDF), 404 |
 | GET | `/financas/relatorio?mes=`, `/financas/relatorio/pdf?mes=` (relatório do mês) | SE, DI, SA | RF80 | 200 / 200 (PDF) |

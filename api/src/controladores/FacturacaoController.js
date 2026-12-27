@@ -38,6 +38,18 @@ export class FacturacaoController {
 
   guardarChave = async (req, res) => { res.json(await this.#casos(req.bd).guardarChave.executar(req.utilizador, req.dados.body)); };
 
+  acompanhar = async (req, res) => { res.json(await this.#casos(req.bd).acompanhar.executar(req.utilizador)); };
+
+  factura = async (req, res) => { res.json(await this.#casos(req.bd).factura.executar(req.utilizador, req.dados.params.id)); };
+
+  passarNota = async (req, res) => {
+    res.status(201).json(await this.#casos(req.bd).passarNota.executar(req.utilizador, { facturaId: req.dados.params.id, ...req.dados.body }));
+  };
+
+  substituir = async (req, res) => {
+    res.status(201).json(await this.#casos(req.bd).substituir.executar(req.utilizador, { documentoId: req.dados.params.id, ...req.dados.body }));
+  };
+
   imprimir = (req, res) => this.#enviarFactura(this.#impressao(req.bd).imprimir, req, res);
 
   imprimirDoPortal = (req, res) => this.#enviarFactura(this.#impressao(req.bd).imprimirDoPortal, req, res);

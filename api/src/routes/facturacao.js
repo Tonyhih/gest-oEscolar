@@ -6,8 +6,8 @@ import { CofreFechado } from '../infra/facturacao/CofreFechado.js';
 import { FacturacaoController } from '../controladores/FacturacaoController.js';
 
 /**
- * Rotas da facturação electrónica: os dados fiscais da escola, os estabelecimentos, o IVA das rubricas e a chave da AGT. Só o director, e só na escola
- * que tem o módulo ligado (PUT /plataforma/escolas/:id/facturacao, em routes/plataforma.js).
+ * Rotas da facturação electrónica: os dados fiscais da escola, os estabelecimentos, o IVA das rubricas, a chave da AGT, o que ela
+ * recusou ou ainda não recebeu, as notas de crédito e as substituições. Só o director, e só na escola que tem o módulo ligado (PUT /plataforma/escolas/:id/facturacao, em routes/plataforma.js).
  * @param {import('express').Router} r
  *
  * E as facturas em PDF, para a secretaria e para o portal. Imprimir é um POST: gasta o original, e a vez seguinte é 2.ª via.
@@ -24,6 +24,10 @@ export function rotasFacturacao(r, { auth, caro, cofrePublico = null, programa =
   r.get('/facturacao/rubricas', ...director, FE.rubricas);
   r.put('/facturacao/rubricas', ...director, v({ body: E.rubricas }), FE.gravarRubricas);
   r.put('/facturacao/chave', ...director, v({ body: E.chave }), FE.guardarChave);
+  r.get('/facturacao/acompanhamento', ...director, FE.acompanhar);
+  r.get('/facturacao/facturas/:id', ...director, v({ params: paramsId }), FE.factura);
+  r.post('/facturacao/facturas/:id/notas-credito', ...director, v({ params: paramsId, body: E.notaDeCredito }), FE.passarNota);
+  r.post('/facturacao/facturas/:id/substituir', ...director, v({ params: paramsId, body: E.substituicao }), FE.substituir);
   r.post('/facturacao/facturas/:id/impressoes', auth, pode('financas.registar'), v({ params: paramsId, body: E.impressao }), caro, FE.imprimir);
   r.post('/portal/facturas/:id/impressoes', auth, pode('portal.ver'), v({ params: paramsId, body: E.impressao }), caro, FE.imprimirDoPortal);
 }

@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { classes as recursoClasses } from '@/api/recursos/estrutura.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
+import { escola as recursoEscola } from '@/api/recursos/escola.js';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -12,6 +13,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
+import FacturasDaEscola from '@/components/facturas/FacturasDaEscola.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { ligacaoWhatsApp, mensagemDevedor, nomeDoMes, textoVariacao } from '@/util/direccao.js';
 import { vRotulos } from '@/directivas/rotulos.js';
@@ -20,10 +22,15 @@ const auth = useAutenticacao();
 const route = useRoute();
 // Preçário, gerar propinas e anular: director e subdirector administrativo
 const ehDirector = computed(() => auth.administrativa);
+// As facturas na AGT são só do director, e só na escola com a facturação electrónica ligada
+const dadosEscola = usePedido(() => recursoEscola.obter(), { imediato: auth.perfil === 'director' });
+const comFacturas = computed(() => dadosEscola.dados.value?.facturacaoElectronica === true);
 const SEPARADORES = [
   { id: 'pagamentos', texto: 'Receber pagamento' }, { id: 'dividas', texto: 'Dívidas' },
   { id: 'resumo', texto: 'Relatório do mês' }, { id: 'precario', texto: 'Preçário' },
+  ...(auth.perfil === 'director' ? [{ id: 'facturas', texto: 'Facturas' }] : []),
 ];
+const separadores = computed(() => SEPARADORES.filter((s) => s.id !== 'facturas' || comFacturas.value));
 const activo = ref(SEPARADORES.some((x) => x.id === route.query.separador) ? route.query.separador : 'pagamentos');
 const accao = useAccao();
 
@@ -124,7 +131,7 @@ function mudar(s) {
 <template>
   <h1 class="h4 mb-3">Pagamentos</h1>
   <ul class="nav nav-tabs mb-3" role="tablist">
-    <li v-for="s in SEPARADORES" :key="s.id" class="nav-item" role="presentation">
+    <li v-for="s in separadores" :key="s.id" class="nav-item" role="presentation">
       <button type="button" class="nav-link" :class="{ active: activo === s.id }" role="tab" :aria-selected="activo === s.id" @click="mudar(s.id)">{{ s.texto }}</button>
     </li>
   </ul>
@@ -157,6 +164,12 @@ function mudar(s) {
     </form>
     <FinancasAluno v-if="alunoId" :key="alunoId" :aluno-id="alunoId" />
     <p v-else class="text-body-secondary mt-3">Procure o aluno para ver o que tem por pagar e registar o pagamento.</p>
+  </section>
+
+  <!-- Facturas na AGT -->
+  <section v-else-if="activo === 'facturas'">
+    <FacturasDaEscola v-if="comFacturas" @aluno="(id) => escolher({ id })" />
+    <p v-else-if="dadosEscola.dados.value" class="text-body-secondary">A facturação electrónica não está ligada nesta escola.</p>
   </section>
 
   <!-- Dívidas -->

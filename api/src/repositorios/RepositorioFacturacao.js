@@ -154,9 +154,9 @@ export class RepositorioFacturacao extends RepositorioBase {
 
   get consultas() { return this.#consultas; }
 
-  /** @param {(uow: ConsultasFacturacao, eventos: any, outras: { chaves: ConsultasChavesFiscais, envios: ConsultasEnviosFiscais }) => Promise<any>} fn */
+  /** @param {(uow: ConsultasFacturacao, eventos: any, outras: { chaves: ConsultasChavesFiscais, envios: ConsultasEnviosFiscais, cliente: any }) => Promise<any>} fn */
   emTransaccao(fn) {
     return this.transaccao((cliente, eventos) => fn(ConsultasFacturacao.de(cliente), eventos,
-      { chaves: ConsultasChavesFiscais.de(cliente), envios: ConsultasEnviosFiscais.de(cliente) }));
+      { chaves: ConsultasChavesFiscais.de(cliente), envios: ConsultasEnviosFiscais.de(cliente), cliente }));
   }
 }

@@ -1,14 +1,14 @@
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
-import { conflito, naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
-import { ClienteFiscal, DadosFiscais, DocumentoFiscal, FacturaDoPagamento, Nif, ProgramaFiscal } from '../../dominio/facturacao/index.js';
+import { naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
+import { ClienteFiscal, DadosFiscais, DocumentoFiscal, FacturaDoPagamento, Nif } from '../../dominio/facturacao/index.js';
 import { hojeEmAngola } from '../../util/relogio.js';
-import { Numeracao } from './Numeracao.js';
+import { EmissaoFiscal } from './EmissaoFiscal.js';
 
 const FR = 'FR';
 
 /**
- * A factura-recibo de cada pagamento. Não é um caso de uso: trabalha dentro da transacção de quem regista ou anula o
- * pagamento (as finanças), para ficarem gravados os dois ou nenhum.
+ * A factura-recibo de cada pagamento. Não é um caso de uso: trabalha dentro da transacção de quem regista o pagamento (as
+ * finanças), para ficarem gravados os dois ou nenhum. Desfazê-la é com a CorreccaoDeDocumentos.
  *
  * Só factura a escola com o módulo ligado e com alguma série da AGT. Desligado, ou enquanto a escola ainda prepara os dados
  * e não tem série, o pagamento regista-se sem factura, como sempre. A partir da primeira série não há pagamento sem
@@ -69,8 +69,8 @@ export class FacturacaoDosPagamentos {
       return (eventos) => this.#deixarPorFacturar(documentos, eventos, u, { pagamento, alunoId, motivos, estabelecimentoId, nif });
     }
 
-    const dados = await facturacao.dadosFiscais(u.escolaId, { fixar: true });
-    if (!dados) throw regra('Faltam os dados fiscais da escola.');
+    const emissao = new EmissaoFiscal({ facturacao, documentos, fecho });
+    const dados = await emissao.dados(u.escolaId);
     const fiscais = DadosFiscais.daLinha(dados);
     fiscais.exigirProntos();
     if (fiscais.modo !== 'factura_recibo') {
@@ -78,44 +78,26 @@ export class FacturacaoDosPagamentos {
     }
     const ano = await this.#ano(facturacao);
     const estabelecimento = this.#escolher(await documentos.estabelecimentosParaFacturar(u.escolaId, { ...dados, ano }, { fixar: true }), estabelecimentoId, ano);
-    // Em ensaio a chave cria-a o programa. A sério, sem a da AGT a factura ficava por assinar e não se podia entregar
-    if (dados.ambiente !== 'simulado' && !(await facturacao.chaveEmVigor(u.escolaId, dados))) {
-      throw regra('A escola ainda não pode facturar: falta a chave da AGT. O director guarda-a em Configuração › Dados fiscais.');
-    }
+    await emissao.exigirChave(u.escolaId, dados);
     const linhas = FacturaDoPagamento.linhas(pagamento, rubricas, { regimeIva: fiscais.regimeIva, provincia: escola.provincia });
 
-    return (eventos) => new Numeracao(facturacao).comNumero(u.escolaId, { tipo: FR, estabelecimentoId: estabelecimento.id },
-      async ({ serie, serieId, momento, data, escola: emissor }) => {
-        const sequencia = serie.proximo;
-        const documento = DocumentoFiscal.emitirFactura({ tipo: FR, serie, data, escola: emissor, linhas,
-          cliente: new ClienteFiscal({ nome: aQuem.nome, morada: aQuem.morada, nif }) });
-        if (!documento.totais.total.igual(pagamento.total)) {
-          throw new Error(`A factura dá ${documento.totais.total} e o pagamento ${pagamento.total}.`);
-        }
-        const id = await documentos.gravar(u.escolaId, documento, { serieId, sequencia, ambiente: dados.ambiente, momento, pagamentoId: pagamento.id, utilizadorId: u.id,
-          versaoPrograma: ProgramaFiscal.VERSAO });
-        await fecho.executar(u.escolaId, id);
-        await documentos.marcarRubricasFacturadas([...new Set(rubricas.map((r) => r.id))], u.escolaId, momento);
-        if (nif && !aQuem.nif) await documentos.guardarNifDoCliente(u.escolaId, { encarregadoId: aQuem.encarregado_id, nif, nome: documento.cliente.nome }, u.id);
-        eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'emitir_factura_recibo',
-          depois: { factura: documento.numero, recibo: pagamento.numeroTexto, total: documento.totais.total.kwanzas,
-            iva: documento.totais.imposto.kwanzas, ambiente: dados.ambiente } }));
-        return documento.numero;
-      });
+    return async (eventos) => {
+      const { documento, momento } = await emissao.emitir(u, { tipo: FR, estabelecimentoId: estabelecimento.id, ambiente: dados.ambiente, pagamentoId: pagamento.id },
+        ({ serie, data, escola: emissor }) => FacturaDoPagamento.conferir(pagamento, DocumentoFiscal.emitirFactura({ tipo: FR, serie, data, escola: emissor, linhas,
+          cliente: new ClienteFiscal({ nome: aQuem.nome, morada: aQuem.morada, nif }) })));
+      await documentos.marcarRubricasFacturadas([...new Set(rubricas.map((r) => r.id))], u.escolaId, momento);
+      if (nif && !aQuem.nif) await documentos.guardarNifDoCliente(u.escolaId, { encarregadoId: aQuem.encarregado_id, nif, nome: documento.cliente.nome }, u.id);
+      eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'emitir_factura_recibo',
+        depois: { factura: documento.numero, recibo: pagamento.numeroTexto, total: documento.totais.total.kwanzas,
+          iva: documento.totais.imposto.kwanzas, ambiente: dados.ambiente } }));
+      return documento.numero;
+    };
   }
 
   async #deixarPorFacturar(documentos, eventos, u, { pagamento, alunoId, motivos, estabelecimentoId = null, nif }) {
     await documentos.guardarPorFacturar(u.escolaId, { pagamentoId: pagamento.id, motivos, estabelecimentoId, nif });
     eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'pagamento_por_facturar',
       depois: { recibo: pagamento.numeroTexto, total: pagamento.total.kwanzas, motivos } }));
-  }
-
-  /** Um pagamento com factura não se anula: a factura já existe, e só uma nota de crédito a desfaz. */
-  async exigirSemFactura(cliente, escolaId, pagamentoId) {
-    const documento = await this.#naTransaccao(cliente).documentos.documentoDoPagamento(pagamentoId, escolaId);
-    if (documento) {
-      throw conflito(`Este pagamento tem a factura-recibo ${documento.numero}, que não se apaga: anula-se com uma nota de crédito, que o PJschool ainda não emite.`);
-    }
   }
 
   async #ano(facturacao) { return Number(hojeEmAngola((await facturacao.agora()).getTime()).slice(0, 4)); }

@@ -6,7 +6,7 @@ import { CadeiaFiscal, ImpressaoFiscal } from '../../../dominio/facturacao/index
 const TENTATIVAS = 5;
 
 /**
- * O PDF de uma factura, em A4 ou em talão: o original da primeira vez, 2.ª via daí em diante.
+ * O PDF de uma factura ou de uma nota de crédito, em A4 ou em talão: o original da primeira vez, 2.ª via daí em diante.
  *
  * O PDF faz-se antes de se registar a impressão: se ele falhar, o original não se perde. Se dois pedidos chegarem ao mesmo
  * tempo, só um fica com o original e o outro faz de novo o seu, como 2.ª via.
@@ -39,7 +39,7 @@ export class ImprimirFactura {
     ImpressaoFiscal.exigirImprimivel(factura);
     const documento = await this.integridade.documento(documentoId, u.escolaId);
     if (CadeiaFiscal.resumoDe(documento, documento.resumo_anterior, this.resumir) !== documento.resumo || !this.assinaturaConfere(documento)) {
-      throw conflito(`A factura ${factura.numero} não corresponde ao que foi emitido e não se pode imprimir. Avise a equipa do PJschool.`);
+      throw conflito(`${factura.numero} não corresponde ao que foi emitido e não se pode imprimir. Avise a equipa do PJschool.`);
     }
 
     const enderecoConsulta = this.enderecoDeConsulta({ nif: documento.emissor_nif, numero: documento.numero });
@@ -56,7 +56,7 @@ export class ImprimirFactura {
       });
       if (registada) return { nome: ImpressaoFiscal.nomeDoFicheiro(factura.numero, formato), pdf };
     }
-    throw conflito(`A factura ${factura.numero} está a ser impressa noutro sítio. Tente de novo.`);
+    throw conflito(`${factura.numero} está a ser impressa noutro sítio. Tente de novo.`);
   }
 }
 

@@ -117,5 +117,75 @@ export function casosDosEnvios(preparar) {
         expect(l).toEqual([1, 2, 3, 4].map((ordem) => ({ ordem, original: ordem === 1 })));
       }
     });
+
+    describe('Anular e corrigir com os enviadores a trabalhar (entrega 11)', () => {
+      const totais = (id) => dono(`SELECT count(*)::int AS notas, coalesce(sum(total), 0)::float8 AS total FROM fiscal_documentos WHERE referencia_documento_id = $1 AND estado <> 'rejeitado'`, [id]).then((r) => r[0]);
+      /** O que aconteceu a cada pedido: 'feito' ou a mensagem da recusa. */
+      const todos = (pedidos) => Promise.all(pedidos.map((fn) => naEscola(fn).then(() => 'feito', (e) => e.message)));
+      const anular = (id) => (l) => casosDeUsoFinancas(l).anularPagamento.executar(u, { id, motivo: 'Em duplicado' });
+      const devolver = (facturaId, valor) => (l) => casosDeUsoFacturacao(l).passarNota.executar(u, { facturaId, motivo: 'Em parte', linhas: [{ ordem: 1, valor }] });
+      const comEnviadores = async (fn) => {
+        const parar = new AbortController();
+        const aCorrer = [enviador(), enviador()].map((e) => e.correr(parar.signal, { pausa: 5 }));
+        const cortar = setInterval(() => { cortarEsperas().catch(() => {}); }, 40);
+        try {
+          await fn();
+          await expect.poll(async () => (await documentos()).filter((d) => !['valido', 'anulado', 'rejeitado'].includes(d.estado)).length, { timeout: 60000, interval: 100 }).toBe(0);
+        } finally { clearInterval(cortar); parar.abort(); await Promise.all(aCorrer); }
+      };
+      let livres;
+      beforeAll(async () => {
+        await naEscola((l) => casosDeUsoFacturacao(l).registarSerie.executar(u, { estabelecimentoId: estabelecimento, tipo: 'NC', ano: ANO, codigo: 'NCENV', ultimo: 100000 }));
+        livres = await dono(`SELECT id, pagamento_id, total::float8 AS total FROM fiscal_documentos WHERE emissor_nif = $1 AND tipo = 'FR' AND estado = 'valido' ORDER BY sequencia DESC`, [NIF]);
+        registos.length = 0;
+      });
+
+      it('anular o mesmo pagamento cinco vezes ao mesmo tempo dá uma só nota de crédito', async () => {
+        const f = livres.pop();
+        const r = await todos(Array.from({ length: 5 }, () => anular(f.pagamento_id)));
+        expect(r.filter((x) => x === 'feito')).toHaveLength(1);
+        expect(await totais(f.id)).toEqual({ notas: 1, total: f.total });
+      });
+
+      it('dez devoluções de 30% ao mesmo tempo param em três, e nunca passam o valor da factura', async () => {
+        const f = livres.pop();
+        const parte = Math.floor(f.total * 0.3);
+        const r = await todos(Array.from({ length: 10 }, () => devolver(f.id, parte)));
+        expect(r.filter((x) => x === 'feito')).toHaveLength(3);
+        expect(new Set(r.filter((x) => x !== 'feito'))).toEqual(new Set([expect.stringMatching(/mais do que a linha/)]));
+        expect(await totais(f.id)).toEqual({ notas: 3, total: parte * 3 });
+      });
+
+      it('com vinte anulações e vinte devoluções pelo meio dos envios, tudo chega ao fim sem bloqueios cruzados', async () => {
+        const [paraAnular, paraDevolver] = [livres.splice(0, 20), livres.splice(0, 20)];
+        await comEnviadores(async () => {
+          const r = await todos([...paraAnular.map((f) => anular(f.pagamento_id)), ...paraDevolver.map((f) => devolver(f.id, 100)), ...paraDevolver.map((f) => anular(f.pagamento_id))]);
+          // Na mesma factura, a devolução e a anulação chegam ao mesmo tempo: ganha uma
+          expect(r.filter((x) => x === 'feito')).toHaveLength(40);
+          expect(r.filter((x) => /deadlock/i.test(x))).toEqual([]);
+        });
+        const estados = await dono(`SELECT f.estado, n.natureza, n.estado AS nota, count(*)::int AS n FROM fiscal_documentos f JOIN fiscal_documentos n ON n.referencia_documento_id = f.id
+          WHERE f.id = ANY($1::uuid[]) GROUP BY 1, 2, 3`, [[...paraAnular, ...paraDevolver].map((f) => f.id)]);
+        for (const e of estados) expect([e.estado, e.nota]).toEqual([e.natureza === 'anulacao' ? 'anulado' : 'valido', 'valido']);
+        expect(estados.reduce((s, e) => s + e.n, 0)).toBe(40);
+        expect(registos.filter((t) => !deOutrosTestes.test(t) && !perguntaComAChaveDeHaPouco.test(t))).toEqual([]);
+        // Os números das notas saíram sem saltos, e a cadeia bate certo
+        const [{ n, maior }] = await dono(`SELECT count(*)::int AS n, max(sequencia) AS maior FROM fiscal_documentos WHERE emissor_nif = $1 AND tipo = 'NC'`, [NIF]);
+        expect(n).toBe(maior);
+        expect((await naEscola((l) => verificarFacturas(l).executar(u.escolaId))).problemas).toEqual([]);
+      });
+
+      it('substituir a mesma factura rejeitada quatro vezes ao mesmo tempo dá uma só no lugar dela', async () => {
+        agt.ordens.rejeitar('E99');
+        await comEnviadores(() => pagar(1));
+        const [{ id }] = await dono(`SELECT id FROM fiscal_documentos WHERE emissor_nif = $1 AND estado = 'rejeitado'`, [NIF]);
+        await comEnviadores(async () => {
+          const r = await todos(Array.from({ length: 4 }, () => (l) => casosDeUsoFacturacao(l).substituir.executar(u, { documentoId: id })));
+          expect(r.filter((x) => x === 'feito')).toHaveLength(1);
+          expect(r.filter((x) => x !== 'feito' && !/já foi substituído/.test(x))).toEqual([]);
+        });
+        expect(await dono('SELECT estado FROM fiscal_documentos WHERE corrige_documento_id = $1', [id])).toEqual([{ estado: 'valido' }]);
+      });
+    });
   });
 }

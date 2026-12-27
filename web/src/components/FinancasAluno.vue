@@ -4,10 +4,11 @@ import { api } from '@/api/cliente.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { nomeFactura, textoSemFactura } from '@/util/facturacao.js';
+import { MOTIVO_MAXIMO, nomeFactura, situacaoFactura, textoSemFactura } from '@/util/facturacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import JanelaNotaCredito from '@/components/facturas/JanelaNotaCredito.vue';
 import ReciboProvisorio from '@/components/ReciboProvisorio.vue';
 import { usePorEnviar } from '@/offline/porEnviar.js';
 import { cobrancasPorEnviar, codigoProvisorio, dadosReciboProvisorio } from '@/util/reciboProvisorio.js';
@@ -20,6 +21,17 @@ const emit = defineEmits(['totais']);
 const auth = useAutenticacao();
 // Anular cobranças e recibos: director e subdirector administrativo
 const ehDirector = computed(() => auth.administrativa);
+// Com factura, só depois de a AGT responder: até lá não se sabe o que há para desfazer
+const podeAnular = (p) => ehDirector.value && p.estado === 'valido' && (!p.factura || !facturacao.value || ['valido', 'rejeitado'].includes(p.factura.estado));
+// Devolver parte de uma factura é só do director
+const podeDevolver = (p) => auth.perfil === 'director' && Boolean(facturacao.value) && p.estado === 'valido' && p.factura?.estado === 'valido';
+const aDevolver = ref(null);
+function notaPassada(nota) {
+  aDevolver.value = null;
+  accao.erro.value = null;
+  accao.sucesso.value = `Nota de crédito ${nota.numero} passada.`;
+  ficha.executar();
+}
 const accao = useAccao();
 const ficha = usePedido(() => recursoFinancas.fichaDoAluno(props.alunoId));
 watch(() => ficha.dados.value?.totais, (t) => { if (t) emit('totais', t); });
@@ -100,12 +112,15 @@ async function cobrar() {
 }
 
 async function anular(tipo, item) {
+  const comNota = tipo === 'pagamento' && Boolean(facturacao.value) && item.factura?.estado === 'valido';
   const motivo = prompt(tipo === 'pagamento'
-    ? `Anular o recibo n.º ${item.numeroTexto}? As cobranças voltam a ficar por pagar. Indique o motivo:`
+    ? `Anular o recibo n.º ${item.numeroTexto}? As cobranças voltam a ficar por pagar${comNota ? `, e sai uma nota de crédito que anula a factura ${item.factura.numero}` : ''}. Indique o motivo${comNota ? ` (até ${MOTIVO_MAXIMO} caracteres, vai para a AGT)` : ''}:`
     : `Anular "${item.descricao}" (isenção, erro…)? Indique o motivo:`);
   if (!motivo || motivo.trim().length < 3) return;
   const caminho = tipo === 'pagamento' ? `/pagamentos/${item.id}/anular` : `/cobrancas/${item.id}/anular`;
-  if (await accao.correr(() => api.post(caminho, { motivo: motivo.trim() }), tipo === 'pagamento' ? 'Recibo anulado.' : 'Cobrança anulada.')) ficha.executar();
+  const r = await accao.correr(() => api.post(caminho, { motivo: motivo.trim() }), tipo === 'pagamento' ? 'Recibo anulado.' : 'Cobrança anulada.');
+  if (r?.notaCredito) accao.sucesso.value = `Recibo anulado. Saiu a nota de crédito ${r.notaCredito.numero}.`;
+  if (r) ficha.executar();
 }
 const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
 </script>
@@ -205,15 +220,20 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <span v-if="p.estado === 'anulado'" class="badge text-bg-secondary ms-1" :title="p.anuladoMotivo">anulado</span>
                 <span class="small text-body-secondary d-block">{{ fData(p.dataPagamento) }} · {{ METODOS[p.metodo] }} · {{ p.itens.map((i) => i.descricao).join(', ') }}</span>
                 <span v-if="p.factura" class="small d-block" data-factura>{{ textoFactura(p.factura) }}</span>
+                <span v-if="p.factura && situacaoFactura(p.factura)" class="small d-block text-warning-emphasis" data-situacao-factura>{{ situacaoFactura(p.factura) }}</span>
+                <span v-for="n in p.factura?.notasCredito ?? []" :key="n.id" class="small d-block" data-nota>Nota de crédito {{ n.numero }} · {{ kz(n.total) }}
+                  <template v-if="n.estado === 'rejeitado'">· recusada pela AGT</template>
+                  <button v-else type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" :aria-label="`Nota de crédito ${n.numero} em PDF`" :disabled="accao.ocupado.value" @click="imprimirFactura(n, 'a4')">PDF</button></span>
                 <span v-if="p.semFactura" class="small d-block text-warning-emphasis" data-sem-factura>{{ textoSemFactura(p.semFactura) }}</span>
               </span>
               <span class="d-flex flex-wrap gap-2">
-                <template v-if="p.factura">
+                <template v-if="p.factura && p.factura.estado !== 'rejeitado'">
                   <button type="button" class="btn btn-sm btn-primary" :aria-label="`Factura ${p.factura.numero} em A4`" :disabled="accao.ocupado.value" data-factura-a4 @click="imprimirFactura(p.factura, 'a4')">Factura A4</button>
                   <button type="button" class="btn btn-sm btn-primary" :aria-label="`Factura ${p.factura.numero} em talão`" :disabled="accao.ocupado.value" data-factura-talao @click="imprimirFactura(p.factura, 'talao')">Talão</button>
                 </template>
                 <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">{{ p.factura ? 'Recibo interno' : 'PDF' }}</button>
-                <button v-if="ehDirector && p.estado === 'valido' && !p.factura" type="button" class="btn btn-sm btn-outline-danger" @click="anular('pagamento', p)">Anular</button>
+                <button v-if="podeDevolver(p)" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Devolver parte da factura ${p.factura.numero}`" data-devolver @click="aDevolver = p.factura.id">Devolver parte</button>
+                <button v-if="podeAnular(p)" type="button" class="btn btn-sm btn-outline-danger" @click="anular('pagamento', p)">Anular</button>
               </span>
             </li>
           </ul>
@@ -230,6 +250,7 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
         </template>
       </EstadoPedido>
     </div>
+    <JanelaNotaCredito :factura-id="aDevolver" @fechar="aDevolver = null" @passada="notaPassada" />
     <ReciboProvisorio ref="reciboProvisorio" />
   </div>
 </template>
