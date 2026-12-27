@@ -3,6 +3,8 @@
 //
 //   npm run verificar-facturas        (com DATABASE_URL no ambiente, como a API)
 //
+// Por agora corre à mão; a entrega 8 põe-na a correr todos os dias.
+//
 // Sai com 0 se estiver tudo certo, 1 se não conseguiu verificar alguma escola e 2 se alguma tiver alterações. Os registos
 // só levam o código da escola e os números das facturas: nem nomes, nem NIF, nem valores.
 import { criarBdPostgres } from '../src/config/bd.js';
