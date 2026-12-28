@@ -6,10 +6,12 @@ import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn() }));
 vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
 vi.mock('@/api/recursos/academico.js', () => ({ horario: falsos }));
-vi.mock('vue-router', async (original) => ({ ...(await original()), onBeforeRouteLeave: () => {} }));
+vi.mock('vue-router', async (original) => ({ ...(await original()), onBeforeRouteLeave: (fn) => { sair = fn; } }));
 
 const notificar = vi.hoisted(() => vi.fn());
 vi.mock('@/util/notificacoes.js', async (original) => ({ ...(await original()), notificar }));
+
+let sair;
 
 // O gerador corre num Web Worker; no teste, corre logo, com o mesmo código
 const pedidos = [];
@@ -63,6 +65,19 @@ describe('página Horário (RF119)', () => {
     expect(RegrasHorario.exigirValido({ turmas: dados().turmas, horarios: c.horarios, indisponiveis: new Map(), aulasAoSabado: c.aulasAoSabado })).toHaveLength(16);
     expect(notificar).toHaveBeenCalledWith('Horário gravado.');
     expect(w.find('[data-gravar]').attributes('disabled')).toBeDefined();
+  });
+
+  it('ao sair sem gravar, só pergunta a quem mexeu no horário', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const w = await abrir();
+    expect(sair()).toBe(true);
+    expect(confirmar).not.toHaveBeenCalled();
+    await w.findAll('[data-proposta]')[1].trigger('click');
+    expect(sair()).toBe(false);
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    expect(sair()).toBe(true);
+    confirmar.mockRestore();
   });
 
   it('uma aula fixa fica no lugar ao gerar de novo', async () => {

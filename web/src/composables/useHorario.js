@@ -18,6 +18,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const fixas = ref([]);
   const aGerar = ref(false);
   const porGravar = ref(false);
+  const mexido = ref(false);             // a pessoa mudou alguma coisa (o horário que aparece feito ao abrir não conta)
   const aviso = ref('');
   const causas = ref([]);
   let ronda = 0;
@@ -37,6 +38,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     causas.value = [];
     aviso.value = '';
     porGravar.value = false;
+    mexido.value = false;
     fixas.value = semFixas();
     grelha.value = novos.horarios.length ? grelhaDosHorarios(problema.value, novos.horarios) : null;
     if (!grelha.value && problema.value.turmas.length) return gerar();
@@ -97,7 +99,12 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     return n ? `Horário refeito: ${n === 1 ? 'mudou 1 aula' : `mudaram ${n} aulas`} de lugar.` : 'O horário já servia: não mudou nenhuma aula.';
   });
 
+  function gerarDeNovo() { mexido.value = true; return gerar(); }
+
+  function gravado() { porGravar.value = false; mexido.value = false; aviso.value = ''; }
+
   function mudarDia(professorId, dia, pode) {
+    mexido.value = true;
     const dias = new Set(indisponivel.value[professorId] ?? []);
     if (pode) dias.delete(dia); else dias.add(dia);
     const novo = { ...indisponivel.value, [professorId]: [...dias].sort() };
@@ -108,12 +115,14 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   }
 
   function mudarSabado(sim) {
+    mexido.value = true;
     aulasAoSabado.value = sim;
     fixas.value = semFixas();
     return gerar();
   }
 
   function escolher(i) {
+    mexido.value = true;
     const nova = propostas.value[i].grelha;
     // Só continuam fixas as aulas que estão no mesmo lugar nesta proposta
     fixas.value = fixas.value.map((l, t) => l.map((f, lugar) => (f && nova[t][lugar] === grelha.value[t][lugar] ? 1 : 0)));
@@ -133,6 +142,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, aviso, causas,
-    carregar, gerar, mudarDia, mudarSabado, escolher, fixar, soltar, corpo };
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, mexido, aviso, causas,
+    carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, corpo };
 }

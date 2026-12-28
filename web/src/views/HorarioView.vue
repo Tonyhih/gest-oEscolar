@@ -57,7 +57,7 @@ const resumo = computed(() => {
 const accao = useAccao();
 async function gravar() {
   const r = await accao.correr(() => recursoHorario.gravar(h.corpo(), undefined, { fila: false }), 'Horário gravado.');
-  if (r) { h.porGravar.value = false; h.aviso.value = ''; }
+  if (r) h.gravado();
 }
 // O PDF sai do horário gravado: com alterações por gravar, primeiro grava-se
 const nomeFicheiro = (s) => s.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -67,7 +67,8 @@ const pdf = (so) => {
   return accao.correr(() => recursoHorario.pdf(`horario-${so ? nomeFicheiro(actual.nome ?? actual.designacao) : plural}.pdf`,
     { anoLectivo: anoId.value, vista: plural, ...(so ? { id: actual.id } : {}) }));
 };
-onBeforeRouteLeave(() => !h.porGravar.value || !h.avaliacao.value?.valido || window.confirm('O horário ainda não foi gravado. Sair sem gravar?'));
+// Só pergunta a quem mexeu: abrir a página, ver o horário que ela fez e sair não perde nada
+onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window.confirm('O horário ainda não foi gravado. Sair sem gravar?'));
 </script>
 
 <template>
@@ -93,7 +94,7 @@ onBeforeRouteLeave(() => !h.porGravar.value || !h.avaliacao.value?.valido || win
     </template>
 
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-      <button type="button" class="btn btn-warning fw-semibold" :disabled="h.aGerar.value || accao.ocupado.value" data-gerar @click="h.gerar()">
+      <button type="button" class="btn btn-warning fw-semibold" :disabled="h.aGerar.value || accao.ocupado.value" data-gerar @click="h.gerarDeNovo()">
         <span v-if="h.aGerar.value" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
         {{ h.aGerar.value ? 'A gerar…' : h.grelha.value ? 'Gerar de novo' : 'Gerar horário' }}</button>
       <button type="button" class="btn btn-primary" :disabled="!h.porGravar.value || !h.avaliacao.value?.valido || h.aGerar.value || accao.ocupado.value" data-gravar @click="gravar">
