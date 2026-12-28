@@ -122,6 +122,7 @@ export const rotas = [
         beforeEnter: separadorAntigo },
       { path: 'notas', name: 'portal-notas', component: () => import('@/views/portal/PortalNotasView.vue'), meta: { titulo: 'Notas' } },
       { path: 'faltas', name: 'portal-faltas', component: () => import('@/views/portal/PortalFaltasView.vue'), meta: { titulo: 'Faltas' } },
+      { path: 'horario', name: 'portal-horario', component: () => import('@/views/portal/PortalHorarioView.vue'), meta: { titulo: 'Horário' } },
       { path: 'propinas', name: 'portal-propinas', component: () => import('@/views/portal/PortalPropinasView.vue'), meta: { titulo: 'Propinas' } },
       { path: 'provas', name: 'portal-provas', component: () => import('@/views/portal/PortalProvasView.vue'), meta: { titulo: 'Provas' } },
       { path: 'quadro-honra', name: 'portal-quadro-honra', component: () => import('@/views/portal/PortalQuadroHonraView.vue'),
@@ -129,6 +130,8 @@ export const rotas = [
       { path: 'avisos', name: 'portal-avisos', component: () => import('@/views/portal/PortalAvisosView.vue'), meta: { titulo: 'Avisos' } },
       { path: 'escola', name: 'portal-escola', component: () => import('@/views/portal/PortalEscolaView.vue'), meta: { titulo: 'Contactos da escola' } },
     ] },
+  { path: '/o-meu-horario', name: 'meu-horario', component: () => import('@/views/MeuHorarioView.vue'),
+    meta: { restrita: true, titulo: 'O meu horário' } },
   // A auditoria do professor: só o que mudou nas suas mini-pautas
   { path: '/auditoria-notas', name: 'auditoria-notas', component: () => import('@/views/AuditoriaNotasView.vue'),
     meta: { restrita: true, titulo: 'Auditoria' } },

@@ -13,6 +13,8 @@ export const professores = {
   distribuicao: (...resto) => api.get('/distribuicao', ...resto),
   /** O que mudou nas mini-pautas do professor, por quem e porquê (query: turma, disciplina, pagina, limite). */
   auditoria: (...resto) => api.get('/professores/eu/auditoria', ...resto),
+  /** O horário do próprio professor. */
+  horario: (...resto) => api.get('/professores/eu/horario', ...resto),
 };
 
 export const horario = {
@@ -84,6 +86,7 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu"],
   ["get", "/distribuicao"],
   ["get", "/professores/eu/auditoria"],
+  ["get", "/professores/eu/horario"],
   ["get", "/horario"],
   ["put", "/horario"],
   ["ficheiro", "/horario/pdf"],

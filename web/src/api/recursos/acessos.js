@@ -35,6 +35,8 @@ export const pedidosAcesso = {
 };
 
 export const portal = {
+  /** O horário da turma do aluno. */
+  horario: (alunoId, ...resto) => api.get(`/portal/alunos/${alunoId}/horario`, ...resto),
   /** O boletim do aluno em PDF (nome do ficheiro, query). */
   boletimPdf: (alunoId, ...resto) => descarregar(`/portal/alunos/${alunoId}/boletim`, ...resto),
   /** O recibo de um pagamento no portal (nome do ficheiro). */
@@ -54,5 +56,6 @@ export const CAMINHOS = Object.freeze([["post", "/auth/activar"],
   ["post", "/auth/email/repor"],
   ["get", "/pedidos-acesso"],
   ["post", "/pedidos-acesso/:"],
+  ["get", "/portal/alunos/:/horario"],
   ["ficheiro", "/portal/alunos/:/boletim"],
   ["ficheiro", "/portal/pagamentos/:/recibo"]]);

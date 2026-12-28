@@ -45,6 +45,9 @@ const PAGINAS = [
   ['conselhos', ['director', 'professor', 'subdirector_pedagogico']],
   // As alterações nas mini-pautas do próprio professor (dez 2026)
   ['auditoria-notas', ['professor']],
+  // O horário de cada um (RF120)
+  ['meu-horario', ['professor']],
+  ['portal-horario', ['aluno', 'encarregado']],
   ['portal', ['aluno', 'encarregado']],
   ['portal-notas', ['aluno', 'encarregado']],
   ['portal-faltas', ['aluno', 'encarregado']],

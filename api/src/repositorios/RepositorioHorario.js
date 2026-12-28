@@ -49,7 +49,18 @@ export class ConsultasHorario {
   }
 
   aulas(ids) {
-    return this.#q('SELECT turma_id, dia, tempo, disciplina_id, professor_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, dia, tempo', [ids]);
+    return this.#q('SELECT turma_id, dia, tempo, disciplina_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, dia, tempo', [ids]);
+  }
+
+  /** As aulas gravadas do ano com os nomes: todas, as de uma turma ou as de um professor. */
+  aulasComNomes(escolaId, anoId, { turma = null, professor = null } = {}) {
+    return this.#q(`
+      SELECT a.turma_id AS turma, a.dia, a.tempo, json_build_object('nome', d.nome, 'sigla', d.sigla) AS disciplina,
+             json_build_object('id', p.id, 'nome', us.nome) AS professor
+      FROM aulas a JOIN disciplinas d ON d.id = a.disciplina_id
+      JOIN professores p ON p.id = a.professor_id JOIN utilizadores us ON us.id = p.utilizador_id
+      WHERE a.escola_id = $1 AND a.ano_lectivo_id = $2 AND a.tempo <= 6
+        AND ($3::uuid IS NULL OR a.turma_id = $3) AND ($4::uuid IS NULL OR a.professor_id = $4)`, [escolaId, anoId, turma, professor]);
   }
 
   gravarSabado(escolaId, sim) {

@@ -1820,6 +1820,20 @@ paths:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
       responses:
         '200': { description: '{ turmas: [{ id, designacao, disciplinas: [{ id, sigla, nome, chave, carga, professor }] }], professores: [{ id, nome, estado, disciplinas }] }. O coordenador vê só as turmas dos cursos que coordena. Grava-se com PUT /turmas/{id}/atribuicoes' }
+  /professores/eu/horario:
+    get:
+      tags: [Turmas e matrículas]
+      summary: O horário do próprio professor no ano activo (RF120) – PR
+      responses:
+        '200': { description: '{ anoLectivo, horario: { dias, blocos: [{ turno, linhas }] } | null }. Cada bloco é um turno; linhas[tempo][dia] é { linha1, linha2, curto } ou null. null: ainda não há horário' }
+  /portal/alunos/{id}/horario:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: O horário da turma do aluno (RF120) – EE (só os seus educandos), AL (só o próprio)
+      responses:
+        '200': { description: 'Como /professores/eu/horario' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /horario:
     get:
       tags: [Turmas e matrículas]

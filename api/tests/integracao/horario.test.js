@@ -107,6 +107,35 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(r.status).toBe(404);
   });
 
+  it('cada professor vê o seu horário, e o aluno e o encarregado o da turma (RF120)', async () => {
+    await ctx.como(A.director).put('/horario').send(corpo());
+    const conta = (h) => h.blocos.flatMap((b) => b.linhas.flat()).filter(Boolean).length;
+    const eu = (await ctx.como(A.adao).get('/professores/eu/horario')).body;
+    const { n } = await ctx.um(`SELECT count(*)::int AS n FROM aulas a JOIN professores p ON p.id = a.professor_id
+      JOIN utilizadores u ON u.id = p.utilizador_id WHERE u.email = $1`, [A.adao]);
+    expect([eu.anoLectivo, conta(eu.horario)]).toEqual([dados.anoLectivo.designacao, n]);
+
+    // Um encarregado com um educando numa turma com horário
+    const m = await ctx.um(`SELECT m.aluno_id, m.turma_id, ae.encarregado_id FROM matriculas m JOIN aluno_encarregados ae ON ae.aluno_id = m.aluno_id
+      WHERE m.estado = 'activa' AND m.turma_id = ANY($1::uuid[]) LIMIT 1`, [dados.turmas.map((t) => t.id)]);
+    const email = 'encarregado.horario@lda101.test';
+    const acesso = await ctx.como(A.secretaria).post(`/encarregados/${m.encarregado_id}/acesso-portal`).send({ email });
+    expect(acesso.status, JSON.stringify(acesso.body)).toBe(201);
+    const token = await ctx.token(email, acesso.body.palavraPasseProvisoria);
+    const troca = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${token}`)
+      .send({ actual: acesso.body.palavraPasseProvisoria, nova: 'PortalNovo#1' });
+    ctx.guardarToken(email, troca.body.token);
+    const r = await ctx.como(email).get(`/portal/alunos/${m.aluno_id}/horario`);
+    expect(r.status).toBe(200);
+    const turma = dados.turmas.find((t) => t.id === m.turma_id);
+    expect(conta(r.body.horario)).toBe(turma.disciplinas.reduce((s, d) => s + (d.professor ? d.carga : 0), 0));
+    expect(r.body.horario.blocos[0].linhas[0][0]).toEqual({ linha1: expect.any(String), linha2: expect.any(String), curto: expect.any(String) });
+    const outro = await ctx.um(`SELECT id FROM alunos WHERE id NOT IN (SELECT aluno_id FROM aluno_encarregados WHERE encarregado_id = $1) LIMIT 1`, [m.encarregado_id]);
+    expect((await ctx.como(email).get(`/portal/alunos/${outro.id}/horario`)).status).toBe(404);
+    expect((await ctx.como(A.adao).get(`/portal/alunos/${m.aluno_id}/horario`)).status).toBe(403);
+    expect((await ctx.como(B.rui).get('/professores/eu/horario')).body.horario).toBeNull();
+  });
+
   it('trocar o professor de uma disciplina não falha quando ele já tem aula a essa hora: a aula sai do horário', async () => {
     await ctx.como(A.director).put('/horario').send(corpo());
     const [aula] = await ctx.todos(`SELECT a.turma_id, a.disciplina_id, o.professor_id AS outro FROM aulas a JOIN aulas o
@@ -125,5 +154,11 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     const r = await ctx.como(A.director).patch(`/turmas/${t.id}`).send({ turno: t.turno === 'tarde' ? 'manha' : 'tarde' });
     expect(r.status).toBe(200);
     expect((await ctx.um('SELECT count(*)::int AS n FROM aulas WHERE turma_id = $1', [t.id])).n).toBe(0);
+  });
+
+  it('uma disciplina que saiu do plano continua no PDF até se gerar de novo', async () => {
+    const { disciplina_id: id } = await ctx.um('SELECT disciplina_id FROM aulas LIMIT 1');
+    await ctx.todos('DELETE FROM plano_disciplinas WHERE disciplina_id = $1 RETURNING plano_id', [id]);
+    expect((await ctx.como(A.director).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(200);
   });
 });

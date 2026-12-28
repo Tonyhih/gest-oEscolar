@@ -21,7 +21,7 @@ const CONTAS = [
   { perfil: 'plataforma', conta: 'admin@plataforma.test', paginas: ['plataforma/escolas', 'plataforma/cobranca', 'plataforma/acesso-restrito'] },
   { perfil: 'director', conta: '1011', paginas: ['', ...SEPARADORES, 'distribuicao', 'horario', 'matriculas', 'credenciais', 'alunos', 'utilizadores', 'pagamentos', 'acompanhamento', 'conselhos', 'mapa-geral', 'auditoria', 'perfil'] },
   { perfil: 'secretaria', conta: '1014', paginas: ['', 'alunos', 'matriculas', 'pagamentos', 'pedidos-documentos'] },
-  { perfil: 'professor', conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'direccao-turma', 'conselhos', 'auditoria-notas'] },
+  { perfil: 'professor', conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'direccao-turma', 'conselhos', 'auditoria-notas', 'o-meu-horario'] },
   { perfil: 'aluno', conta: 'LDA-101-0008', paginas: ['portal', 'portal/notas', 'portal/faltas', 'portal/propinas', 'portal/provas', 'portal/avisos'] },
 ];
 

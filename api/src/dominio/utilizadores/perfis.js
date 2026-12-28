@@ -159,7 +159,7 @@ export class PerfilProfessor extends PerfilEquipa {
    * turmas dirigidas).
    */
   paginas() {
-    return [...super.paginas(), 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma', 'conselhos', 'auditoria-notas'];
+    return [...super.paginas(), 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma', 'conselhos', 'auditoria-notas', 'meu-horario'];
   }
 }
 
@@ -169,7 +169,7 @@ export class PerfilPortal extends Perfil {
   get vista() { return 'portal'; }
   paginas() {
     return ['portal', 'portal-notas', 'portal-faltas', 'portal-propinas', 'portal-provas', 'portal-quadro-honra',
-      'portal-avisos', 'portal-escola'];
+      'portal-avisos', 'portal-escola', 'portal-horario'];
   }
 }
 

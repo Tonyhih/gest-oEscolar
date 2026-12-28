@@ -5,7 +5,7 @@
 
 const DA_TURMA = ['aluno', 'turmas', 'turma', 'notas', 'conselho', 'ranking', 'pautas', 'mapa-turma', 'perfil'];
 const PORTAL = ['portal', 'portal-notas', 'portal-faltas', 'portal-propinas', 'portal-provas', 'portal-quadro-honra',
-  'portal-avisos', 'portal-escola'];
+  'portal-avisos', 'portal-escola', 'portal-horario'];
 
 export const PAINEIS_ANTIGOS = Object.freeze({
   admin_plataforma: { vista: 'plataforma', paginas: ['escolas', 'cobranca', 'acesso-restrito', 'perfil'] },
@@ -20,7 +20,7 @@ export const PAINEIS_ANTIGOS = Object.freeze({
     'pagamentos', 'estagios', 'pedidos-documentos'] },
   coordenador: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'distribuicao', 'estagios'] },
   professor: { vista: 'professor', paginas: [...DA_TURMA, 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma',
-    'conselhos', 'auditoria-notas'] },
+    'conselhos', 'auditoria-notas', 'meu-horario'] },
   encarregado: { vista: 'portal', paginas: PORTAL },
   aluno: { vista: 'portal', paginas: PORTAL },
 });

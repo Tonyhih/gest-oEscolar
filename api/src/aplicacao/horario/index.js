@@ -1,11 +1,13 @@
-// Casos de uso do horário automático (RF119): raiz de composição do módulo, sobre a ligação do pedido (req.bd).
+// Casos de uso do horário automático (RF119, RF120): raiz de composição do módulo, sobre a ligação do pedido (req.bd).
 import { RepositorioHorario } from '../../repositorios/RepositorioHorario.js';
 import { publicador } from '../observadores/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
-import { ObterHorario, GravarHorario, HorarioPdf } from './Horario.js';
+import { alunosPermitidos } from '../portal/partilhado.js';
+import { ConsultasPortal } from '../../repositorios/RepositorioPortal.js';
+import { ObterHorario, GravarHorario, HorarioPdf, HorarioDoProfessor, HorarioDoAluno } from './Horario.js';
 
-export { ObterHorario, GravarHorario, HorarioPdf };
+export { ObterHorario, GravarHorario, HorarioPdf, HorarioDoProfessor, HorarioDoAluno };
 
 const relogio = { hoje: () => new Date().toISOString().slice(0, 10) };
 
@@ -16,10 +18,16 @@ export function casosDeUsoHorario(ligacao) {
     ligacao,
     cabecalho: { dadosEscola },
     pdf: { horario: geradorPdf(ligacao).horario },
+    portal: {
+      alunosPermitidos: (u) => alunosPermitidos(ligacao, u),
+      matriculaActiva: (alunoId) => ConsultasPortal.de(ligacao).matriculaActiva(alunoId),
+    },
   };
   return {
     get obter() { return new ObterHorario(deps); },
     get gravar() { return new GravarHorario(deps); },
     get pdf() { return new HorarioPdf(deps); },
+    get doProfessor() { return new HorarioDoProfessor(deps); },
+    get doAluno() { return new HorarioDoAluno(deps); },
   };
 }
