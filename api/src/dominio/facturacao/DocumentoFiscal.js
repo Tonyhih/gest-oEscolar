@@ -3,13 +3,12 @@ import { ClienteFiscal } from './ClienteFiscal.js';
 import { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
 import { FacturaDeOrigem } from './FacturaDeOrigem.js';
 import { LinhaFiscal } from './LinhaFiscal.js';
+import { MOTIVO_MAXIMO, NATUREZAS } from './NaturezaDaNota.js';
 import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
 import { TotaisFiscais } from './TotaisFiscais.js';
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-\d{2}-01$/;
-const NATUREZAS = Object.freeze(['anulacao', 'rectificacao']);
-const MOTIVO_MAXIMO = 60; // o que a AGT aceita
 
 /**
  * Um documento fiscal: factura-recibo (FR), factura de adiantamento (FA), factura (FT), recibo (RG) ou nota de crédito (NC). Nasce fechado, com o
@@ -63,7 +62,7 @@ export class DocumentoFiscal {
       throw regra(this.#tipo.recibo ? 'Um recibo leva as facturas que paga e não leva linhas.' : `Uma ${this.#tipo.nome.toLowerCase()} tem de ter pelo menos uma linha.`);
     }
     if (this.#tipo.credito) {
-      if (!referencia || !NATUREZAS.includes(natureza)) throw new TypeError('Uma nota de crédito indica a factura e se a anula ou rectifica.');
+      if (!referencia || !Object.hasOwn(NATUREZAS, natureza ?? '')) throw new TypeError('Uma nota de crédito indica a factura e se a anula ou rectifica.');
       if (!motivo || motivo.length > MOTIVO_MAXIMO) throw regra(`Indique o motivo da nota de crédito, até ${MOTIVO_MAXIMO} caracteres.`);
     } else if (referencia || natureza || motivo) throw new TypeError(`Um documento ${this.#tipo} não rectifica outro.`);
     if (linhas.some((l) => (l.ordemOriginal !== null) !== this.#tipo.credito)) {

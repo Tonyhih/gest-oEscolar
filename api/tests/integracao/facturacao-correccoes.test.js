@@ -167,8 +167,8 @@ describe('Anular um pagamento com factura', () => {
 
   it('o motivo tem de caber na nota de crédito', async () => {
     const p = await facturado();
-    await recusado(() => anular(p, 'x'.repeat(61)), 422, /até 60 caracteres/);
-    expect((await anular(p, 'x'.repeat(60))).status).toBe(200);
+    await recusado(() => anular(p, 'x'.repeat(47)), 422, /até 46 caracteres/);
+    expect((await anular(p, 'x'.repeat(46))).status).toBe(200);
   });
 
   it('sem série de notas de crédito, ou se algo falhar a meio, nada fica', async () => {
@@ -307,7 +307,7 @@ describe('Devolver parte de uma factura', () => {
   it.each([
     ['sem linhas', { linhas: [] }], ['com um valor a zero', { linhas: [{ ordem: 1, valor: 0 }] }], ['com milésimos', { linhas: [{ ordem: 1, valor: 1.005 }] }],
     ['com a mesma linha duas vezes', { linhas: [{ ordem: 1, valor: 1 }, { ordem: 1, valor: 1 }] }], ['sem motivo', { motivo: '', linhas: [{ ordem: 1, valor: 1 }] }],
-    ['com um motivo longo de mais', { motivo: 'x'.repeat(61), linhas: [{ ordem: 1, valor: 1 }] }],
+    ['com um motivo longo de mais', { motivo: 'x'.repeat(47), linhas: [{ ordem: 1, valor: 1 }] }],
   ])('um pedido %s é recusado', async (_, corpo) => {
     const r = await director().post(`/facturacao/facturas/${a.id}/notas-credito`).send({ motivo: 'Engano', ...corpo });
     expect(r.status).toBe(400);

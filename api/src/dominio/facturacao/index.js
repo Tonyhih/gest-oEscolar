@@ -12,6 +12,7 @@ export { PrecoUnitario } from './PrecoUnitario.js';
 export { LinhaFiscal } from './LinhaFiscal.js';
 export { EstadoDocumentoFiscal } from './EstadoDocumentoFiscal.js';
 export { DocumentoFiscal } from './DocumentoFiscal.js';
+export { MOTIVO_MAXIMO, motivoComNatureza } from './NaturezaDaNota.js';
 export { FacturaDoPagamento } from './FacturaDoPagamento.js';
 export { ConteudoFiscal } from './ConteudoFiscal.js';
 export { ProgramaFiscal } from './ProgramaFiscal.js';

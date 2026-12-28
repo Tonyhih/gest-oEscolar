@@ -22,8 +22,8 @@ const pagoPor = ({ pagamento: p }) => `${METODOS[p.metodo] ?? p.metodo}${p.refer
 const localDaEscola = ({ estabelecimento: e, emissor }) => (e.morada === emissor.morada ? e.nome : `${e.nome}, ${e.morada}`);
 const esta = (d) => (d.credito ? 'esta nota de crédito' : 'esta factura');
 const legendaQr = (d) => (d.semValorFiscal ? `Código de ensaio: a AGT não tem ${esta(d)}.` : `Leia o código com o telemóvel para confirmar ${esta(d)} na AGT.`);
-/** O que uma nota de crédito faz à factura. */
-const efeito = ({ credito: c }) => (c.anula ? `Anula a factura ${c.factura}, no que ela ainda valia.` : c.mes ? `Abate ${c.mes} na factura de adiantamento ${c.factura}: esse mês já tem a sua factura.` : `Devolve parte da factura ${c.factura}.`);
+/** O que uma nota de crédito faz à factura, com a palavra que a lei manda escrever nela (artigo 8.º, n.º 5, do Decreto Presidencial n.º 71/25). */
+const efeito = ({ credito: c }) => (c.anula ? `Anulação da factura ${c.factura}, no que ela ainda valia.` : c.mes ? `Rectificação da factura de adiantamento ${c.factura}: abate ${c.mes}, que já tem a sua factura.` : `Rectificação da factura ${c.factura}: devolve parte dela.`);
 // A lei das facturas (artigo 8.º) pede prova de que o cliente soube da nota de crédito: a escola guarda a folha assinada
 const CONHECIMENTO = 'Tomei conhecimento desta nota de crédito.';
 
@@ -147,8 +147,11 @@ function a4(d) {
     doc.page.margins.bottom = 0;
     const base = doc.page.height - M - 14;
     doc.moveTo(M, base).lineTo(direita, base).lineWidth(0.5).stroke('#999');
-    escrever(d.rodape, M, base + 6, largura - 130, { tamanho: 8, lineBreak: false });
-    escrever(`${d.numero} · Página ${i + 1} de ${count}`, direita - 160, base + 6, 160, { tamanho: 8, align: 'right', lineBreak: false });
+    // O número da factura é comprido: mede-se, para ficar numa linha só, e o resto da largura é do texto fiscal
+    const pagina = `${d.numero} · Página ${i + 1} de ${count}`;
+    const w = Math.ceil(doc.font(NORMAL).fontSize(8).widthOfString(pagina)) + 1;
+    escrever(d.rodape, M, base + 6, largura - w - 12, { tamanho: 8 });
+    escrever(pagina, direita - w, base + 6, w, { tamanho: 8, align: 'right' });
   }
   return paraBuffer(doc);
 }

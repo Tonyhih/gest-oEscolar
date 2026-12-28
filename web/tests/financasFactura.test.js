@@ -155,7 +155,7 @@ describe('Pagamentos do aluno', () => {
       const w = await com({ estado: 'valido' });
       await botaoAnular(w).trigger('click');
       await flushPromises();
-      expect(prompt.mock.calls[0][0]).toMatch(/sai uma nota de crédito que anula a factura FR FRA1\/1.*até 60 caracteres/);
+      expect(prompt.mock.calls[0][0]).toMatch(/sai uma nota de crédito que anula a factura FR FRA1\/1.*até 46 caracteres/);
       expect(post).toHaveBeenCalledWith('/pagamentos/p1/anular', { motivo: 'Pagou duas vezes' });
       expect(notificar.mock.calls.flat()).toContain('Recibo anulado. Saiu a nota de crédito NC NCA1/1.');
     });

@@ -137,7 +137,7 @@ describe('Meses pagos adiantados', () => {
     const [, fa, frAbril, ncAbril] = await documentos();
     expect(frAbril).toMatchObject({ tipo: 'FR', total: 1500, estado: 'valido', data: ABRIL, mes: ABRIL, pagamento_id: p.id, adiantamento_documento_id: fa.id, emitido_por: null });
     expect(ncAbril).toMatchObject({ tipo: 'NC', total: 1500, estado: 'valido', mes: ABRIL, referencia_documento_id: fa.id, natureza: 'rectificacao', emitido_por: null });
-    expect(ncAbril.motivo).toBe(`Regularização do adiantamento: Abril de ${ANO}`);
+    expect(ncAbril.motivo).toBe(`Regularização do adiantamento, Abril ${ANO}`);
     expect(fa.estado).toBe('valido');
 
     relogio.acertar(`${ANO}-05-03T09:00:00Z`);
@@ -186,7 +186,12 @@ describe('Meses pagos adiantados', () => {
     const [fa, fr, nc] = await documentos();
     expect(await papel(fa.id)).toContain(semEspacos('FACTURA DE ADIANTAMENTO'));
     expect(await papel(fr.id)).toContain(semEspacos(fa.numero));
-    expect(await papel(nc.id)).toContain(semEspacos(`Regularização do adiantamento: Abril de ${ANO}`));
+    expect(await papel(nc.id)).toContain(semEspacos(`Regularização do adiantamento, Abril ${ANO}`));
+    // A palavra que a lei pede vai no papel e no que se envia à AGT
+    expect(await papel(nc.id)).toContain(semEspacos(`Rectificação da factura de adiantamento ${fa.numero}: abate Abril de ${ANO}`));
+    const [{ reason }] = await ctx.todos(`SELECT x->'lines'->0->'referenceInfo'->>'reason' AS reason FROM fiscal_envios e, jsonb_array_elements(e.corpo::jsonb->'documents') x
+      WHERE x->>'documentNo' = $1`, [nc.numero]);
+    expect(reason).toBe(`Rectificação: Regularização do adiantamento, Abril ${ANO}`);
     expect(p.factura.numero).toBe(fa.numero);
   });
 

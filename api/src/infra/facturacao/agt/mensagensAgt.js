@@ -1,3 +1,4 @@
+import { motivoComNatureza } from '../../../dominio/facturacao/index.js';
 import { camposDoDocumento } from '../camposAgt.js';
 
 /**
@@ -54,7 +55,7 @@ function documento(d) {
   // Os campos assinados saem do mesmo sítio que a assinatura: o que segue é o que se assinou
   const { taxRegistrationNumber, documentNo, ...assinados } = camposDoDocumento(d);
   return { documentNo, ...situacao(d), jwsDocumentSignature: d.assinatura, ...assinados, systemEntryDate: d.assinado_em,
-    lines: d.linhas.map((l) => linha(l, CREDITAM.includes(d.tipo), d.tipo === 'NC' ? { reference: d.referencia_numero, reason: d.motivo } : null)) };
+    lines: d.linhas.map((l) => linha(l, CREDITAM.includes(d.tipo), d.tipo === 'NC' ? { reference: d.referencia_numero, reason: motivoComNatureza(d) } : null)) };
 }
 
 /** Um documento normal, ou a correcção de um que ela rejeitou, com o número dele. */

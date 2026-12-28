@@ -7,7 +7,7 @@ import { problemasFacturacao } from '../../src/config/ambiente.js';
 import { factura } from '../../src/pdf/documentos/factura.js';
 import { recibo } from '../../src/pdf/documentos/recibo.js';
 import { modulosQr } from '../../src/pdf/qr.js';
-import { semEspacos, textoPdf } from './apoio/textoPdf.js';
+import { linhasPdf, semEspacos, textoPdf } from './apoio/textoPdf.js';
 
 // Facturação electrónica, entrega 10: a factura em papel e o código QR, sem base de dados. NIF e nomes inventados.
 
@@ -77,16 +77,27 @@ describe('Nota de crédito e documento que substitui outro', () => {
 
   it.each(['a4', 'talao'])('em %s diz a factura, o motivo e o que lhe faz, e tem onde o cliente assinar', async (formato) => {
     const nota = await texto({ d: NC }, formato);
-    for (const t of ['NOTA DE CRÉDITO', 'NC NCA1/3', 'Anula a factura FR FRA1/42, no que ela ainda valia.', 'Pagamento em duplicado', 'Tomei conhecimento desta nota de crédito.',
+    for (const t of ['NOTA DE CRÉDITO', 'NC NCA1/3', 'Anulação da factura FR FRA1/42, no que ela ainda valia.', 'Pagamento em duplicado', 'Tomei conhecimento desta nota de crédito.',
       'Assinatura do cliente', 'SEM VALOR FISCAL', 'a AGT não tem esta nota de crédito']) expect(nota).toContain(semEspacos(t));
     expect(nota).not.toContain(semEspacos('Multicaixa'));
-    expect(await texto({ d: { ...NC, natureza: 'rectificacao' } }, formato)).toContain(semEspacos('Devolve parte da factura FR FRA1/42.'));
+    // A lei manda escrever «anulação» ou «rectificação» em todas, também na que abate um mês de um adiantamento
+    expect(await texto({ d: { ...NC, natureza: 'rectificacao', referencia_numero: 'FA FAA1/2', mes: '2027-04-01' } }, formato))
+      .toContain(semEspacos('Rectificação da factura de adiantamento FA FAA1/2: abate Abril de 2027, que já tem a sua factura.'));
+    expect(await texto({ d: { ...NC, natureza: 'rectificacao' } }, formato)).toContain(semEspacos('Rectificação da factura FR FRA1/42: devolve parte dela.'));
   });
 
   it.each(['a4', 'talao'])('em %s, a factura nova diz qual substitui, e as outras não dizem nada disso', async (formato) => {
     expect(await texto({ d: { corrige_numero: 'FR FRA1/41' } }, formato)).toContain(semEspacos('Substitui FR FRA1/41, que não foi aceite pela AGT.'));
     const normal = await texto({}, formato);
-    for (const t of ['Substitui', 'Tomei conhecimento', 'Anula a factura']) expect(normal).not.toContain(semEspacos(t));
+    for (const t of ['Substitui', 'Tomei conhecimento', 'Anulação', 'Rectificação']) expect(normal).not.toContain(semEspacos(t));
+  });
+
+  it('no rodapé, um número comprido e a página ficam numa linha só, e o texto fiscal também', async () => {
+    const numero = 'NC NC27SN0QHXBEV10N/123456';
+    const d = paraPdf({ d: { ...NC, numero } });
+    const linhas = linhasPdf(await factura(d)).map(semEspacos);
+    expect(linhas).toContain(semEspacos(`${numero} · Página 1 de 1`));
+    expect(linhas).toContain(semEspacos(d.rodape));
   });
 
   it('cabe numa página de A4, e uma com muitas linhas não parte a assinatura', async () => {

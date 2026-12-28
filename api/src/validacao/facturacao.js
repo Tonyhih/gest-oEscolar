@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { data, texto, uuid } from './comum.js';
-import { DadosFiscais, FiscalidadeRubrica, ImpressaoFiscal, RegrasFiscais } from '../dominio/facturacao/index.js';
+import { DadosFiscais, FiscalidadeRubrica, ImpressaoFiscal, MOTIVO_MAXIMO, RegrasFiscais } from '../dominio/facturacao/index.js';
 
 // Como nos outros esquemas, os campos desconhecidos descartam-se: «ambiente» ou «escolaId» enviados pelo cliente
 // nunca chegam aos casos de uso. A forma do NIF confirma-a o domínio (Nif).
@@ -42,7 +42,7 @@ export const chave = z.object({
   chave: z.string('Cole a chave privada da escola.').trim().min(1, 'Cole a chave privada da escola.').max(20000, 'É texto a mais para ser uma chave.'),
 });
 
-const motivoFiscal = texto(3, 60);
+const motivoFiscal = texto(3, MOTIVO_MAXIMO);
 /** Uma nota de crédito que devolve parte de uma factura: quanto, com IVA, em cada linha. */
 export const notaDeCredito = z.object({
   motivo: motivoFiscal,

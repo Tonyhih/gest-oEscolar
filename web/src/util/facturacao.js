@@ -32,8 +32,8 @@ export const textoSemFactura = ({ motivos }) => `Por facturar: ${motivos.map((m)
 /** O nome do ficheiro: 'factura-FR-FRA1-42.pdf', com «-talao», ou 'nota-credito-NC-NCA1-3.pdf'. */
 export const nomeFactura = (numero, formato) => `${numero.startsWith('NC ') ? 'nota-credito' : 'factura'}-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
 
-/** O motivo de uma nota de crédito vai para a AGT, que não aceita mais do que isto. */
-export const MOTIVO_MAXIMO = 60;
+/** O motivo de uma nota de crédito vai para a AGT, com «Anulação» ou «Rectificação» à frente: ela não aceita mais do que isto. */
+export const MOTIVO_MAXIMO = 46;
 
 /** Em que passo está um documento que ainda não tem resposta da AGT. */
 export const PASSOS = { por_assinar: 'por assinar', por_enviar: 'por enviar', parado: 'parado', enviado: 'enviado, à espera da resposta' };

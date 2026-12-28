@@ -256,7 +256,7 @@ describe('Nota de crédito', () => {
     for (const doc of [factura(), enviado(factura()), rejeitado(factura())]) expect(erro(() => nota(doc))).toMatchObject({ codigo: 'CONFLITO' });
     const doc = valido(factura());
     expect(erro(() => nota(valido(nota(doc))))).toMatchObject({ codigo: 'REGRA' });
-    for (const motivo of ['', '  ', undefined, 'x'.repeat(61)]) expect(erro(() => nota(doc, { motivo }))).toMatchObject({ codigo: 'REGRA' });
+    for (const motivo of ['', '  ', undefined, 'x'.repeat(47)]) expect(erro(() => nota(doc, { motivo }))).toMatchObject({ codigo: 'REGRA' });
     expect(erro(() => nota(doc, { data: '2027-02-04' }))).toMatchObject({ codigo: 'REGRA' });
     expect(erro(() => nota(doc, { anteriores: [nota(valido(factura({ serie: serie('FR', { proximo: 9 }) })))] }))).toBeInstanceOf(TypeError);
   });

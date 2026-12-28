@@ -43,6 +43,6 @@ export class Adiantamento {
   doMes(mes) {
     const partes = this.#factura.resto(this.#notas).filter(({ ordem }) => this.#mesDaLinha[ordem - 1] === mes);
     return { partes, linhas: partes.map(({ ordem, preco = null }) => this.#factura.linhas[ordem - 1].doAdiantamento({ preco, dataServico: mes })),
-      motivo: `Regularização do adiantamento: ${nomeMes(mes.slice(0, 7))}` };
+      motivo: `Regularização do adiantamento, ${nomeMes(mes.slice(0, 7)).replace(' de ', ' ')}` };
   }
 }

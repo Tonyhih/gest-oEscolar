@@ -85,7 +85,7 @@ describe('Os meses de uma factura de adiantamento', () => {
       expect([abate.referencia, abate.natureza, abate.mes]).toEqual([f.numero, 'rectificacao', qual]);
       passadas.push(valido(abate));
     }
-    expect(passadas[0].motivo).toBe('Regularização do adiantamento: Fevereiro de 2027');
+    expect(passadas[0].motivo).toBe('Regularização do adiantamento, Fevereiro 2027');
     expect(passadas[1].linhas).toHaveLength(2); // Março tinha duas cobranças
     expect(f.resto(passadas)).toEqual([]);
     expect(adiantamento(f, passadas).porFacturar('2027-12-31')).toEqual([]);

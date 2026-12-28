@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { Dinheiro } from '../../src/dominio/partilhado/Dinheiro.js';
-import { LinhaFiscal, PrecoUnitario, ProgramaFiscal, TotaisFiscais } from '../../src/dominio/facturacao/index.js';
+import { LinhaFiscal, MOTIVO_MAXIMO, PrecoUnitario, ProgramaFiscal, TotaisFiscais } from '../../src/dominio/facturacao/index.js';
 import { Assinador } from '../../src/infra/facturacao/Assinador.js';
 import { ChavePrivada } from '../../src/infra/facturacao/ChavePrivada.js';
 import { camposDoPrograma } from '../../src/infra/facturacao/camposAgt.js';
@@ -81,7 +81,7 @@ describe('As facturas do PJschool', () => {
 
 describe('Notas de crédito e correcções', () => {
   const uniforme = (preco = 114000) => linha({ codigo: 'U', descricao: 'Uniforme', tipoOperacao: 'TB', imposto: NORMAL, precoBase: PrecoUnitario.semIva(new Dinheiro(preco), 1400) });
-  const nota = (original, linhas, mudar = {}) => factura(linhas, { numero: `NC NCX/${++conta}`, tipo: 'NC', referencia_numero: original.numero, motivo: 'Pagamento anulado', ...mudar });
+  const nota = (original, linhas, mudar = {}) => factura(linhas, { numero: `NC NCX/${++conta}`, tipo: 'NC', referencia_numero: original.numero, natureza: 'anulacao', motivo: 'Pagamento anulado', ...mudar });
 
   it('uma nota debita e diz a factura e o motivo; uma correcção diz o número rejeitado', async () => {
     const f = factura([linha(), uniforme()]);
@@ -90,7 +90,10 @@ describe('Notas de crédito e correcções', () => {
     expect(doc).toMatchObject({ documentType: 'NC', documentStatus: 'N' });
     expect(doc).not.toHaveProperty('rejectedDocumentNo');
     expect(doc.lines.map((l) => [l.debitAmount, l.creditAmount, l.referenceInfo])).toEqual(
-      [1500, 1000].map((v) => [v, undefined, { reference: f.numero, reason: 'Pagamento anulado' }]));
+      [1500, 1000].map((v) => [v, undefined, { reference: f.numero, reason: 'Anulação: Pagamento anulado' }]));
+    const [abate] = JSON.parse(pedido([nota(f, [linha()], { natureza: 'rectificacao', motivo: 'x'.repeat(MOTIVO_MAXIMO) })])).documents;
+    expect(abate.lines[0].referenceInfo.reason).toBe(`Rectificação: ${'x'.repeat(MOTIVO_MAXIMO)}`);
+    expect(abate.lines[0].referenceInfo.reason).toHaveLength(60); // o que a AGT aceita
     expect(await decisoes([f])).toEqual(['V']);
     expect(await decisoes([nc])).toEqual(['V']);
     const [corrigida] = JSON.parse(pedido([factura([linha()], { corrige_numero: 'FR FRX/9' })])).documents;
