@@ -1,0 +1,154 @@
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
+import { anosLectivos } from '@/api/recursos/estrutura.js';
+import { horario as recursoHorario } from '@/api/recursos/academico.js';
+import { useAutenticacao } from '@/stores/autenticacao.js';
+import { useAccao, usePedido } from '@/composables/usePedido.js';
+import { useHorario } from '@/composables/useHorario.js';
+import { DIAS } from '@/dominio/horario/problema.js';
+import EstadoPedido from '@/components/EstadoPedido.vue';
+import MensagemAccao from '@/components/MensagemAccao.vue';
+import GrelhaHorario from '@/components/GrelhaHorario.vue';
+
+// Horário automático (RF119): o director ou um subdirector abre a página e o horário aparece feito, a partir da
+// distribuição dos professores e da carga horária. Pode comparar propostas, fixar aulas e dizer em que dias um
+// professor não pode; o resto refaz-se sozinho. Só fica na base de dados com «Gravar horário».
+const auth = useAutenticacao();
+const h = useHorario();
+const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
+const anoId = ref('');
+watch(() => anos.dados.value, (lista) => { if (!anoId.value) anoId.value = lista.find((a) => a.activo)?.id ?? lista[0]?.id ?? ''; });
+
+const vista = ref('');
+const pedido = usePedido(async () => {
+  if (!anoId.value) return null;
+  // Com alterações por gravar, uma actualização automática (a rede voltou) não as apaga
+  if (h.dados.value?.anoLectivo?.id === anoId.value && h.porGravar.value) return h.dados.value;
+  const r = await recursoHorario.obter({ anoLectivo: anoId.value });
+  h.carregar(r);
+  if (!vistaValida()) vista.value = h.problema.value.turmas.length ? 't0' : '';
+  return r;
+}, { imediato: false });
+watch(anoId, () => { vista.value = ''; pedido.executar(); });
+
+const vistaValida = () => (vista.value[0] === 't' ? indice.value < h.problema.value.turmas.length : vista.value[0] === 'p');
+const indice = computed(() => Number(vista.value.slice(1)));
+const ehProfessor = computed(() => vista.value[0] === 'p');
+const professor = computed(() => (ehProfessor.value ? h.problema.value.professores[indice.value] : null));
+const comAulas = computed(() => {
+  const usados = new Set(h.problema.value.turmas.flatMap((t) => t.disciplinas.map((d) => d.professor)));
+  return h.problema.value.professores.map((p, i) => ({ ...p, i })).filter((p) => usados.has(p.i));
+});
+const desactualizado = computed(() => !h.porGravar.value && h.avaliacao.value && !h.avaliacao.value.valido);
+const podeDistribuir = computed(() => auth.podeVer('distribuicao'));
+const decimal = (n) => n.toFixed(1).replace('.', ',');
+const furos = (n) => `${n} ${n === 1 ? 'furo' : 'furos'}`;
+const resumo = computed(() => {
+  const a = h.avaliacao.value;
+  return [
+    [a.furos, `${a.furos === 1 ? 'tempo' : 'tempos'} de espera entre aulas, somando todos os professores`],
+    [decimal(a.comAulas ? a.dias / a.comAulas : 0), 'dias de escola por professor, em média'],
+    [a.evitarNoFim, a.evitarNoFim === 1 ? 'dia de uma turma acaba em Física ou Química' : 'dias de turmas acabam em Física ou Química'],
+  ];
+});
+
+const accao = useAccao();
+async function gravar() {
+  const r = await accao.correr(() => recursoHorario.gravar(h.corpo(), undefined, { fila: false }), 'Horário gravado.');
+  if (r) { h.porGravar.value = false; h.aviso.value = ''; }
+}
+onBeforeRouteLeave(() => !h.porGravar.value || !h.avaliacao.value?.valido || window.confirm('O horário ainda não foi gravado. Sair sem gravar?'));
+</script>
+
+<template>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-0">Horário</h1>
+      <span class="text-body-secondary small">Feito a partir da distribuição dos professores e da carga horária.</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <label for="h-ano" class="small">Ano lectivo</label>
+      <select id="h-ano" v-model="anoId" class="form-select form-select-sm w-auto" :disabled="h.aGerar.value">
+        <option v-for="a in anos.dados.value" :key="a.id" :value="a.id">{{ a.designacao }}{{ a.activo ? ' (activo)' : '' }}</option>
+      </select>
+    </div>
+  </div>
+  <MensagemAccao :erro="accao.erro.value" :sucesso="accao.sucesso.value" />
+
+  <EstadoPedido :carregando="pedido.carregando.value || anos.carregando.value" :erro="pedido.erro.value ?? anos.erro.value"
+                :vazio="!h.problema.value?.turmas.length" @repetir="anoId ? pedido.executar() : anos.executar()">
+    <template #vazio>
+      Ainda não há disciplinas com professor e carga horária neste ano lectivo.
+      <RouterLink v-if="podeDistribuir" :to="{ name: 'distribuicao' }">Distribuir os professores</RouterLink>
+    </template>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <button type="button" class="btn btn-warning fw-semibold" :disabled="h.aGerar.value || accao.ocupado.value" data-gerar @click="h.gerar()">
+        <span v-if="h.aGerar.value" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        {{ h.aGerar.value ? 'A gerar…' : h.grelha.value ? 'Gerar de novo' : 'Gerar horário' }}</button>
+      <button type="button" class="btn btn-primary" :disabled="!h.porGravar.value || !h.avaliacao.value?.valido || h.aGerar.value || accao.ocupado.value" data-gravar @click="gravar">
+        {{ accao.ocupado.value ? 'A gravar…' : 'Gravar horário' }}</button>
+      <span v-if="h.porGravar.value && h.avaliacao.value?.valido && !h.aGerar.value" class="badge text-bg-warning">por gravar</span>
+      <div class="form-check mb-0 ms-md-auto">
+        <input id="h-sabado" class="form-check-input" type="checkbox" :checked="h.aulasAoSabado.value" :disabled="h.aGerar.value" @change="h.mudarSabado($event.target.checked)" />
+        <label class="form-check-label small" for="h-sabado">As turmas de dia também têm aulas ao sábado de manhã</label>
+      </div>
+    </div>
+
+    <p class="small mb-2" role="status" aria-live="polite" data-aviso>{{ h.aviso.value }}</p>
+    <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>
+      <strong>Não foi possível fazer o horário com estas condições.</strong>
+      <ul class="mb-0"><li v-for="c in h.causas.value" :key="c">{{ c }}</li></ul>
+    </div>
+    <div v-else-if="desactualizado" class="alert alert-warning py-2" role="alert" data-desactualizado>
+      A distribuição, a carga horária ou as turmas mudaram depois de gravar este horário. Carregue em «Gerar de novo».
+    </div>
+    <details v-if="h.problema.value.deFora.length" class="alert alert-warning py-2">
+      <summary>{{ h.problema.value.deFora.length }} {{ h.problema.value.deFora.length === 1 ? 'disciplina ficou' : 'disciplinas ficaram' }} fora do horário</summary>
+      <ul class="mb-1 small"><li v-for="d in h.problema.value.deFora" :key="d.turma + d.disciplina">{{ d.turma }}: {{ d.disciplina }} ({{ d.motivo }})</li></ul>
+      <RouterLink v-if="podeDistribuir" class="small" :to="{ name: 'distribuicao', query: { sem: '1' } }">Abrir a Distribuição</RouterLink>
+    </details>
+
+    <template v-if="h.grelha.value">
+      <div v-if="h.propostas.value.length > 1" class="row g-2 mb-3" role="group" aria-label="Propostas de horário">
+        <div v-for="(p, i) in h.propostas.value" :key="p.nome" class="col-md-4">
+          <button type="button" class="btn w-100 h-100 text-start" :class="i === h.escolhida.value ? 'btn-primary' : 'btn-outline-primary'"
+                  :aria-pressed="i === h.escolhida.value" :disabled="h.aGerar.value" data-proposta @click="h.escolher(i)">
+            <strong class="d-block">{{ p.nome }}</strong>
+            <span class="d-block small">{{ p.texto }}</span>
+            <span class="d-block small">{{ furos(p.avaliacao.furos) }}, {{ decimal(p.avaliacao.dias / p.avaliacao.comAulas) }} dias por professor</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-3 align-items-center mb-2">
+        <label for="h-vista" class="small">Ver</label>
+        <select id="h-vista" v-model="vista" class="form-select form-select-sm w-auto mw-100">
+          <optgroup label="Turmas"><option v-for="(t, i) in h.problema.value.turmas" :key="t.id" :value="`t${i}`">{{ t.designacao }}</option></optgroup>
+          <optgroup label="Professores"><option v-for="p in comAulas" :key="p.id" :value="`p${p.i}`">{{ p.nome }}</option></optgroup>
+        </select>
+        <button v-if="h.nFixas.value" type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" @click="h.soltar()">
+          Soltar {{ h.nFixas.value === 1 ? 'a aula fixa' : `as ${h.nFixas.value} aulas fixas` }}</button>
+      </div>
+      <fieldset v-if="professor" class="d-flex flex-wrap gap-3 mb-2" :disabled="h.aGerar.value" data-dias>
+        <legend class="small float-none w-auto mb-0 fs-6">Pode vir à escola</legend>
+        <div v-for="(dia, d) in DIAS" :key="dia" class="form-check mb-0">
+          <input :id="`h-dia-${d}`" class="form-check-input" type="checkbox" :checked="!h.indisponivel.value[professor.id]?.includes(d + 1)"
+                 @change="h.mudarDia(professor.id, d + 1, $event.target.checked)" />
+          <label class="form-check-label small" :for="`h-dia-${d}`">{{ dia }}</label>
+        </div>
+      </fieldset>
+
+      <GrelhaHorario v-if="vista" :problema="h.problema.value" :grelha="h.grelha.value" :fixas="h.fixas.value" :bloqueada="h.aGerar.value"
+                     :turma="ehProfessor ? -1 : indice" :professor="ehProfessor ? indice : -1" @fixar="h.fixar(indice, $event)" />
+      <p class="small text-body-secondary mt-1">{{ ehProfessor
+        ? 'Desmarque um dia e o horário refaz-se sozinho, a mexer em poucas aulas.'
+        : 'Toque numa aula para a fixar: ao gerar de novo, ela não sai do lugar.' }}</p>
+
+      <dl class="row g-2 mt-2" aria-label="Resumo do horário">
+        <div v-for="[n, texto] in resumo" :key="texto" class="col-md-4"><dt class="h4 mb-0">{{ n }}</dt><dd class="small text-body-secondary mb-0">{{ texto }}</dd></div>
+      </dl>
+    </template>
+  </EstadoPedido>
+</template>

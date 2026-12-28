@@ -17,6 +17,8 @@ const PAGINAS = [
   ['acessos-portal', ['director', 'secretaria', 'subdirector_administrativo']],
   ['matriculas', ['director', 'secretaria', 'subdirector_administrativo']],
   ['distribuicao', ['coordenador', 'director', 'subdirector_pedagogico']],
+  // Horário automático (RF119): o director e os dois subdirectores
+  ['horario', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['turmas', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['turma', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['notas', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],

@@ -101,6 +101,8 @@ const TABELA = [
   ['PUT', '/quadro-honra/especial/fotografias/:id', 'quadroHonraEspecial.gerir', ['director', 'secretaria', 'subdirector_pedagogico']],
   ['DELETE', '/quadro-honra/especial/fotografias/:id', 'quadroHonraEspecial.gerir', ['director', 'secretaria', 'subdirector_pedagogico']],
   ['GET', '/distribuicao', 'distribuicao.gerir', ['coordenador', 'director', 'subdirector_pedagogico']],
+  ['GET', '/horario', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
+  ['PUT', '/horario', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['PUT', '/turmas/:id/atribuicoes', 'distribuicao.gerir', ['coordenador', 'director', 'subdirector_pedagogico']],
   ['GET', '/turmas/:id/direccao', 'direccaoTurma.ver', ['director', 'professor', 'subdirector_pedagogico']],
   ['GET', '/turmas/:id/encarregados', 'encarregadosTurma.ver', ['director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],

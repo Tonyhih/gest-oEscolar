@@ -1,0 +1,109 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { criarContexto, A, B } from './contexto.js';
+
+let ctx, dados;
+beforeAll(async () => {
+  ctx = await criarContexto();
+  dados = (await ctx.como(A.director).get('/horario')).body;
+}, 60000);
+
+/** Um horário válido por construção: cada turma recebe as aulas nos primeiros lugares livres para a turma e o professor. */
+function construir(turmas, sabado = false) {
+  const ocupado = new Set();
+  const hora = (t, l) => (l >= 30 ? 'manha' : t.turno) + l;
+  return turmas.map((t, indice) => {
+    const falta = new Map(t.disciplinas.filter((d) => d.professor && d.carga).map((d) => [d, d.carga]));
+    const lugares = new Map([...falta.keys()].map((d) => [d, []]));
+    const total = [...falta.values()].reduce((a, b) => a + b, 0);
+    // No seed, a 7.ª A e a 9.ª A dividem os mesmos dois professores: só cabem com dias de tamanhos diferentes
+    if (total !== 20) throw new Error('o seed mudou: rever a divisão dos dias');
+    const divisao = sabado && t.turno === 'manha' ? [6, 5, 3, 2, 2, 2] : [6, 6, 4, 2, 2];
+    const porDia = indice % 2 ? divisao : [...divisao].reverse();
+    const vagas = porDia.flatMap((n, dia) => Array.from({ length: n }, (_, h) => ({ l: dia * 6 + h, ultima: h === n - 1, dia })));
+    const por = (i) => {
+      if (i === vagas.length) return true;
+      const { l, ultima, dia } = vagas[i];
+      for (const [d, n] of [...falta].sort((a, b) => b[1] - a[1])) {
+        const k = `${d.professor}:${hora(t, l)}`;
+        if (!n || ocupado.has(k) || (ultima && d.fimDoDia === 'nunca') || lugares.get(d).filter((x) => Math.floor(x / 6) === dia).length === 2) continue;
+        falta.set(d, n - 1); ocupado.add(k); lugares.get(d).push(l);
+        if (por(i + 1)) return true;
+        falta.set(d, n); ocupado.delete(k); lugares.get(d).pop();
+      }
+      return false;
+    };
+    if (!por(0)) throw new Error(`sem horário para ${t.designacao}`);
+    return { turma: t.id, disciplinas: [...lugares].map(([d, l]) => ({ disciplina: d.id, lugares: l })) };
+  });
+}
+const corpo = (extra = {}) => ({ anoLectivo: dados.anoLectivo.id, aulasAoSabado: false, indisponibilidades: [], horarios: construir(dados.turmas), ...extra });
+
+describe('Horário automático (RF119)', { timeout: 60000 }, () => {
+  it('devolve as turmas do ano com a carga, o professor e a regra de cada disciplina', () => {
+    const mat = dados.turmas.flatMap((t) => t.disciplinas).find((d) => d.nome === 'Matemática' && d.professor);
+    expect(mat).toMatchObject({ fimDoDia: 'nunca', extremos: false, sigla: expect.any(String), carga: expect.any(Number) });
+    expect(dados.professores[0]).toEqual({ id: expect.any(String), nome: expect.any(String), indisponivel: [] });
+    expect(dados.turmas.some((t) => /Inicia/.test(t.designacao))).toBe(false);
+  });
+
+  it('grava e devolve o mesmo horário, com o registo na auditoria', async () => {
+    const enviado = corpo();
+    const r = await ctx.como(A.director).put('/horario').send(enviado);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.aulas).toBe(enviado.horarios.flatMap((h) => h.disciplinas).reduce((n, d) => n + d.lugares.length, 0));
+    const lido = (await ctx.como(A.subAdministrativo).get('/horario')).body;
+    const plano = (hs) => hs.flatMap((h) => h.disciplinas.flatMap((d) => d.lugares.map((l) => `${h.turma} ${d.disciplina} ${l}`))).sort();
+    expect(plano(lido.horarios)).toEqual(plano(enviado.horarios));
+    const reg = await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'gravar_horario' ORDER BY criado_em DESC LIMIT 1`);
+    expect(reg.depois.aulas).toBe(r.body.aulas);
+  });
+
+  it('gravar outra vez substitui, e guarda o sábado e os dias dos professores', async () => {
+    const livre = dados.professores.find((p) => !dados.turmas.some((t) => t.disciplinas.some((d) => d.professor === p.id))) ?? null;
+    const envio = corpo({ aulasAoSabado: true, horarios: construir(dados.turmas, true), indisponibilidades: livre ? [{ professor: livre.id, dias: [2, 5] }] : [] });
+    expect((await ctx.como(A.subPedagogico).put('/horario').send(envio)).status).toBe(200);
+    const lido = (await ctx.como(A.director).get('/horario')).body;
+    expect(lido.aulasAoSabado).toBe(true);
+    if (livre) expect(lido.professores.find((p) => p.id === livre.id).indisponivel).toEqual([2, 5]);
+  });
+
+  it('um horário que quebra uma regra é recusado e o gravado fica como estava', async () => {
+    const antes = (await ctx.como(A.director).get('/horario')).body;
+    const mau = corpo();
+    mau.horarios[0].disciplinas[0].lugares.pop();
+    const r = await ctx.como(A.director).put('/horario').send(mau);
+    expect([r.status, r.body.codigo]).toEqual([422, 'REGRA']);
+    expect((await ctx.como(A.director).get('/horario')).body).toEqual(antes);
+  });
+
+  it('aceita pedidos de mais de 100 KB: uma escola com muitas turmas cabe num só', async () => {
+    const r = await ctx.como(A.director).put('/horario').send({ ...corpo(), enchimento: 'x'.repeat(300 * 1024) });
+    expect(r.status).toBe(200);
+  });
+
+  it('só o director e os subdirectores; cada escola vê e grava só o seu', async () => {
+    for (const quem of [A.secretaria, A.adao, B.coordenador]) expect((await ctx.como(quem).get('/horario')).status).toBe(403);
+    const r = await ctx.como(B.director).put('/horario').send(corpo());
+    expect(r.status).toBe(404);
+  });
+
+  it('trocar o professor de uma disciplina não falha quando ele já tem aula a essa hora: a aula sai do horário', async () => {
+    await ctx.como(A.director).put('/horario').send(corpo());
+    const [aula] = await ctx.todos(`SELECT a.turma_id, a.disciplina_id, o.professor_id AS outro FROM aulas a JOIN aulas o
+      ON o.turma_id <> a.turma_id AND o.professor_id <> a.professor_id AND o.ano_lectivo_id = a.ano_lectivo_id
+      AND o.periodo = a.periodo AND o.dia = a.dia AND o.tempo = a.tempo LIMIT 1`);
+    expect(aula, 'o seed precisa de duas turmas no mesmo turno').toBeDefined();
+    const t = dados.turmas.find((x) => x.id === aula.turma_id);
+    const lista = t.disciplinas.filter((d) => d.professor).map((d) => ({ disciplina: d.id, professor: d.id === aula.disciplina_id ? aula.outro : d.professor }));
+    expect((await ctx.como(A.director).put(`/turmas/${t.id}/atribuicoes`).send(lista)).status).toBe(200);
+    const n = await ctx.um('SELECT count(*)::int AS n FROM aulas WHERE turma_id = $1 AND disciplina_id = $2', [t.id, aula.disciplina_id]);
+    expect(n.n).toBeLessThan(t.disciplinas.find((d) => d.id === aula.disciplina_id).carga);
+  });
+
+  it('mudar o turno da turma apaga-lhe as aulas', async () => {
+    const t = dados.turmas.find((x) => x.disciplinas.some((d) => d.professor && d.carga));
+    const r = await ctx.como(A.director).patch(`/turmas/${t.id}`).send({ turno: t.turno === 'tarde' ? 'manha' : 'tarde' });
+    expect(r.status).toBe(200);
+    expect((await ctx.um('SELECT count(*)::int AS n FROM aulas WHERE turma_id = $1', [t.id])).n).toBe(0);
+  });
+});

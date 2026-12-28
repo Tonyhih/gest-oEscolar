@@ -35,7 +35,7 @@ export class PerfilDirector extends PerfilEquipa {
       // Só o director
       'utilizadores.gerir', 'auditoria.ver', 'anosLectivos.activar', 'escola.autorizarTurmas',
       // Direcção pedagógica
-      'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'turmas.gerir', 'professores.ver',
+      'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'horario.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
       'notas.lancar', 'exames.lancar', 'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir',
       'conselho.gerir', 'conselho.reabrir', 'conselho.libertar', 'faltas.verTurma', 'faltas.anular',
@@ -50,7 +50,7 @@ export class PerfilDirector extends PerfilEquipa {
   paginas() {
     return [
       ...super.paginas(), 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal', 'matriculas',
-      'distribuicao', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
+      'distribuicao', 'horario', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
       'acompanhamento', 'pedidos-documentos', 'conselhos',
       // Passo 6 de «Criar uma turma»: as folhas de acesso ao portal de uma turma (mesmas acções da página da turma)
       'credenciais',
@@ -65,7 +65,7 @@ export class PerfilSubdirectorPedagogico extends PerfilEquipa {
   accoes() {
     return [
       ...super.accoes(),
-      'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'turmas.gerir', 'professores.ver',
+      'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'horario.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
       'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir', 'conselho.gerir', 'conselho.reabrir', 'conselho.libertar',
       'faltas.verTurma', 'faltas.anular', 'estagios.gerir', 'estagios.tfc', 'painel.ver', 'acompanhamento.ver',
@@ -74,7 +74,7 @@ export class PerfilSubdirectorPedagogico extends PerfilEquipa {
   }
   paginas() {
     return [
-      ...super.paginas(), 'configuracao', 'alunos', 'distribuicao', 'faltas', 'quadro-honra-especial', 'estagios',
+      ...super.paginas(), 'configuracao', 'alunos', 'distribuicao', 'horario', 'faltas', 'quadro-honra-especial', 'estagios',
       'acompanhamento', 'conselhos',
     ];
   }
@@ -87,7 +87,7 @@ export class PerfilSubdirectorAdministrativo extends PerfilEquipa {
   accoes() {
     return [
       ...super.accoes(),
-      'alunos.gerir', 'encarregados.gerir', 'matriculas.ver', 'matriculas.gerir', 'turmas.gerir',
+      'alunos.gerir', 'encarregados.gerir', 'matriculas.ver', 'matriculas.gerir', 'turmas.gerir', 'horario.gerir',
       'professores.ver', 'professores.gerir', 'encarregadosTurma.ver', 'estagios.gerir', 'inicioEscola.ver',
       'escola.editar', 'documentos.emitir', 'historico.gerir', 'pedidosDocumentos.gerir',
       'financas.ver', 'financas.registar', 'financas.anular', 'rubricas.gerir',
@@ -98,7 +98,7 @@ export class PerfilSubdirectorAdministrativo extends PerfilEquipa {
   paginas() {
     return [
       ...super.paginas(), 'configuracao', 'alunos', 'acessos-portal', 'matriculas', 'pagamentos', 'estagios',
-      'pedidos-documentos',
+      'pedidos-documentos', 'horario',
     ];
   }
 }

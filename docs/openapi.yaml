@@ -1820,6 +1820,34 @@ paths:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
       responses:
         '200': { description: '{ turmas: [{ id, designacao, disciplinas: [{ id, sigla, nome, chave, carga, professor }] }], professores: [{ id, nome, estado, disciplinas }] }. O coordenador vê só as turmas dos cursos que coordena. Grava-se com PUT /turmas/{id}/atribuicoes' }
+  /horario:
+    get:
+      tags: [Turmas e matrículas]
+      summary: 'Horário automático: turmas do ano com a carga, o professor e as regras de cada disciplina; professores com os dias em que não podem; horário gravado (RF119) – DE, SP, SA'
+      parameters:
+        - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
+      responses:
+        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }] }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    put:
+      tags: [Turmas e matrículas]
+      summary: Gravar o horário do ano inteiro (RF119) – DE, SP, SA. Substitui o anterior; tudo ou nada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anoLectivo, aulasAoSabado, indisponibilidades, horarios]
+              properties:
+                anoLectivo: { $ref: '#/components/schemas/Uuid' }
+                aulasAoSabado: { type: boolean }
+                indisponibilidades: { type: array, items: { type: object, properties: { professor: { $ref: '#/components/schemas/Uuid' }, dias: { type: array, items: { type: integer, minimum: 1, maximum: 6 } } } } }
+                horarios: { type: array, items: { type: object, properties: { turma: { $ref: '#/components/schemas/Uuid' }, disciplinas: { type: array, items: { type: object, properties: { disciplina: { $ref: '#/components/schemas/Uuid' }, lugares: { type: array, items: { type: integer, minimum: 0, maximum: 35 } } } } } } } }
+      responses:
+        '200': { description: '{ turmas, aulas }: quantas ficaram no horário' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

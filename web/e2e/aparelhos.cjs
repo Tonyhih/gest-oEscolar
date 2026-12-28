@@ -18,7 +18,7 @@ const passos = [];
 const ok = (m) => { passos.push(m); console.log(`OK  ${m}`); };
 
 const CONTAS = {
-  director: { conta: '1011', paginas: ['', 'turmas', 'alunos', 'utilizadores', 'configuracao', 'pagamentos', 'auditoria', 'distribuicao'] },
+  director: { conta: '1011', paginas: ['', 'turmas', 'alunos', 'utilizadores', 'configuracao', 'pagamentos', 'auditoria', 'distribuicao', 'horario'] },
   professor: { conta: '1016', paginas: ['', 'turmas', 'lancar-notas', 'sem-internet', 'perfil'] },
   secretaria: { conta: '1014', paginas: ['', 'alunos', 'pagamentos', 'matriculas'] },
 };

@@ -15,6 +15,13 @@ export const professores = {
   auditoria: (...resto) => api.get('/professores/eu/auditoria', ...resto),
 };
 
+export const horario = {
+  /** As turmas, os professores e o horário gravado (query: anoLectivo). */
+  obter: (...resto) => api.get('/horario', ...resto),
+  /** Grava o horário do ano inteiro. */
+  gravar: (...resto) => api.put('/horario', ...resto),
+};
+
 export const acompanhamento = {
   /** O acompanhamento da escola num trimestre (query: trimestre). */
   obter: (...resto) => api.get('/acompanhamento', ...resto),
@@ -75,6 +82,8 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu"],
   ["get", "/distribuicao"],
   ["get", "/professores/eu/auditoria"],
+  ["get", "/horario"],
+  ["put", "/horario"],
   ["get", "/acompanhamento"],
   ["post", "/acompanhamento/lembretes"],
   ["ficheiro", "/acompanhamento/aproveitamento/pdf"],

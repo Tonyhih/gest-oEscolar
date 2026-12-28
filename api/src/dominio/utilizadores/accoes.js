@@ -22,6 +22,7 @@ export const ACCOES = Object.freeze({
   'anosLectivos.activar': 'Activar o ano lectivo',
   'cursos.gerir': 'Criar e alterar cursos, disciplinas e planos curriculares',
   'distribuicao.gerir': 'Distribuir os professores pelas disciplinas e turmas',
+  'horario.gerir': 'Gerar e gravar o horário das turmas',
   'turmas.gerir': 'Criar, alterar e apagar turmas',
   // Pessoas
   'alunos.ver': 'Ver a lista e a ficha dos alunos',

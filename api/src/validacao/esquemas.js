@@ -256,6 +256,17 @@ export const actualizarTurma = z.object({
 export const filtroTurmas = z.object({ anoLectivo: uuid.optional(), classe: uuid.optional(), turno: turno.optional() });
 export const filtroDistribuicao = z.object({ anoLectivo: uuid.optional() });
 export const atribuicoes = z.array(z.object({ disciplina: uuid, professor: uuid }));
+// Horário automático: um lugar é a posição na semana, de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo)
+export const filtroHorario = z.object({ anoLectivo: uuid.optional() });
+export const horario = z.object({
+  anoLectivo: uuid,
+  aulasAoSabado: z.boolean(),
+  indisponibilidades: z.array(z.object({ professor: uuid, dias: z.array(z.number().int().min(1).max(6)).max(6) })).max(1000),
+  horarios: z.array(z.object({
+    turma: uuid,
+    disciplinas: z.array(z.object({ disciplina: uuid, lugares: z.array(z.number().int().min(0).max(35)).max(36) })).max(40),
+  })).max(300),
+});
 
 export const matricula = z.object({ aluno: uuid, turma: uuid });
 // Sem telemóvel: o acesso ao portal é um utilizador gerado (n.º de processo do educando + dois algarismos)

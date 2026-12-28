@@ -70,6 +70,8 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
         ...item('mapa-geral', 'Mapa geral'),
         // Distribuição dos professores pelas disciplinas e turmas
         ...foraDosPassos('distribuicao', 'Distribuição'),
+        // Horário automático das turmas (director e subdirectores)
+        ...item('horario', 'Horário'),
         // Acesso mestre: o director liga-o para alterar as notas de qualquer turma
         ...item('mestre', 'Acesso mestre'),
         // O que mudou nas mini-pautas do professor

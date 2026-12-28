@@ -1,0 +1,13 @@
+import { casosDeUsoHorario } from '../aplicacao/horario/index.js';
+
+/** Controller do horário automático (RF119): lê o pedido validado, chama o caso de uso e responde. */
+export class HorarioController {
+  #casos;
+
+  /** @param {{ casosDeUso?: typeof casosDeUsoHorario }} [dependencias] */
+  constructor({ casosDeUso = casosDeUsoHorario } = {}) { this.#casos = casosDeUso; }
+
+  obter = async (req, res) => { res.json(await this.#casos(req.bd).obter.executar(req.utilizador, req.dados.query)); };
+
+  gravar = async (req, res) => { res.json(await this.#casos(req.bd).gravar.executar(req.utilizador, req.dados.body)); };
+}

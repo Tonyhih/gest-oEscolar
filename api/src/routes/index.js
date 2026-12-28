@@ -34,6 +34,7 @@ import { rotasFaltas } from './faltas.js';
 import { rotasEstrutura } from './estrutura.js';
 import { EstruturaController } from '../controladores/EstruturaController.js';
 import { rotasTurmas } from './turmas.js';
+import { rotasHorario } from './horario.js';
 import { TurmasController } from '../controladores/TurmasController.js';
 import { rotasDocumentos, rotaReimpressao } from './documentos.js';
 import { DocumentosController } from '../controladores/DocumentosController.js';
@@ -102,6 +103,7 @@ export function criarRotas(config) {
   // ---------------------------------------------------------- Turmas e matrículas
   const QH = new QuadroHonraController();
   rotasTurmas(r, { auth, escola, controller: TC });
+  rotasHorario(r, { auth });
   r.delete('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId }), AC.turma);
   // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
   r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), QH.daEscola);

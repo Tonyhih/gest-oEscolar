@@ -67,6 +67,8 @@ export const rotas = [
     meta: { restrita: true, titulo: 'Credenciais' } },
   { path: '/distribuicao', name: 'distribuicao', component: () => import('@/views/DistribuicaoView.vue'),
     meta: { restrita: true, titulo: 'Distribuição' } },
+  { path: '/horario', name: 'horario', component: () => import('@/views/HorarioView.vue'),
+    meta: { restrita: true, titulo: 'Horário' } },
   { path: '/turmas', name: 'turmas', component: () => import('@/views/TurmasView.vue'), meta: { restrita: true, titulo: 'Turmas' } },
   { path: '/turmas/:id', name: 'turma', component: () => import('@/views/TurmaView.vue'), props: true,
     meta: { restrita: true, titulo: 'Turma' } },

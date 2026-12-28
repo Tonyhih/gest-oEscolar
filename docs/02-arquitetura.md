@@ -299,6 +299,8 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET | `/distribuicao?anoLectivo=` | DE, SP, CO¹ | RF103 | 200 |
+| GET | `/horario?anoLectivo=` | DE, SP, SA | RF119 | 200 |
+| PUT | `/horario` | DE, SP, SA | RF119 | 200 |
 | PUT | `/escola/autorizacao-turmas` | DE | RF102 | 200, 400 |
 | POST | `/utilizadores/importar` | DE | RF101 | 201 (criados e recusadas), 400 |
 

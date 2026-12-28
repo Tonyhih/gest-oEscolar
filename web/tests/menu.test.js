@@ -19,7 +19,7 @@ describe('menu lateral', () => {
     expect(grupos.map((g) => g.titulo)).toEqual([null, 'Criar uma turma', 'Avaliação', 'Secretaria', 'Conta', 'Escola']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
     // Distribuição e Matrículas passaram para «Criar uma turma»
-    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Conselho de notas', 'Acesso mestre']);
+    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Conselho de notas', 'Horário', 'Acesso mestre']);
     expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Pagamentos', 'Documentos', 'Estágios']);
     expect(grupos[4].itens.map((i) => i.texto)).toEqual(['Perfil']);
     expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
