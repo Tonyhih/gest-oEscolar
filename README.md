@@ -31,6 +31,7 @@ Projecto final de Desenvolvimento Web Avançado. É uma plataforma web para **v�
 | Resumo do MVP | [docs/07-funcionalidades.md](docs/07-funcionalidades.md) | Actualizado |
 | 8. Arquitectura-alvo (MVC com POO, isolamento, escala) | [docs/08-arquitectura-alvo.md](docs/08-arquitectura-alvo.md) | Aprovado |
 | 9. Teste de carga (fase 0: 3000 professores a lançar notas) | [docs/09-teste-de-carga.md](docs/09-teste-de-carga.md) | Concluído |
+| 11. Cópias de segurança da base de dados | [docs/11-copias-de-seguranca.md](docs/11-copias-de-seguranca.md) | Em revisão |
 
 ## Experimentar já (sem instalar o PostgreSQL)
 

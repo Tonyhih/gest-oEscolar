@@ -1,0 +1,132 @@
+name: Cópia diária da base de dados
+
+# Faz todos os dias uma cópia da base de dados do Neon, cifra-a com a chave pública do responsável
+# e guarda-a no Cloudflare R2. Só quem tem a chave privada consegue abrir a cópia.
+# Guarda as 30 cópias diárias mais recentes e uma cópia por mês dos últimos 12 meses.
+# Configuração e reposição: docs/11-copias-de-seguranca.md
+on:
+  schedule:
+    - cron: '0 2 * * *' # 02:00 UTC, 3h em Luanda
+  workflow_dispatch: # para testar à mão (Actions → Cópia diária da base de dados → Run workflow)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-bd
+  cancel-in-progress: false
+
+env:
+  R2_BUCKET: pjschool-copias
+  DIARIAS_A_GUARDAR: 30
+  MENSAIS_A_GUARDAR: 12
+
+jobs:
+  copia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # O R2 não precisa das somas de verificação novas do aws cli
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - name: Confirmar que os segredos estão definidos
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          falta=0
+          for nome in BACKUP_DATABASE_URL BACKUP_AGE_RECIPIENT R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!nome}" ]; then echo "::error::Falta o segredo $nome (ver docs/11-copias-de-seguranca.md)"; falta=1; fi
+          done
+          case "$BACKUP_AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::BACKUP_AGE_RECIPIENT tem de ser a chave pública (começa por age1). Nunca ponha aqui a chave privada."; falta=1 ;;
+          esac
+          case "$BACKUP_DATABASE_URL" in
+            *-pooler.*) echo "::error::BACKUP_DATABASE_URL usa o pooler do Neon. Use a ligação directa (sem -pooler no endereço)."; falta=1 ;;
+          esac
+          exit $falta
+
+      - name: Instalar o pg_dump 18 (igual ao Postgres do Neon) e o age
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq postgresql-client-18 age > /dev/null
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Fazer a cópia e cifrá-la
+        id: copia
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          pg_dump --version
+          nome="pjschool-$(date -u +%Y-%m-%d-%H%M).dump.age"
+          cd "$RUNNER_TEMP"
+          # A cópia sem cifra nunca é escrita em disco: o pg_dump passa pelo tee para o age (cifra)
+          # e para o pg_restore --list (confirma que a cópia é legível e conta as tabelas).
+          # O Neon faz manutenção à quinta entre as 02:00 e as 03:00 UTC: tenta até 3 vezes.
+          for tentativa in 1 2 3; do
+            rm -f fifo "$nome" lista.txt
+            mkfifo fifo
+            age --recipient "$BACKUP_AGE_RECIPIENT" --output "$nome" < fifo &
+            pid_age=$!
+            if pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" \
+                 | tee fifo | pg_restore --list > lista.txt && wait "$pid_age"; then
+              break
+            fi
+            wait "$pid_age" 2>/dev/null || true
+            if [ "$tentativa" = 3 ]; then echo "::error::A cópia falhou 3 vezes."; exit 1; fi
+            echo "::warning::Tentativa $tentativa falhou. Nova tentativa daqui a 5 minutos."
+            sleep 300
+          done
+          rm -f fifo
+          tabelas=$(grep -c ' TABLE DATA ' lista.txt || true)
+          rm -f lista.txt
+          tamanho=$(stat -c %s "$nome")
+          if [ "$tabelas" -lt 1 ] || [ "$tamanho" -lt 1024 ]; then
+            echo "::error::A cópia parece vazia ($tabelas tabelas, $tamanho bytes)."; exit 1
+          fi
+          echo "Cópia cifrada: $nome ($(numfmt --to=iec "$tamanho"), dados de $tabelas tabelas)"
+          echo "nome=$nome" >> "$GITHUB_OUTPUT"
+
+      - name: Enviar para o Cloudflare R2
+        env:
+          NOME: ${{ steps.copia.outputs.nome }}
+        run: |
+          set -euo pipefail
+          r2() { aws --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" "$@"; }
+          r2 s3 cp --only-show-errors "$RUNNER_TEMP/$NOME" "s3://$R2_BUCKET/diarias/$NOME"
+          rm -f "$RUNNER_TEMP/$NOME"
+          echo "Guardada em diarias/$NOME"
+          # Uma cópia por mês: a primeira que correr bem em cada mês fica também em mensais/
+          mes=$(date -u +%Y-%m)
+          existentes=$(r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "mensais/pjschool-$mes" --query 'KeyCount' --output text)
+          if [ "$existentes" = "0" ]; then
+            r2 s3 cp --only-show-errors "s3://$R2_BUCKET/diarias/$NOME" "s3://$R2_BUCKET/mensais/$NOME"
+            echo "Guardada também como cópia mensal de $mes"
+          fi
+
+      - name: Apagar as cópias antigas
+        run: |
+          set -euo pipefail
+          r2() { aws --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" "$@"; }
+          limpar() {
+            local pasta=$1 guardar=$2
+            local chaves
+            chaves=$(r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "$pasta/" --query 'Contents[].Key' --output text \
+              | tr '\t' '\n' | grep -v -e '^None$' -e '^$' || true)
+            # Os nomes têm a data, por isso a ordem alfabética é a ordem do tempo
+            printf '%s\n' "$chaves" | { grep . || true; } | sort -r | tail -n +"$((guardar + 1))" | while read -r chave; do
+              r2 s3 rm --only-show-errors "s3://$R2_BUCKET/$chave"
+              echo "Apagada $chave"
+            done
+          }
+          limpar diarias "$DIARIAS_A_GUARDAR"
+          limpar mensais "$MENSAIS_A_GUARDAR"
+          echo "Cópias guardadas: $(r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix diarias/ --query 'KeyCount' --output text) diárias, $(r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix mensais/ --query 'KeyCount' --output text) mensais"

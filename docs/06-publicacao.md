@@ -112,6 +112,9 @@ Abra https://github.com/Tonyhih/gest-oEscolar/pull/1, confirme que os testes est
 ## 4. Operação
 
 ### Cópias de segurança (RNF11)
+> Desde Dezembro de 2026, a cópia é diária e automática, cifrada e guardada no Cloudflare R2: ver
+> [11-copias-de-seguranca.md](11-copias-de-seguranca.md). O script manual abaixo continua a servir para uma cópia pontual.
+
 - **Todas as semanas**, no seu computador:
   ```bash
   DATABASE_URL='…' ./api/scripts/copia-seguranca.sh
