@@ -9,6 +9,7 @@ import { useHorario } from '@/composables/useHorario.js';
 import { DIAS } from '@/dominio/horario/problema.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import IconeMenu from '@/components/IconeMenu.vue';
 import GrelhaHorario from '@/components/GrelhaHorario.vue';
 
 // Horário automático (RF119): o director ou um subdirector abre a página e o horário aparece feito, a partir da
@@ -58,6 +59,14 @@ async function gravar() {
   const r = await accao.correr(() => recursoHorario.gravar(h.corpo(), undefined, { fila: false }), 'Horário gravado.');
   if (r) { h.porGravar.value = false; h.aviso.value = ''; }
 }
+// O PDF sai do horário gravado: com alterações por gravar, primeiro grava-se
+const nomeFicheiro = (s) => s.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const pdf = (so) => {
+  const actual = ehProfessor.value ? professor.value : h.problema.value.turmas[indice.value];
+  const plural = ehProfessor.value ? 'professores' : 'turmas';
+  return accao.correr(() => recursoHorario.pdf(`horario-${so ? nomeFicheiro(actual.nome ?? actual.designacao) : plural}.pdf`,
+    { anoLectivo: anoId.value, vista: plural, ...(so ? { id: actual.id } : {}) }));
+};
 onBeforeRouteLeave(() => !h.porGravar.value || !h.avaliacao.value?.valido || window.confirm('O horário ainda não foi gravado. Sair sem gravar?'));
 </script>
 
@@ -130,6 +139,15 @@ onBeforeRouteLeave(() => !h.porGravar.value || !h.avaliacao.value?.valido || win
         </select>
         <button v-if="h.nFixas.value" type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" @click="h.soltar()">
           Soltar {{ h.nFixas.value === 1 ? 'a aula fixa' : `as ${h.nFixas.value} aulas fixas` }}</button>
+        <div class="d-flex flex-wrap gap-2 align-items-center ms-md-auto" data-pdf>
+          <span v-if="h.porGravar.value" class="small text-body-secondary">Grave o horário para o imprimir.</span>
+          <template v-else>
+            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2" :disabled="h.aGerar.value || accao.ocupado.value" @click="pdf(true)">
+              <IconeMenu nome="imprimir" :tamanho="16" />{{ ehProfessor ? 'PDF deste professor' : 'PDF desta turma' }}</button>
+            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2" :disabled="h.aGerar.value || accao.ocupado.value" @click="pdf(false)">
+              <IconeMenu nome="imprimir" :tamanho="16" />{{ ehProfessor ? 'PDF de todos os professores' : 'PDF de todas as turmas' }}</button>
+          </template>
+        </div>
       </div>
       <fieldset v-if="professor" class="d-flex flex-wrap gap-3 mb-2" :disabled="h.aGerar.value" data-dias>
         <legend class="small float-none w-auto mb-0 fs-6">Pode vir à escola</legend>

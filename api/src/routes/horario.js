@@ -6,9 +6,10 @@ import { HorarioController } from '../controladores/HorarioController.js';
 /**
  * Rotas do horário automático (RF119).
  * @param {import('express').Router} r
- * @param {{ auth: Function, controller?: HorarioController }} opcoes
+ * @param {{ auth: Function, caro: Function, controller?: HorarioController }} opcoes
  */
-export function rotasHorario(r, { auth, controller: H = new HorarioController() }) {
+export function rotasHorario(r, { auth, caro, controller: H = new HorarioController() }) {
   r.get('/horario', auth, pode('horario.gerir'), v({ query: E.filtroHorario }), H.obter);
+  r.get('/horario/pdf', auth, pode('horario.gerir'), v({ query: E.horarioPdf }), caro, H.pdf);
   r.put('/horario', auth, pode('horario.gerir'), v({ body: E.horario }), H.gravar);
 }

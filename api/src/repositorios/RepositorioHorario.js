@@ -49,7 +49,7 @@ export class ConsultasHorario {
   }
 
   aulas(ids) {
-    return this.#q('SELECT turma_id, dia, tempo, disciplina_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, dia, tempo', [ids]);
+    return this.#q('SELECT turma_id, dia, tempo, disciplina_id, professor_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, dia, tempo', [ids]);
   }
 
   gravarSabado(escolaId, sim) {

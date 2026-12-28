@@ -1827,7 +1827,7 @@ paths:
       parameters:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
       responses:
-        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }] }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
+        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, sala, directorTurma, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }] }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
     put:
       tags: [Turmas e matrículas]
@@ -1846,6 +1846,18 @@ paths:
                 horarios: { type: array, items: { type: object, properties: { turma: { $ref: '#/components/schemas/Uuid' }, disciplinas: { type: array, items: { type: object, properties: { disciplina: { $ref: '#/components/schemas/Uuid' }, lugares: { type: array, items: { type: integer, minimum: 0, maximum: 35 } } } } } } } }
       responses:
         '200': { description: '{ turmas, aulas }: quantas ficaram no horário' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /horario/pdf:
+    get:
+      tags: [Turmas e matrículas]
+      summary: Horário gravado em PDF A4 deitado, uma folha por turma ou por professor (RF119) – DE, SP, SA
+      parameters:
+        - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
+        - { name: vista, in: query, required: true, schema: { type: string, enum: [turmas, professores] } }
+        - { name: id, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Só a folha desta turma ou deste professor' }
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
   /turmas/{id}/atribuicoes:

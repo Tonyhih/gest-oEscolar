@@ -10,4 +10,9 @@ export class HorarioController {
   obter = async (req, res) => { res.json(await this.#casos(req.bd).obter.executar(req.utilizador, req.dados.query)); };
 
   gravar = async (req, res) => { res.json(await this.#casos(req.bd).gravar.executar(req.utilizador, req.dados.body)); };
+
+  pdf = async (req, res) => {
+    const buffer = await this.#casos(req.bd).pdf.executar(req.utilizador, req.dados.query);
+    res.type('application/pdf').attachment('horario.pdf').send(buffer);
+  };
 }

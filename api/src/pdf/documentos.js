@@ -18,4 +18,5 @@ export {
   listaCredenciais,
   relatorioFinanceiro,
   boletim,
+  horario,
 } from './documentos/catalogo.js';

@@ -103,7 +103,7 @@ export function criarRotas(config) {
   // ---------------------------------------------------------- Turmas e matrículas
   const QH = new QuadroHonraController();
   rotasTurmas(r, { auth, escola, controller: TC });
-  rotasHorario(r, { auth });
+  rotasHorario(r, { auth, caro });
   r.delete('/turmas/:id', auth, pode('turmas.gerir'), v({ params: paramsId }), AC.turma);
   // Quadro de honra (médias de 15 ou mais) nos inícios da escola e do professor
   r.get('/quadro-honra', ...escola, v({ query: E.queryQuadroHonra }), QH.daEscola);

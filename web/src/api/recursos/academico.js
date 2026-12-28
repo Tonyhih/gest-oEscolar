@@ -20,6 +20,8 @@ export const horario = {
   obter: (...resto) => api.get('/horario', ...resto),
   /** Grava o horário do ano inteiro. */
   gravar: (...resto) => api.put('/horario', ...resto),
+  /** O horário gravado em PDF (nome do ficheiro, query: anoLectivo, vista, id). */
+  pdf: (...resto) => descarregar('/horario/pdf', ...resto),
 };
 
 export const acompanhamento = {
@@ -84,6 +86,7 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu/auditoria"],
   ["get", "/horario"],
   ["put", "/horario"],
+  ["ficheiro", "/horario/pdf"],
   ["get", "/acompanhamento"],
   ["post", "/acompanhamento/lembretes"],
   ["ficheiro", "/acompanhamento/aproveitamento/pdf"],

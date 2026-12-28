@@ -91,6 +91,7 @@ Os cálculos são feitos na base de dados com números exactos, o que evita o er
   - Compara três propostas, vê-se por turma ou por professor, e tocar numa aula fixa-a.
   - Na vista de um professor, desmarcar um dia refaz o horário a mexer em poucas aulas.
   - Se não couber, a página diz a causa (por exemplo, um professor com mais tempos do que os dias permitem).
+  - **PDF** do horário gravado, para afixar: uma turma ou um professor, ou todos num só ficheiro (uma folha cada).
   - Se a distribuição ou a carga mudarem depois de gravar, avisa que é preciso gerar de novo. Mudar o turno de uma turma apaga as aulas dela.
 - **Quem cria turmas:** o director autoriza (ou não) cada subdirector a criar turmas, em Turmas. Ligado por omissão.
 

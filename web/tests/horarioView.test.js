@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
-const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn() }));
+const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn() }));
 vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
 vi.mock('@/api/recursos/academico.js', () => ({ horario: falsos }));
 vi.mock('vue-router', async (original) => ({ ...(await original()), onBeforeRouteLeave: () => {} }));
@@ -103,6 +103,20 @@ describe('página Horário (RF119)', () => {
     const mudou = dados({ horarios });
     mudou.turmas[0].disciplinas[4].professor = 'c';
     expect((await abrir(mudou)).find('[data-desactualizado]').exists()).toBe(true);
+  });
+
+  it('o PDF só aparece com o horário gravado: uma folha ou todas, por turma ou por professor', async () => {
+    const w = await abrir();
+    expect(w.find('[data-pdf]').text()).toBe('Grave o horário para o imprimir.');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    await w.findAll('[data-pdf] button')[0].trigger('click');
+    await assentar();
+    expect(falsos.pdf).toHaveBeenLastCalledWith('horario-7-A-Manha.pdf', { anoLectivo: 'ano', vista: 'turmas', id: 't1' });
+    await w.find('#h-vista').setValue('p1');
+    await w.findAll('[data-pdf] button')[1].trigger('click');
+    await assentar();
+    expect(falsos.pdf).toHaveBeenLastCalledWith('horario-professores.pdf', { anoLectivo: 'ano', vista: 'professores' });
   });
 
   it('sem nada para pôr no horário, leva à Distribuição', async () => {

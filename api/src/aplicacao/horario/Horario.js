@@ -1,11 +1,14 @@
 import { naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
-import { RegrasHorario, SABADO, TEMPOS_POR_DIA } from '../../dominio/horario/index.js';
+import { FolhasHorario, RegrasHorario, SABADO, TEMPOS_POR_DIA } from '../../dominio/horario/index.js';
 import { ApresentadorTurma } from '../../vistas/turmas/ApresentadorTurma.js';
 
-/** Base dos casos de uso do horário. Dependência: repositorio (RepositorioHorario da ligação do pedido). */
+/**
+ * Base dos casos de uso do horário. Dependências: repositorio (RepositorioHorario da ligação do pedido); para o PDF,
+ * também ligacao, cabecalho { dadosEscola }, pdf { horario } e relogio { hoje }.
+ */
 class CasoDeUsoHorario {
-  constructor({ repositorio }) { this.repositorio = repositorio; }
+  constructor({ repositorio, ligacao, cabecalho, pdf, relogio }) { Object.assign(this, { repositorio, ligacao, cabecalho, pdf, relogio }); }
 
   /** As turmas do ano com as disciplinas do plano, a carga, o professor e o que a disciplina pede ao horário. */
   async turmasComPlano(consultas, escolaId, anoId) {
@@ -13,7 +16,7 @@ class CasoDeUsoHorario {
     const plano = turmas.length ? await consultas.plano(turmas.map((t) => t.id)) : [];
     const porTurma = new Map(turmas.map((t) => [t.id, []]));
     for (const { turma, ...d } of plano) porTurma.get(turma).push({ ...d, ...RegrasHorario.daDisciplina(d.nome) });
-    return turmas.map((t) => ({ id: t.id, designacao: t.designacao, turno: t.turno, disciplinas: porTurma.get(t.id) }));
+    return turmas.map((t) => ({ id: t.id, designacao: t.designacao, turno: t.turno, sala: t.sala, directorTurma: t.directorTurmaNome, disciplinas: porTurma.get(t.id) }));
   }
 }
 
@@ -69,5 +72,29 @@ export class GravarHorario extends CasoDeUsoHorario {
       }));
       return { turmas: new Set(aulas.map((a) => a.turma)).size, aulas: aulas.length };
     });
+  }
+}
+
+/** O horário gravado em PDF: uma folha por turma ou por professor (todas, ou só a do id). Fica na auditoria. */
+export class HorarioPdf extends CasoDeUsoHorario {
+  async executar(u, { anoLectivo, vista, id }) {
+    const c = this.repositorio.consultas;
+    const ano = await c.ano(u.escolaId, anoLectivo);
+    if (!ano) throw naoEncontrado('Ano lectivo');
+    const turmas = await this.turmasComPlano(c, u.escolaId, ano.id);
+    const professores = await c.professores(u.escolaId);
+    const deProfessor = vista === 'professores';
+    const pedido = id && (deProfessor ? professores : turmas).find((x) => x.id === id);
+    if (id && !pedido) throw naoEncontrado(deProfessor ? 'Professor' : 'Turma');
+    const aulas = (turmas.length ? await c.aulas(turmas.map((t) => t.id)) : []).filter((a) => a.tempo <= TEMPOS_POR_DIA)
+      .map((a) => ({ turma: a.turma_id, dia: a.dia, tempo: a.tempo, disciplina: a.disciplina_id, professor: a.professor_id }));
+    const todas = new FolhasHorario({ turmas, professores, aulas });
+    const folhas = deProfessor ? todas.porProfessor(id) : todas.porTurma(id);
+    if (!folhas.length) throw regra('Ainda não há aulas gravadas para imprimir. Grave primeiro o horário.');
+    await this.repositorio.publicar(new DadosAlterados(u, {
+      entidade: 'ano_lectivo', entidadeId: ano.id, accao: 'exportar_horario', depois: { vista, folhas: folhas.length },
+    }));
+    const titulo = `Horário ${id ? folhas[0].titulo : deProfessor ? 'dos professores' : 'das turmas'} ${ano.designacao}`;
+    return this.pdf.horario({ titulo, folhas, anoLectivo: ano.designacao, hoje: this.relogio.hoje(), escola: await this.cabecalho.dadosEscola(this.ligacao, u.escolaId) });
   }
 }

@@ -39,10 +39,13 @@ function construir(turmas, sabado = false) {
 const corpo = (extra = {}) => ({ anoLectivo: dados.anoLectivo.id, aulasAoSabado: false, indisponibilidades: [], horarios: construir(dados.turmas), ...extra });
 
 describe('Horário automático (RF119)', { timeout: 60000 }, () => {
-  it('devolve as turmas do ano com a carga, o professor e a regra de cada disciplina', () => {
+  it('devolve as turmas do ano com a carga, o professor e a regra de cada disciplina', async () => {
     const mat = dados.turmas.flatMap((t) => t.disciplinas).find((d) => d.nome === 'Matemática' && d.professor);
     expect(mat).toMatchObject({ fimDoDia: 'nunca', extremos: false, sigla: expect.any(String), carga: expect.any(Number) });
     expect(dados.professores[0]).toEqual({ id: expect.any(String), nome: expect.any(String), indisponivel: [] });
+    const comDirector = await ctx.um(`SELECT t.id, u.nome FROM turmas t JOIN professores p ON p.id = t.director_turma_id JOIN utilizadores u ON u.id = p.utilizador_id
+      WHERE t.id = ANY($1::uuid[]) LIMIT 1`, [dados.turmas.map((t) => t.id)]);
+    expect(dados.turmas.find((t) => t.id === comDirector.id).directorTurma).toBe(comDirector.nome);
     expect(dados.turmas.some((t) => /Inicia/.test(t.designacao))).toBe(false);
   });
 
@@ -74,6 +77,23 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     const r = await ctx.como(A.director).put('/horario').send(mau);
     expect([r.status, r.body.codigo]).toEqual([422, 'REGRA']);
     expect((await ctx.como(A.director).get('/horario')).body).toEqual(antes);
+  });
+
+  it('o PDF sai do horário gravado, de todas as turmas ou de um professor, e fica na auditoria', async () => {
+    const pdf = (quem, query) => ctx.como(quem).get('/horario/pdf').query(query).buffer(true)
+      .parse((res, cb) => { const p = []; res.on('data', (x) => p.push(x)); res.on('end', () => cb(null, Buffer.concat(p))); });
+    const paginas = (b) => b.toString('latin1').match(/\/Type \/Page\b/g).length;
+    const todas = await pdf(A.director, { vista: 'turmas' });
+    expect([todas.status, todas.headers['content-type']]).toEqual([200, 'application/pdf']);
+    expect(paginas(todas.body)).toBe(dados.turmas.length);
+    const professor = dados.turmas[0].disciplinas.find((d) => d.professor).professor;
+    const um = await pdf(A.subAdministrativo, { vista: 'professores', id: professor });
+    expect([um.status, paginas(um.body)]).toEqual([200, 1]);
+    const reg = await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'exportar_horario' ORDER BY criado_em DESC LIMIT 1`);
+    expect(reg.depois).toEqual({ vista: 'professores', folhas: 1 });
+    expect((await ctx.como(B.director).get('/horario/pdf').query({ vista: 'professores', id: professor })).status).toBe(404);
+    expect((await ctx.como(B.director).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(422);
+    expect((await ctx.como(A.secretaria).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(403);
   });
 
   it('aceita pedidos de mais de 100 KB: uma escola com muitas turmas cabe num só', async () => {
