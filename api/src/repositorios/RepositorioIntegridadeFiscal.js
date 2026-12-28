@@ -6,7 +6,7 @@ import { ConteudoFiscal } from '../dominio/facturacao/index.js';
 const DATA = (c) => `to_char(${c}, 'YYYY-MM-DD')`;
 const NUMERO = (c) => `trim_scale(${c})::text`;
 const ESPECIAIS = {
-  data: DATA, data_servico: DATA, origem_data: DATA, emitido_em: (c) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`,
+  data: DATA, data_servico: DATA, origem_data: DATA, mes: DATA, emitido_em: (c) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`,
   liquido: NUMERO, imposto: NUMERO, total: NUMERO, preco_base: NUMERO, preco_unitario: NUMERO, desconto: NUMERO, taxa: NUMERO,
 };
 const emTexto = (tabela, coluna) => (ESPECIAIS[coluna] ?? ((c) => `${c}::text`))(`${tabela}.${coluna}`);
@@ -15,6 +15,7 @@ const SQL_DOCUMENTO = `
   SELECT ${ConteudoFiscal.COLUNAS.map((c) => `${emTexto('d', c)} AS ${c}`).join(', ')}, d.resumo, d.resumo_anterior, d.estado,
          (SELECT c.numero FROM fiscal_documentos c WHERE c.id = d.corrige_documento_id) AS corrige_numero,
          (SELECT r.numero FROM fiscal_documentos r WHERE r.id = d.referencia_documento_id) AS referencia_numero,
+         (SELECT a.numero FROM fiscal_documentos a WHERE a.id = d.adiantamento_documento_id) AS adiantamento_numero,
          d.assinatura, (SELECT c.publica FROM fiscal_chaves c WHERE c.id = d.chave_id) AS chave_publica,
          coalesce((SELECT json_agg(json_build_object(${ConteudoFiscal.COLUNAS_LINHA.map((c) => `'${c}', ${emTexto('l', c)}`).join(', ')}) ORDER BY l.ordem)
                    FROM fiscal_linhas l WHERE l.documento_id = d.id), '[]') AS linhas

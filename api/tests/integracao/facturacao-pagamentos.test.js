@@ -209,11 +209,12 @@ describe('Ficam gravados o pagamento e a factura, ou nenhum dos dois', () => {
     expect(r.body.factura.numero).toMatch(/^FR FRA1/);
   });
 
-  it('em Cabinda, o que leva IVA é recusado e o que é isento segue', async () => {
+  it('em Cabinda, os bens levam a taxa de lá e o que é isento segue isento', async () => {
     const { provincia } = await ctx.um('SELECT provincia FROM escolas WHERE id = $1', [a.id]);
     await ctx.um(`UPDATE escolas SET provincia = 'Cabinda' WHERE id = $1`, [a.id]);
-    await recusado(a, [await cobranca(a, { fiscalidade: ['TB', 'taxa_normal'] })], {}, 422, /Cabinda/);
-    expect((await pagar(a, [await cobranca(a)])).status).toBe(201);
+    const r = await pagar(a, [await cobranca(a, { valor: 101, fiscalidade: ['TB', 'taxa_normal'] })]);
+    expect(await documento(r.body.id)).toMatchObject({ liquido: 100, imposto: 1, total: 101 });
+    expect(await documento((await pagar(a, [await cobranca(a)])).body.id)).toMatchObject({ imposto: 0 });
     await ctx.um('UPDATE escolas SET provincia = $2 WHERE id = $1', [a.id, provincia]);
   });
 
@@ -248,52 +249,44 @@ describe('Ficam gravados o pagamento e a factura, ou nenhum dos dois', () => {
   });
 });
 
-describe('Com multa ou com um mês adiantado, o pagamento regista-se sem factura', () => {
-  const atrasada = () => cobranca(a, { multa: 10, vencimento: '2026-01-10' });
+// Até 28 dez 2026 um pagamento com multa ou com um mês adiantado registava-se sem factura. O que lhe acontece depois, mês a mês,
+// está em facturacao-regras.test.js
+describe('Com multa ou com um mês por começar, o pagamento também se factura', () => {
+  const atrasada = (d = {}) => cobranca(a, { multa: 10, vencimento: '2026-01-10', ...d });
   const adiantada = () => cobranca(a, { mes: `${ANO + 1}-12-01` });
-  const porFacturar = (id) => ctx.um('SELECT * FROM fiscal_por_facturar WHERE pagamento_id = $1', [id]);
 
-  it('fica o pagamento inteiro por facturar, com o motivo guardado, na ficha e na auditoria, sem gastar número', async () => {
-    for (const [cobrancas, motivos, total] of [[[await atrasada()], ['multa'], 1650], [[await cobranca(a), await adiantada()], ['adiantado'], 3000],
-      [[await atrasada(), await adiantada()], ['multa', 'adiantado'], 3150]]) {
-      const antes = [await contagens(), await serie('FRA1')];
-      const r = await pagar(a, cobrancas);
-      expect([r.status, r.body.valorTotal, r.body.semFactura]).toEqual([201, total, { motivos }]);
-      expect(r.body).not.toHaveProperty('factura');
-      expect(await porFacturar(r.body.id)).toMatchObject({ escola_id: a.id, motivos, nif: '5000000077', estabelecimento_id: null });
-      expect((await ficha(a)).pagamentos.find((p) => p.id === r.body.id).semFactura).toEqual({ motivos });
-      const depois = await contagens();
-      expect(depois).toMatchObject({ pagamentos: antes[0].pagamentos + 1, fiscal_por_facturar: antes[0].fiscal_por_facturar + 1, auditoria: antes[0].auditoria + 2,
-        fiscal_documentos: antes[0].fiscal_documentos, fiscal_linhas: antes[0].fiscal_linhas });
-      expect(await serie('FRA1')).toEqual(antes[1]);
-      expect((await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'pagamento_por_facturar' ORDER BY id DESC LIMIT 1`)).depois)
-        .toEqual({ recibo: r.body.numeroTexto, total, motivos });
-    }
-  });
-
-  it('guarda o estabelecimento e o NIF indicados para quando se puder facturar; um NIF errado ou o edifício de outra escola são recusados', async () => {
-    const r = await pagar(a, [await atrasada()], { estabelecimento: a.sede });
-    expect((await porFacturar(r.body.id)).estabelecimento_id).toBe(a.sede);
-    await recusado(a, [await atrasada()], { nifCliente: '5000000078' }, 422, /outro NIF/);
-    await recusado(a, [await atrasada()], { estabelecimento: b.sede }, 404, /Estabelecimento/);
-  });
-
-  it('não depende da série nem da rubrica, que só contam quando se facturar', async () => {
-    await ctx.um(`UPDATE fiscal_escolas SET ambiente = 'testes' WHERE escola_id = $1`, [a.id]);
-    const r = await pagar(a, [await cobranca(a, { multa: 10, vencimento: '2026-01-10', fiscalidade: null })]);
-    await ctx.um(`UPDATE fiscal_escolas SET ambiente = 'simulado' WHERE escola_id = $1`, [a.id]);
-    expect([r.status, r.body.semFactura]).toEqual([201, { motivos: ['multa'] }]);
-  });
-
-  it('sem factura, anula-se como sempre; o registo de que ficou sem ela não muda', async () => {
+  it('a multa sai numa linha à parte da factura-recibo', async () => {
     const r = await pagar(a, [await atrasada()]);
-    const x = await ctx.como(a.contaDirector).post(`/pagamentos/${r.body.id}/anular`).send({ motivo: 'Engano' });
-    expect([x.status, x.body.estado]).toEqual([200, 'anulado']);
-    await expect(ctx.bd.query('DELETE FROM fiscal_por_facturar WHERE pagamento_id = $1', [r.body.id])).rejects.toThrow(/só aceita inserções/);
+    expect([r.status, r.body.valorTotal, r.body.semFactura, r.body.outrasFacturas]).toEqual([201, 1650, undefined, undefined]);
+    const d = await documento(r.body.id);
+    expect(d).toMatchObject({ tipo: 'FR', total: 1650, imposto: 0 });
+    expect(await ctx.todos('SELECT descricao, liquido, codigo_isencao FROM fiscal_linhas WHERE documento_id = $1 ORDER BY ordem', [d.id])).toEqual([
+      { descricao: expect.stringMatching(/^Cobrança/), liquido: 1500, codigo_isencao: 'M21' }, { descricao: expect.stringMatching(/^Multa por atraso: Cobrança/), liquido: 150, codigo_isencao: 'M21' }]);
   });
 
-  it('se não der para guardar o motivo, o pagamento também não fica', async () => {
-    await comFalhaEm('fiscal_por_facturar', 'true', async () => recusado(a, [await atrasada()], {}, 422, /.+/));
+  it('sem uma série de facturas de adiantamento, um mês por começar é recusado e diz porquê; com ela, saem as duas', async () => {
+    const cobrancas = [await atrasada(), await adiantada()];
+    await recusado(a, cobrancas, {}, 422, /série da AGT de facturas de adiantamento/);
+    await registarSerie(a, { tipo: 'FA', codigo: 'FAA1' });
+    const antes = await contagens();
+    const r = await pagar(a, cobrancas);
+    expect([r.status, r.body.valorTotal, r.body.factura.numero, r.body.outrasFacturas]).toEqual([201, 3150, expect.stringMatching(/^FR FRA1/),
+      [{ id: expect.any(String), numero: 'FA FAA1/1', estado: 'por_assinar', semValorFiscal: true, total: 1500 }]]);
+    expect(await contagens()).toMatchObject({ pagamentos: antes.pagamentos + 1, fiscal_documentos: antes.fiscal_documentos + 2, fiscal_linhas: antes.fiscal_linhas + 3, fiscal_por_facturar: 0 });
+    expect(await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'emitir_factura_adiantamento'`)).toEqual({ depois: { factura: 'FA FAA1/1', recibo: r.body.numeroTexto, total: 1500, iva: 0, ambiente: 'simulado' } });
+    // Só com o mês por começar, a de adiantamento é a única
+    const so = (await pagar(a, [await adiantada()])).body;
+    expect([so.factura.numero, so.outrasFacturas]).toEqual(['FA FAA1/2', undefined]);
+  });
+
+  it('se falhar a segunda, também não fica a primeira nem o pagamento', async () => {
+    const cobrancas = [await atrasada(), await adiantada()];
+    await comFalhaEm('fiscal_documentos', "NEW.tipo = 'FA'", () => recusado(a, cobrancas, {}, 422, /.+/));
+    expect(await serie('FAA1')).toMatchObject({ proximo: 3 });
+  });
+
+  it('uma rubrica sem IVA é recusada, com multa ou sem ela', async () => {
+    await recusado(a, [await atrasada({ fiscalidade: null })], {}, 422, /ainda não tem o tipo de operação/);
   });
 });
 
@@ -424,7 +417,7 @@ describe('Na base de dados, o que já fica pronto para as entregas seguintes', (
   it('não aceita recibos (RG) ainda, nem totais que não batem, nem uma FR sem pagamento', async () => {
     await expect(inserir({ tipo: 'RG' })).rejects.toThrow(/tipo_check/);
     await expect(inserir({ tipo: 'FT', total: 1 })).rejects.toThrow(/fiscal_documentos_total/);
-    await expect(inserir({ tipo: 'FR' })).rejects.toThrow(/fr_do_pagamento/);
+    await expect(inserir({ tipo: 'FR' })).rejects.toThrow(/fiscal_documentos_do_pagamento/);
     await expect(inserir({ tipo: 'FT', numero: 'FT X/7' })).rejects.toThrow(/fiscal_documentos_numero/);
   });
 });

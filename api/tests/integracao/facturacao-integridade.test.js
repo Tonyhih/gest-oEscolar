@@ -262,7 +262,7 @@ describe('Com uma alteração encontrada, a emissão da escola pára', () => {
     const p = await pagar(a);
     expect(p.semFactura).toEqual({ motivos: ['emissao_parada'] });
     expect(p).not.toHaveProperty('factura');
-    expect((await pagar(a, { multa: 10, vencimento: '2026-01-10' })).semFactura).toEqual({ motivos: ['multa', 'emissao_parada'] });
+    expect((await pagar(a, { multa: 10, vencimento: '2026-01-10' })).semFactura).toEqual({ motivos: ['emissao_parada'] });
     expect((await fichaDe(a)).facturacao).toMatchObject({ emissaoParada: true });
     expect(await ctx.um(`SELECT proximo FROM fiscal_series WHERE codigo = 'FRA1'`)).toEqual({ proximo: 7 });
     expect((await dadosFiscais(a)).verificacao).toEqual({ verificadaEm: expect.any(String), documentos: 6, integra: false, totalProblemas: 1,

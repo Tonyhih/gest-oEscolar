@@ -148,7 +148,7 @@ Uma cópia reposta volta atrás no tempo: as facturas que saíram depois dela j�
    npm run registar-reposicao -- 2026-12-28T02:15:00+01:00 /caminho/reposicoes.log
    ```
    Se disser «NÃO FICOU REGISTADO», não ligar a API.
-4. **Ligar a API e o enviador.** Os pagamentos registam-se sem factura até a AGT confirmar os últimos números. Depois fecham-se as séries, chegam outras e a emissão abre sozinha.
+4. **Ligar a API e o enviador.** Os pagamentos registam-se por facturar até a AGT confirmar os últimos números. Depois fecham-se as séries, chegam outras e a emissão abre sozinha.
 5. **Recuperar o que falta:** o director vê em Pagamentos › Facturas as facturas que a cópia não trouxe. A escola procura os duplicados e regista outra vez os pagamentos, com o número de cada um.
 
 Se alguém se esquecer do passo 3, a conferência do dia seguinte descobre-o e fecha a emissão, mas até lá podem ter saído números repetidos, que a AGT recusa.

@@ -60,14 +60,26 @@ describe('Os dados fiscais da escola', () => {
   });
 
   it('o director grava-os e muda-os; o ambiente não é dele', async () => {
+    const regras = { multaIva: 'segue_servico', adiantados: 'factura_adiantamento', cabindaTaxaBens: 1, cabindaServicos: 'nacional', papelData: 'registo', recusaComprador: 'mantem', restauracaoCondicoes: [] };
     const r = await ctx.como(A.director).put('/facturacao/dados-fiscais').send({ ...FISCAIS_A, nif: '5000 000 001', ambiente: 'producao' });
     expect(r.status).toBe(200);
-    expect(r.body.dados).toEqual({ ...FISCAIS_A, codigoActividade: null, adesaoAgtEm: null, modo: 'factura_recibo', ambiente: 'simulado' });
+    expect(r.body.dados).toEqual({ ...FISCAIS_A, codigoActividade: null, adesaoAgtEm: null, modo: 'factura_recibo', ambiente: 'simulado', regras });
     const completos = { ...FISCAIS_A, codigoActividade: '85100', adesaoAgtEm: '2026-01-15', modo: 'factura_e_recibo' };
-    expect((await ctx.como(A.director).put('/facturacao/dados-fiscais').send(completos)).body.dados).toEqual({ ...completos, ambiente: 'simulado' });
+    expect((await ctx.como(A.director).put('/facturacao/dados-fiscais').send(completos)).body.dados).toEqual({ ...completos, ambiente: 'simulado', regras });
     expect((await ctx.um('SELECT count(*)::int AS n FROM fiscal_escolas')).n).toBe(1);
     const audit = await ctx.um(`SELECT antes, depois, escola_id FROM auditoria WHERE accao = 'gravar_dados_fiscais' ORDER BY id DESC LIMIT 1`);
     expect(audit).toMatchObject({ escola_id: escolaA, antes: { modo: 'factura_recibo' }, depois: { modo: 'factura_e_recibo' } });
+  });
+
+  it('as regras da escola mudam-se uma a uma, ficam na auditoria, e quem não as manda não as apaga', async () => {
+    const gravar = async (d) => (await ctx.como(A.director).put('/facturacao/dados-fiscais').send({ ...FISCAIS_A, codigoActividade: '85100', adesaoAgtEm: '2026-01-15', modo: 'factura_e_recibo', ...d }));
+    const { body } = await gravar({ regras: { multaIva: 'taxa_normal', restauracaoCondicoes: ['imoveis', 'veiculos', 'facturas_electronicas', 'declaracoes'] } });
+    expect(body.dados.regras).toMatchObject({ multaIva: 'taxa_normal', cabindaTaxaBens: 1, restauracaoCondicoes: ['imoveis', 'veiculos', 'facturas_electronicas', 'declaracoes'] });
+    expect((await ctx.um(`SELECT antes, depois FROM auditoria WHERE accao = 'gravar_dados_fiscais' ORDER BY id DESC LIMIT 1`)))
+      .toMatchObject({ antes: { multaIva: 'segue_servico', restauracaoCondicoes: [] }, depois: { multaIva: 'taxa_normal' } });
+    expect((await gravar({})).body.dados.regras.multaIva).toBe('taxa_normal'); // a versão antiga do ecrã não as conhece
+    expect((await gravar({ regras: { multaIva: 'segue_servico', restauracaoCondicoes: [] } })).body.dados.regras).toMatchObject({ multaIva: 'segue_servico', restauracaoCondicoes: [] });
+    expect((await gravar({ regras: { cabindaTaxaBens: 14 } })).status).toBe(400);
   });
 
   it('recusa um NIF sem a forma certa, um regime fora da lista e uma adesão no futuro', async () => {

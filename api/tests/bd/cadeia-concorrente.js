@@ -21,7 +21,8 @@ export function casosDaCadeia(preparar) {
     const dono = (sql, v) => p.comoDono(async (c) => (await c.query(sql, v)).rows);
     const naEscola = (fn) => comContexto(bd, ContextoEscola.daEscola(u.escolaId), fn);
     const verificar = () => naEscola((l) => verificarFacturas(l).executar(u.escolaId));
-    const documentos = () => dono('SELECT sequencia, resumo, resumo_anterior FROM fiscal_documentos WHERE escola_id = $1 ORDER BY sequencia', [u.escolaId]);
+    // As de adiantamento, dos testes anteriores, têm a sua própria cadeia
+    const documentos = (tipo = 'FR') => dono('SELECT sequencia, resumo, resumo_anterior FROM fiscal_documentos WHERE escola_id = $1 AND tipo = $2 ORDER BY sequencia', [u.escolaId, tipo]);
     /** O que só o dono das tabelas consegue: alterar com os gatilhos desligados. */
     const porFora = (tabela, sql, v) => p.comoDono(async (c) => {
       await c.query(`ALTER TABLE ${tabela} DISABLE TRIGGER USER`);
@@ -63,7 +64,7 @@ export function casosDaCadeia(preparar) {
       const docs = await documentos();
       expect(docs).toHaveLength(antes + PAGAMENTOS);
       expect(docs.map((d) => d.resumo_anterior)).toEqual([null, ...docs.slice(0, -1).map((d) => d.resumo)]);
-      expect(await verificar()).toEqual({ integra: true, documentos: docs.length, problemas: [] });
+      expect(await verificar()).toEqual({ integra: true, documentos: docs.length + (await documentos('FA')).length, problemas: [] });
     });
 
     it('o comando diário, com a ligação da API: 0 se estiver tudo certo, 2 com uma alteração, sem dizer nomes nem valores', async () => {
@@ -71,7 +72,7 @@ export function casosDaCadeia(preparar) {
       expect(certo).toMatchObject({ codigo: 0, erros: '' });
       expect(certo.saida).toMatch(/^LDA-101: \d+ documento\(s\) conferido\(s\), sem alterações\.$/m);
 
-      await porFora('fiscal_documentos', `UPDATE fiscal_documentos SET cliente_nome = 'Fulano Trocado' WHERE escola_id = $1 AND sequencia = 7`, [u.escolaId]);
+      await porFora('fiscal_documentos', `UPDATE fiscal_documentos SET cliente_nome = 'Fulano Trocado' WHERE escola_id = $1 AND tipo = 'FR' AND sequencia = 7`, [u.escolaId]);
       const alterado = await comando();
       expect(alterado.codigo).toBe(2);
       expect(alterado.erros).toMatch(/^LDA-101: 1 problema\(s\)[^\n]*parada\.\n {2}alterado: FRA3\/7\n$/);

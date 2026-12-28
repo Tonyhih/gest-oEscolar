@@ -79,7 +79,7 @@ export class ConsultasSeriesFiscais {
   reservar(escolaId, segundos) {
     return this.#um(`UPDATE fiscal_pedidos_series u SET proxima_em = ${DAQUI_A('$2')}, tentativas = tentativas + 1
       WHERE u.id = (SELECT p.id FROM fiscal_pedidos_series p WHERE p.escola_id = $1 AND p.terminado_em IS NULL AND p.proxima_em <= clock_timestamp()
-                    ORDER BY p.ano, p.recuperacao, p.contingencia, p.tipo, p.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+                    ORDER BY p.ano, p.recuperacao, p.contingencia, p.tipo <> 'FR', p.tipo, p.id LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING ${USO}, nif, ambiente, submissao, tentativas, (SELECT e.codigo_agt FROM fiscal_estabelecimentos e WHERE e.id = u.estabelecimento_id) AS estabelecimento`, [escolaId, segundos]);
   }
 

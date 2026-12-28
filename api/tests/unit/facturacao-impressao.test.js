@@ -77,7 +77,7 @@ describe('Nota de crédito e documento que substitui outro', () => {
 
   it.each(['a4', 'talao'])('em %s diz a factura, o motivo e o que lhe faz, e tem onde o cliente assinar', async (formato) => {
     const nota = await texto({ d: NC }, formato);
-    for (const t of ['NOTA DE CRÉDITO', 'NC NCA1/3', 'Anula por inteiro a factura FR FRA1/42.', 'Pagamento em duplicado', 'Tomei conhecimento desta nota de crédito.',
+    for (const t of ['NOTA DE CRÉDITO', 'NC NCA1/3', 'Anula a factura FR FRA1/42, no que ela ainda valia.', 'Pagamento em duplicado', 'Tomei conhecimento desta nota de crédito.',
       'Assinatura do cliente', 'SEM VALOR FISCAL', 'a AGT não tem esta nota de crédito']) expect(nota).toContain(semEspacos(t));
     expect(nota).not.toContain(semEspacos('Multicaixa'));
     expect(await texto({ d: { ...NC, natureza: 'rectificacao' } }, formato)).toContain(semEspacos('Devolve parte da factura FR FRA1/42.'));
@@ -86,7 +86,7 @@ describe('Nota de crédito e documento que substitui outro', () => {
   it.each(['a4', 'talao'])('em %s, a factura nova diz qual substitui, e as outras não dizem nada disso', async (formato) => {
     expect(await texto({ d: { corrige_numero: 'FR FRA1/41' } }, formato)).toContain(semEspacos('Substitui FR FRA1/41, que não foi aceite pela AGT.'));
     const normal = await texto({}, formato);
-    for (const t of ['Substitui', 'Tomei conhecimento', 'Anula por inteiro']) expect(normal).not.toContain(semEspacos(t));
+    for (const t of ['Substitui', 'Tomei conhecimento', 'Anula a factura']) expect(normal).not.toContain(semEspacos(t));
   });
 
   it('cabe numa página de A4, e uma com muitas linhas não parte a assinatura', async () => {

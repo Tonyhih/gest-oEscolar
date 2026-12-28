@@ -8,23 +8,24 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import ComunicacaoComAgt from '@/components/facturas/ComunicacaoComAgt.vue';
 import DiferencasComAgt from '@/components/facturas/DiferencasComAgt.vue';
 import SeriesDaEscola from '@/components/facturas/SeriesDaEscola.vue';
+import PorFacturar from '@/components/facturas/PorFacturar.vue';
 import JanelaSubstituir from '@/components/facturas/JanelaSubstituir.vue';
-import { nomeFactura, PARAGENS, PASSOS, textoSemFactura } from '@/util/facturacao.js';
+import { nomeFactura, nomeTipo, PARAGENS, PASSOS } from '@/util/facturacao.js';
 import { data as fData, dataHora, kz } from '@/util/formatar.js';
+import { nomeDoMes } from '@/util/direccao.js';
 import { vRotulos } from '@/directivas/rotulos.js';
 
 // As facturas da escola, para o director: o que a AGT recusou e o que ele pode fazer, o que está atrasado e porquê, o que muda
-// quando ela não responde, as notas de crédito, os pagamentos sem factura e as séries. Só com a facturação electrónica ligada.
+// quando ela não responde, o que está por facturar, as notas de crédito e as séries. Só com a facturação electrónica ligada.
 const emit = defineEmits(['aluno']);
 const { dados, carregando, erro, executar } = usePedido(() => recursoFacturacao.acompanhamento());
 const accao = useAccao();
 const aSubstituir = ref(null);
 const tudoEmDia = computed(() => {
   const d = dados.value;
-  return d && !d.totais.rejeitados && !d.totais.atrasados && ![d.paragens, d.contingencias, d.diferencas].some((l) => l?.length)
+  return d && !d.totais.rejeitados && !d.totais.atrasados && ![d.paragens, d.contingencias, d.diferencas, d.porFacturar, d.adiantamentos].some((l) => l?.length)
     && !d.comunicacao?.impedimento && !d.comunicacao?.nivel && !d.reposicao;
 });
-const tipo = (d) => (d.tipo === 'NC' ? 'Nota de crédito' : 'Factura-recibo');
 /** O que se vê não é tudo: diz quantos faltam. */
 const eMais = (total, lista) => (total > lista.length ? `Mostram-se ${lista.length} de ${total}.` : '');
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -59,7 +60,7 @@ async function emitida(nova) {
           <li v-for="d in dados.rejeitados" :key="d.id" class="list-group-item">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
               <div>
-                <strong>{{ tipo(d) }} {{ d.numero }}</strong> · {{ kz(d.total) }}
+                <strong>{{ nomeTipo(d.tipo) }} {{ d.numero }}</strong> · {{ kz(d.total) }}
                 <div class="small text-body-secondary">{{ fData(d.data) }} · {{ d.alunoNome }} · recibo {{ d.recibo }}<template v-if="d.factura"> · sobre a {{ d.factura }}</template></div>
               </div>
               <div class="d-flex flex-wrap gap-2">
@@ -77,6 +78,9 @@ async function emitida(nova) {
       </section>
 
       <DiferencasComAgt :diferencas="dados.diferencas" :conferencia="dados.conferencia" @mudou="executar()" @aluno="emit('aluno', $event)" />
+
+      <PorFacturar :pagamentos="dados.porFacturar" :adiantamentos="dados.adiantamentos" :totais="dados.totais" :parada="Boolean(dados.comunicacao?.impedimento)"
+                   @mudou="executar()" @aluno="emit('aluno', $event)" />
 
       <section v-if="dados.atrasados.length" class="card shadow-sm mb-3" aria-labelledby="t-atrasadas" data-atrasadas>
         <div class="card-header"><h2 id="t-atrasadas" class="h6 mb-0">Há mais de 2 horas sem resposta da AGT ({{ dados.totais.atrasados }})</h2></div>
@@ -113,7 +117,7 @@ async function emitida(nova) {
             <tbody>
               <tr v-for="d in dados.notasCredito" :key="d.id">
                 <td>{{ d.numero }}<div class="small text-body-secondary">{{ fData(d.data) }}</div></td>
-                <td>{{ d.factura }}<div class="small text-body-secondary">{{ d.natureza === 'anulacao' ? 'anulada toda' : 'devolvida em parte' }}</div></td>
+                <td>{{ d.factura }}<div class="small text-body-secondary">{{ d.mes ? `abatido ${nomeDoMes(d.mes)}` : d.natureza === 'anulacao' ? 'anulado o que faltava' : 'devolvida em parte' }}</div></td>
                 <td>{{ d.alunoNome }}</td><td class="small">{{ d.motivo }}</td>
                 <td class="small">{{ PASSOS[d.estado] ?? (d.estado === 'valido' ? 'válida' : 'recusada') }}</td>
                 <td class="text-end">{{ kz(d.total) }}</td>
@@ -123,17 +127,6 @@ async function emitida(nova) {
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section v-if="dados.porFacturar.length" class="card shadow-sm mb-3" aria-labelledby="t-por-facturar" data-por-facturar>
-        <div class="card-header"><h2 id="t-por-facturar" class="h6 mb-0">Pagamentos sem factura ({{ dados.totais.porFacturar }}, {{ kz(dados.totais.valorPorFacturar) }})</h2></div>
-        <ul class="list-group list-group-flush small">
-          <li v-for="p in dados.porFacturar" :key="p.pagamentoId" class="list-group-item d-flex flex-wrap justify-content-between gap-2">
-            <span>Recibo {{ p.recibo }} · {{ fData(p.data) }} · {{ p.alunoNome }} · {{ kz(p.total) }}<span class="d-block text-body-secondary">{{ textoSemFactura(p) }}</span></span>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="emit('aluno', p.alunoId)">Ver o aluno</button>
-          </li>
-        </ul>
-        <p v-if="eMais(dados.totais.porFacturar, dados.porFacturar)" class="card-footer small mb-0">{{ eMais(dados.totais.porFacturar, dados.porFacturar) }}</p>
       </section>
 
       <SeriesDaEscola :series="dados.series" :pedidos="dados.pedidosSeries" :ano-seguinte="dados.comunicacao?.anoSeguinte" @mudou="executar()" />

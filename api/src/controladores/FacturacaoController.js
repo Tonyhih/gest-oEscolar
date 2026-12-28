@@ -46,6 +46,14 @@ export class FacturacaoController {
 
   marcarDiferencaVista = async (req, res) => { res.json(await this.#casos(req.bd).marcarDiferencaVista.executar(req.utilizador, req.dados.params.id)); };
 
+  tratarRecusa = async (req, res) => { res.json(await this.#casos(req.bd).tratarRecusa.executar(req.utilizador, req.dados.params.id, req.dados.body)); };
+
+  facturarPagamento = async (req, res) => {
+    res.status(201).json(await this.#casos(req.bd).facturarPagamento.executar(req.utilizador, { pagamentoId: req.dados.params.id, estabelecimentoId: req.dados.body.estabelecimento }));
+  };
+
+  facturarMeses = async (req, res) => { res.status(201).json(await this.#casos(req.bd).facturarMeses.executar(req.utilizador, req.dados.params.id)); };
+
   factura = async (req, res) => { res.json(await this.#casos(req.bd).factura.executar(req.utilizador, req.dados.params.id)); };
 
   passarNota = async (req, res) => {

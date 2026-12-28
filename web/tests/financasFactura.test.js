@@ -77,13 +77,43 @@ describe('Pagamentos do aluno', () => {
     expect(w.find('#pg-nif').element.value).toBe('');
   });
 
-  it('com multa ou adiantado, diz que ficou sem factura e porquê, e esse pagamento continua a poder anular-se', async () => {
+  it('com um mês adiantado, mostra a factura de adiantamento, a de cada mês que já começou e as notas que o abatem', async () => {
+    ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: false };
+    const outrasFacturas = [{ id: 'd2', numero: 'FA FAA1/1', estado: 'valido', total: 3000, notasCredito: [{ id: 'n1', numero: 'NC NCA1/1', estado: 'valido', total: 1500, mes: '2027-04' }] },
+      { id: 'd3', numero: 'FR FRA1/2', estado: 'por_enviar', total: 1500, mes: '2027-04' }];
+    const factura = { id: 'd1', numero: 'FR FRA1/1', estado: 'valido' };
+    ficha.pagamentos = [{ ...PAGO, factura, outrasFacturas }];
+    recurso.registarPagamento.mockResolvedValueOnce({ ...PAGO, factura, outrasFacturas: [outrasFacturas[0]] });
+    let w = await abrir();
+    const anular = () => w.findAll('button').find((b) => b.text() === 'Anular' && b.classes('btn-outline-danger'));
+    expect(anular()).toBeUndefined(); // a do mês ainda espera pela AGT
+    const [fa, mes] = w.findAll('[data-outra-factura]').map((x) => x.text());
+    expect(fa).toMatch(/^Factura de adiantamento FA FAA1\/1 · 3\s000,00.*Devolver parte.*Nota de crédito NC NCA1\/1.*abate Abril/s);
+    expect(mes).toMatch(/^Factura-recibo FR FRA1\/2 · Abril/);
+    await w.find('[aria-label="Factura FA FAA1/1 em A4"]').trigger('click');
+    await flushPromises();
+    expect(recurso.facturaPdf.mock.calls).toEqual([['d2', 'factura-FA-FAA1-1.pdf', undefined, { formato: 'a4' }]]);
+    await pagar(w);
+    expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027. Factura-recibo FR FRA1/1. Factura de adiantamento FA FAA1/1.');
+
+    ficha.pagamentos[0].outrasFacturas[1].estado = 'valido';
+    post.mockResolvedValueOnce({ id: 'p1', estado: 'anulado', notaCredito: { id: 'n2', numero: 'NC NCA1/2' }, notasCredito: [{ id: 'n2', numero: 'NC NCA1/2' }, { id: 'n3', numero: 'NC NCA1/3' }] });
+    const perguntar = vi.spyOn(window, 'prompt').mockReturnValue('Mudou de escola');
+    w = await abrir();
+    await anular().trigger('click');
+    await flushPromises();
+    expect(perguntar.mock.calls[0][0]).toContain('uma nota de crédito por cada uma das 3 facturas');
+    expect(notificar.mock.calls.flat()).toContain('Recibo anulado. Saíram as notas de crédito NC NCA1/2, NC NCA1/3.');
+    perguntar.mockRestore();
+  });
+
+  it('por facturar, diz porquê, e esse pagamento continua a poder anular-se', async () => {
     ficha.facturacao = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: null, aceitaNif: true }, semValorFiscal: true };
-    const semFactura = { motivos: ['multa', 'adiantado'] };
+    const semFactura = { motivos: ['emissao_parada'] };
     ficha.pagamentos = [{ ...PAGO, semFactura }];
     recurso.registarPagamento.mockResolvedValueOnce({ ...PAGO, semFactura });
     const w = await abrir();
-    const texto = 'Sem factura, por emitir: tem multa por atraso e tem um mês pago antes de começar';
+    const texto = 'Por facturar: a emissão de facturas está parada';
     expect(w.find('[data-sem-factura]').text()).toBe(texto);
     expect(w.find('[data-factura]').exists()).toBe(false);
     expect(w.findAll('button').some((b) => b.text() === 'Anular' && b.classes('btn-outline-danger'))).toBe(true);
@@ -97,9 +127,9 @@ describe('Pagamentos do aluno', () => {
     ficha.facturacao.emissaoParada = true;
     recurso.registarPagamento.mockResolvedValueOnce({ ...PAGO, semFactura: { motivos: ['emissao_parada'] } });
     const w = await abrir();
-    expect(w.find('[data-emissao-parada]').text()).toContain('O pagamento fica registado sem factura.');
+    expect(w.find('[data-emissao-parada]').text()).toContain('O pagamento fica registado e factura-se quando ela voltar.');
     await pagar(w);
-    expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027. Sem factura, por emitir: a emissão de facturas está parada.');
+    expect(notificar.mock.calls.flat()).toContain('Pagamento registado: recibo n.º 1/2027. Por facturar: a emissão de facturas está parada.');
   });
 
   it('com dois estabelecimentos escolhe-se onde foi, e um NIF já facturado só se lê', async () => {
@@ -171,11 +201,11 @@ describe('Durante uma falha da AGT e depois dela (entrega 12)', () => {
       ficha.facturacao = { ...BASE, emissaoParada: true, impedimento };
       const w = await abrir();
       expect(w.find('[data-emissao-parada]').text(), impedimento).toMatch(texto);
-      expect(w.find('[data-emissao-parada]').text()).toContain('fica registado sem factura');
+      expect(w.find('[data-emissao-parada]').text()).toContain('factura-se quando ela voltar');
     }
   });
 
-  it('só pergunta pela factura em papel quando a escola tem a série para isso, e manda a série, o número e a data dela', async () => {
+  it('só pergunta pela factura em papel quando a escola tem a série para isso, e manda a série, o número, a data e a autorização dela', async () => {
     ficha.facturacao = { ...BASE };
     expect((await abrir()).find('[data-factura-anterior]').exists()).toBe(false);
     ficha.facturacao = { ...BASE, aceitaPapel: true };
@@ -185,8 +215,9 @@ describe('Durante uma falha da AGT e depois dela (entrega 12)', () => {
     await w.find('#pg-ant-serie').setValue(' A ');
     await w.find('#pg-ant-numero').setValue('17');
     await w.find('#pg-ant-data').setValue('2027-02-04');
+    await w.find('#pg-ant-autorizacao').setValue(' 123/2027 ');
     await pagar(w);
-    expect(corpo().facturaAnterior).toEqual({ origem: 'M', serie: 'A', numero: '17', data: '2027-02-04' });
+    expect(corpo().facturaAnterior).toEqual({ origem: 'M', serie: 'A', numero: '17', data: '2027-02-04', autorizacao: '123/2027' });
     expect(w.find('#pg-anterior').element.value).toBe(''); // o pagamento seguinte não leva o mesmo papel
   });
 
@@ -199,6 +230,7 @@ describe('Durante uma falha da AGT e depois dela (entrega 12)', () => {
     expect(w.find('[data-regista]').text()).toBe('Regista a factura em papel, série A n.º 17, de 04/02/2027');
     await w.find('#pg-anterior').setValue('D');
     expect(w.find('#pg-ant-serie').exists()).toBe(false);
+    expect(w.find('#pg-ant-autorizacao').exists()).toBe(false);
     await w.find('#pg-ant-numero').setValue('FR FRA1/3');
     await w.find('#pg-ant-data').setValue('2027-02-04');
     await pagar(w);

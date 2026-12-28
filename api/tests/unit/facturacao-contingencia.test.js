@@ -56,15 +56,15 @@ describe('Séries necessárias', () => {
     expect(SeriesNecessarias.anos('2027-12-31')).toEqual([2027, 2028]);
   });
 
-  it('cinco por estabelecimento e por ano, e pede só as que faltam', () => {
+  it('sete por estabelecimento e por ano, e pede só as que faltam', () => {
     const hoje = '2027-03-01';
     const faltam = (series, estabelecimentos = ['e1']) => SeriesNecessarias.emFalta({ hoje, estabelecimentos, series });
-    expect(faltam([])).toHaveLength(5);
-    expect(faltam([], ['e1', 'e2'])).toHaveLength(10);
+    expect(faltam([])).toHaveLength(7);
+    expect(faltam([], ['e1', 'e2'])).toHaveLength(14);
     expect(faltam([], [])).toEqual([]);
     expect(faltam([serie()])).toEqual(expect.not.arrayContaining([expect.objectContaining({ tipo: 'FR', contingencia: false, recuperacao: false })]));
-    expect(faltam([serie({ ano: 2026 })])).toHaveLength(5); // a do ano passado não serve
-    expect(faltam([serie(), serie({ contingencia: true }), serie({ recuperacao: true }), serie({ tipo: 'NC' }), serie({ tipo: 'NC', contingencia: true })])).toEqual([]);
+    expect(faltam([serie({ ano: 2026 })])).toHaveLength(7); // a do ano passado não serve
+    expect(faltam([serie({ recuperacao: true }), ...['FR', 'NC', 'FA'].flatMap((tipo) => [serie({ tipo }), serie({ tipo, contingencia: true })])])).toEqual([]);
   });
 
   it('uma a chegar ao fim conta como em falta, a não ser que já haja a seguinte', () => {
@@ -87,27 +87,30 @@ describe('Séries necessárias', () => {
 
 describe('A factura de origem', () => {
   it('o mesmo papel escrito de duas maneiras é o mesmo', () => {
-    const linha = FacturaDeOrigem.doPapel({ serie: ' A  2027 ', numero: '00123', data: '2027-02-26' }).paraLinha();
-    expect(linha).toEqual({ origem: 'M', origem_serie: 'A 2027', origem_numero: '123', origem_data: '2027-02-26' });
+    const linha = FacturaDeOrigem.doPapel({ serie: ' A  2027 ', numero: '00123', data: '2027-02-26', autorizacao: ' AGT  12/2027 ' }).paraLinha();
+    expect(linha).toEqual({ origem: 'M', origem_serie: 'A 2027', origem_numero: '123', origem_data: '2027-02-26', origem_autorizacao: 'AGT 12/2027' });
     expect(FacturaDeOrigem.daLinha(linha).paraLinha()).toEqual(linha);
-    expect(FacturaDeOrigem.doPapel({ serie: 'A', numero: '0', data: '2027-02-26' }).numero).toBe('0');
+    expect(FacturaDeOrigem.doPapel({ serie: 'A', numero: '0', data: '2027-02-26', autorizacao: 'AGT 12/2027' }).numero).toBe('0');
     expect(FacturaDeOrigem.daLinha({ origem: null })).toBeNull();
   });
   it('lê o número completo do duplicado', () => {
     const f = FacturaDeOrigem.doDuplicado({ numero: ' FR FRA1/43 ', data: '2027-02-26' });
     expect([f.papel, f.serie, f.numero, f.numeroCompleto, String(f)]).toEqual([false, 'FRA1', '43', 'FR FRA1/43', 'factura FR FRA1/43']);
     expect(FacturaDeOrigem.doDuplicado({ numero: 'FRA1/43', data: '2027-02-26' }).numeroCompleto).toBe('FR FRA1/43');
+    expect(() => FacturaDeOrigem.doDuplicado({ numero: 'FA FAA1/3', data: '2027-02-26' })).toThrow(/fale com ela/); // só a equipa a recupera
     for (const numero of ['43', 'NC NCA1/3', 'FR FRA1', 'FR FRA1/43/2']) expect(() => FacturaDeOrigem.doDuplicado({ numero, data: '2027-02-26' })).toThrow(/como está no duplicado/);
   });
-  it('sem série, número ou data não serve', () => {
-    for (const mau of [{ serie: ' ' }, { numero: 'A1' }, { numero: '' }, { data: '26/02/2027' }]) expect(() => FacturaDeOrigem.doPapel({ serie: 'A', numero: '1', data: '2027-02-26', ...mau })).toThrow();
+  it('sem série, número, data ou autorização não serve', () => {
+    for (const mau of [{ serie: ' ' }, { numero: 'A1' }, { numero: '' }, { data: '26/02/2027' }, { autorizacao: ' ' }, { autorizacao: undefined }]) {
+      expect(() => FacturaDeOrigem.doPapel({ serie: 'A', numero: '1', data: '2027-02-26', autorizacao: 'AGT 12/2027', ...mau })).toThrow();
+    }
     expect(() => new FacturaDeOrigem({ origem: 'X', serie: 'A', numero: '1', data: '2027-02-26' })).toThrow(TypeError);
   });
 
   const escola = new DadosFiscais({ nif: '5000000001', nomeFiscal: 'Colégio Fictício', moradaFiscal: 'Rua Inventada, 1', regimeIva: 'geral' });
   const linhas = [LinhaFiscal.daRubrica({ id: 'r1', nome: 'Uniforme', tipo_operacao: 'TB', tratamento_iva: 'taxa_normal' }, { regimeIva: 'geral', preco: Dinheiro.kwanzas(1500) })];
   const emitir = (serie, origem, d = {}) => DocumentoFiscal.emitirFactura({ tipo: 'FR', serie, data: '2027-03-01', escola, linhas, origem, cliente: new ClienteFiscal({ nome: 'Fulana de Tal' }), ...d });
-  const papel = FacturaDeOrigem.doPapel({ serie: 'A', numero: '1', data: '2027-02-26' });
+  const papel = FacturaDeOrigem.doPapel({ serie: 'A', numero: '1', data: '2027-02-26', autorizacao: 'AGT 12/2027' });
   const serie = (d) => new Serie({ tipo: 'FR', ano: 2027, estabelecimentoId: 'e1', codigo: 'FRM', ultimo: 10, ...d });
 
   it('só entra na série das recuperadas, e a série das recuperadas só serve para isso', () => {
@@ -117,7 +120,7 @@ describe('A factura de origem', () => {
     expect(() => emitir(normal, papel)).toThrow(/não serve para facturas que já existiam/);
     expect(() => emitir(daRecuperacao, null)).toThrow(/só serve para facturas que já existiam/);
     expect([normal.proximo, daRecuperacao.proximo]).toEqual([1, 2]); // uma recusa não gasta número
-    expect(() => emitir(daRecuperacao, FacturaDeOrigem.doPapel({ serie: 'A', numero: '2', data: '2027-03-02' }))).toThrow(/futura/);
+    expect(() => emitir(daRecuperacao, FacturaDeOrigem.doPapel({ serie: 'A', numero: '2', data: '2027-03-02', autorizacao: 'AGT 12/2027' }))).toThrow(/futura/);
   });
   it('quem vem no lugar de uma rejeitada leva o mesmo papel', () => {
     const s = serie({ recuperacao: true });

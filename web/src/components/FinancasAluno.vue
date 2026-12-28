@@ -4,8 +4,9 @@ import { api } from '@/api/cliente.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { IMPEDIMENTOS, MOTIVO_MAXIMO, nomeFactura, situacaoFactura, textoSemFactura } from '@/util/facturacao.js';
+import { facturasDe, IMPEDIMENTOS, MOTIVO_MAXIMO, nomeFactura, nomeTipo, situacaoFactura, textoSemFactura } from '@/util/facturacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
+import { nomeDoMes } from '@/util/direccao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import JanelaNotaCredito from '@/components/facturas/JanelaNotaCredito.vue';
@@ -22,9 +23,9 @@ const auth = useAutenticacao();
 // Anular cobranças e recibos: director e subdirector administrativo
 const ehDirector = computed(() => auth.administrativa);
 // Com factura, só depois de a AGT responder: até lá não se sabe o que há para desfazer
-const podeAnular = (p) => ehDirector.value && p.estado === 'valido' && (!p.factura || !facturacao.value || ['valido', 'rejeitado'].includes(p.factura.estado));
+const podeAnular = (p) => ehDirector.value && p.estado === 'valido' && (!facturacao.value || facturasDe(p).every((f) => ['valido', 'anulado', 'rejeitado'].includes(f.estado)));
 // Devolver parte de uma factura é só do director
-const podeDevolver = (p) => auth.perfil === 'director' && Boolean(facturacao.value) && p.estado === 'valido' && p.factura?.estado === 'valido';
+const podeDevolver = (p, f) => auth.perfil === 'director' && Boolean(facturacao.value) && p.estado === 'valido' && f?.estado === 'valido';
 const aDevolver = ref(null);
 function notaPassada(nota) {
   aDevolver.value = null;
@@ -50,20 +51,20 @@ const variosEstabelecimentos = computed(() => (facturacao.value?.estabelecimento
 const estabelecimento = ref('');
 const nifCliente = ref('');
 // A factura que o encarregado já tem: em papel, de quando houve uma avaria, ou num duplicado, se se perdeu ao repor uma cópia da base
-const anterior = reactive({ origem: '', serie: '', numero: '', data: '' });
+const anterior = reactive({ origem: '', serie: '', numero: '', data: '', autorizacao: '' });
 const podeTrazer = computed(() => Boolean(facturacao.value?.aceitaPapel || facturacao.value?.aceitaDuplicado));
 function limparFactura() {
   nifCliente.value = '';
-  Object.assign(anterior, { origem: '', serie: '', numero: '', data: '' });
+  Object.assign(anterior, { origem: '', serie: '', numero: '', data: '', autorizacao: '' });
 }
 const facturaAnterior = () => (anterior.origem ? { origem: anterior.origem, numero: anterior.numero.trim(), data: anterior.data,
-  ...(anterior.origem === 'M' ? { serie: anterior.serie.trim() } : {}) } : undefined);
+  ...(anterior.origem === 'M' ? { serie: anterior.serie.trim(), autorizacao: anterior.autorizacao.trim() } : {}) } : undefined);
 const daFactura = () => (facturacao.value ? {
   facturaAnterior: facturaAnterior(),
   estabelecimento: (variosEstabelecimentos.value && estabelecimento.value) || undefined,
   nifCliente: nifCliente.value.trim() || undefined,
 } : {});
-const textoFactura = (f) => `Factura-recibo ${f.numero}${f.semValorFiscal ? ' (ensaio, sem valor fiscal)' : ''}`;
+const textoFactura = (f) => `${nomeTipo(f.numero)} ${f.numero}${f.semValorFiscal ? ' (ensaio, sem valor fiscal)' : ''}`;
 const textoRecuperada = (p) => `Factura-recibo ${p.facturaRecuperada}, a do duplicado: a AGT já a tinha`;
 
 const pendentes = computed(() => ficha.dados.value?.cobrancas.filter((c) => c.estado === 'pendente') ?? []);
@@ -97,7 +98,7 @@ async function pagar() {
   const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value, ...daFactura() };
   const p = await accao.correr(() => recursoFinancas.registarPagamento(props.alunoId, corpo));
   if (p) {
-    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${p.factura ? ` ${textoFactura(p.factura)}.` : ''}${p.semFactura ? ` ${textoSemFactura(p.semFactura)}.` : ''}${p.facturaRecuperada ? ` ${textoRecuperada(p)}.` : ''}`;
+    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${facturasDe(p).map((f) => ` ${textoFactura(f)}.`).join('')}${p.semFactura ? ` ${textoSemFactura(p.semFactura)}.` : ''}${p.facturaRecuperada ? ` ${textoRecuperada(p)}.` : ''}`;
     escolhidas.value = [];
     referencia.value = '';
     limparFactura();
@@ -123,14 +124,16 @@ async function cobrar() {
 }
 
 async function anular(tipo, item) {
-  const comNota = tipo === 'pagamento' && Boolean(facturacao.value) && item.factura?.estado === 'valido';
+  const comNota = tipo === 'pagamento' && Boolean(facturacao.value) ? facturasDe(item).filter((f) => f.estado === 'valido') : [];
+  const saem = comNota.length > 1 ? `, e sai uma nota de crédito por cada uma das ${comNota.length} facturas, pelo que ainda vale` : comNota.length ? `, e sai uma nota de crédito que anula a factura ${comNota[0].numero}` : '';
   const motivo = prompt(tipo === 'pagamento'
-    ? `Anular o recibo n.º ${item.numeroTexto}? As cobranças voltam a ficar por pagar${comNota ? `, e sai uma nota de crédito que anula a factura ${item.factura.numero}` : ''}. Indique o motivo${comNota ? ` (até ${MOTIVO_MAXIMO} caracteres, vai para a AGT)` : ''}:`
+    ? `Anular o recibo n.º ${item.numeroTexto}? As cobranças voltam a ficar por pagar${saem}. Indique o motivo${comNota.length ? ` (até ${MOTIVO_MAXIMO} caracteres, vai para a AGT)` : ''}:`
     : `Anular "${item.descricao}" (isenção, erro…)? Indique o motivo:`);
   if (!motivo || motivo.trim().length < 3) return;
   const caminho = tipo === 'pagamento' ? `/pagamentos/${item.id}/anular` : `/cobrancas/${item.id}/anular`;
   const r = await accao.correr(() => api.post(caminho, { motivo: motivo.trim() }), tipo === 'pagamento' ? 'Recibo anulado.' : 'Cobrança anulada.');
-  if (r?.notaCredito) accao.sucesso.value = `Recibo anulado. Saiu a nota de crédito ${r.notaCredito.numero}.`;
+  const notas = r?.notasCredito ?? [r?.notaCredito].filter(Boolean);
+  if (notas.length) accao.sucesso.value = `Recibo anulado. ${notas.length === 1 ? 'Saiu a nota de crédito' : 'Saíram as notas de crédito'} ${notas.map((n) => n.numero).join(', ')}.`;
   if (r) ficha.executar();
 }
 const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
@@ -170,7 +173,7 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
             </div>
             <div v-if="facturacao" class="row g-2 mb-2" data-facturacao>
               <div v-if="facturacao.emissaoParada" class="col-12 small text-warning-emphasis" data-emissao-parada>
-                {{ IMPEDIMENTOS[facturacao.impedimento] ?? IMPEDIMENTOS.emissao_parada }} O pagamento fica registado sem factura.</div>
+                {{ IMPEDIMENTOS[facturacao.impedimento] ?? IMPEDIMENTOS.emissao_parada }} O pagamento fica registado e factura-se quando ela voltar.</div>
               <div v-else-if="facturacao.contingencia" class="col-12 small text-warning-emphasis" data-contingencia>
                 A AGT não está a responder. A factura sai em contingência, com essa indicação no papel, e segue quando ela voltar.</div>
               <div v-if="variosEstabelecimentos" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-estabelecimento">Onde foi pago</label>
@@ -195,6 +198,9 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                   <div class="col-6 col-md-4"><label class="form-label small mb-0" for="pg-ant-numero">{{ anterior.origem === 'M' ? 'Número do papel' : 'Número da factura' }}</label>
                     <input id="pg-ant-numero" v-model="anterior.numero" class="form-control form-control-sm" maxlength="80" required autocomplete="off"
                            :placeholder="anterior.origem === 'D' ? 'FR FRA1/43' : ''" /></div>
+                  <div v-if="anterior.origem === 'M'" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-ant-autorizacao">Número da autorização da AGT</label>
+                    <input id="pg-ant-autorizacao" v-model="anterior.autorizacao" class="form-control form-control-sm" maxlength="60" required autocomplete="off" aria-describedby="pg-ant-autorizacao-ajuda" />
+                    <div id="pg-ant-autorizacao-ajuda" class="form-text">Está impresso no bloco: só valem os que a AGT autorizou.</div></div>
                   <div class="col-6 col-md-4"><label class="form-label small mb-0" for="pg-ant-data">Data que lá está</label>
                     <input id="pg-ant-data" v-model="anterior.data" type="date" class="form-control form-control-sm" :max="hoje()" required /></div>
                 </div>
@@ -256,6 +262,14 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                   <button v-else type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" :aria-label="`Nota de crédito ${n.numero} em PDF`" :disabled="accao.ocupado.value" @click="imprimirFactura(n, 'a4')">PDF</button></span>
                 <span v-if="p.factura?.regista" class="small d-block" data-regista>Regista a {{ p.factura.regista }}</span>
                 <span v-if="p.factura?.contingencia" class="small d-block text-warning-emphasis">Emitida em contingência</span>
+                <!-- As outras facturas do mesmo pagamento: a de adiantamento e uma por cada mês dela que já começou -->
+                <span v-for="f in p.outrasFacturas ?? []" :key="f.id" class="small d-block" data-outra-factura>{{ textoFactura(f) }}<template v-if="f.mes"> · {{ nomeDoMes(f.mes) }}</template> · {{ kz(f.total) }}
+                  <template v-if="f.estado === 'anulado'">· anulada</template><template v-else-if="f.estado === 'rejeitado'">· {{ situacaoFactura(f) }}</template>
+                  <button v-if="f.estado !== 'rejeitado'" type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" :aria-label="`Factura ${f.numero} em A4`" :disabled="accao.ocupado.value" @click="imprimirFactura(f, 'a4')">PDF</button>
+                  <button v-if="podeDevolver(p, f)" type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" :aria-label="`Devolver parte da factura ${f.numero}`" @click="aDevolver = f.id">Devolver parte</button>
+                  <span v-for="n in f.notasCredito ?? []" :key="n.id" class="d-block ps-3">Nota de crédito {{ n.numero }} · {{ kz(n.total) }}<template v-if="n.mes"> · abate {{ nomeDoMes(n.mes) }}</template>
+                    <template v-if="n.estado === 'rejeitado'">· recusada pela AGT</template>
+                    <button v-else type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" :aria-label="`Nota de crédito ${n.numero} em PDF`" :disabled="accao.ocupado.value" @click="imprimirFactura(n, 'a4')">PDF</button></span></span>
                 <span v-if="p.facturaRecuperada" class="small d-block" data-recuperada>{{ textoRecuperada(p) }}</span>
                 <span v-if="p.semFactura" class="small d-block text-warning-emphasis" data-sem-factura>{{ textoSemFactura(p.semFactura) }}</span>
               </span>
@@ -265,7 +279,7 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                   <button type="button" class="btn btn-sm btn-primary" :aria-label="`Factura ${p.factura.numero} em talão`" :disabled="accao.ocupado.value" data-factura-talao @click="imprimirFactura(p.factura, 'talao')">Talão</button>
                 </template>
                 <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">{{ p.factura ? 'Recibo interno' : 'PDF' }}</button>
-                <button v-if="podeDevolver(p)" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Devolver parte da factura ${p.factura.numero}`" data-devolver @click="aDevolver = p.factura.id">Devolver parte</button>
+                <button v-if="podeDevolver(p, p.factura)" type="button" class="btn btn-sm btn-outline-secondary" :aria-label="`Devolver parte da factura ${p.factura.numero}`" data-devolver @click="aDevolver = p.factura.id">Devolver parte</button>
                 <button v-if="podeAnular(p)" type="button" class="btn btn-sm btn-outline-danger" @click="anular('pagamento', p)">Anular</button>
               </span>
             </li>

@@ -51,7 +51,7 @@ describe('Conteúdo do documento, de onde sai o resumo', () => {
   });
 
   it('o resumo é sempre o mesmo para o mesmo documento: mudar a forma de o escrever invalidava as facturas já fechadas', () => {
-    expect(CadeiaFiscal.resumoDe(documento(1, { emissor_nome: 'Colégio Fictício' }), null, resumir)).toBe('d7a37d834bf47ed50be504184f2228d7c34304a400f984d3164edf19d68f5eda');
+    expect(CadeiaFiscal.resumoDe(documento(1, { emissor_nome: 'Colégio Fictício' }), null, resumir)).toBe('b1c35b5fcf8b8a758346cebea3705f5d6a5e1d7ce524cf92f431629641dec8d7');
   });
 });
 

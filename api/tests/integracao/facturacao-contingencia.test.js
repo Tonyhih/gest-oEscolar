@@ -72,7 +72,7 @@ async function pedirSeries() {
 async function comecar(escola = a) {
   const r = await ctx.como(escola.contaDirector).post('/facturacao/series');
   expect(r.status, JSON.stringify(r.body)).toBe(202);
-  expect(await pedirSeries()).toBe(5);
+  expect(await pedirSeries()).toBe(7);
 }
 /** Uma factura já válida: a chave fica provada. */
 async function facturado(d) {
@@ -138,12 +138,13 @@ describe('Pedir as séries à AGT', () => {
   it('o director pede-as, e só quando chegam é que os pagamentos passam a criar factura', async () => {
     expect((await pago()).factura).toBeUndefined();
     const r = await ctx.como(A.director).post('/facturacao/series');
-    expect([r.status, r.body]).toEqual([202, { pedidas: 5 }]);
+    expect([r.status, r.body]).toEqual([202, { pedidas: 7 }]);
     expect((await pago()).factura).toBeUndefined();
     expect((await acompanhar()).pedidosSeries.map((p) => [p.tipo, p.ano, p.contingencia, p.recuperacao, p.erros])).toEqual([
-      ['FR', ANO, false, false, []], ['NC', ANO, false, false, []], ['FR', ANO, true, false, []], ['NC', ANO, true, false, []], ['FR', ANO, false, true, []]]);
+      ['FR', ANO, false, false, []], ['FA', ANO, false, false, []], ['NC', ANO, false, false, []], ['FR', ANO, true, false, []], ['FA', ANO, true, false, []], ['NC', ANO, true, false, []],
+      ['FR', ANO, false, true, []]]);
 
-    expect(await pedirSeries()).toBe(5);
+    expect(await pedirSeries()).toBe(7);
     const dadas = await series();
     expect(dadas.map((s) => [s.tipo, s.contingencia, s.recuperacao, s.ano, s.estado, s.primeiro, s.ultimo])).toEqual(expect.arrayContaining([
       ['FR', false, false, ANO, 'A', 1, 2147483647], ['FR', true, false, ANO, 'A', 1, 2147483647], ['FR', false, true, ANO, 'A', 1, 2147483647]]));
@@ -152,7 +153,7 @@ describe('Pedir as séries à AGT', () => {
     expect(dadas.every((s) => s.registada_por === null)).toBe(true);
     expect((await pago()).factura.numero).toBe(`FR ${dadas.find((s) => s.tipo === 'FR' && !s.contingencia && !s.recuperacao).codigo}/1`);
     expect(await pedirSeries()).toBe(0); // não falta nenhuma
-    expect(await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'pedir_series_fiscais' ORDER BY id DESC LIMIT 1`)).toEqual({ depois: { pedidas: 5, ambiente: 'simulado' } });
+    expect(await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'pedir_series_fiscais' ORDER BY id DESC LIMIT 1`)).toEqual({ depois: { pedidas: 7, ambiente: 'simulado' } });
     expect(await series(b)).toEqual([]);
   });
 
@@ -174,7 +175,7 @@ describe('Pedir as séries à AGT', () => {
   it('uma recusada aparece ao director com o que a AGT disse, e só se repete no dia seguinte ou quando ele mandar', async () => {
     agt.ordens.negar('solicitarSerie', 'E48', { descricao: 'Estabelecimento desconhecido' });
     await ctx.como(A.director).post('/facturacao/series');
-    expect(await pedirSeries()).toBe(4);
+    expect(await pedirSeries()).toBe(6);
     expect((await acompanhar()).pedidosSeries).toMatchObject([{ tipo: 'FR', contingencia: false, erros: [{ codigo: 'E48', descricao: 'Estabelecimento desconhecido' }] }]);
     expect(registos).toContain(`warn LDA-101: a AGT recusou a série de FR de ${ANO} (E48).`);
     expect(await enviador.tratarDasSeries()).toBe(0);
@@ -190,7 +191,7 @@ describe('Pedir as séries à AGT', () => {
     await ctx.como(A.director).post('/facturacao/series');
     expect(await pedirSeries()).toBe(0);
     expect(vistos).toHaveLength(1);
-    expect(await pedirSeries()).toBe(5);
+    expect(await pedirSeries()).toBe(7);
     expect(vistos[1]).toBe(vistos[0]);
   });
 
@@ -350,7 +351,7 @@ describe('Muitos dias sem a AGT', () => {
 
 // ======================================================================
 describe('Facturas passadas em papel', () => {
-  const papel = (numero, d = {}) => ({ facturaAnterior: { origem: 'M', serie: 'A 2027', numero, data: `${ANO}-02-26`, ...d } });
+  const papel = (numero, d = {}) => ({ facturaAnterior: { origem: 'M', serie: 'A 2027', numero, data: `${ANO}-02-26`, autorizacao: 'AGT 12/2027', ...d } });
 
   it('entram numa série só para elas, com a série e o número do papel, e seguem para a AGT', async () => {
     await comecar();
@@ -359,12 +360,12 @@ describe('Facturas passadas em papel', () => {
     const p = await pago({ dataPagamento: `${ANO}-02-26`, ...papel('0123') });
     expect(p.factura).toMatchObject({ regista: 'factura em papel, série A 2027 n.º 123' });
     const d = await ultimo();
-    expect(d).toMatchObject({ recuperacao: true, origem: 'M', origem_serie: 'A 2027', origem_numero: '123', origem_data: `${ANO}-02-26`, data: `${ANO}-03-02`, sequencia: 1, contingencia: false });
+    expect(d).toMatchObject({ recuperacao: true, origem: 'M', origem_serie: 'A 2027', origem_numero: '123', origem_data: `${ANO}-02-26`, origem_autorizacao: 'AGT 12/2027', data: `${ANO}-03-02`, sequencia: 1, contingencia: false });
     await enviar();
     expect((await ultimo()).estado).toBe('valido');
     const r = await ctx.como(A.secretaria).post(`/facturacao/facturas/${d.id}/impressoes`).send({}).buffer(true)
       .parse((res, fim) => { const c = []; res.on('data', (x) => c.push(x)); res.on('end', () => fim(null, Buffer.concat(c))); });
-    expect(semEspacos(textoPdf(r.body))).toContain(semEspacos(`Regista a factura em papel, série A 2027 n.º 123, de 26/02/${ANO}.`));
+    expect(semEspacos(textoPdf(r.body))).toContain(semEspacos(`Regista a factura em papel, série A 2027 n.º 123, de 26/02/${ANO}, autorização da AGT n.º AGT 12/2027.`));
     // As facturas normais não gastam números dessa série
     expect((await pago()).factura.regista).toBeUndefined();
     expect(await ultimo()).toMatchObject({ recuperacao: false, sequencia: 1, origem: null });
@@ -386,13 +387,33 @@ describe('Facturas passadas em papel', () => {
     await semGatilhos(['fiscal_documentos'], () => expect(ctx.um(`UPDATE fiscal_documentos SET origem_numero = '123' WHERE id = $1`, [id])).rejects.toThrow(/origem_unica/));
   });
 
-  it('com multa fica por facturar como os outros, mas o papel conta', async () => {
+  it('um papel é um só: a multa e um mês por começar vão na mesma factura-recibo', async () => {
     await comecar();
     const comMulta = await cobranca(a, { multa: 10, vencimento: `${ANO}-01-10` });
-    const p = await pago({ cobrancas: [comMulta], ...papel('7') });
-    expect(p.semFactura).toEqual({ motivos: ['multa'] });
-    expect(await ctx.um('SELECT origem, origem_serie, origem_numero FROM fiscal_por_facturar WHERE pagamento_id = $1', [p.id])).toEqual({ origem: 'M', origem_serie: 'A 2027', origem_numero: '7' });
+    const adiantada = await cobranca();
+    await ctx.um('UPDATE cobrancas SET mes_referencia = $2 WHERE id = $1', [adiantada, `${ANO}-06-01`]);
+    const p = await pago({ cobrancas: [comMulta, adiantada], ...papel('7') });
+    expect(p.outrasFacturas).toBeUndefined();
+    expect(await ultimo()).toMatchObject({ tipo: 'FR', recuperacao: true, origem_numero: '7', total: 3150 });
     expect((await pagar(papel('7'))).status).toBe(409);
+  });
+
+  it('se a escola o escolher, vai para a AGT com a data do papel, e nunca com uma de antes da adesão', async () => {
+    await comecar();
+    await ctx.um(`UPDATE fiscal_escolas SET papel_data = 'papel' WHERE escola_id = $1`, [a.id]);
+    try {
+      await pago(papel('70'));
+      expect(await ultimo()).toMatchObject({ data: `${ANO}-02-26`, origem_data: `${ANO}-02-26` });
+      await pago(papel('60', { data: `${ANO}-02-20` })); // fora de ordem, como os papéis aparecem
+      expect(await ultimo()).toMatchObject({ data: `${ANO}-02-20`, sequencia: 2 });
+      await pago(papel('50', { data: `${ANO - 1}-12-30` })); // a série do ano que passou já fechou: fica a de hoje
+      expect(await ultimo()).toMatchObject({ data: `${ANO}-03-02`, origem_data: `${ANO - 1}-12-30` });
+      await enviar();
+      expect((await documentos()).map((d) => d.estado)).toEqual(['valido', 'valido', 'valido']);
+      await ctx.um('UPDATE fiscal_escolas SET adesao_agt_em = $2 WHERE escola_id = $1', [a.id, `${ANO}-02-22`]);
+      const r = await pagar(papel('40', { data: `${ANO}-02-20` }));
+      expect([r.status, r.body.mensagem]).toEqual([422, expect.stringMatching(/anterior à adesão/)]);
+    } finally { await ctx.um(`UPDATE fiscal_escolas SET papel_data = 'registo', adesao_agt_em = '2026-01-01' WHERE escola_id = $1`, [a.id]); }
   });
 
   it('se a AGT rejeitar a que o regista, a que vem no lugar dela leva o mesmo papel', async () => {
@@ -412,6 +433,7 @@ describe('Facturas passadas em papel', () => {
     await recusado(papel('1'), 422, /ainda não factura/);
     await comecar();
     await recusado(papel('1', { serie: undefined }), 400, /série que está no papel/);
+    await recusado(papel('1', { autorizacao: undefined }), 400, /autorização da AGT que está no bloco/);
     await recusado(papel('ABC'), 422, /série e o número/);
     await recusado(papel('1', { data: `${ANO}-03-03` }), 422, /futura/);
     await recusado({ facturaAnterior: { origem: 'D', numero: 'FR FRA1/3', data: `${ANO}-02-26` } }, 422, /repor uma cópia/);
@@ -431,8 +453,8 @@ describe('A passagem de ano', () => {
     expect(await pedirSeries()).toBe(0);
     relogio.acertar(`${ANO}-12-15T23:30:00Z`); // já dia 16
     expect((await acompanhar()).comunicacao.anoSeguinte).toBe(ANO + 1);
-    expect(await pedirSeries()).toBe(5);
-    expect([await doAno(ANO), await doAno(ANO + 1)]).toEqual([5, 5]);
+    expect(await pedirSeries()).toBe(7);
+    expect([await doAno(ANO), await doAno(ANO + 1)]).toEqual([7, 7]);
 
     // Até à meia-noite em Luanda, ainda é o ano velho
     relogio.acertar(`${ANO}-12-31T22:59:00Z`);
@@ -458,7 +480,7 @@ describe('A passagem de ano', () => {
   it('uma nota de crédito em Janeiro sobre uma factura de Dezembro sai na série do ano novo', async () => {
     relogio.acertar(`${ANO}-12-20T09:00:00Z`);
     const r = await ctx.como(A.director).post('/facturacao/series');
-    expect(r.body).toEqual({ pedidas: 10 });
+    expect(r.body).toEqual({ pedidas: 14 });
     await pedirSeries();
     const p = await facturado();
     relogio.acertar(`${ANO + 1}-01-05T09:00:00Z`);
@@ -482,7 +504,7 @@ describe('A passagem de ano', () => {
     expect(registos.filter((t) => /recusou/.test(t))).toEqual([]);
     expect((await acompanhar()).pedidosSeries.filter((x) => x.erros.length)).toEqual([]);
     await pedirSeries();
-    expect(await series(a)).toHaveLength(5);
+    expect(await series(a)).toHaveLength(7);
   });
 
   it('se a AGT não deu as do ano novo a tempo, o pagamento é recusado com a razão, e nada se perde', async () => {
@@ -491,7 +513,7 @@ describe('A passagem de ano', () => {
     agt.ordens.cairTudo();
     relogio.acertar(`${ANO}-12-28T09:00:00Z`);
     await pedirSeries();
-    expect((await acompanhar()).pedidosSeries).toHaveLength(5);
+    expect((await acompanhar()).pedidosSeries).toHaveLength(7);
     relogio.acertar(`${ANO + 1}-01-04T09:00:00Z`);
     const r = await pagar();
     expect([r.status, r.body.mensagem]).toEqual([422, expect.stringContaining(`Não há uma série de factura-recibo de ${ANO + 1}`)]);
@@ -546,7 +568,7 @@ describe('Repor uma cópia da base de dados', () => {
     expect((await ctx.um('SELECT confirmada_em, ultima_falha FROM fiscal_reposicoes'))).toEqual({ confirmada_em: null, ultima_falha: expect.stringMatching(/em baixo/) });
     voltar();
 
-    expect(await pedirSeries()).toBe(5);
+    expect(await pedirSeries()).toBe(7);
     const ecra = (await acompanhar()).reposicao;
     expect(ecra).toMatchObject({ terminadaEm: expect.any(String), porRecuperar: [{ numero: terceira.numero, total: 2000 }, { numero: quarta.numero, total: 3000 }] });
     expect(ecra.series.find((s) => s.codigo === terceira.codigo)).toEqual({ codigo: terceira.codigo, nosso: 2, agt: 4 });
@@ -669,17 +691,21 @@ describe('Comparar com a AGT todos os dias', () => {
     amanha();
     expect(await enviador.conferir()).toBe(1);
     const { diferencas, totais } = await acompanhar();
-    expect(totais.diferencas).toBe(3);
+    expect(totais).toMatchObject({ diferencas: 2, recusadas: 1 });
     expect(diferencas.map((d) => [d.tipo, d.numero, d.totalAgt, d.total])).toEqual(expect.arrayContaining([
       ['comprador', recusada.numero, 1500, 1500], ['falta_na_agt', falta.numero, null, 1500], ['valor', outroValor.numero, 999.5, 1500]]));
     expect(diferencas[0]).toMatchObject({ alunoId: a.aluno, alunoNome: expect.any(String) });
-    expect(await inicio()).toMatchObject({ diferencas: 3 });
+    expect(await inicio()).toMatchObject({ diferencas: 2, recusadas: 1 });
 
     const { id } = diferencas.find((d) => d.tipo === 'comprador');
     expect((await ctx.como(A.secretaria).post(`/facturacao/diferencas/${id}/vista`)).status).toBe(403);
     expect((await ctx.como(B.director).post(`/facturacao/diferencas/${id}/vista`)).status).toBe(404);
-    expect((await ctx.como(A.director).post(`/facturacao/diferencas/${id}/vista`)).status).toBe(200);
-    expect((await acompanhar()).diferencas.map((d) => d.tipo).sort()).toEqual(['falta_na_agt', 'valor']);
+    // Uma recusa do comprador não basta ver: trata-se (facturacao-regras.test.js)
+    expect((await ctx.como(A.director).post(`/facturacao/diferencas/${id}/vista`)).body.mensagem).toMatch(/diga porque a recusou/);
+    expect((await ctx.como(A.director).post(`/facturacao/diferencas/${id}/recusa`).send({ motivo: 'Engano dele', decisao: 'certa', prova: 'Matrícula assinada' })).body).toEqual({ id, tratada: true });
+    const { id: outra } = diferencas.find((d) => d.tipo === 'valor');
+    expect((await ctx.como(A.director).post(`/facturacao/diferencas/${outra}/vista`)).status).toBe(200);
+    expect((await acompanhar()).diferencas.map((d) => d.tipo).sort()).toEqual(['falta_na_agt']);
 
     // Uma semana depois a AGT já as tem certas: resolvem-se sozinhas. A recusa do comprador fica vista e não volta
     relogio.passar({ dias: 6 });

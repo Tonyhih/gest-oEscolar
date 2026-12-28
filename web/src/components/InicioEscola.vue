@@ -90,6 +90,9 @@ const atencao = computed(() => {
                  texto: [f.rejeitados ? plural(f.rejeitados, 'recusada', 'recusadas') : '', f.atrasados ? `${f.atrasados} há mais de 12 horas sem resposta` : '',
                    f.paragens ? 'os envios estão parados' : '', f.impedimento ? 'não se pode emitir' : '',
                    f.diasSemComunicar ? `há ${f.diasSemComunicar} dias sem resposta da AGT` : '', f.contingencias ? 'falta avisar a AGT de que emitiu em contingência' : '',
+                   f.recusadas ? `${plural(f.recusadas, 'recusada', 'recusadas')} pelo encarregado` : '',
+                   f.porFacturar ? `${plural(f.porFacturar, 'pagamento', 'pagamentos')} por facturar com o prazo a acabar` : '',
+                   f.adiantamentos ? 'há meses adiantados por facturar' : '',
                    f.diferencas ? plural(f.diferencas, 'diferença com a AGT', 'diferenças com a AGT') : ''].filter(Boolean).join(' · ') + '.' });
   }
   if (x.financas?.alunosEmDivida) {

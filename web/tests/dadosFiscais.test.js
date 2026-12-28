@@ -62,7 +62,28 @@ describe('Dados fiscais', () => {
     await w.find('[data-dados-fiscais]').trigger('submit');
     await flushPromises();
     expect(recurso.gravarDadosFiscais).toHaveBeenCalledWith({ nif: '5000000001', nomeFiscal: DADOS.nomeFiscal, moradaFiscal: DADOS.moradaFiscal,
-      regimeIva: 'exclusao', codigoActividade: '', adesaoAgtEm: '', modo: 'factura_recibo' }, undefined, { fila: false });
+      regimeIva: 'exclusao', codigoActividade: '', adesaoAgtEm: '', modo: 'factura_recibo',
+      regras: { multaIva: 'segue_servico', adiantados: 'factura_adiantamento', papelData: 'registo', recusaComprador: 'mantem', cabindaTaxaBens: 1, cabindaServicos: 'nacional', restauracaoCondicoes: [] } },
+    undefined, { fila: false });
+  });
+
+  it('as regras por confirmar mudam-se com as que a escola já tinha; as de Cabinda só aparecem lá, e as das refeições só no regime geral', async () => {
+    resposta = { dados: { ...DADOS, regras: { multaIva: 'taxa_normal', adiantados: 'factura_adiantamento', papelData: 'registo', recusaComprador: 'mantem', cabindaTaxaBens: 2, cabindaServicos: 'nacional', restauracaoCondicoes: ['imoveis'] } },
+      estabelecimentos: [], emFalta: [] };
+    let w = await abrir();
+    expect(w.find('#f-regra-multaIva').element.value).toBe('taxa_normal');
+    expect(w.find('#f-regra-cabindaTaxaBens').exists()).toBe(false);
+    expect(w.findAll('[data-condicoes] input').map((i) => i.element.checked)).toEqual([true, false, false, false]);
+    await w.find('#f-regime').setValue('simplificado');
+    expect(w.find('[data-condicoes]').exists()).toBe(false);
+    resposta.emCabinda = true;
+    w = await abrir();
+    expect(w.find('#f-regra-cabindaTaxaBens').element.value).toBe('2');
+    await w.find('#f-regra-cabindaTaxaBens').setValue('1');
+    await w.find('#f-condicao-veiculos').setValue(true);
+    await w.find('[data-dados-fiscais]').trigger('submit');
+    await flushPromises();
+    expect(recurso.gravarDadosFiscais.mock.calls[0][0].regras).toMatchObject({ multaIva: 'taxa_normal', cabindaTaxaBens: 1, restauracaoCondicoes: ['imoveis', 'veiculos'] });
   });
 
   it('gravar um estabelecimento não apaga o que está por gravar nos dados fiscais', async () => {

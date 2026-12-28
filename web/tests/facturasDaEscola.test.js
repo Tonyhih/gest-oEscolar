@@ -5,7 +5,7 @@ import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from '@vue/te
 // uma factura. NIF e nomes inventados.
 enableAutoUnmount(afterEach);
 const VAZIO = { totais: { rejeitados: 0, aEspera: 0, atrasados: 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 0, valorPorFacturar: 0 },
-  rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [], series: [], pedidosSeries: [], contingencias: [], reposicao: null, diferencas: [], conferencia: null,
+  rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [], series: [], pedidosSeries: [], contingencias: [], reposicao: null, diferencas: [], conferencia: null, adiantamentos: [],
   comunicacao: { impedimento: null, contingencia: false, dias: 0, nivel: null, anoSeguinte: null } };
 const DOC = { id: 'd1', numero: 'FR FRA1/1', tipo: 'FR', data: '2027-02-05', total: 1500, estado: 'rejeitado', factura: null, clienteNome: 'Maria Exemplo', clienteNif: '5000000077', alunoId: 'a1',
   alunoNome: 'João Exemplo', recibo: '7/2027', natureza: null, motivo: null };
@@ -16,7 +16,10 @@ const FACTURA = { id: 'd1', numero: 'FR FRA1/1', estado: 'valido', total: 1600, 
 let resposta;
 const recurso = { acompanhamento: vi.fn(async () => structuredClone(resposta)), factura: vi.fn(async () => structuredClone(FACTURA)),
   passarNotaDeCredito: vi.fn(async () => ({ id: 'n9', numero: 'NC NCA1/9' })), substituir: vi.fn(async () => ({ id: 'd2', numero: 'FR FRA1/2' })),
-  pedirSeries: vi.fn(async () => ({ pedidas: 5 })), marcarContingenciaAvisada: vi.fn(async () => ({ id: 'k1' })), marcarDiferencaVista: vi.fn(async () => ({ id: 'x1' })) };
+  pedirSeries: vi.fn(async () => ({ pedidas: 5 })), marcarContingenciaAvisada: vi.fn(async () => ({ id: 'k1' })), marcarDiferencaVista: vi.fn(async () => ({ id: 'x1' })),
+  dadosFiscais: vi.fn(async () => ({ estabelecimentos: [{ id: 'e1', nome: 'Sede', codigoAgt: '1', activo: true }, { id: 'e2', nome: 'Anexo', codigoAgt: '2', activo: true }] })),
+  tratarRecusa: vi.fn(async () => ({ id: 'x1', tratada: true })), facturarPagamento: vi.fn(async (id) => ({ facturas: [`FR FRA1/${id}`] })),
+  facturarMeses: vi.fn(async () => ({ meses: [{ mes: '2027-04-01', factura: 'FR FRA1/9', notaCredito: 'NC NCA1/9' }] })) };
 vi.mock('@/api/recursos/facturacao.js', () => ({ facturacao: recurso }));
 const facturaPdf = vi.fn(async () => {});
 vi.mock('@/api/recursos/financas.js', () => ({ financas: { facturaPdf } }));
@@ -91,17 +94,17 @@ describe('O ecrã das facturas', () => {
     expect(w.find('[aria-label^="Emitir outra"]').attributes('disabled')).toBeDefined();
   });
 
-  it('mostra há quanto tempo esperam, as notas de crédito em PDF e os pagamentos sem factura', async () => {
+  it('mostra há quanto tempo esperam, as notas de crédito em PDF e os pagamentos por facturar', async () => {
     const espera = (id, horas, grave) => ({ ...DOC, id, numero: `FR FRA1/${id}`, estado: 'por_enviar', horas, grave });
     const w = await abrir({ totais: { atrasados: 60, porFacturar: 1, valorPorFacturar: 1650 }, atrasados: [espera('8', 13, true), espera('9', 3, false)], notasCredito: [NOTA, { ...NOTA, id: 'n2', estado: 'por_assinar' }],
-      porFacturar: [{ pagamentoId: 'p1', recibo: '9/2027', data: '2027-02-01', total: 1650, motivos: ['multa'], alunoId: 'a7', alunoNome: 'Ana Exemplo' }] });
+      porFacturar: [{ pagamentoId: 'p1', recibo: '9/2027', data: '2027-02-01', total: 1650, motivos: ['emissao_parada'], alunoId: 'a7', alunoNome: 'Ana Exemplo', estabelecimentoId: 'e1', limite: '2027-02-08', foraDoPrazo: false }] });
     expect(w.find('[data-atrasadas]').findAll('.badge').map((b) => [b.text(), b.classes('text-bg-danger')])).toEqual([['13 horas', true], ['3 horas', false]]);
     expect(w.find('[data-atrasadas]').text()).toContain('Mostram-se 2 de 60.');
     const pdf = w.findAll('[data-notas-credito] button');
     expect(pdf).toHaveLength(1); // a que está por assinar ainda não se imprime
     await pdf[0].trigger('click');
     expect(facturaPdf.mock.calls).toEqual([['n1', 'nota-credito-NC-NCA1-1.pdf', undefined, { formato: 'a4' }]]);
-    expect(w.find('[data-por-facturar]').text()).toMatch(/Pagamentos sem factura \(1, 1\s650,00\sKz\).*tem multa por atraso/s);
+    expect(w.find('[data-por-facturar]').text()).toMatch(/Pagamentos por facturar \(1, 1\s650,00\sKz\).*até 08\/02\/2027.*a emissão de facturas está parada/s);
     await w.find('[data-por-facturar] button').trigger('click');
     expect(w.emitted('aluno')).toEqual([['a7']]);
   });
@@ -246,10 +249,10 @@ describe('Quando a AGT não responde, e na passagem de ano (entrega 12)', () => 
     expect(w.find('[data-tudo-em-dia]').exists()).toBe(false);
   });
 
-  it('uma factura que o comprador recusou na AGT aparece com o que fazer, e sai quando o director a viu', async () => {
-    const DIF = { id: 'x1', tipo: 'comprador', numero: 'FR FRA1/7', dia: '2027-03-02', totalAgt: 1500, total: 1500, documentoId: 'd7', alunoId: 'a7', alunoNome: 'Ana Exemplo' };
+  it('uma diferença com a AGT aparece com o que fazer, e sai quando o director a viu', async () => {
+    const DIF = { id: 'x1', tipo: 'valor', numero: 'FR FRA1/7', dia: '2027-03-02', totalAgt: 1400, total: 1500, documentoId: 'd7', alunoId: 'a7', alunoNome: 'Ana Exemplo' };
     const w = await abrir({ diferencas: [DIF], conferencia: { dia: '2027-03-02', feitaEm: '2027-03-03T03:00:00Z', naAgt: 4, aqui: 4 } });
-    expect(w.find('[data-diferencas]').text()).toMatch(/FR FRA1\/7.*O encarregado recusou-a na AGT.*Ana Exemplo/s);
+    expect(w.find('[data-diferencas]').text()).toMatch(/FR FRA1\/7.*O valor não é o mesmo.*Ana Exemplo/s);
     expect(w.find('[data-conferencia]').text()).toContain('Última comparação com a AGT');
     const [ver, vi_] = w.findAll('[data-diferencas] button');
     await ver.trigger('click');
@@ -259,5 +262,86 @@ describe('Quando a AGT não responde, e na passagem de ano (entrega 12)', () => 
     await flushPromises();
     expect(recurso.marcarDiferencaVista.mock.calls).toEqual([['x1', {}, undefined, { fila: false }]]);
     expect(w.find('[data-diferencas]').exists()).toBe(false);
+  });
+});
+
+describe('O que falta facturar', () => {
+  const POR = (id, d = {}) => ({ pagamentoId: id, recibo: `${id}/2027`, data: '2027-02-01', total: 1650, motivos: ['emissao_parada'], alunoId: `a${id}`, alunoNome: 'Ana Exemplo', estabelecimentoId: 'e1', limite: '2027-02-08', foraDoPrazo: false, ...d });
+  const totais = (n) => ({ porFacturar: n, valorPorFacturar: 1650 * n });
+
+  it('mostra o prazo e factura um; com a emissão parada, espera', async () => {
+    let w = await abrir({ totais: totais(1), porFacturar: [POR('5', { foraDoPrazo: true })], comunicacao: { ...VAZIO.comunicacao, impedimento: 'emissao_parada' } });
+    expect(w.find('[data-prazo]').text()).toBe('o prazo era 08/02/2027');
+    expect(w.find('[aria-label="Facturar o recibo 5/2027"]').attributes('disabled')).toBeDefined();
+    w = await abrir({ totais: totais(1), porFacturar: [POR('5')] });
+    expect(w.find('[data-tudo-em-dia]').exists()).toBe(false);
+    expect(w.find('[data-facturar-todos]').exists()).toBe(false);
+    resposta = VAZIO;
+    await w.find('[aria-label="Facturar o recibo 5/2027"]').trigger('click');
+    await flushPromises();
+    expect(recurso.facturarPagamento.mock.calls).toEqual([['5', {}, undefined, { fila: false }]]);
+    expect(notificar.mock.calls.flat()).toContain('Saiu a FR FRA1/5.');
+    expect(w.find('[data-por-facturar]').exists()).toBe(false);
+  });
+
+  it('factura todos, um a um; o que falhar não prende os outros, e diz qual foi', async () => {
+    const w = await abrir({ totais: totais(3), porFacturar: [POR('1'), POR('2'), POR('3')] });
+    recurso.facturarPagamento.mockResolvedValueOnce({ facturas: ['FR FRA1/1'] }).mockRejectedValueOnce(new Error('Falta o IVA da rubrica.'));
+    await w.find('[data-facturar-todos]').trigger('click');
+    await flushPromises();
+    expect(recurso.facturarPagamento).toHaveBeenCalledTimes(3);
+    expect(w.text()).toContain('Recibo 2/2027: Falta o IVA da rubrica.');
+    expect(notificar.mock.calls.flat()).toContain('2 pagamentos facturados.');
+  });
+
+  it('se não se sabe onde foi pago e há dois edifícios, pergunta antes', async () => {
+    const w = await abrir({ totais: totais(1), porFacturar: [POR('4', { estabelecimentoId: null })] });
+    const botao = () => w.find('[aria-label="Facturar o recibo 4/2027"]');
+    expect(botao().attributes('disabled')).toBeDefined();
+    await w.find('#pf-lugar').setValue('e2');
+    await botao().trigger('click');
+    await flushPromises();
+    expect(recurso.facturarPagamento.mock.calls[0].slice(0, 2)).toEqual(['4', { estabelecimento: 'e2' }]);
+  });
+
+  it('os meses adiantados que já começaram', async () => {
+    const w = await abrir({ totais: { adiantamentos: 1 }, adiantamentos: [{ id: 'f1', numero: 'FA FAA1/1', total: 3000, recibo: '7/2027', alunoId: 'a1', alunoNome: 'João Exemplo', meses: ['2027-04', '2027-05'] }] });
+    expect(w.find('[data-adiantamentos] li').text()).toContain('FA FAA1/1 · João Exemplo · Abril, Maio');
+    await w.find('[aria-label="Facturar os meses da FA FAA1/1"]').trigger('click');
+    await flushPromises();
+    expect(recurso.facturarMeses.mock.calls).toEqual([['f1', {}, undefined, { fila: false }]]);
+    expect(notificar.mock.calls.flat()).toContain('Saiu a FR FRA1/9.');
+  });
+});
+
+describe('Uma factura que o encarregado recusou na AGT', () => {
+  const REC = { id: 'x1', tipo: 'comprador', numero: 'FR FRA1/7', dia: '2027-03-02', totalAgt: 1500, total: 1500, documentoId: 'd7', alunoId: 'a7', alunoNome: 'Ana Exemplo', recusaMotivo: null, comNota: false };
+  const desligado = (w, s) => w.find(`[data-${s}]`).attributes('disabled') !== undefined;
+
+  it('mostra os três passos: primeiro o motivo, e só depois a decisão', async () => {
+    const w = await abrir({ diferencas: [REC] });
+    expect(w.find('[data-tudo-em-dia]').exists()).toBe(false);
+    expect(w.find('[data-diferencas]').exists()).toBe(false); // não basta «Já vi»
+    expect(w.findAll('[data-recusas] ol > li')).toHaveLength(3);
+    expect(['gravar-motivo', 'errada', 'certa'].map((s) => desligado(w, s))).toEqual([true, true, true]);
+    await w.find('#rc-motivo-x1').setValue(' Já tinha pago ');
+    expect(['gravar-motivo', 'errada', 'certa'].map((s) => desligado(w, s))).toEqual([false, true, true]);
+    await w.find('[data-gravar-motivo]').trigger('click');
+    await flushPromises();
+    expect(recurso.tratarRecusa.mock.calls).toEqual([['x1', { motivo: 'Já tinha pago' }, undefined, { fila: false }]]);
+  });
+
+  it('se está certa, pede a prova; se está errada, espera pela nota de crédito', async () => {
+    let w = await abrir({ diferencas: [{ ...REC, recusaMotivo: 'Já tinha pago' }] });
+    await w.find('[aria-label="Prova do serviço da FR FRA1/7"]').setValue('Matrícula, na pasta do aluno');
+    resposta = VAZIO;
+    await w.find('[data-certa]').trigger('click');
+    await flushPromises();
+    expect(recurso.tratarRecusa.mock.calls[0][1]).toEqual({ motivo: 'Já tinha pago', decisao: 'certa', prova: 'Matrícula, na pasta do aluno' });
+    expect(w.find('[data-recusas]').exists()).toBe(false);
+    w = await abrir({ diferencas: [{ ...REC, recusaMotivo: 'Valor errado', comNota: true }] });
+    await w.find('[data-errada]').trigger('click');
+    await flushPromises();
+    expect(recurso.tratarRecusa.mock.calls[1][1]).toEqual({ motivo: 'Valor errado', decisao: 'errada' });
   });
 });

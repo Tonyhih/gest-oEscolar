@@ -20,23 +20,24 @@ export class Numeracao {
   /**
    * @template T
    * @param {string} escolaId
-   * @param {{ tipo: string, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean, recuperacao?: boolean }} uso
+   * @param {{ tipo: string, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean, recuperacao?: boolean, dataDoPapel?: string|null }} uso
+   *   dataDoPapel: a do documento, quando não é a de hoje (uma factura que já existia em papel)
    * @param {(emissao: { serie: Serie, serieId: string, momento: Date, data: string, escola: DadosFiscais }) => Promise<T>} emitir
    *   emite um só documento nesta série (DocumentoFiscal.emitir…) e grava-o; a data é a do servidor, em Luanda
    * @returns {Promise<T>}
    */
-  async comNumero(escolaId, { tipo, estabelecimentoId, contingencia = false, formacao = false, recuperacao = false }, emitir) {
+  async comNumero(escolaId, { tipo, estabelecimentoId, contingencia = false, formacao = false, recuperacao = false, dataDoPapel = null }, emitir) {
     // Fixos até ao fim: o NIF não muda entre escolher a série e gravar o documento
     const dados = await this.#uow.dadosFiscais(escolaId, { fixar: true });
     if (!dados) throw regra('Faltam os dados fiscais da escola.');
     if (!formacao) (await this.#uow.comunicacao.situacao(escolaId, dados)).exigirAberta();
-    const ano = Number(hojeEmAngola((await this.#uow.agora()).getTime()).slice(0, 4));
+    const ano = Number((dataDoPapel ?? hojeEmAngola((await this.#uow.agora()).getTime())).slice(0, 4));
     const linha = await this.#uow.serieParaEmitir(escolaId, { nif: dados.nif, ambiente: dados.ambiente, estabelecimentoId, tipo, ano, contingencia, formacao, recuperacao });
     if (!linha) throw regra(`Não há uma série aberta de ${tipo} de ${ano} para este estabelecimento.`);
 
     // A hora lê-se depois de ter a série: a de quem esperou por ela tem de ser posterior à do número anterior
     const momento = await this.#uow.agora();
-    const data = hojeEmAngola(momento.getTime());
+    const data = dataDoPapel ?? hojeEmAngola(momento.getTime());
     const serie = Serie.daLinha(linha);
     serie.exigirQueSirva(tipo, data);
     serie.acertarRelogio(momento);

@@ -1,5 +1,6 @@
 import { conflito, regra } from '../partilhado/erros.js';
 import { Dinheiro } from '../partilhado/Dinheiro.js';
+import { nomeMes } from '../financas/RelatorioFinanceiro.js';
 import { FacturaDeOrigem } from './FacturaDeOrigem.js';
 import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
 
@@ -10,6 +11,8 @@ const POSICOES = Object.freeze([1, 11, 21, 31]);
 
 /** @param {string} tipo */
 const nomeDe = (tipo) => (TipoDocumentoFiscal.de(tipo).credito ? 'A nota de crédito' : 'A factura');
+/** Só o Regime Geral cobra IVA em Cabinda com estas taxas (RegrasFiscais.cabindaTaxaBens). */
+const DE_CABINDA = ['1', '2'];
 const kz = (texto) => Dinheiro.kwanzas(texto);
 
 /**
@@ -100,7 +103,7 @@ export class ImpressaoFiscal {
     const grupos = new Map();
     for (const l of this.#documento.linhas) {
       const chave = l.codigo_isencao ?? l.taxa;
-      const g = grupos.get(chave) ?? { nome: l.codigo_isencao ? `Sem IVA (${l.codigo_isencao})` : `IVA ${l.taxa.replace('.', ',')}%`, mencao: l.mencao,
+      const g = grupos.get(chave) ?? { nome: l.codigo_isencao ? `Sem IVA (${l.codigo_isencao})` : `IVA ${l.taxa.replace('.', ',')}%${DE_CABINDA.includes(l.taxa) ? ' (Cabinda)' : ''}`, mencao: l.mencao,
         base: Dinheiro.ZERO, imposto: Dinheiro.ZERO };
       grupos.set(chave, { ...g, base: g.base.mais(kz(l.liquido)), imposto: g.imposto.mais(kz(l.imposto)) });
     }
@@ -121,10 +124,13 @@ export class ImpressaoFiscal {
       cliente: { nome: d.cliente_nome, nif: d.cliente_nif, morada: d.cliente_morada },
       aluno, recibo, pagamento,
       // Numa nota de crédito, a factura e o motivo; num documento que veio no lugar de um rejeitado, o número dele
-      credito: d.referencia_numero ? { factura: d.referencia_numero, motivo: d.motivo, anula: d.natureza === 'anulacao' } : null,
+      credito: d.referencia_numero ? { factura: d.referencia_numero, motivo: d.motivo, anula: d.natureza === 'anulacao', mes: d.mes && nomeMes(d.mes.slice(0, 7)) } : null,
+      // A factura de um mês que se pagou antes de começar: em que factura de adiantamento
+      adiantamento: d.adiantamento_numero ? { factura: d.adiantamento_numero, mes: nomeMes(d.mes.slice(0, 7)) } : null,
+      porConta: d.tipo === 'FA',
       substitui: d.corrige_numero ?? null,
       // Uma factura que já existia em papel: a série, o número e a data dele
-      origem: d.origem ? { texto: `Regista a ${FacturaDeOrigem.daLinha(d)}`, data: d.origem_data } : null,
+      origem: d.origem ? { texto: `Regista a ${FacturaDeOrigem.daLinha(d)}`, data: d.origem_data, autorizacao: d.origem_autorizacao } : null,
       linhas: d.linhas.map((l) => ({ descricao: l.descricao, quantidade: Number(l.quantidade), unidade: l.unidade, preco: Number(l.preco_base),
         desconto: Number(l.desconto), taxa: Number(l.taxa), codigoIsencao: l.codigo_isencao, liquido: Number(l.liquido) })),
       impostos: this.impostos, liquido: Number(d.liquido), imposto: Number(d.imposto), total: Number(d.total),

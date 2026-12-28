@@ -9,12 +9,14 @@ import { LigacaoAgt } from '../../../infra/facturacao/agt/LigacaoAgt.js';
 import { LigacaoAgtSimulada } from '../../../infra/facturacao/agt/LigacaoAgtSimulada.js';
 import { RepositorioSeriesFiscais } from '../../../repositorios/RepositorioSeriesFiscais.js';
 import { RepositorioReposicoesFiscais } from '../../../repositorios/RepositorioReposicoesFiscais.js';
+import { RepositorioAcompanhamentoFiscal } from '../../../repositorios/RepositorioAcompanhamentoFiscal.js';
+import { RepositorioFacturacao } from '../../../repositorios/RepositorioFacturacao.js';
 import { RepositorioConferenciaFiscal } from '../../../repositorios/RepositorioConferenciaFiscal.js';
 import { Conferencia } from '../../../dominio/facturacao/index.js';
 import { ContextoEscola } from '../../../infra/contexto-escola.js';
 import { comContexto } from '../../../infra/ligacao.js';
 import { hojeEmAngola, ultimaVezQueForam } from '../../../util/relogio.js';
-import { verificacaoDiaria } from '../index.js';
+import { regularizacaoDeAdiantamentos, verificacaoDiaria } from '../index.js';
 import { resumir } from '../resumir.js';
 import { AssinarDocumentos } from './AssinarDocumentos.js';
 import { PrepararEnvio } from './PrepararEnvio.js';
@@ -101,6 +103,11 @@ export function conferirDia(ligacao, { bd, ligacoes, cofre }) {
     facturasDaEscola: facturasDaEscola(bd) });
 }
 
+/** Factura os meses que já começaram de um adiantamento da escola da ligação. Não é um utilizador que o faz: não há eventos. */
+export function facturarMeses(ligacao, escolaId, facturaId) {
+  return new RepositorioFacturacao(ligacao, ligacao.contexto).emTransaccao((_, eventos, { cliente }) => regularizacaoDeAdiantamentos().executar(cliente, eventos, { id: null, escolaId }, facturaId));
+}
+
 /** O que há para fazer em todas as escolas. É a única parte que se lê fora do contexto de cada uma. */
 export function filaDosEnvios(bd, { ambientes, agora = Date.now }) {
   return {
@@ -108,6 +115,7 @@ export function filaDosEnvios(bd, { ambientes, agora = Date.now }) {
     porPreparar: (excepto) => naPlataforma(bd, RepositorioEnviosFiscais, (c) => c.porPreparar(ambientes, excepto)),
     porTratar: (limite) => naPlataforma(bd, RepositorioEnviosFiscais, (c) => c.porTratar(ambientes, limite)),
     atrasados: (horas) => naPlataforma(bd, RepositorioEnviosFiscais, (c) => c.atrasados(horas)),
+    porRegularizar: (limite) => naPlataforma(bd, RepositorioAcompanhamentoFiscal, (c) => c.porRegularizar(ambientes, limite)),
     porPedirSeries: () => naPlataforma(bd, RepositorioSeriesFiscais, (c) => c.escolasAConferir(ambientes)),
     porConfirmar: () => naPlataforma(bd, RepositorioReposicoesFiscais, (c) => c.porConfirmar(ambientes)),
     // De manhã cedo, e nunca o próprio dia: ainda podem sair facturas
@@ -130,6 +138,7 @@ export function criarEnviador({ bd, cofre, ligacoes, registo = console }) {
     pedirSeries: (id) => naEscola(id, (l) => pedirSeries(l, { ligacoes, cofre }).executar(id)),
     confirmarReposicao: (id) => naEscola(id, (l) => confirmarReposicao(l, { bd, ligacoes, cofre }).executar(id)),
     conferir: (id, pedido) => naEscola(id, (l) => conferirDia(l, { bd, ligacoes, cofre }).executar(id, pedido)),
+    facturarMeses: (id, facturaId) => naEscola(id, (l) => facturarMeses(l, id, facturaId)),
     verificar: () => verificacaoDiaria(bd, { semVerificacaoDesde: ultimaVezQueForam(HORA_DA_VERIFICACAO) }).executar(),
     registo,
   });

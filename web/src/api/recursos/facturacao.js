@@ -18,7 +18,7 @@ export const facturacao = {
   gravarRubricas: (...resto) => api.put('/facturacao/rubricas', ...resto),
   /** Guarda a chave privada da escola, ou troca-a. Sempre com { fila: false }: nunca pode ficar no telemóvel. */
   guardarChave: (...resto) => api.put('/facturacao/chave', ...resto),
-  /** O que a AGT recusou ou ainda não recebeu, as notas de crédito e os pagamentos sem factura. */
+  /** O que a AGT recusou ou ainda não recebeu, as notas de crédito e o que está por facturar. */
   acompanhamento: (...resto) => api.get('/facturacao/acompanhamento', ...resto),
   /** Pede as séries à AGT: da primeira vez, é com isto que a escola passa a facturar. Sempre com { fila: false }. */
   pedirSeries: (...resto) => api.post('/facturacao/series', ...resto),
@@ -26,6 +26,12 @@ export const facturacao = {
   marcarContingenciaAvisada: (contingenciaId, ...resto) => api.post(`/facturacao/contingencias/${contingenciaId}/avisada`, ...resto),
   /** O director já viu uma diferença entre a AGT e o PJschool. */
   marcarDiferencaVista: (diferencaId, ...resto) => api.post(`/facturacao/diferencas/${diferencaId}/vista`, ...resto),
+  /** O que se fez com uma factura que o encarregado recusou na AGT: o motivo e, quando a houver, a decisão. */
+  tratarRecusa: (diferencaId, ...resto) => api.post(`/facturacao/diferencas/${diferencaId}/recusa`, ...resto),
+  /** Factura um pagamento que se registou com a emissão parada. */
+  facturarPagamento: (pagamentoId, ...resto) => api.post(`/facturacao/pagamentos/${pagamentoId}/facturar`, ...resto),
+  /** Factura os meses de um adiantamento que já começaram. */
+  facturarMeses: (facturaId, ...resto) => api.post(`/facturacao/adiantamentos/${facturaId}/facturar`, ...resto),
   /** Uma factura com as linhas e o que ainda se pode devolver de cada uma. */
   factura: (facturaId, ...resto) => api.get(`/facturacao/facturas/${facturaId}`, ...resto),
   /** Passa uma nota de crédito que devolve parte de uma factura. */
@@ -46,6 +52,9 @@ export const CAMINHOS = Object.freeze([["get", "/facturacao/dados-fiscais"],
   ["post", "/facturacao/series"],
   ["post", "/facturacao/contingencias/:/avisada"],
   ["post", "/facturacao/diferencas/:/vista"],
+  ["post", "/facturacao/diferencas/:/recusa"],
+  ["post", "/facturacao/pagamentos/:/facturar"],
+  ["post", "/facturacao/adiantamentos/:/facturar"],
   ["get", "/facturacao/facturas/:"],
   ["post", "/facturacao/facturas/:/notas-credito"],
   ["post", "/facturacao/facturas/:/substituir"]]);

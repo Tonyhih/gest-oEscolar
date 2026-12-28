@@ -1,12 +1,12 @@
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { facturacao as recursoFacturacao } from '@/api/recursos/facturacao.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import ChaveDaEscola from '@/views/configuracao/ChaveDaEscola.vue';
 import RubricasFiscais from '@/views/configuracao/RubricasFiscais.vue';
-import { EM_FALTA, MODOS, REGIMES_IVA, textoProblema } from '@/util/facturacao.js';
+import { CONDICOES_RESTAURACAO, EM_FALTA, MODOS, REGIMES_IVA, REGRAS, textoProblema } from '@/util/facturacao.js';
 import { dataHora } from '@/util/formatar.js';
 import { vRotulos } from '@/directivas/rotulos.js';
 import { mostrarNoEcra } from '@/util/ecra.js';
@@ -18,7 +18,12 @@ const { dados, carregando, erro, executar } = usePedido(() => recursoFacturacao.
 const accao = useAccao();
 
 const f = reactive({ nif: '', nomeFiscal: '', moradaFiscal: '', regimeIva: '', codigoActividade: '', adesaoAgtEm: '', modo: 'factura_recibo' });
+// O que a lei deixa em dúvida: as respostas são da escola, e enquanto ninguém as mudar vale a primeira de cada lista
+const PADRAO = Object.fromEntries(Object.entries(REGRAS).map(([k, r]) => [k, r.numero ? Number(Object.keys(r.opcoes)[0]) : Object.keys(r.opcoes)[0]]));
+const regras = reactive({ ...PADRAO, restauracaoCondicoes: [] });
+const visiveis = computed(() => Object.entries(REGRAS).filter(([, r]) => !r.cabinda || dados.value?.emCabinda));
 watch(dados, (r) => {
+  Object.assign(regras, { ...PADRAO, ...(r?.dados?.regras ?? {}), restauracaoCondicoes: [...(r?.dados?.regras?.restauracaoCondicoes ?? [])] });
   const d = r?.dados;
   Object.assign(f, {
     nif: d?.nif ?? '', nomeFiscal: d?.nomeFiscal ?? '', moradaFiscal: d?.moradaFiscal ?? '', regimeIva: d?.regimeIva ?? '',
@@ -26,7 +31,7 @@ watch(dados, (r) => {
   });
 });
 async function gravar() {
-  const r = await accao.correr(() => recursoFacturacao.gravarDadosFiscais({ ...f }, undefined, SEM_FILA), 'Dados fiscais gravados.');
+  const r = await accao.correr(() => recursoFacturacao.gravarDadosFiscais({ ...f, regras: { ...regras } }, undefined, SEM_FILA), 'Dados fiscais gravados.');
   if (r) dados.value = r;
 }
 
@@ -124,6 +129,27 @@ async function alternar(e) {
             </select>
           </div>
         </div>
+        <details class="mt-3" data-regras>
+          <summary class="h6">Regras que o contabilista deve confirmar</summary>
+          <p class="small text-body-secondary mt-2">A lei não é clara nestes pontos, ou a resposta depende da escola. O que está escolhido é o que o PJschool usa até o mudar, e não muda as facturas que já saíram.</p>
+          <div class="row g-2">
+            <div v-for="[k, r] in visiveis" :key="k" class="col-md-6">
+              <label class="form-label" :for="`f-regra-${k}`">{{ r.titulo }}</label>
+              <select :id="`f-regra-${k}`" v-model="regras[k]" class="form-select">
+                <option v-for="(t, v) in r.opcoes" :key="v" :value="r.numero ? Number(v) : v">{{ t }}</option>
+              </select>
+            </div>
+          </div>
+          <fieldset v-if="f.regimeIva === 'geral'" class="mt-3" data-condicoes>
+            <legend class="form-label fs-6 mb-1">Refeições a 7%</legend>
+            <p class="small text-body-secondary mb-1">Só com as quatro condições ao mesmo tempo (Código do IVA, artigo 19.º, n.º 2). Falta uma, e levam 14%.
+              Marque o que o contabilista confirmar, e que a cantina conta como restauração. A escola:</p>
+            <div v-for="(t, k) in CONDICOES_RESTAURACAO" :key="k" class="form-check">
+              <input :id="`f-condicao-${k}`" v-model="regras.restauracaoCondicoes" class="form-check-input" type="checkbox" :value="k" />
+              <label class="form-check-label" :for="`f-condicao-${k}`">{{ t }}</label>
+            </div>
+          </fieldset>
+        </details>
         <div class="mt-3"><button type="submit" class="btn btn-primary" :disabled="accao.ocupado.value">Gravar</button></div>
       </form>
 

@@ -1395,19 +1395,22 @@ let processoKiala = '';
     let porResolver = true;
     let porAvisar = true; // entrega 12: uma contingência de que a AGT ainda não foi informada
     let porVer = true; //    e uma factura que o comprador recusou
+    let porFacturar = true; // e um pagamento registado com a emissão parada
     const serie = { id: 's1', codigo: 'FR27SMY72CHB31N', tipo: 'FR', ano: 2027, contingencia: false, recuperacao: false, estado: 'U', usados: 1204, faltam: 98796, estabelecimento: 'Sede' };
     await p.route(/\/api\/v1\/escola$/, async (rota) => { const r = await rota.fetch(); await rota.fulfill({ response: r, json: { ...(await r.json()), facturacaoElectronica: true } }); });
     await p.route(/\/api\/v1\/facturacao\/acompanhamento$/, (rota) => rota.fulfill({ json: {
-      totais: { rejeitados: porResolver ? 1 : 0, aEspera: 1, atrasados: porResolver ? 1 : 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 1, valorPorFacturar: 46500 },
+      totais: { rejeitados: porResolver ? 1 : 0, aEspera: 1, atrasados: porResolver ? 1 : 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: porFacturar ? 1 : 0, valorPorFacturar: 46500 },
       rejeitados: porResolver ? [recusada] : [], atrasados: porResolver ? [{ ...recusada, id: 'f2', numero: 'FR FRA1/8', estado: 'enviado', horas: 3, grave: false }] : [], paragens: [], comAviso: [],
       notasCredito: [{ ...recusada, id: 'n1', numero: 'NC NCA1/1', tipo: 'NC', factura: 'FR FRA1/5', natureza: 'anulacao', motivo: 'Pagamento em duplicado', estado: 'valido' }],
-      porFacturar: [{ pagamentoId: 'p1', recibo: '9/2027', data: '2027-02-06', total: 46500, motivos: ['multa'], alunoId: 'a1', alunoNome: 'João Exemplo' }],
+      porFacturar: porFacturar ? [{ pagamentoId: 'p1', recibo: '9/2027', data: '2027-02-05', total: 46500, motivos: ['emissao_parada'], alunoId: 'a1', alunoNome: 'João Exemplo', estabelecimentoId: 'e1', limite: '2027-02-12', foraDoPrazo: true }] : [],
+      adiantamentos: [],
       comunicacao: { impedimento: null, contingencia: false, dias: 0, nivel: null, anoSeguinte: 2028 }, reposicao: null, conferencia: { dia: '2027-12-19', feitaEm: '2027-12-20T03:05:00Z', naAgt: 4, aqui: 4 },
       contingencias: porAvisar ? [{ id: 'k1', inicio: '2027-12-20T08:10:00Z', fim: '2027-12-20T11:00:00Z', avisadaEm: null, documentos: 3 }] : [],
-      diferencas: porVer ? [{ id: 'x1', tipo: 'comprador', numero: 'FR FRA1/5', dia: '2027-12-12', total: 45000, totalAgt: 45000, alunoId: 'a1', alunoNome: 'João Exemplo', documentoId: 'f5' }] : [],
+      diferencas: porVer ? [{ id: 'x1', tipo: 'comprador', numero: 'FR FRA1/5', dia: '2027-12-12', total: 45000, totalAgt: 45000, alunoId: 'a1', alunoNome: 'João Exemplo', documentoId: 'f5', recusaMotivo: null, comNota: false }] : [],
       series: [serie, { ...serie, id: 's2', codigo: 'FR27SMY72CHB33C', contingencia: true }, { ...serie, id: 's3', codigo: 'FR28SMY72CHB36N', ano: 2028 }], pedidosSeries: [] } }));
     await p.route(/\/api\/v1\/facturacao\/contingencias\/k1\/avisada$/, (rota) => { porAvisar = false; return rota.fulfill({ json: { id: 'k1' } }); });
-    await p.route(/\/api\/v1\/facturacao\/diferencas\/x1\/vista$/, (rota) => { porVer = false; return rota.fulfill({ json: { id: 'x1' } }); });
+    await p.route(/\/api\/v1\/facturacao\/diferencas\/x1\/recusa$/, (rota) => { porVer = false; return rota.fulfill({ json: { id: 'x1', tratada: true } }); });
+    await p.route(/\/api\/v1\/facturacao\/pagamentos\/p1\/facturar$/, (rota) => { porFacturar = false; return rota.fulfill({ json: { facturas: ['FR FRA1/10'] } }); });
     await p.route(/\/api\/v1\/facturacao\/facturas\/f1\/substituir$/, (rota) => { porResolver = false; return rota.fulfill({ json: { id: 'f9', numero: 'FR FRA1/9' } }); });
     await entrar(p, 'director@lda101.test');
     await p.goto(`${URL}#/pagamentos?separador=facturas`);
@@ -1422,10 +1425,14 @@ let processoKiala = '';
     await p.getByText('Saiu a FR FRA1/9 no lugar da FR FRA1/7.').first().waitFor();
     await p.getByRole('button', { name: 'Já informei a AGT' }).click();
     await p.locator('[data-contingencia]').waitFor({ state: 'detached' });
-    await p.getByRole('button', { name: 'Já vi a diferença da FR FRA1/5' }).click();
-    await p.locator('[data-diferencas]').waitFor({ state: 'detached' });
+    await p.getByRole('button', { name: 'Facturar o recibo 9/2027' }).click();
+    await p.locator('[data-por-facturar]').waitFor({ state: 'detached' });
+    await p.getByLabel('Pergunte ao encarregado porque a recusou').fill('Diz que já tinha pago');
+    await p.getByLabel('Prova do serviço da FR FRA1/5').fill('Matrícula, na pasta do aluno');
+    await p.getByRole('button', { name: 'Manter a factura' }).click();
+    await p.locator('[data-recusas]').waitFor({ state: 'detached' });
     await p.locator('[data-tudo-em-dia]').waitFor();
-    ok('facturas do director: a recusada explica-se e emite-se outra com o NIF certo; marca-se a AGT como informada e a diferença como vista; no telemóvel e sem scroll horizontal');
+    ok('facturas do director: a recusada explica-se e emite-se outra com o NIF certo; marca-se a AGT como informada, factura-se um pagamento que esperava e trata-se a que o encarregado recusou; no telemóvel e sem scroll horizontal');
     await p.close();
 
     // XSS guardado (revisão de segurança, etapa 27): nomes com código ficam texto em todo o lado

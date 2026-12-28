@@ -1,7 +1,4 @@
-/**
- * Os tipos de documento que a escola emite, com o código que abre o número. A factura de adiantamento (FA) está por
- * decidir e por isso não existe aqui: juntá-la é acrescentar uma entrada e as regras do abatimento.
- */
+/** Os tipos de documento que a escola emite, com o código que abre o número. */
 export class TipoDocumentoFiscal {
   static #tipos = new Map();
 
@@ -36,6 +33,8 @@ export class TipoDocumentoFiscal {
   toString() { return this.#codigo; }
 
   static FR = TipoDocumentoFiscal.registar(new TipoDocumentoFiscal({ codigo: 'FR', nome: 'Factura-recibo', papel: 'factura' }));
+  /** O que se recebeu por conta de meses que ainda não começaram. Abate-se com notas de crédito, mês a mês. */
+  static FA = TipoDocumentoFiscal.registar(new TipoDocumentoFiscal({ codigo: 'FA', nome: 'Factura de adiantamento', papel: 'factura' }));
   static FT = TipoDocumentoFiscal.registar(new TipoDocumentoFiscal({ codigo: 'FT', nome: 'Factura', papel: 'factura' }));
   static RG = TipoDocumentoFiscal.registar(new TipoDocumentoFiscal({ codigo: 'RG', nome: 'Recibo', papel: 'recibo' }));
   static NC = TipoDocumentoFiscal.registar(new TipoDocumentoFiscal({ codigo: 'NC', nome: 'Nota de crédito', papel: 'credito' }));

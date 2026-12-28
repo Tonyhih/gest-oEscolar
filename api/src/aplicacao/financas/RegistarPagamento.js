@@ -8,8 +8,8 @@ import { PagamentoRegistado } from '../../dominio/partilhado/eventos.js';
  * atraso se houver, e o número de recibo seguinte da escola no ano. O encarregado recebe o aviso do recibo pelo
  * observador dos avisos (F4.3), que reage ao PagamentoRegistado na mesma transacção.
  *
- * Numa escola que factura pelo PJschool, a factura-recibo cria-se na mesma transacção: ou ficam os dois ou nenhum.
- * Com multa ou com um mês adiantado, fica guardado que está por facturar e porquê.
+ * Numa escola que factura pelo PJschool, as facturas criam-se na mesma transacção: ou fica tudo ou nada. Só com a emissão
+ * parada é que o pagamento fica por facturar, com o motivo.
  */
 export class RegistarPagamento extends CasoDeUsoFinancas {
   async executar(u, { alunoId, cobrancas, metodo, referencia, dataPagamento, estabelecimento, nifCliente, facturaAnterior }) {

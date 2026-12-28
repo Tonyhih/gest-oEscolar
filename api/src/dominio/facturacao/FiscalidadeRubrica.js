@@ -1,10 +1,13 @@
 import { RegraViolada } from '../partilhado/erros.js';
+import { RegrasFiscais } from './RegrasFiscais.js';
 
-/** A taxa geral do IVA, em percentagem (CIVA, artigo 19.º, n.º 1, alínea a)). */
+/** A taxa geral do IVA e a da hotelaria e restauração, em percentagem (CIVA, artigo 19.º, n.º 1, alíneas a) e c)). */
 const TAXA_NORMAL = 14;
+const TAXA_RESTAURACAO = 7;
 
 const TIPOS_OPERACAO = Object.freeze(['SE', 'TB', 'STP', 'SHS', 'SG']);
 
+const comTaxa = (taxa) => Object.freeze({ taxa, codigoIsencao: null, mencao: null });
 const isencao = (codigoIsencao, alinea) => Object.freeze({
   taxa: 0, codigoIsencao, mencao: `Isento nos termos da alínea ${alinea}) do n.º 1 do artigo 12.º do CIVA` });
 
@@ -13,8 +16,21 @@ const TRATAMENTOS = Object.freeze({
   isento_ensino: { operacoes: ['SE'], imposto: isencao('M21', 'l') },
   isento_livros: { operacoes: ['TB'], imposto: isencao('M13', 'd') },
   isento_transporte: { operacoes: ['STP'], imposto: isencao('M17', 'h') },
-  taxa_normal: { operacoes: TIPOS_OPERACAO, imposto: Object.freeze({ taxa: TAXA_NORMAL, codigoIsencao: null, mencao: null }) },
+  taxa_normal: { operacoes: TIPOS_OPERACAO, imposto: comTaxa(TAXA_NORMAL) },
+  // Só com as quatro condições da lei confirmadas; sem elas, leva a taxa normal (RegrasFiscais)
+  taxa_restauracao: { operacoes: ['SHS'], imposto: comTaxa(TAXA_RESTAURACAO) },
 });
+
+/** Uma multa que se decidiu pôr fora do IVA. */
+const NAO_SUJEITA = Object.freeze({ taxa: 0, codigoIsencao: 'M02', mencao: 'Transmissão de bens e serviços não sujeita' });
+
+/** O que o nome de uma rubrica «outro» costuma querer dizer. */
+/** @type {readonly (readonly [RegExp, { tipoOperacao: string, tratamentoIva: string }])[]} */
+const PELO_NOME = Object.freeze([
+  [/transport|carrinha|autocarro/, { tipoOperacao: 'STP', tratamentoIva: 'taxa_normal' }],
+  [/refei|almoco|lanche|cantina|alimenta/, { tipoOperacao: 'SHS', tratamentoIva: 'taxa_normal' }],
+]);
+const semAcentos = (texto) => String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 // Fora do Regime Geral não se liquida IVA na factura: todas as linhas levam a menção do regime
 const MENCAO_DO_REGIME = Object.freeze({
@@ -39,7 +55,7 @@ export class FiscalidadeRubrica {
     if (!TIPOS_OPERACAO.includes(tipoOperacao)) throw new TypeError(`Tipo de operação desconhecido: ${tipoOperacao}`);
     if (!Object.hasOwn(TRATAMENTOS, tratamentoIva)) throw new TypeError(`Tratamento de IVA desconhecido: ${tratamentoIva}`);
     if (!TRATAMENTOS[tratamentoIva].operacoes.includes(tipoOperacao)) {
-      throw new RegraViolada('Esta isenção de IVA não serve para este tipo de operação.');
+      throw new RegraViolada('Este tratamento de IVA não serve para este tipo de operação.');
     }
     this.#tipoOperacao = tipoOperacao;
     this.#tratamentoIva = tratamentoIva;
@@ -53,12 +69,14 @@ export class FiscalidadeRubrica {
   }
 
   /**
-   * O que propor ao director para uma rubrica por confirmar. Propinas e emolumentos são, em regra, ensino; em «outro»
-   * cabe tudo (uniformes, transporte, refeições), por isso não se propõe nada.
+   * O que propor ao director para uma rubrica por confirmar. Propinas e emolumentos são, em regra, ensino. Em «outro» cabe
+   * tudo: só se propõe quando o nome fala de transporte ou de refeições, que levam a taxa normal. A isenção do transporte é
+   * das carreiras públicas, e os 7% das refeições pedem condições que só a escola pode confirmar.
    */
-  static sugerida(tipoRubrica) {
-    return ['propina', 'emolumento'].includes(tipoRubrica)
-      ? new FiscalidadeRubrica({ tipoOperacao: 'SE', tratamentoIva: 'isento_ensino' }) : null;
+  static sugerida(tipoRubrica, nome = '') {
+    if (['propina', 'emolumento'].includes(tipoRubrica)) return new FiscalidadeRubrica({ tipoOperacao: 'SE', tratamentoIva: 'isento_ensino' });
+    const proposta = PELO_NOME.find(([padrao]) => padrao.test(semAcentos(nome)));
+    return proposta ? new FiscalidadeRubrica(proposta[1]) : null;
   }
 
   /** A da rubrica que vai para uma factura: recusa a que não tem os dados. É por aqui que a emissão a lê. */
@@ -83,11 +101,31 @@ export class FiscalidadeRubrica {
   igual(outra) { return outra?.tipoOperacao === this.#tipoOperacao && outra?.tratamentoIva === this.#tratamentoIva; }
 
   /**
-   * O imposto da linha da factura no regime de IVA da escola.
+   * O imposto da linha da factura no regime de IVA da escola. Só o Regime Geral separa o IVA (CIVA, artigo 34.º, n.º 4).
    * @param {'geral'|'simplificado'|'exclusao'} regimeIva
+   * @param {{ regras?: RegrasFiscais, cabinda?: boolean }} [escola] as regras da escola, e se fica em Cabinda
    * @returns {{ taxa: number, codigoIsencao: string|null, mencao: string|null }}
    */
-  impostoNo(regimeIva) { return MENCAO_DO_REGIME[regimeIva] ?? TRATAMENTOS[this.#tratamentoIva].imposto; }
+  impostoNo(regimeIva, { regras = RegrasFiscais.PADRAO, cabinda = false } = {}) {
+    if (MENCAO_DO_REGIME[regimeIva]) return MENCAO_DO_REGIME[regimeIva];
+    const { imposto } = TRATAMENTOS[this.#tratamentoIva];
+    if (!imposto.taxa) return imposto;
+    return this.#comTaxa(this.#tratamentoIva === 'taxa_restauracao' && !regras.restauracaoReduzida ? TAXA_NORMAL : imposto.taxa, { regras, cabinda });
+  }
+
+  /**
+   * O da multa por atraso de uma cobrança desta rubrica, pela regra da escola.
+   * @param {'geral'|'simplificado'|'exclusao'} regimeIva @param {{ regras?: RegrasFiscais, cabinda?: boolean }} [escola]
+   */
+  impostoDaMulta(regimeIva, { regras = RegrasFiscais.PADRAO, cabinda = false } = {}) {
+    if (MENCAO_DO_REGIME[regimeIva] || regras.multaIva === 'segue_servico') return this.impostoNo(regimeIva, { regras, cabinda });
+    return regras.multaIva === 'nao_sujeita' ? NAO_SUJEITA : this.#comTaxa(TAXA_NORMAL, { regras, cabinda });
+  }
+
+  /** Em Cabinda os bens têm uma taxa própria (CIVA, artigo 19.º, n.º 1, alínea e)); os serviços, só se a escola o disser. */
+  #comTaxa(taxa, { regras, cabinda }) {
+    return comTaxa(cabinda && (this.#tipoOperacao === 'TB' || regras.cabindaReduzNosServicos) ? regras.cabindaTaxaBens : taxa);
+  }
 
   paraLinha() { return { tipo_operacao: this.#tipoOperacao, tratamento_iva: this.#tratamentoIva }; }
 }

@@ -1,11 +1,17 @@
 import { z } from 'zod';
 import { data, texto, uuid } from './comum.js';
-import { DadosFiscais, FiscalidadeRubrica, ImpressaoFiscal } from '../dominio/facturacao/index.js';
+import { DadosFiscais, FiscalidadeRubrica, ImpressaoFiscal, RegrasFiscais } from '../dominio/facturacao/index.js';
 
 // Como nos outros esquemas, os campos desconhecidos descartam-se: «ambiente» ou «escolaId» enviados pelo cliente
 // nunca chegam aos casos de uso. A forma do NIF confirma-a o domínio (Nif).
 
 const opcional = (esquema) => z.union([z.literal(''), esquema]).nullish();
+
+/** Só o que a escola quiser mudar: o que não vier fica como estava. */
+const regras = z.object({
+  ...Object.fromEntries(Object.entries(RegrasFiscais.VALORES).map(([nome, valores]) => [nome, z.literal([...valores], 'Escolha uma das opções.').optional()])),
+  restauracaoCondicoes: z.array(z.enum(RegrasFiscais.CONDICOES)).max(RegrasFiscais.CONDICOES.length).optional(),
+});
 
 export const dadosFiscais = z.object({
   nif: texto(1, 30), nomeFiscal: texto(3, 200), moradaFiscal: texto(5, 300),
@@ -13,6 +19,7 @@ export const dadosFiscais = z.object({
   codigoActividade: opcional(z.string().trim().regex(/^\d{4,5}$/, 'O código de actividade tem 4 ou 5 algarismos.')),
   adesaoAgtEm: opcional(data),
   modo: z.enum(DadosFiscais.MODOS).default('factura_recibo'),
+  regras: regras.optional(),
 });
 
 const codigoAgt = opcional(z.string().trim().regex(/^[A-Za-z0-9._/-]{1,20}$/, 'Código inválido: até 20 letras e algarismos, sem espaços.'));
@@ -48,6 +55,14 @@ export const notaDeCredito = z.object({
 
 /** O documento no lugar de um rejeitado. nif: o certo, ou null para consumidor final; se não vier, fica o que estava. */
 export const substituicao = z.object({ nif: z.union([z.null(), texto(1, 30)]).optional(), motivo: motivoFiscal.optional() });
+
+/** Facturar um pagamento que ficou por facturar: em que estabelecimento foi, se não se disse quando se pagou. */
+export const facturarPagamento = z.object({ estabelecimento: uuid.optional() });
+
+/** O que se fez com uma factura que o encarregado recusou na AGT. */
+export const recusa = z.object({
+  motivo: texto(3, 500), decisao: z.enum(['errada', 'certa'], 'Diga se a factura está certa ou errada.').optional(), prova: texto(3, 500).optional(),
+});
 
 /** Em que papel sai a factura. */
 export const impressao = z.object({ formato: z.enum(ImpressaoFiscal.FORMATOS, 'Escolha A4 ou talão.').default('a4') });

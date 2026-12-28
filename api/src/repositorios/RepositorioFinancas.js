@@ -54,14 +54,17 @@ export class RepositorioFinancas extends RepositorioBase {
              us.nome AS registado_por,
              coalesce((SELECT json_agg(json_build_object('descricao', c.descricao, 'valor', i.valor, 'multa', i.multa) ORDER BY c.vencimento)
                        FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id WHERE i.pagamento_id = p.id), '[]') AS itens,
-             (SELECT json_strip_nulls(json_build_object('id', f.id, 'numero', f.numero, 'estado', f.estado, 'semValorFiscal', f.ambiente <> 'producao' OR f.formacao,
+             (SELECT json_agg(x.factura ORDER BY x.primeira DESC, x.emitido_em, x.numero) FROM (
+              SELECT DISTINCT ON (f.tipo, f.mes) f.emitido_em, f.numero, f.tipo = 'FR' AND f.mes IS NULL AS primeira,
+                     json_strip_nulls(json_build_object('id', f.id, 'numero', f.numero, 'estado', f.estado, 'semValorFiscal', f.ambiente <> 'producao' OR f.formacao,
+                       'mes', to_char(f.mes, 'YYYY-MM'), 'total', f.total,
                        'contingencia', CASE WHEN f.contingencia THEN true END,
                        'regista', CASE f.origem WHEN 'M' THEN 'factura em papel, série ' || f.origem_serie || ' n.º ' || f.origem_numero
                                                 WHEN 'D' THEN 'factura FR ' || f.origem_serie || '/' || f.origem_numero END,
                        'substitui', (SELECT r.numero FROM fiscal_documentos r WHERE r.id = f.corrige_documento_id),
-                       'notasCredito', (SELECT json_agg(json_build_object('id', n.id, 'numero', n.numero, 'natureza', n.natureza, 'estado', n.estado, 'total', n.total) ORDER BY n.emitido_em, n.id)
-                                        FROM fiscal_documentos n WHERE n.referencia_documento_id = f.id)))
-              FROM fiscal_documentos f WHERE f.pagamento_id = p.id ORDER BY f.emitido_em DESC LIMIT 1) AS factura,
+                       'notasCredito', (SELECT json_agg(json_build_object('id', n.id, 'numero', n.numero, 'natureza', n.natureza, 'estado', n.estado, 'total', n.total, 'mes', to_char(n.mes, 'YYYY-MM')) ORDER BY n.emitido_em, n.id)
+                                        FROM fiscal_documentos n WHERE n.referencia_documento_id = f.id))) AS factura
+              FROM fiscal_documentos f WHERE f.pagamento_id = p.id ORDER BY f.tipo, f.mes, f.emitido_em DESC) x) AS facturas,
              (SELECT json_build_object('motivos', s.motivos) FROM fiscal_por_facturar s
               WHERE s.pagamento_id = p.id AND NOT EXISTS (SELECT 1 FROM fiscal_documentos f WHERE f.pagamento_id = p.id)
                 AND NOT EXISTS (SELECT 1 FROM fiscal_recuperados x WHERE x.pagamento_id = p.id)) AS sem_factura,

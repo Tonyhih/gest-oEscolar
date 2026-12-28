@@ -75,7 +75,7 @@ describe('Serie', () => {
   });
 
   it('recusa dados impossíveis', () => {
-    for (const d of [{ codigo: 'F' }, { codigo: 'FR 27/1' }, { ultimo: 0 }, { proximo: 1002 }, { primeiro: 5, proximo: 4 }, { ano: '2027' }, { estado: 'X' }, { tipo: 'FA' }]) {
+    for (const d of [{ codigo: 'F' }, { codigo: 'FR 27/1' }, { ultimo: 0 }, { proximo: 1002 }, { primeiro: 5, proximo: 4 }, { ano: '2027' }, { estado: 'X' }, { tipo: 'XX' }]) {
       expect(erro(() => serie('FR', d))).toBeInstanceOf(TypeError);
     }
   });
@@ -125,8 +125,8 @@ describe('Factura e factura-recibo', () => {
     expect(erro(() => { doc.emissor.nome = 'outro'; })).toBeInstanceOf(TypeError);
   });
 
-  it('a factura de adiantamento não existe enquanto não for decidida', () => {
-    expect(erro(() => TipoDocumentoFiscal.de('FA'))).toBeInstanceOf(TypeError);
+  it('um recibo ou uma nota de crédito não se emitem como facturas', () => {
+    expect(erro(() => TipoDocumentoFiscal.de('XX'))).toBeInstanceOf(TypeError);
     for (const tipo of ['RG', 'NC']) expect(erro(() => factura({ tipo }))).toBeInstanceOf(TypeError);
   });
 });
@@ -242,10 +242,10 @@ describe('Nota de crédito', () => {
     expect(erro(() => nota(doc, { partes: [{ ordem: 1, preco: kz(0.01) }], anteriores: notas }))).toMatchObject({ codigo: 'REGRA' });
   });
 
-  it('com uma nota em vigor não se anula a factura; com uma rejeitada, sim', () => {
+  it('com uma nota por decidir não se anula a factura; com uma rejeitada, sim', () => {
     const doc = valido(factura());
     const parcial = nota(doc, { partes: [{ ordem: 1, preco: kz(1000) }] });
-    expect(erro(() => nota(doc, { anteriores: [parcial] }))).toMatchObject({ codigo: 'CONFLITO', message: expect.stringMatching(/trate primeiro/) });
+    expect(erro(() => nota(doc, { anteriores: [parcial] }))).toMatchObject({ codigo: 'CONFLITO', message: expect.stringMatching(/ainda espera pela AGT/) });
     expect(erro(() => nota(doc, { anteriores: [nota(doc)] }))).toMatchObject({ codigo: 'CONFLITO' });
     const recusada = rejeitado(nota(doc));
     const nova = nota(doc, { anteriores: [recusada], corrige: recusada, serie: serie('NC', { proximo: 2 }) });

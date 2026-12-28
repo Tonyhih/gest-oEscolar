@@ -149,7 +149,7 @@ function financasFalsas({ cobrancas = [cobranca()], pagamento = {} } = {}) {
     },
     // Uma escola que não factura pelo PJschool
     facturacao: { preparar: async () => null, situacao: async () => null },
-    correccao: { anularFacturaDoPagamento: async () => null },
+    correccao: { anularFacturasDoPagamento: async () => [] },
     relogio: { hoje: () => '2026-10-01' },
   };
   return { deps, registo };

@@ -7,7 +7,7 @@ import { FacturacaoController } from '../controladores/FacturacaoController.js';
 
 /**
  * Rotas da facturação electrónica: os dados fiscais da escola, os estabelecimentos, o IVA das rubricas, a chave da AGT, o que ela
- * recusou ou ainda não recebeu, as notas de crédito, as substituições, as séries e os avisos das falhas. Só o director, e só na escola que tem o módulo ligado (PUT /plataforma/escolas/:id/facturacao, em routes/plataforma.js).
+ * recusou ou ainda não recebeu, o que ficou por facturar, as notas de crédito, as substituições, as recusas, as séries e os avisos das falhas. Só o director, e só na escola que tem o módulo ligado (PUT /plataforma/escolas/:id/facturacao, em routes/plataforma.js).
  * @param {import('express').Router} r
  *
  * E as facturas em PDF, para a secretaria e para o portal. Imprimir é um POST: gasta o original, e a vez seguinte é 2.ª via.
@@ -28,6 +28,9 @@ export function rotasFacturacao(r, { auth, caro, cofrePublico = null, programa =
   r.post('/facturacao/series', ...director, FE.pedirSeries);
   r.post('/facturacao/contingencias/:id/avisada', ...director, v({ params: paramsId }), FE.marcarContingenciaAvisada);
   r.post('/facturacao/diferencas/:id/vista', ...director, v({ params: paramsId }), FE.marcarDiferencaVista);
+  r.post('/facturacao/diferencas/:id/recusa', ...director, v({ params: paramsId, body: E.recusa }), FE.tratarRecusa);
+  r.post('/facturacao/pagamentos/:id/facturar', ...director, v({ params: paramsId, body: E.facturarPagamento }), FE.facturarPagamento);
+  r.post('/facturacao/adiantamentos/:id/facturar', ...director, v({ params: paramsId }), FE.facturarMeses);
   r.get('/facturacao/facturas/:id', ...director, v({ params: paramsId }), FE.factura);
   r.post('/facturacao/facturas/:id/notas-credito', ...director, v({ params: paramsId, body: E.notaDeCredito }), FE.passarNota);
   r.post('/facturacao/facturas/:id/substituir', ...director, v({ params: paramsId, body: E.substituicao }), FE.substituir);

@@ -6,6 +6,8 @@ import { PrecoUnitario } from './PrecoUnitario.js';
 import { TotaisFiscais } from './TotaisFiscais.js';
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
+/** O fim do código da linha de uma multa: a rubrica é a mesma, e a AGT vê que não é o serviço. */
+const MULTA = '-MULTA';
 const MAXIMO = Object.freeze({ codigo: 60, descricao: 200, unidade: 20 });
 
 /** Uma percentagem de 0 a 100 em centésimos (12,5% → 1250), ou null se não for. A AGT não usa mais de duas casas. */
@@ -90,16 +92,18 @@ export class LinhaFiscal {
    * inclui o IVA (decisão de 26 dez 2026), por isso o total da linha é exactamente o que o encarregado paga. Uma linha por
    * cobrança: juntar várias numa quantidade podia falhar um cêntimo.
    *
-   * Uma rubrica sem o tipo de operação e o IVA é recusada. Não há linha sem rubrica: a multa por atraso só se factura
-   * quando se souber que IVA leva (FacturaDoPagamento recusa-a).
+   * Uma rubrica sem o tipo de operação e o IVA é recusada. A multa por atraso é uma linha à parte, da mesma rubrica, com o
+   * IVA que a escola lhe dá (RegrasFiscais).
    * @param {{ id: string, nome: string, tipo_operacao: string|null, tratamento_iva: string|null }} rubrica
-   * @param {{ regimeIva: string, preco: Dinheiro, descricao?: string, cobrancaId?: string|null, dataServico?: string|null }} dados
+   * @param {{ regimeIva: string, regras?: import('./RegrasFiscais.js').RegrasFiscais, cabinda?: boolean, multa?: boolean, preco: Dinheiro, descricao?: string,
+   *   cobrancaId?: string|null, dataServico?: string|null }} dados
    */
-  static daRubrica(rubrica, { regimeIva, preco, descricao = rubrica.nome, cobrancaId = null, dataServico = null }) {
+  static daRubrica(rubrica, { regimeIva, regras = undefined, cabinda = false, multa = false, preco, descricao = rubrica.nome, cobrancaId = null, dataServico = null }) {
     if (!DadosFiscais.REGIMES.includes(regimeIva)) throw new TypeError(`Regime de IVA desconhecido: ${regimeIva}`);
     const fiscalidade = FiscalidadeRubrica.paraFacturar(rubrica);
-    const imposto = fiscalidade.impostoNo(/** @type {'geral'|'simplificado'|'exclusao'} */ (regimeIva));
-    return new LinhaFiscal({ codigo: rubrica.id, descricao, tipoOperacao: fiscalidade.tipoOperacao, imposto, cobrancaId, dataServico,
+    const regime = /** @type {'geral'|'simplificado'|'exclusao'} */ (regimeIva);
+    const imposto = multa ? fiscalidade.impostoDaMulta(regime, { regras, cabinda }) : fiscalidade.impostoNo(regime, { regras, cabinda });
+    return new LinhaFiscal({ codigo: multa ? `${rubrica.id}${MULTA}` : rubrica.id, descricao, tipoOperacao: fiscalidade.tipoOperacao, imposto, cobrancaId, dataServico,
       precoBase: PrecoUnitario.semIva(preco, centesimos(imposto.taxa)) });
   }
 
@@ -111,6 +115,8 @@ export class LinhaFiscal {
   }
 
   get codigo() { return this.#codigo; }
+  /** Uma multa por atraso, e não o serviço. */
+  get multa() { return this.#codigo.endsWith(MULTA); }
   get descricao() { return this.#descricao; }
   get tipoOperacao() { return this.#tipoOperacao; }
   get quantidade() { return this.#quantidade; }
@@ -153,5 +159,16 @@ export class LinhaFiscal {
     return new LinhaFiscal({ codigo: this.#codigo, descricao: this.#descricao, tipoOperacao: this.#tipoOperacao, quantidade,
       unidade: this.#unidade, precoBase: unitario ?? this.#precoBase, desconto: unitario ? 0 : this.#desconto, imposto: this.#imposto,
       cobrancaId: this.#cobrancaId, dataServico: this.#dataServico, ordemOriginal: ordem });
+  }
+
+  /**
+   * A linha da factura de um mês que se pagou adiantado, a partir desta, da factura de adiantamento: o imposto é o mesmo, para o
+   * que se abate dar exactamente o que se factura.
+   * @param {{ preco?: Dinheiro|null, dataServico: string }} dados preco: o que falta facturar, com IVA, se já se devolveu uma parte
+   */
+  doAdiantamento({ preco = null, dataServico }) {
+    return new LinhaFiscal({ codigo: this.#codigo, descricao: this.#descricao, tipoOperacao: this.#tipoOperacao, quantidade: this.#quantidade, unidade: this.#unidade,
+      precoBase: preco ? PrecoUnitario.semIva(preco, centesimos(this.#imposto.taxa)) : this.#precoBase, desconto: preco ? 0 : this.#desconto, imposto: this.#imposto,
+      cobrancaId: this.#cobrancaId, dataServico });
   }
 }

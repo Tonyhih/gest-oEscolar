@@ -1,6 +1,9 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { inserir } from '../util/sql.js';
 
+/** Um documento que conta: a AGT não o rejeitou nem uma nota de crédito o anulou. */
+const CONTA = `estado NOT IN ('rejeitado', 'anulado')`;
+
 /**
  * O SQL dos documentos fiscais: quem factura, a quem e o quê, e o documento com as suas linhas (fiscal_documentos,
  * fiscal_linhas, fiscal_clientes), e os pagamentos que ficaram sem factura (fiscal_por_facturar). As mesmas consultas servem fora e dentro da transacção do pagamento. A escola vai
@@ -105,11 +108,11 @@ export class ConsultasDocumentosFiscais {
    * @param {string} escolaId
    * @param {import('../dominio/facturacao/index.js').DocumentoFiscal} documento
    * @param {{ serieId: string, sequencia: number, ambiente: string, momento: Date, pagamentoId: string|null, corrigeId: string|null, referenciaId: string|null,
-   *   utilizadorId: string, versaoPrograma: string }} ligacoes
+   *   adiantamentoId: string|null, utilizadorId: string|null, versaoPrograma: string }} ligacoes
    */
-  async gravar(escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, corrigeId, referenciaId, utilizadorId, versaoPrograma }) {
+  async gravar(escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, corrigeId, referenciaId, adiantamentoId, utilizadorId, versaoPrograma }) {
     const { id } = await inserir(this.#executor, 'fiscal_documentos', { escola_id: escolaId, serie_id: serieId, sequencia, ambiente, emitido_em: momento,
-      pagamento_id: pagamentoId, corrige_documento_id: corrigeId, referencia_documento_id: referenciaId, natureza: documento.natureza, motivo: documento.motivo,
+      pagamento_id: pagamentoId, corrige_documento_id: corrigeId, referencia_documento_id: referenciaId, adiantamento_documento_id: adiantamentoId, natureza: documento.natureza, motivo: documento.motivo,
       emitido_por: utilizadorId, versao_programa: versaoPrograma, ...documento.paraLinha() });
     for (const [i, linha] of documento.linhas.entries()) {
       await inserir(this.#executor, 'fiscal_linhas', { escola_id: escolaId, documento_id: id, ordem: i + 1, ...linha.paraLinha() });
@@ -125,10 +128,34 @@ export class ConsultasDocumentosFiscais {
 
   // ------------------------------------------------------------------ Corrigir e anular
 
-  /** O documento que conta para um pagamento (nem rejeitado nem anulado), bloqueado, ou null. */
-  documentoDoPagamento(pagamentoId, escolaId) {
-    return this.#um(`SELECT id, numero, estado, ambiente FROM fiscal_documentos
-                     WHERE pagamento_id = $1 AND escola_id = $2 AND estado NOT IN ('rejeitado', 'anulado') FOR UPDATE`, [pagamentoId, escolaId]);
+  /** As facturas de um pagamento que contam (nem rejeitadas nem anuladas), bloqueadas, sempre pela mesma ordem. */
+  async documentosDoPagamento(pagamentoId, escolaId) {
+    await this.#q(`SELECT id FROM fiscal_documentos WHERE pagamento_id = $1 AND escola_id = $2 AND ${CONTA} ORDER BY emitido_em, id FOR UPDATE`, [pagamentoId, escolaId]);
+    // Outra pergunta, depois do bloqueio: a de cima não via a factura de um mês que outro pedido emitiu enquanto ela esperava
+    return this.facturasDoPagamento(pagamentoId, escolaId);
+  }
+
+  /** As mesmas, só para ver. */
+  facturasDoPagamento(pagamentoId, escolaId) {
+    return this.#q(`SELECT id, numero, estado, ambiente FROM fiscal_documentos WHERE pagamento_id = $1 AND escola_id = $2 AND ${CONTA} ORDER BY emitido_em, id`, [pagamentoId, escolaId]);
+  }
+
+  /**
+   * Segura o pagamento de uma factura, antes de a bloquear a ela: é a ordem de quem o anula, e ao contrário os dois travavam-se
+   * (a factura nova de um mês também aponta para o pagamento).
+   */
+  segurarPagamentoDaFactura(facturaId, escolaId) {
+    return this.#q(`SELECT p.id FROM pagamentos p WHERE p.escola_id = $2 AND p.id = (SELECT pagamento_id FROM fiscal_documentos WHERE id = $1 AND escola_id = $2) FOR SHARE`, [facturaId, escolaId]);
+  }
+
+  /** Os meses de uma factura de adiantamento que já tiveram factura, mesmo rejeitada pela AGT. @returns {Promise<string[]>} */
+  async mesesFacturados(facturaId, escolaId) {
+    return (await this.#q(`SELECT DISTINCT to_char(mes, 'YYYY-MM-DD') AS mes FROM fiscal_documentos WHERE adiantamento_documento_id = $1 AND escola_id = $2`, [facturaId, escolaId])).map((l) => l.mes);
+  }
+
+  /** De cada cobrança, o primeiro dia do mês a que diz respeito (null se não for de um mês). @returns {Promise<{ id: string, mes: string|null }[]>} */
+  mesesDasCobrancas(ids, escolaId) {
+    return this.#q(`SELECT id, to_char(mes_referencia, 'YYYY-MM-01') AS mes FROM cobrancas WHERE id = ANY($1::uuid[]) AND escola_id = $2`, [ids, escolaId]);
   }
 
   /**
@@ -137,7 +164,7 @@ export class ConsultasDocumentosFiscais {
    */
   paraCorrigir(id, escolaId) {
     return this.#um(`
-      SELECT d.id, d.numero, d.tipo, d.estado, d.ambiente, d.estabelecimento_id, d.referencia_documento_id, d.natureza, d.motivo,
+      SELECT d.id, d.numero, d.tipo, d.estado, d.ambiente, d.estabelecimento_id, d.referencia_documento_id, d.adiantamento_documento_id, d.natureza, d.motivo,
              p.id AS pagamento_id, p.aluno_id, p.estado AS pagamento_estado
       FROM fiscal_documentos d LEFT JOIN fiscal_documentos r ON r.id = d.referencia_documento_id
       JOIN pagamentos p ON p.id = coalesce(d.pagamento_id, r.pagamento_id)
@@ -154,14 +181,26 @@ export class ConsultasDocumentosFiscais {
 
   /** As notas de crédito de uma factura que contam, da mais antiga para a mais recente. @returns {Promise<{ id: string }[]>} */
   notasDaFactura(facturaId, escolaId) {
-    return this.#q(`SELECT id FROM fiscal_documentos WHERE referencia_documento_id = $1 AND escola_id = $2 AND estado NOT IN ('rejeitado', 'anulado')
+    return this.#q(`SELECT id FROM fiscal_documentos WHERE referencia_documento_id = $1 AND escola_id = $2 AND ${CONTA}
                     ORDER BY emitido_em, id`, [facturaId, escolaId]);
   }
 
-  /** Um pagamento e o que ele pagou, para lhe fazer outra vez a factura. */
+  /**
+   * O que ficou guardado de um pagamento que se registou sem factura, ou null se não estiver por facturar: nunca esteve, ou já
+   * tem alguma factura (uma rejeitada substitui-se, não se emite outra).
+   */
+  porFacturar(pagamentoId, escolaId) {
+    return this.#um(`
+      SELECT s.motivos, s.estabelecimento_id, s.nif, s.origem, s.origem_serie, s.origem_numero, to_char(s.origem_data, 'YYYY-MM-DD') AS origem_data, s.origem_autorizacao
+      FROM fiscal_por_facturar s WHERE s.pagamento_id = $1 AND s.escola_id = $2
+        AND NOT EXISTS (SELECT 1 FROM fiscal_documentos d WHERE d.pagamento_id = s.pagamento_id)
+        AND NOT EXISTS (SELECT 1 FROM fiscal_recuperados x WHERE x.pagamento_id = s.pagamento_id)`, [pagamentoId, escolaId]);
+  }
+
+  /** Um pagamento e o que ele pagou, bloqueado, para lhe fazer a factura. */
   pagamentoComItens(id, escolaId) {
     return this.#um(`
-      SELECT p.id, p.estado, p.numero, p.ano, to_char(p.data_pagamento, 'YYYY-MM-DD') AS data, p.metodo,
+      SELECT p.id, p.aluno_id, p.estado, p.numero, p.ano, to_char(p.data_pagamento, 'YYYY-MM-DD') AS data, p.metodo,
              (SELECT json_agg(json_build_object('id', c.id, 'descricao', c.descricao, 'vencimento', to_char(c.vencimento, 'YYYY-MM-DD'), 'estado', c.estado,
                                                 'valor', i.valor::text, 'multa', i.multa::text))
               FROM pagamento_itens i JOIN cobrancas c ON c.id = i.cobranca_id WHERE i.pagamento_id = p.id) AS itens

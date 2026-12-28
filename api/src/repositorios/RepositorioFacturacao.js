@@ -1,8 +1,12 @@
 import { RepositorioBase } from './RepositorioBase.js';
+import { provinciaOficial } from '../dominio/angola.js';
 import { actualizar, inserir } from '../util/sql.js';
 import { ConsultasChavesFiscais } from './RepositorioChavesFiscais.js';
 import { ConsultasEnviosFiscais } from './RepositorioEnviosFiscais.js';
 import { ConsultasComunicacaoFiscal } from './RepositorioComunicacaoFiscal.js';
+
+/** As regras da escola (dominio/facturacao/RegrasFiscais.js), que se lêem e se gravam com os outros dados fiscais. */
+const REGRAS = ['multa_iva', 'adiantados', 'cabinda_taxa_bens', 'cabinda_servicos', 'papel_data', 'recusa_comprador', 'restauracao_condicoes'];
 
 // As rubricas que ainda podem ir para uma factura: as activas do ano lectivo activo e, de qualquer ano, as que têm
 // cobranças por pagar (uma dívida antiga factura-se quando for paga)
@@ -32,21 +36,27 @@ export class ConsultasFacturacao {
     return (await this.#um('SELECT facturacao_electronica AS ligada FROM escolas WHERE id = $1', [escolaId]))?.ligada === true;
   }
 
+  /** Se a escola fica em Cabinda, onde os bens têm uma taxa de IVA própria. */
+  async emCabinda(escolaId) {
+    return provinciaOficial((await this.#um('SELECT provincia FROM escolas WHERE id = $1', [escolaId]))?.provincia) === 'Cabinda';
+  }
+
   /** Os dados fiscais da escola. Dentro de uma transacção: bloquear para os mudar; fixar para ninguém os mudar até ao fim. */
   dadosFiscais(escolaId, { bloquear = false, fixar = false } = {}) {
-    return this.#um(`SELECT nif, nome_fiscal, morada_fiscal, regime_iva, codigo_actividade, adesao_agt_em, modo, ambiente
+    return this.#um(`SELECT nif, nome_fiscal, morada_fiscal, regime_iva, codigo_actividade, adesao_agt_em, modo, ambiente, ${REGRAS.join(', ')}
                      FROM fiscal_escolas WHERE escola_id = $1${bloquear ? ' FOR UPDATE' : fixar ? ' FOR SHARE' : ''}`, [escolaId]);
   }
 
   /** Cria ou substitui os dados fiscais da escola. O ambiente fica como estava. */
   gravarDadosFiscais(escolaId, d, utilizadorId) {
     return this.#q(`
-      INSERT INTO fiscal_escolas (escola_id, nif, nome_fiscal, morada_fiscal, regime_iva, codigo_actividade, adesao_agt_em, modo, actualizado_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      INSERT INTO fiscal_escolas (escola_id, nif, nome_fiscal, morada_fiscal, regime_iva, codigo_actividade, adesao_agt_em, modo, actualizado_por, ${REGRAS.join(', ')})
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${REGRAS.map((_, i) => `$${i + 10}`).join(', ')})
       ON CONFLICT (escola_id) DO UPDATE SET nif = EXCLUDED.nif, nome_fiscal = EXCLUDED.nome_fiscal, morada_fiscal = EXCLUDED.morada_fiscal,
         regime_iva = EXCLUDED.regime_iva, codigo_actividade = EXCLUDED.codigo_actividade, adesao_agt_em = EXCLUDED.adesao_agt_em,
+        ${REGRAS.map((c) => `${c} = EXCLUDED.${c}`).join(', ')},
         modo = EXCLUDED.modo, actualizado_por = EXCLUDED.actualizado_por, actualizado_em = now()`,
-    [escolaId, d.nif, d.nome_fiscal, d.morada_fiscal, d.regime_iva, d.codigo_actividade, d.adesao_agt_em, d.modo, utilizadorId]);
+    [escolaId, d.nif, d.nome_fiscal, d.morada_fiscal, d.regime_iva, d.codigo_actividade, d.adesao_agt_em, d.modo, utilizadorId, ...REGRAS.map((c) => d[c])]);
   }
 
   /** A chave com que a escola assina neste NIF e ambiente, sem a chave: só o que a identifica. null se ainda não a guardou. */
@@ -150,10 +160,22 @@ export class ConsultasFacturacao {
   /** Se a escola pode emitir agora, e desde quando a AGT não responde. */
   get comunicacao() { return new ConsultasComunicacaoFiscal(this.#q); }
 
+  /** Uma diferença com a AGT que o director ainda não tratou, bloqueada. com_nota: a factura já tem uma nota de crédito que conta, e que não é só o abate de um mês adiantado. */
+  diferenca(id, escolaId) {
+    return this.#um(`SELECT x.id, x.tipo, x.numero, EXISTS (SELECT 1 FROM fiscal_documentos n WHERE n.referencia_documento_id = x.documento_id AND n.mes IS NULL
+                                                              AND n.estado NOT IN ('rejeitado', 'anulado')) AS com_nota
+                     FROM fiscal_diferencas x WHERE x.id = $1 AND x.escola_id = $2 AND x.vista_em IS NULL FOR UPDATE OF x`, [id, escolaId]);
+  }
+
   /** O director já viu uma diferença com a AGT: deixa de contar como por resolver. */
   marcarDiferencaVista(id, escolaId, utilizadorId) {
-    return this.#um(`UPDATE fiscal_diferencas SET vista_em = clock_timestamp(), vista_por = $3
-                     WHERE id = $1 AND escola_id = $2 AND vista_em IS NULL RETURNING id, tipo, numero`, [id, escolaId, utilizadorId]);
+    return this.#q('UPDATE fiscal_diferencas SET vista_em = clock_timestamp(), vista_por = $3 WHERE id = $1 AND escola_id = $2', [id, escolaId, utilizadorId]);
+  }
+
+  /** Porque é que o encarregado recusou a factura e, com a decisão, fecha o caso. */
+  tratarRecusa(id, escolaId, { motivo, decisao, prova }, utilizadorId) {
+    return this.#q(`UPDATE fiscal_diferencas SET recusa_motivo = $3, recusa_decisao = $4, recusa_prova = $5, vista_em = CASE WHEN $4::text IS NOT NULL THEN clock_timestamp() END,
+                      vista_por = CASE WHEN $4::text IS NOT NULL THEN $6::uuid END WHERE id = $1 AND escola_id = $2`, [id, escolaId, motivo, decisao, prova, utilizadorId]);
   }
 
   /** A hora do servidor da base de dados neste instante (now() daria a do início da transacção, antes de esperar pela série). */

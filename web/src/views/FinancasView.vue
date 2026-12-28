@@ -228,7 +228,8 @@ function mudar(s) {
           <div class="col-12 col-md-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
             <div class="small text-body-secondary">Recebido em {{ nomeDoMes(resumo.dados.value.mes) }}</div>
             <div class="fs-4 fw-semibold text-success" data-indicador="recebido">{{ kz(resumo.dados.value.totalRecebido) }}</div>
-            <div class="small" :class="resumo.dados.value.variacao < 0 ? 'text-danger' : 'text-body-secondary'">{{ textoVariacao(resumo.dados.value.variacao, nomeDoMes(resumo.dados.value.mesAnterior)) }}</div></div></div></div>
+            <div class="small" :class="resumo.dados.value.variacao < 0 ? 'text-danger' : 'text-body-secondary'">{{ textoVariacao(resumo.dados.value.variacao, nomeDoMes(resumo.dados.value.mesAnterior)) }}</div>
+            <div v-if="resumo.dados.value.devolvido" class="small text-body-secondary" data-devolvido>Já sem {{ kz(resumo.dados.value.devolvido.total) }} de {{ resumo.dados.value.devolvido.notas === 1 ? 'uma nota' : `${resumo.dados.value.devolvido.notas} notas` }} de crédito deste mês</div></div></div></div>
           <div class="col-6 col-md-6 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body">
             <div class="small text-body-secondary">Recibos emitidos</div><div class="fs-4 fw-semibold">{{ resumo.dados.value.pagamentos }}</div>
             <div v-if="resumo.dados.value.anulados.recibos" class="small text-body-secondary">{{ resumo.dados.value.anulados.recibos }} anulado{{ resumo.dados.value.anulados.recibos === 1 ? '' : 's' }}</div></div></div></div>

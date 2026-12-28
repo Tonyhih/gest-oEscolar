@@ -28,7 +28,8 @@ describe('DadosFiscais', () => {
   it('grava o que não foi preenchido como vazio e factura-recibo por omissão', () => {
     expect(DadosFiscais.gravar({ ...DADOS, codigoActividade: '', adesaoAgtEm: '' }, { limite: '2026-12-27' }).paraLinha()).toEqual({
       nif: '5000000001', nome_fiscal: DADOS.nomeFiscal, morada_fiscal: DADOS.moradaFiscal, regime_iva: 'geral',
-      codigo_actividade: null, adesao_agt_em: null, modo: 'factura_recibo',
+      codigo_actividade: null, adesao_agt_em: null, modo: 'factura_recibo', multa_iva: 'segue_servico', adiantados: 'factura_adiantamento',
+      cabinda_taxa_bens: 1, cabinda_servicos: 'nacional', papel_data: 'registo', recusa_comprador: 'mantem', restauracao_condicoes: [],
     });
   });
 
@@ -72,7 +73,7 @@ function facturacaoFalsa({ ligada = true, dados = null, estabelecimentos = [] } 
     dadosFiscais: async () => dados,
     gravarDadosFiscais: async (escolaId, linha, por) => { registo.gravados.push({ escolaId, linha, por }); dados = { ...linha, ambiente: 'simulado' }; },
     estabelecimentos: async () => estabelecimentos,
-    rubricasPorConfirmar: async () => 0,
+    rubricasPorConfirmar: async () => 0, emCabinda: async () => false,
     ultimaVerificacao: async () => null,
     estabelecimento: async (id) => estabelecimentos.find((e) => e.id === id) ?? null,
     estabelecimentoRepetido: async (_escola, linha, excepto) => estabelecimentos.find((e) => e.id !== excepto

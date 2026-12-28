@@ -61,8 +61,11 @@ export class SituacaoDaEmissao {
     return this.#semResposta > LIMITE_DIAS * DIA ? 'sem_comunicacao' : null;
   }
 
-  exigirAberta() {
-    if (this.impedimento) throw conflito(IMPEDIMENTOS[this.impedimento]);
+  exigirAberta() { SituacaoDaEmissao.exigirSemImpedimento(this); }
+
+  /** @param {{ impedimento: string|null }} situacao */
+  static exigirSemImpedimento({ impedimento }) {
+    if (impedimento) throw conflito(IMPEDIMENTOS[impedimento]);
   }
 
   /** A AGT não está a receber facturas: o que se emite sai na série de contingência, e segue quando ela voltar. */

@@ -7,11 +7,27 @@ export const MODOS = {
   factura_e_recibo: 'Factura todos os meses e recibo quando se paga',
 };
 
-/** Porque é que um pagamento ficou sem factura (dominio/facturacao/FacturaDoPagamento.js). */
-const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pago antes de começar',
-  emissao_parada: 'a emissão de facturas está parada', sem_comunicacao: 'há mais de 60 dias que a AGT não responde',
+/** Como a escola factura o que a lei deixa em dúvida (dominio/facturacao/RegrasFiscais.js). A primeira opção de cada uma é a que vale enquanto ninguém a mudar. */
+export const REGRAS = {
+  multaIva: { titulo: 'IVA da multa por atraso', opcoes: { segue_servico: 'O mesmo da cobrança em atraso', taxa_normal: 'Sempre 14%', nao_sujeita: 'Sem IVA: não sujeita' } },
+  adiantados: { titulo: 'Meses pagos adiantados', opcoes: { factura_adiantamento: 'Factura de adiantamento, e uma factura por mês quando ele começa', factura_recibo: 'Tudo na mesma factura-recibo' } },
+  papelData: { titulo: 'Data electrónica de uma factura em papel', opcoes: { registo: 'O dia em que se regista', papel: 'O dia que está no papel' } },
+  recusaComprador: { titulo: 'Factura recusada pelo encarregado', opcoes: { mantem: 'Pode manter-se, se estiver certa', exige_nota: 'Anula-se sempre com nota de crédito' } },
+  cabindaTaxaBens: { titulo: 'Cabinda: IVA dos bens', opcoes: { 1: '1%', 2: '2%' }, numero: true, cabinda: true },
+  cabindaServicos: { titulo: 'Cabinda: IVA dos serviços', opcoes: { nacional: 'O do resto do país', reduzida: 'O mesmo dos bens' }, cabinda: true },
+};
+/** As quatro condições da taxa de 7% nas refeições (Código do IVA, artigo 19.º, n.º 2). */
+export const CONDICOES_RESTAURACAO = {
+  imoveis: 'Inscreveu todos os imóveis que são dela ou que usa na actividade',
+  veiculos: 'Inscreveu todos os veículos motorizados que são dela ou que usa na actividade',
+  facturas_electronicas: 'Emite as facturas por um sistema electrónico',
+  declaracoes: 'Entregou as declarações fiscais dos anos anteriores',
+};
+
+/** Porque é que um pagamento ficou por facturar (dominio/facturacao/SituacaoDaEmissao.js). */
+const SEM_FACTURA = { emissao_parada: 'a emissão de facturas está parada', sem_comunicacao: 'há mais de 60 dias que a AGT não responde',
   reposicao: 'foi reposta uma cópia da base de dados' };
-export const textoSemFactura = ({ motivos }) => `Sem factura, por emitir: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
+export const textoSemFactura = ({ motivos }) => `Por facturar: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
 
 /** O nome do ficheiro: 'factura-FR-FRA1-42.pdf', com «-talao», ou 'nota-credito-NC-NCA1-3.pdf'. */
 export const nomeFactura = (numero, formato) => `${numero.startsWith('NC ') ? 'nota-credito' : 'factura'}-${numero.replace(/[^A-Za-z0-9]+/g, '-')}${formato === 'talao' ? '-talao' : ''}.pdf`;
@@ -36,13 +52,19 @@ export const IMPEDIMENTOS = {
   reposicao: 'A emissão de facturas está fechada enquanto a AGT não confirma os últimos números.',
 };
 
+const TIPOS = { FR: 'Factura-recibo', FA: 'Factura de adiantamento', FT: 'Factura', NC: 'Nota de crédito' };
+/** O tipo de um documento em palavras, pelo código ou pelo número dele («FA FAA1/3»). */
+export const nomeTipo = (tipoOuNumero) => TIPOS[tipoOuNumero.slice(0, 2)] ?? 'Factura';
+
+/** As facturas de um pagamento: a principal e as outras, quando teve meses adiantados. */
+export const facturasDe = (p) => [p.factura, ...(p.outrasFacturas ?? [])].filter(Boolean);
+
 /** Uma série em palavras: «Factura-recibo», «Nota de crédito, para quando a AGT não responde», «Factura-recibo, para o que vem do papel». */
-export const nomeSerie = ({ tipo, contingencia, recuperacao }) => `${tipo === 'NC' ? 'Nota de crédito' : 'Factura-recibo'}${
+export const nomeSerie = ({ tipo, contingencia, recuperacao }) => `${nomeTipo(tipo)}${
   contingencia ? ', para quando a AGT não responde' : recuperacao ? ', para o que vem do papel' : ''}`;
 
 /** O que a comparação diária encontrou, e o que o director faz com isso. */
 export const DIFERENCAS = {
-  comprador: { titulo: 'O encarregado recusou-a na AGT', texto: 'Fale com ele. Se tiver razão, anule o pagamento ou devolva a parte certa na ficha do aluno.' },
   falta_na_agt: { titulo: 'A AGT não a tem', texto: 'O PJschool tem-na como aceite, e ela não aparece na lista da AGT. Avise a equipa do PJschool.' },
   so_na_agt: { titulo: 'Só a AGT a tem', texto: 'Não foi emitida por esta base de dados. Avise a equipa do PJschool.' },
   valor: { titulo: 'O valor não é o mesmo', texto: 'Avise a equipa do PJschool.' },
@@ -97,6 +119,7 @@ export const FISCALIDADES = [
   { tipoOperacao: 'STP', tratamentoIva: 'isento_transporte', texto: 'Transporte colectivo de passageiros: isento' },
   { tipoOperacao: 'STP', tratamentoIva: 'taxa_normal', texto: 'Outro transporte de alunos: 14%' },
   { tipoOperacao: 'SHS', tratamentoIva: 'taxa_normal', texto: 'Refeições e alojamento: 14%' },
+  { tipoOperacao: 'SHS', tratamentoIva: 'taxa_restauracao', texto: 'Refeições a 7%, com as quatro condições confirmadas (senão, 14%)' },
   { tipoOperacao: 'SG', tratamentoIva: 'taxa_normal', texto: 'Outro serviço: 14%' },
 ];
 

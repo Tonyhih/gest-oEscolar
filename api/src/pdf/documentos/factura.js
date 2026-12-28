@@ -4,7 +4,7 @@ import { dataCurta, dataHoraAngola, kwanzas, kwanzasPorExtenso } from '../../uti
 import { METODOS } from './recibo.js';
 
 // ======================================================================
-// Factura-recibo, factura e nota de crédito, em A4 e em talão de 80 mm. Os dados vêm de dominio/facturacao/ImpressaoFiscal.js: aqui só se
+// Factura-recibo, factura de adiantamento, factura e nota de crédito, em A4 e em talão de 80 mm. Os dados vêm de dominio/facturacao/ImpressaoFiscal.js: aqui só se
 // desenha. As duas folhas dizem o mesmo.
 // ======================================================================
 export function factura(d) { return d.formato === 'talao' ? talao(d) : a4(d); }
@@ -23,13 +23,15 @@ const localDaEscola = ({ estabelecimento: e, emissor }) => (e.morada === emissor
 const esta = (d) => (d.credito ? 'esta nota de crédito' : 'esta factura');
 const legendaQr = (d) => (d.semValorFiscal ? `Código de ensaio: a AGT não tem ${esta(d)}.` : `Leia o código com o telemóvel para confirmar ${esta(d)} na AGT.`);
 /** O que uma nota de crédito faz à factura. */
-const efeito = ({ credito: c }) => (c.anula ? `Anula por inteiro a factura ${c.factura}.` : `Devolve parte da factura ${c.factura}.`);
+const efeito = ({ credito: c }) => (c.anula ? `Anula a factura ${c.factura}, no que ela ainda valia.` : c.mes ? `Abate ${c.mes} na factura de adiantamento ${c.factura}: esse mês já tem a sua factura.` : `Devolve parte da factura ${c.factura}.`);
 // A lei das facturas (artigo 8.º) pede prova de que o cliente soube da nota de crédito: a escola guarda a folha assinada
 const CONHECIMENTO = 'Tomei conhecimento desta nota de crédito.';
 
 /** As frases que dizem que documento é este, quando não basta o título. */
 const notas = (d) => [...(d.credito ? [efeito(d)] : []), ...(d.substitui ? [`Substitui ${d.substitui}, que não foi aceite pela AGT.`] : []),
-  ...(d.origem ? [`${d.origem.texto}, de ${dataCurta(d.origem.data)}.`] : [])];
+  ...(d.porConta ? ['Meses pagos antes de começarem. Quando cada um começar, sai a factura dele e uma nota de crédito que o abate aqui.'] : []),
+  ...(d.adiantamento ? [`Factura ${d.adiantamento.mes}, pago adiantado na ${d.adiantamento.factura}.`] : []),
+  ...(d.origem ? [`${d.origem.texto}, de ${dataCurta(d.origem.data)}${d.origem.autorizacao ? `, autorização da AGT n.º ${d.origem.autorizacao}` : ''}.`] : [])];
 
 // ---------------------------------------------------------------------- A4
 function a4(d) {

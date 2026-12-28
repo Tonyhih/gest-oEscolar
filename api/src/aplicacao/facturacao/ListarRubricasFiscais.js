@@ -1,4 +1,4 @@
-import { FiscalidadeRubrica } from '../../dominio/facturacao/index.js';
+import { DadosFiscais, FiscalidadeRubrica } from '../../dominio/facturacao/index.js';
 import { CasoDeUsoFacturacao } from './CasoDeUsoFacturacao.js';
 
 const campos = (f) => (f ? { tipoOperacao: f.tipoOperacao, tratamentoIva: f.tratamentoIva } : null);
@@ -10,7 +10,10 @@ const campos = (f) => (f ? { tipoOperacao: f.tipoOperacao, tratamentoIva: f.trat
 export class ListarRubricasFiscais extends CasoDeUsoFacturacao {
   async executar(u) {
     await this.exigirLigada(this.consultas, u.escolaId);
-    const regimeIva = (await this.consultas.dadosFiscais(u.escolaId))?.regime_iva ?? null;
+    const linha = await this.consultas.dadosFiscais(u.escolaId);
+    const dados = linha && DadosFiscais.daLinha(linha);
+    const regimeIva = dados?.regimeIva ?? null;
+    const cabinda = await this.consultas.emCabinda(u.escolaId);
     const linhas = await this.consultas.rubricasEmUso(u.escolaId);
     return {
       regimeIva,
@@ -19,8 +22,8 @@ export class ListarRubricasFiscais extends CasoDeUsoFacturacao {
         return {
           id: l.id, nome: l.nome, tipo: l.tipo, valor: Number(l.valor), classe: l.classe, anoLectivo: l.ano_lectivo,
           fiscalidade: campos(f),
-          sugestao: f ? null : campos(FiscalidadeRubrica.sugerida(l.tipo)),
-          naFactura: f && regimeIva ? f.impostoNo(regimeIva) : null,
+          sugestao: f ? null : campos(FiscalidadeRubrica.sugerida(l.tipo, l.nome)),
+          naFactura: f && dados ? f.impostoNo(dados.regimeIva, { regras: dados.regras, cabinda }) : null,
         };
       }),
     };

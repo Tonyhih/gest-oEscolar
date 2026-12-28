@@ -34,7 +34,8 @@ export class CasoDeUsoTesouraria {
 
   async resumoDoMes(u, mes) {
     const m = mes ?? this.hoje().slice(0, 7);
-    return RelatorioFinanceiro.resumo(m, await this.consultas.recebidoPorMetodo(u.escolaId, m), await this.consultas.divida(u.escolaId, this.hoje()));
+    return RelatorioFinanceiro.resumo(m, await this.consultas.recebidoPorMetodo(u.escolaId, m), await this.consultas.divida(u.escolaId, this.hoje()),
+      await this.consultas.devolvido(u.escolaId, m));
   }
 
   async relatorioDoMes(u, mes) {

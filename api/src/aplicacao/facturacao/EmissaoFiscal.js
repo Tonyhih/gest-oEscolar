@@ -27,6 +27,22 @@ export class EmissaoFiscal {
     this.#fecho = fecho;
   }
 
+  /**
+   * A emissão, pronta para corrigir ou continuar um documento que já existe: a escola tem de ter o módulo ligado e estar no mesmo
+   * ambiente em que o emitiu.
+   * @param {{ facturacao: any, documentos: any, fecho: any }} consultas @param {{ escolaId: string }} u
+   * @param {{ ambiente: string, numero: string }} documento
+   * @returns {Promise<{ emissao: EmissaoFiscal, dados: any }>}
+   */
+  static async sobre({ facturacao, documentos, fecho }, u, { ambiente, numero }) {
+    if (!(await facturacao.ligada(u.escolaId))) throw regra(`A facturação electrónica desta escola está desligada. Para corrigir ou anular ${numero}, é preciso ligá-la.`);
+    const emissao = new EmissaoFiscal({ facturacao, documentos, fecho });
+    const dados = await emissao.dados(u.escolaId);
+    if (dados.ambiente !== ambiente) throw regra(`${numero} foi emitido noutro ambiente da AGT e já não se corrige neste.`);
+    await emissao.exigirChave(u.escolaId, dados);
+    return { emissao, dados };
+  }
+
   /** Os dados fiscais da escola, fixos até ao fim da transacção. */
   async dados(escolaId) {
     const dados = await this.#facturacao.dadosFiscais(escolaId, { fixar: true });
@@ -52,21 +68,22 @@ export class EmissaoFiscal {
   }
 
   /**
-   * @param {{ id: string, escolaId: string }} u
+   * @param {{ id: string|null, escolaId: string }} u sem id: o enviador
    * @param {{ tipo: string, estabelecimentoId: string, dados: any, pagamentoId?: string|null, corrigeId?: string|null, referenciaId?: string|null,
-   *   recuperacao?: boolean }} pedido
+   *   adiantamentoId?: string|null, recuperacao?: boolean, dataDoPapel?: string|null }} pedido
    *   dados: os fiscais da escola; corrigeId: o rejeitado que este substitui; referenciaId: numa nota de crédito, a factura;
-   *   recuperacao: regista uma factura que já existia em papel
+   *   adiantamentoId: na factura de um mês pago adiantado, a factura de adiantamento; recuperacao: regista uma factura que já existia
+   *   em papel, com a data de hoje ou com dataDoPapel
    * @param {(emissao: { serie: any, data: string, escola: any }) => import('../../dominio/facturacao/index.js').DocumentoFiscal} criar
    * @returns {Promise<{ id: string, documento: import('../../dominio/facturacao/index.js').DocumentoFiscal, momento: Date }>}
    */
-  async emitir(u, { tipo, estabelecimentoId, dados, pagamentoId = null, corrigeId = null, referenciaId = null, recuperacao = false }, criar) {
+  async emitir(u, { tipo, estabelecimentoId, dados, pagamentoId = null, corrigeId = null, referenciaId = null, adiantamentoId = null, recuperacao = false, dataDoPapel = null }, criar) {
     const { ambiente } = dados;
     const contingencia = !recuperacao && await this.#emContingencia(u.escolaId, { tipo, estabelecimentoId, dados });
-    return new Numeracao(this.#facturacao).comNumero(u.escolaId, { tipo, estabelecimentoId, contingencia, recuperacao }, async ({ serie, serieId, momento, data, escola }) => {
+    return new Numeracao(this.#facturacao).comNumero(u.escolaId, { tipo, estabelecimentoId, contingencia, recuperacao, dataDoPapel }, async ({ serie, serieId, momento, data, escola }) => {
       const sequencia = serie.proximo;
       const documento = criar({ serie, data, escola });
-      const id = await this.#documentos.gravar(u.escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, corrigeId, referenciaId,
+      const id = await this.#documentos.gravar(u.escolaId, documento, { serieId, sequencia, ambiente, momento, pagamentoId, corrigeId, referenciaId, adiantamentoId,
         utilizadorId: u.id, versaoPrograma: ProgramaFiscal.VERSAO });
       await this.#fecho.executar(u.escolaId, id);
       return { id, documento, momento };

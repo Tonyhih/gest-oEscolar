@@ -2,7 +2,6 @@ import { DadosAlterados, FacturaCorrigida } from '../../dominio/partilhado/event
 import { conflito, naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
 import { Dinheiro } from '../../dominio/partilhado/Dinheiro.js';
 import { ClienteFiscal, DadosFiscais, DocumentoFiscal, FacturaDoPagamento, Nif } from '../../dominio/facturacao/index.js';
-import { Cobranca, Pagamento } from '../../dominio/financas/index.js';
 import { EmissaoFiscal } from './EmissaoFiscal.js';
 
 /**
@@ -23,33 +22,41 @@ export class CorreccaoDeDocumentos {
   constructor({ naTransaccao }) { this.#naTransaccao = naTransaccao; }
 
   /**
-   * O que acontece à factura de um pagamento que se anula. Sem factura, ou com uma rejeitada, nada. Com uma válida, sai a nota de
-   * crédito que a anula. Enquanto a AGT não responder, o pagamento não se anula: não se sabe ainda o que há para desfazer.
+   * O que acontece às facturas de um pagamento que se anula. Sem facturas, ou só com rejeitadas, nada. De cada uma válida sai uma
+   * nota de crédito com o que ainda falta devolver dela; a que já foi toda devolvida, ou toda abatida mês a mês, não leva nenhuma.
+   * Enquanto a AGT não responder a todas, o pagamento não se anula: não se sabe ainda o que há para desfazer.
    *
-   * Uma factura de ensaio de uma escola que entretanto desligou o módulo, ou mudou de ambiente, não tem valor fiscal nem série
+   * As facturas de ensaio de uma escola que entretanto desligou o módulo, ou mudou de ambiente, não têm valor fiscal nem série
    * onde se passe a nota: o pagamento anula-se sem ela.
    * @param {any} cliente o da transacção @param {any} eventos @param {{ id: string, escolaId: string }} u
    * @param {{ pagamentoId: string, alunoId: string, motivo: string }} pedido
-   * @returns {Promise<{ id: string, numero: string }|null>} a nota de crédito, se saiu
+   * @returns {Promise<{ id: string, numero: string }[]>} as notas de crédito que saíram
    */
-  async anularFacturaDoPagamento(cliente, eventos, u, { pagamentoId, alunoId, motivo }) {
+  async anularFacturasDoPagamento(cliente, eventos, u, { pagamentoId, alunoId, motivo }) {
     const consultas = this.#naTransaccao(cliente);
-    const factura = await consultas.documentos.documentoDoPagamento(pagamentoId, u.escolaId);
-    if (!factura) {
+    const facturas = await consultas.documentos.documentosDoPagamento(pagamentoId, u.escolaId);
+    if (!facturas.length) {
       const recuperada = await consultas.reposicoes.doPagamento(pagamentoId, u.escolaId);
       if (recuperada) {
         throw conflito(`A factura ${recuperada} deste pagamento perdeu-se ao repor uma cópia da base e só a AGT a tem. Para o anular, fale com a equipa do PJschool.`);
       }
-      return null;
+      return [];
     }
-    if (factura.ambiente !== 'producao') {
+    const [{ ambiente }] = facturas;
+    if (ambiente !== 'producao') {
       const ligada = await consultas.facturacao.ligada(u.escolaId);
-      if (!ligada || (await consultas.facturacao.dadosFiscais(u.escolaId))?.ambiente !== factura.ambiente) return null;
+      if (!ligada || (await consultas.facturacao.dadosFiscais(u.escolaId))?.ambiente !== ambiente) return [];
     }
-    if (factura.estado !== 'valido') {
-      throw conflito(`A factura ${factura.numero} deste pagamento ainda espera pela AGT. O pagamento só se pode anular depois da resposta dela: tente mais tarde.`);
+    const porDecidir = facturas.find((f) => f.estado !== 'valido');
+    if (porDecidir) {
+      throw conflito(`A factura ${porDecidir.numero} deste pagamento ainda espera pela AGT. O pagamento só se pode anular depois da resposta dela: tente mais tarde.`);
     }
-    return this.#passarNota(consultas, eventos, u, { facturaId: factura.id, alunoId, motivo });
+    const notas = [];
+    for (const { id } of facturas) {
+      const { factura, notas: anteriores } = await this.#factura(consultas, id, u.escolaId);
+      if (factura.resto(anteriores).length) notas.push(await this.#passarNota(consultas, eventos, u, { facturaId: id, alunoId, motivo }));
+    }
+    return notas;
   }
 
   /**
@@ -61,6 +68,11 @@ export class CorreccaoDeDocumentos {
     const consultas = this.#naTransaccao(cliente);
     const factura = await this.#documento(consultas, facturaId, u.escolaId);
     if (factura.pagamento_estado !== 'valido') throw conflito(`O pagamento da factura ${factura.numero} já foi anulado.`);
+    // Tudo devolvido de uma vez é uma anulação, e essa faz-se com o pagamento: as propinas voltam a ficar por pagar
+    const facturas = await consultas.documentos.facturasDoPagamento(factura.pagamento_id, u.escolaId);
+    const { factura: original, notas } = await this.#factura(consultas, facturaId, u.escolaId);
+    const devolvido = Dinheiro.somarKwanzas(linhas.map((l) => l.valor));
+    if (facturas.length === 1 && !notas.length && devolvido.igual(original.totais.total)) throw regra('Para devolver a factura toda, anule o pagamento na ficha do aluno.');
     return this.#passarNota(consultas, eventos, u, { facturaId, alunoId: factura.aluno_id, motivo,
       partes: linhas.map(({ ordem, valor }) => ({ ordem, preco: Dinheiro.kwanzas(valor) })) });
   }
@@ -82,22 +94,24 @@ export class CorreccaoDeDocumentos {
 
   // ------------------------------------------------------------------ Notas de crédito
 
+  /** Uma factura e as notas de crédito que contam. */
+  async #factura({ documentos, integridade }, id, escolaId) {
+    const ler = async (documentoId) => DocumentoFiscal.daLinha(await integridade.documento(documentoId, escolaId));
+    const notas = [];
+    for (const nota of await documentos.notasDaFactura(id, escolaId)) notas.push(await ler(nota.id));
+    return { factura: await ler(id), notas };
+  }
+
   async #passarNota(consultas, eventos, u, { facturaId, alunoId, motivo, partes = null, antigo = null }) {
-    const { documentos, integridade } = consultas;
-    const ler = async (id) => DocumentoFiscal.daLinha(await integridade.documento(id, u.escolaId));
-    const original = await ler(facturaId);
-    const corrige = antigo && await ler(antigo.id);
-    const { emissao, dados } = await this.#preparar(consultas, u, await this.#ambienteDe(consultas, facturaId, u.escolaId), original.numero);
-    const anteriores = [];
-    for (const { id } of await documentos.notasDaFactura(facturaId, u.escolaId)) anteriores.push(await ler(id));
+    const { integridade } = consultas;
+    const { ambiente, numero } = await integridade.documento(facturaId, u.escolaId);
+    const { emissao, dados } = await EmissaoFiscal.sobre(consultas, u, { ambiente, numero });
+    const { factura: original, notas: anteriores } = await this.#factura(consultas, facturaId, u.escolaId);
+    const corrige = antigo && DocumentoFiscal.daLinha(await integridade.documento(antigo.id, u.escolaId));
 
     const { id, documento } = await emissao.emitir(u, { tipo: 'NC', estabelecimentoId: original.estabelecimentoId, dados,
       referenciaId: facturaId, corrigeId: antigo?.id ?? null },
     ({ serie, data, escola }) => DocumentoFiscal.emitirNotaCredito({ serie, data, escola, original, motivo, partes, anteriores, corrige }));
-    // Tudo devolvido de uma vez é uma anulação, e essa faz-se com o pagamento: as propinas voltam a ficar por pagar
-    if (partes && !antigo && !anteriores.length && documento.totais.total.igual(original.totais.total)) {
-      throw regra('Para devolver a factura toda, anule o pagamento na ficha do aluno.');
-    }
     eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: alunoId, accao: 'emitir_nota_credito', justificacao: documento.motivo,
       depois: { notaCredito: documento.numero, factura: original.numero, natureza: documento.natureza, total: documento.totais.total.kwanzas,
         ...(antigo ? { substitui: antigo.numero } : {}), ambiente: dados.ambiente } }));
@@ -123,24 +137,23 @@ export class CorreccaoDeDocumentos {
 
   async #substituirFactura(consultas, eventos, u, antigo, nif) {
     const { documentos, integridade } = consultas;
-    const linha = await documentos.pagamentoComItens(antigo.pagamento_id, u.escolaId);
-    if (linha.estado !== 'valido') throw conflito(`O pagamento da factura ${antigo.numero} foi anulado: não é precisa outra no lugar dela.`);
-    const pagamento = new Pagamento({ id: linha.id, numero: linha.numero, ano: linha.ano, data: linha.data, metodo: linha.metodo,
-      itens: linha.itens.map((i) => ({ cobranca: new Cobranca(i), valor: Dinheiro.kwanzas(i.valor), multa: Dinheiro.kwanzas(i.multa) })) });
-    // As rubricas de hoje, e não as linhas da antiga: a rejeição pode ter sido pelo tipo de operação ou pelo IVA
-    const rubricas = await documentos.rubricasDasCobrancas(pagamento.itens.map((i) => i.cobranca.id), u.escolaId);
-    const { emissao, dados } = await this.#preparar(consultas, u, antigo.ambiente, antigo.numero);
+    const { estado } = await documentos.pagamentoComItens(antigo.pagamento_id, u.escolaId);
+    if (estado !== 'valido') throw conflito(`O pagamento da factura ${antigo.numero} foi anulado: não é precisa outra no lugar dela.`);
+    const corrige = DocumentoFiscal.daLinha(await integridade.documento(antigo.id, u.escolaId));
+    const rubricas = await documentos.rubricasDasCobrancas(corrige.linhas.map((l) => l.cobrancaId), u.escolaId);
+    const { emissao, dados } = await EmissaoFiscal.sobre(consultas, u, antigo);
     const fiscais = DadosFiscais.daLinha(dados);
     fiscais.exigirProntos();
     const { provincia } = await documentos.escolaQueFactura(u.escolaId);
-    const linhas = FacturaDoPagamento.linhas(pagamento, rubricas, { regimeIva: fiscais.regimeIva, provincia });
-    const corrige = DocumentoFiscal.daLinha(await integridade.documento(antigo.id, u.escolaId));
+    const linhas = FacturaDoPagamento.refazer(corrige, rubricas, { fiscais, provincia });
+    FacturaDoPagamento.conferir([{ linhas }], corrige.totais.total);
     const quem = await this.#acertarCliente(documentos, u, antigo.aluno_id, nif);
 
     const { id, documento, momento } = await emissao.emitir(u, { tipo: antigo.tipo, estabelecimentoId: antigo.estabelecimento_id, dados,
-      pagamentoId: pagamento.id, corrigeId: antigo.id, recuperacao: corrige.origem !== null },
-    ({ serie, data, escola }) => FacturaDoPagamento.conferir(pagamento, DocumentoFiscal.emitirFactura({ tipo: antigo.tipo, serie, data, escola, linhas, corrige,
-      cliente: new ClienteFiscal(quem) })));
+      pagamentoId: antigo.pagamento_id, corrigeId: antigo.id, adiantamentoId: antigo.adiantamento_documento_id, recuperacao: corrige.origem !== null,
+      // Uma factura em papel que saiu com a data do papel sai outra vez com ela
+      dataDoPapel: corrige.origem?.papel && corrige.data === corrige.origem.data ? corrige.data : null },
+    ({ serie, data, escola }) => DocumentoFiscal.emitirFactura({ tipo: antigo.tipo, serie, data, escola, linhas, corrige, cliente: new ClienteFiscal(quem) }));
     await documentos.marcarRubricasFacturadas([...new Set(rubricas.map((r) => r.id))], u.escolaId, momento);
     eventos.registar(new DadosAlterados(u, { entidade: 'aluno', entidadeId: antigo.aluno_id, accao: 'substituir_factura',
       antes: { factura: antigo.numero, nif: corrige.cliente.nif },
@@ -172,17 +185,5 @@ export class CorreccaoDeDocumentos {
     const d = await documentos.paraCorrigir(id, escolaId);
     if (!d) throw naoEncontrado('Factura');
     return d;
-  }
-
-  async #ambienteDe({ integridade }, id, escolaId) { return (await integridade.documento(id, escolaId)).ambiente; }
-
-  /** A escola tem de estar em condições de emitir, e no mesmo ambiente do documento que se corrige. */
-  async #preparar({ facturacao, documentos, fecho }, u, ambiente, numero) {
-    if (!(await facturacao.ligada(u.escolaId))) throw regra(`A facturação electrónica desta escola está desligada. Para corrigir ou anular ${numero}, é preciso ligá-la.`);
-    const emissao = new EmissaoFiscal({ facturacao, documentos, fecho });
-    const dados = await emissao.dados(u.escolaId);
-    if (dados.ambiente !== ambiente) throw regra(`${numero} foi emitido noutro ambiente da AGT e já não se corrige neste.`);
-    await emissao.exigirChave(u.escolaId, dados);
-    return { emissao, dados };
   }
 }

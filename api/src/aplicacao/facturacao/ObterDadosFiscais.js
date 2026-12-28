@@ -1,6 +1,13 @@
 import { camel } from '../../util/sql.js';
-import { DadosFiscais, Estabelecimento } from '../../dominio/facturacao/index.js';
+import { DadosFiscais, Estabelecimento, RegrasFiscais } from '../../dominio/facturacao/index.js';
 import { CasoDeUsoFacturacao } from './CasoDeUsoFacturacao.js';
+
+/** As colunas das regras saem juntas, em «regras». */
+function comRegras(linha) {
+  const colunas = Object.keys(RegrasFiscais.PADRAO.paraLinha());
+  const [regras, resto] = [true, false].map((e) => Object.fromEntries(Object.entries(linha).filter(([c]) => colunas.includes(c) === e)));
+  return { ...camel(resto), regras: camel(regras) };
+}
 
 /**
  * Os dados fiscais da escola do utilizador (null se ainda não os gravou), os estabelecimentos, o que falta para facturar e,
@@ -16,11 +23,13 @@ export class ObterDadosFiscais extends CasoDeUsoFacturacao {
     const chave = comChave ? await this.consultas.chaveEmVigor(u.escolaId, dados) : null;
     const verificacao = await this.consultas.ultimaVerificacao(u.escolaId);
     return {
-      dados: camel(dados),
+      dados: dados && comRegras(dados),
       estabelecimentos: camel(estabelecimentos),
       emFalta: DadosFiscais.emFalta(dados && DadosFiscais.daLinha(dados), estabelecimentos.map((e) => Estabelecimento.daLinha(e)),
         await this.consultas.rubricasPorConfirmar(u.escolaId), Boolean(comChave && !chave)),
       ...(comChave ? { chave: { podeGuardar: Boolean(this.cofre), emVigor: camel(chave) } } : {}),
+      // As regras de Cabinda só interessam às escolas de lá
+      ...(await this.consultas.emCabinda(u.escolaId) ? { emCabinda: true } : {}),
       ...(verificacao ? { verificacao: camel(verificacao) } : {}),
     };
   }

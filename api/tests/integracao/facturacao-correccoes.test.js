@@ -123,7 +123,8 @@ describe('Anular um pagamento com factura', () => {
   it('passa a nota de crédito na mesma altura, e a factura fica anulada quando a AGT a validar', async () => {
     const p = await facturado({ valores: [1500, 100] });
     const r = await anular(p);
-    expect([r.status, r.body]).toEqual([200, { id: p.id, estado: 'anulado', notaCredito: { id: expect.any(String), numero: 'NC NCLDA/1' } }]);
+    expect([r.status, r.body]).toEqual([200, { id: p.id, estado: 'anulado', notaCredito: { id: expect.any(String), numero: 'NC NCLDA/1' },
+      notasCredito: [{ id: expect.any(String), numero: 'NC NCLDA/1' }] }]);
     for (const id of p.cobrancas) expect((await ctx.um('SELECT estado FROM cobrancas WHERE id = $1', [id])).estado).toBe('pendente');
 
     const factura = await doc(p.factura.numero);
@@ -138,7 +139,7 @@ describe('Anular um pagamento com factura', () => {
     expect((await documentos()).map((d) => [d.tipo, d.estado])).toEqual([['FR', 'anulado'], ['NC', 'valido']]);
     expect(await integra()).toBe(true);
     const { factura: naFicha } = (await ficha()).pagamentos.find((x) => x.id === p.id);
-    expect(naFicha).toEqual({ id: factura.id, numero: factura.numero, estado: 'anulado', semValorFiscal: true,
+    expect(naFicha).toEqual({ id: factura.id, numero: factura.numero, estado: 'anulado', semValorFiscal: true, total: 1600,
       notasCredito: [{ id: nota.id, numero: 'NC NCLDA/1', natureza: 'anulacao', estado: 'valido', total: 1600 }] });
     // O que se pagar outra vez leva outra factura
     const outra = await ctx.como(a.contas.secretaria).post(`/alunos/${a.aluno}/pagamentos`).send({ cobrancas: p.cobrancas, metodo: 'numerario' });
@@ -241,18 +242,40 @@ describe('Devolver parte de uma factura', () => {
       mensagem: expect.stringMatching(new RegExp(`600,55.*sobre a factura ${p.factura.numero}`)) }]);
   });
 
-  it('nunca devolve mais do que falta, e com uma parte devolvida o pagamento já não se anula', async () => {
+  it('nunca devolve mais do que falta, e só se anula o resto depois de a AGT responder às notas anteriores', async () => {
     const p = await facturado({ valores: [1500, 100] });
     const id = p.factura.id;
     await recusado(() => passarNota(id, [{ ordem: 1, valor: 1500.01 }]), 422, /mais do que a linha/);
     await recusado(() => passarNota(id, [{ ordem: 1, valor: 1500 }, { ordem: 2, valor: 100 }]), 422, /anule o pagamento/);
     expect((await passarNota(id, [{ ordem: 1, valor: 1000 }])).status).toBe(201);
     await recusado(() => passarNota(id, [{ ordem: 1, valor: 500.01 }]), 422, /mais do que a linha/);
-    await recusado(() => anular(p), 409, /trate primeiro essa nota/);
+    await recusado(() => anular(p), 409, /ainda espera pela AGT/);
     expect((await passarNota(id, [{ ordem: 1, valor: 500 }, { ordem: 2, valor: 100 }])).status).toBe(201); // o resto, em duas vezes
     await trabalhar();
     expect((await documentos()).map((d) => d.estado)).toEqual(['valido', 'valido', 'valido']); // a AGT também fez as contas (E42)
     await recusado(() => passarNota(id, [{ ordem: 1, valor: 0.01 }]), 422, /mais do que a linha/);
+  });
+
+  it('depois de devolver uma parte, anular o pagamento devolve só o que falta, com mais uma nota', async () => {
+    const p = await facturado({ valores: [1500, 100] });
+    await passarNota(p.factura.id, [{ ordem: 1, valor: 333.33 }]);
+    await trabalhar();
+    const r = await anular(p);
+    expect([r.status, r.body.notaCredito.numero]).toEqual([200, 'NC NCLDA/2']);
+    expect(await doc('NC NCLDA/2')).toMatchObject({ natureza: 'anulacao', total: 1266.67 });
+    await trabalhar();
+    expect((await documentos()).map((d) => d.estado)).toEqual(['anulado', 'valido', 'valido']); // a AGT também fez as contas (E42)
+    for (const id of p.cobrancas) expect((await ctx.um('SELECT estado FROM cobrancas WHERE id = $1', [id])).estado).toBe('pendente');
+    expect(await integra()).toBe(true);
+  });
+
+  it('com tudo já devolvido, em várias notas, o pagamento anula-se sem mais nenhuma', async () => {
+    const p = await facturado();
+    await passarNota(p.factura.id, [{ ordem: 1, valor: 1000 }]);
+    await passarNota(p.factura.id, [{ ordem: 1, valor: 500 }]);
+    await trabalhar();
+    expect((await anular(p)).body).toEqual({ id: p.id, estado: 'anulado' });
+    expect(await contar('fiscal_documentos', `tipo = 'NC'`)).toBe(2);
   });
 
   it('só sobre uma factura válida, de um pagamento por anular', async () => {
@@ -312,7 +335,7 @@ describe('Um documento no lugar de um rejeitado', () => {
     await trabalhar();
     expect((await doc(nova.numero)).estado).toBe('valido'); // a AGT confere que o corrigido foi mesmo rejeitado
     const { factura } = (await ficha()).pagamentos.find((x) => x.id === p.id);
-    expect(factura).toEqual({ id: nova.id, numero: nova.numero, estado: 'valido', semValorFiscal: true, substitui: antiga.numero });
+    expect(factura).toEqual({ id: nova.id, numero: nova.numero, estado: 'valido', semValorFiscal: true, substitui: antiga.numero, total: 1600 });
     expect((await acompanhar()).rejeitados).toEqual([]);
     expect(await integra()).toBe(true);
     await recusado(() => substituir(antiga.id), 409, /já foi substituído por FR FRLDA\/2/);
@@ -373,8 +396,9 @@ describe('O ecrã do director', () => {
 
   it('sem nada para resolver, vem vazio e o início não diz nada', async () => {
     await facturado();
-    expect(await acompanhar()).toEqual({ totais: { rejeitados: 0, aEspera: 0, atrasados: 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 0, valorPorFacturar: 0, diferencas: 0, contingenciasPorAvisar: 0 },
-      rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [],
+    expect(await acompanhar()).toEqual({ totais: { rejeitados: 0, aEspera: 0, atrasados: 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 0, valorPorFacturar: 0, diferencas: 0, recusadas: 0,
+      adiantamentos: 0, contingenciasPorAvisar: 0 },
+      rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [], adiantamentos: [],
       // O que é da entrega 12 prova-se em facturacao-contingencia.test.js
       comunicacao: expect.objectContaining({ impedimento: null, contingencia: false, dias: 0, nivel: null }), series: expect.any(Array), pedidosSeries: [], contingencias: [], reposicao: null,
       diferencas: [], conferencia: null });
@@ -413,19 +437,6 @@ describe('O ecrã do director', () => {
     expect(r.notasCredito).toMatchObject([{ numero: 'NC NCLDA/1', factura: p.factura.numero, motivo: 'Pagamento em duplicado', total: 1500 }]);
     expect((await doc(presa.factura.numero)).estado).toBe('parado');
     expect(await pendencias()).toEqual({ rejeitados: 0, atrasados: 0, paragens: 1 });
-  });
-
-  it('lista os pagamentos que ficaram sem factura, com o motivo e o total', async () => {
-    await ctx.um('UPDATE rubricas SET multa_percentagem = 10 WHERE id = $1', [a.rubrica]);
-    const c = await cobrar();
-    await ctx.um(`UPDATE cobrancas SET vencimento = '2026-01-10' WHERE id = $1`, [c]);
-    const p = (await ctx.como(a.contas.secretaria).post(`/alunos/${a.aluno}/pagamentos`).send({ cobrancas: [c], metodo: 'numerario' })).body;
-    await ctx.um('UPDATE rubricas SET multa_percentagem = 0 WHERE id = $1', [a.rubrica]);
-    const r = await acompanhar();
-    expect(r.totais).toMatchObject({ porFacturar: 1, valorPorFacturar: 1650 });
-    expect(r.porFacturar).toEqual([{ pagamentoId: p.id, recibo: p.numeroTexto, data: p.dataPagamento, total: 1650, motivos: ['multa'], alunoId: a.aluno, alunoNome: expect.any(String) }]);
-    await anular(p);
-    expect((await acompanhar()).porFacturar).toEqual([]);
   });
 
   it('só o director lá chega, e só ao que é da sua escola', async () => {

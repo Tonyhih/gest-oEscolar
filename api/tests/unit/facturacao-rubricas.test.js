@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EventosDaOperacao } from '../../src/dominio/partilhado/eventos.js';
-import { DadosFiscais, FiscalidadeRubrica } from '../../src/dominio/facturacao/index.js';
+import { DadosFiscais, FiscalidadeRubrica, RegrasFiscais } from '../../src/dominio/facturacao/index.js';
 import { ListarRubricasFiscais, GravarRubricasFiscais } from '../../src/aplicacao/facturacao/index.js';
 import { rubricas as esquema } from '../../src/validacao/facturacao.js';
 
@@ -37,9 +37,22 @@ describe('FiscalidadeRubrica', () => {
       try { return de(o, t); } catch (e) { expect(e.codigo).toBe('REGRA'); return false; }
     }).map((t) => `${o} ${t}`));
     expect(aceites).toEqual(['SE isento_ensino', 'SE taxa_normal', 'TB isento_livros', 'TB taxa_normal',
-      'STP isento_transporte', 'STP taxa_normal', 'SHS taxa_normal', 'SG taxa_normal']);
+      'STP isento_transporte', 'STP taxa_normal', 'SHS taxa_normal', 'SHS taxa_restauracao', 'SG taxa_normal']);
     expect(await erro(() => de('XX', 'taxa_normal'))).toBeInstanceOf(TypeError);
     expect(await erro(() => de('SE', 'toString'))).toBeInstanceOf(TypeError);
+  });
+
+  it('as refeições só levam 7% com as quatro condições da lei confirmadas', () => {
+    const f = de('SHS', 'taxa_restauracao');
+    const com = (restauracaoCondicoes) => f.impostoNo('geral', { regras: new RegrasFiscais({ restauracaoCondicoes }) }).taxa;
+    expect([f.impostoNo('geral').taxa, com(RegrasFiscais.CONDICOES.slice(1)), com(RegrasFiscais.CONDICOES)]).toEqual([14, 14, 7]);
+    expect(f.impostoNo('simplificado', { regras: new RegrasFiscais({ restauracaoCondicoes: RegrasFiscais.CONDICOES }) }).codigoIsencao).toBe('M00');
+  });
+
+  it('sugere a taxa normal para o transporte e as refeições, pelo nome', () => {
+    for (const nome of ['Transporte escolar', 'Carrinha da manhã', 'AUTOCARRO']) expect(FiscalidadeRubrica.sugerida('outro', nome).igual(de('STP', 'taxa_normal')), nome).toBe(true);
+    for (const nome of ['Refeições', 'Almoço', 'Lanche', 'Cantina', 'Alimentação']) expect(FiscalidadeRubrica.sugerida('outro', nome).igual(de('SHS', 'taxa_normal')), nome).toBe(true);
+    expect(FiscalidadeRubrica.sugerida('outro', 'Uniforme')).toBeNull();
   });
 
   it('sugere o ensino para propinas e emolumentos e nada para o resto', () => {
@@ -78,7 +91,8 @@ function facturacaoFalsa({ ligada = true, regime = 'geral', rubricas = [] } = {}
   const registo = { gravadas: [], auditoria: [] };
   const uow = {
     ligada: async () => ligada,
-    dadosFiscais: async () => (regime ? { regime_iva: regime } : null),
+    dadosFiscais: async () => (regime ? { regime_iva: regime, nif: '5000000001', nome_fiscal: 'Colégio Fictício', morada_fiscal: 'Rua Inventada, 1' , modo: 'factura_recibo' } : null),
+    emCabinda: async () => false,
     rubricasEmUso: async () => rubricas,
     rubricasParaAlterar: async (ids) => rubricas.filter((r) => ids.includes(r.id)),
     gravarFiscalidadeRubrica: async (id, escolaId, linha) => {

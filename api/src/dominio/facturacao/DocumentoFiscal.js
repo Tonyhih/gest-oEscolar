@@ -7,11 +7,12 @@ import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
 import { TotaisFiscais } from './TotaisFiscais.js';
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const MES = /^\d{4}-\d{2}-01$/;
 const NATUREZAS = Object.freeze(['anulacao', 'rectificacao']);
 const MOTIVO_MAXIMO = 60; // o que a AGT aceita
 
 /**
- * Um documento fiscal: factura-recibo (FR), factura (FT), recibo (RG) ou nota de crédito (NC). Nasce fechado, com o
+ * Um documento fiscal: factura-recibo (FR), factura de adiantamento (FA), factura (FT), recibo (RG) ou nota de crédito (NC). Nasce fechado, com o
  * número da série, e nunca mais muda: só o estado avança. Corrigir ou anular é sempre emitir outro documento.
  *
  * Emite-se pelas três fábricas (emitirFactura, emitirRecibo, emitirNotaCredito), que confirmam tudo antes de gastar um
@@ -34,6 +35,8 @@ export class DocumentoFiscal {
   #natureza;
   #motivo;
   #origem;
+  #adiantamento;
+  #mes;
   #estado;
   #aviso;
   #erros;
@@ -42,14 +45,16 @@ export class DocumentoFiscal {
    * @param {{ tipo: string|TipoDocumentoFiscal, numero: string, data: string, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean,
    *   emissor: { nif: string, nome: string, morada: string }, cliente: ClienteFiscal, linhas?: import('./LinhaFiscal.js').LinhaFiscal[],
    *   documentos?: { numero: string, data: string, totais: TotaisFiscais }[], corrige?: string|null, referencia?: string|null,
-   *   natureza?: string|null, motivo?: string|null, origem?: FacturaDeOrigem|null, estado?: string, aviso?: string|null,
+   *   natureza?: string|null, motivo?: string|null, origem?: FacturaDeOrigem|null, adiantamento?: string|null, mes?: string|null, estado?: string, aviso?: string|null,
    *   erros?: { codigo: string, descricao: string }[] }} dados
    *   data em aaaa-mm-dd; documentos: num recibo, o que ele paga (uma nota de crédito entra com os totais negativos);
    *   corrige: o número do rejeitado que este substitui; referencia: numa nota de crédito, o número da factura;
-   *   origem: a factura em papel, ou perdida numa cópia reposta, que esta regista
+   *   origem: a factura em papel, ou perdida numa cópia reposta, que esta regista; adiantamento e mes: na factura-recibo de um
+   *   mês pago adiantado, o número da factura de adiantamento e o primeiro dia dele; a nota de crédito que o abate leva só o mês
    */
   constructor({ tipo, numero, data, estabelecimentoId, contingencia = false, formacao = false, emissor, cliente, linhas = [], documentos = [],
-    corrige = null, referencia = null, natureza = null, motivo = null, origem = null, estado = 'por_assinar', aviso = null, erros = [] }) {
+    corrige = null, referencia = null, natureza = null, motivo = null, origem = null, adiantamento = null, mes = null,
+    estado = 'por_assinar', aviso = null, erros = [] }) {
     this.#tipo = TipoDocumentoFiscal.de(tipo);
     if (!DATA.test(data)) throw new TypeError(`Data do documento inválida: ${data}`);
     if (!(cliente instanceof ClienteFiscal)) throw new TypeError('O documento fiscal precisa de um ClienteFiscal.');
@@ -66,6 +71,8 @@ export class DocumentoFiscal {
     }
     if (origem && !this.#tipo.factura) throw new TypeError('Só uma factura regista outra que já existia em papel.');
     if (origem && origem.data > data) throw regra(`A data da ${origem} não pode ser futura.`);
+    if (adiantamento && (this.#tipo !== TipoDocumentoFiscal.FR || !mes)) throw new TypeError('Só uma factura-recibo factura um mês pago adiantado, e diz qual.');
+    if (mes && (!MES.test(mes) || !(adiantamento || natureza === 'rectificacao'))) throw new TypeError(`Mês do adiantamento inválido: ${mes}`);
     this.#totais = TotaisFiscais.somar((this.#tipo.recibo ? documentos : linhas).map((x) => x.totais));
     // A AGT recusa um documento em que nada se factura (por exemplo, uma propina com 100% de desconto)
     if (!this.#totais.liquido.positivo) throw regra('Não há nada a facturar: o total tem de ser maior do que zero.');
@@ -83,6 +90,8 @@ export class DocumentoFiscal {
     this.#natureza = natureza;
     this.#motivo = motivo;
     this.#origem = origem;
+    this.#adiantamento = adiantamento;
+    this.#mes = mes;
     this.#estado = EstadoDocumentoFiscal.de(estado);
     this.#aviso = aviso;
     this.#erros = Object.freeze(erros.map((e) => Object.freeze({ codigo: e.codigo, descricao: e.descricao })));
@@ -98,6 +107,7 @@ export class DocumentoFiscal {
       contingencia: d.contingencia === 'true', formacao: d.formacao === 'true', emissor: { nif: d.emissor_nif, nome: d.emissor_nome, morada: d.emissor_morada },
       cliente: new ClienteFiscal({ nome: d.cliente_nome, morada: d.cliente_morada, nif: d.cliente_nif }), linhas: d.linhas.map((l) => LinhaFiscal.daLinha(l)),
       corrige: d.corrige_numero, referencia: d.referencia_numero, natureza: d.natureza, motivo: d.motivo, origem: FacturaDeOrigem.daLinha(d),
+      adiantamento: d.adiantamento_numero, mes: d.mes,
       estado: d.estado });
     const { liquido, imposto } = documento.totais;
     if (liquido.kwanzas !== Number(d.liquido) || imposto.kwanzas !== Number(d.imposto)) throw new Error(`As contas de ${d.numero} não dão o que está gravado.`);
@@ -107,14 +117,21 @@ export class DocumentoFiscal {
   // ------------------------------------------------------------------ Emitir
 
   /**
-   * Uma factura-recibo ou uma factura.
+   * Uma factura-recibo, uma factura de adiantamento ou uma factura.
    * @param {{ tipo: string, serie: import('./Serie.js').Serie, data: string, escola: import('./DadosFiscais.js').DadosFiscais,
-   *   cliente: ClienteFiscal, linhas: import('./LinhaFiscal.js').LinhaFiscal[], corrige?: DocumentoFiscal|null, origem?: FacturaDeOrigem|null }} dados
-   *   data: a do servidor, em Luanda; corrige: o documento rejeitado pela AGT que este vem substituir; origem: a factura que já existia em papel
+   *   cliente: ClienteFiscal, linhas: import('./LinhaFiscal.js').LinhaFiscal[], corrige?: DocumentoFiscal|null, origem?: FacturaDeOrigem|null,
+   *   adiantamento?: DocumentoFiscal|null, mes?: string|null }} dados
+   *   data: a do servidor, em Luanda; corrige: o documento rejeitado pela AGT que este vem substituir; origem: a factura que já existia em papel;
+   *   adiantamento e mes: a factura de adiantamento em que se pagou este mês (quem chama passa-lhe a nota de crédito que o abate)
    */
-  static emitirFactura({ tipo, serie, data, escola, cliente, linhas, corrige = null, origem = corrige?.origem ?? null }) {
+  static emitirFactura({ tipo, serie, data, escola, cliente, linhas, corrige = null, origem = corrige?.origem ?? null, adiantamento = null, mes = corrige?.mes ?? null }) {
     if (!TipoDocumentoFiscal.de(tipo).factura) throw new TypeError(`${tipo} não é uma factura.`);
-    return DocumentoFiscal.#emitir({ tipo, serie, data, escola, cliente, linhas, corrige, origem });
+    if (adiantamento) {
+      if (adiantamento.tipo !== TipoDocumentoFiscal.FA) throw new TypeError(`${adiantamento.numero} não é uma factura de adiantamento.`);
+      adiantamento.#exigirAntesDe(data);
+      adiantamento.#exigirDaEscola(escola);
+    }
+    return DocumentoFiscal.#emitir({ tipo, serie, data, escola, cliente, linhas, corrige, origem, adiantamento: adiantamento?.numero ?? corrige?.adiantamento ?? null, mes });
   }
 
   /**
@@ -145,14 +162,16 @@ export class DocumentoFiscal {
   }
 
   /**
-   * Uma nota de crédito sobre uma factura válida. Sem «partes», anula-a toda; com elas, rectifica para menos.
+   * Uma nota de crédito sobre uma factura válida. Sem «partes», anula-a: leva o que falta devolver, seja a factura toda ou o que
+   * as notas anteriores deixaram, que a AGT já tem de ter dado por válidas. Com partes, rectifica para menos.
    * O limite conta-se linha a linha, somando as notas anteriores, no líquido (é o que a AGT confere) e no total com IVA.
    * @param {{ serie: import('./Serie.js').Serie, data: string, escola: import('./DadosFiscais.js').DadosFiscais, original: DocumentoFiscal,
    *   motivo: string, partes?: { ordem: number, quantidade?: number, preco?: import('../partilhado/Dinheiro.js').Dinheiro }[]|null, anteriores?: DocumentoFiscal[],
-   *   corrige?: DocumentoFiscal|null }} dados
+   *   corrige?: DocumentoFiscal|null, mes?: string|null }} dados
+   *   mes: numa factura de adiantamento, o que se abate por já ter a sua factura;
    *   ordem: a posição da linha na factura, a contar de 1; preco: quanto se devolve por unidade, com IVA; anteriores: todas as notas de crédito já passadas sobre a factura
    */
-  static emitirNotaCredito({ serie, data, escola, original, motivo, partes = null, anteriores = [], corrige = null }) {
+  static emitirNotaCredito({ serie, data, escola, original, motivo, partes = null, anteriores = [], corrige = null, mes = corrige?.mes ?? null }) {
     if (!original.tipo.factura) throw regra(`Só uma factura leva nota de crédito, e ${original.numero} não é.`);
     if (!original.estado.valido) throw conflito(`${original.numero} está ${original.estado.nome}: só um documento válido na AGT leva nota de crédito.`);
     original.#exigirAntesDe(data);
@@ -160,12 +179,15 @@ export class DocumentoFiscal {
     if (anteriores.some((n) => n.referencia !== original.numero)) throw new TypeError('Há uma nota de crédito que não é desta factura.');
     // Uma nota rejeitada pela AGT não existe para efeitos fiscais
     const contam = anteriores.filter((n) => n.estado.activo);
-    if (!partes && contam.length) {
-      throw conflito(`${original.numero} já tem a nota de crédito ${contam[0].numero}. Para a anular toda, trate primeiro essa nota.`);
+    const porDecidir = contam.find((n) => !n.estado.valido);
+    if (!partes && porDecidir) {
+      throw conflito(`${original.numero} tem a nota de crédito ${porDecidir.numero}, que ainda espera pela AGT. Só se anula o resto depois da resposta dela: tente mais tarde.`);
     }
+    const devolver = partes ?? original.resto(contam);
+    if (!devolver.length) throw conflito(`${original.numero} já foi toda devolvida.`);
     if (corrige && corrige.referencia !== original.numero) throw regra(`${corrige.numero} não é uma nota de crédito desta factura.`);
 
-    const linhas = (partes ?? original.linhas.map((_, i) => ({ ordem: i + 1 }))).map(({ ordem, ...parte }) => {
+    const linhas = devolver.map(({ ordem, ...parte }) => {
       const linha = original.linhas[ordem - 1];
       if (!linha) throw new TypeError(`A factura ${original.numero} não tem a linha ${ordem}.`);
       return linha.paraCredito(ordem, parte);
@@ -178,7 +200,7 @@ export class DocumentoFiscal {
       }
     });
     return DocumentoFiscal.#emitir({ tipo: TipoDocumentoFiscal.NC, serie, data, escola, cliente: original.cliente, linhas, corrige,
-      referencia: original.numero, natureza: partes ? 'rectificacao' : 'anulacao', motivo: String(motivo ?? '').trim() });
+      referencia: original.numero, natureza: partes ? 'rectificacao' : 'anulacao', motivo: String(motivo ?? '').trim(), mes });
   }
 
   static #emitir({ tipo, serie, data, escola, cliente, corrige, ...resto }) {
@@ -206,6 +228,17 @@ export class DocumentoFiscal {
   porDevolver(notas) {
     const linhas = notas.filter((n) => n.referencia === this.#numero && n.estado.activo).flatMap((n) => n.linhas);
     return this.#linhas.map((linha, i) => linhas.filter((l) => l.ordemOriginal === i + 1).reduce((s, l) => s.mais(l.totais.total.vezes(-1)), linha.totais.total));
+  }
+
+  /**
+   * O que falta devolver, na forma que emitirNotaCredito recebe: as linhas intactas tal como estão, e nas outras quanto.
+   * @param {DocumentoFiscal[]} notas @returns {{ ordem: number, preco?: import('../partilhado/Dinheiro.js').Dinheiro }[]}
+   */
+  resto(notas) {
+    return this.porDevolver(notas).flatMap((falta, i) => {
+      if (!falta.positivo) return [];
+      return [falta.igual(this.#linhas[i].totais.total) ? { ordem: i + 1 } : { ordem: i + 1, preco: falta }];
+    });
   }
 
   #exigirDaEscola(escola) {
@@ -237,6 +270,10 @@ export class DocumentoFiscal {
   get motivo() { return this.#motivo; }
   /** A factura em papel, ou perdida numa cópia reposta, que esta regista. */
   get origem() { return this.#origem; }
+  /** Na factura-recibo de um mês pago adiantado, o número da factura de adiantamento. */
+  get adiantamento() { return this.#adiantamento; }
+  /** O mês que esta factura-recibo factura, ou que esta nota de crédito abate, no primeiro dia (aaaa-mm-01). */
+  get mes() { return this.#mes; }
   get estado() { return this.#estado; }
   /** O aviso da AGT num documento válido com penalização. */
   get aviso() { return this.#aviso; }
@@ -248,7 +285,7 @@ export class DocumentoFiscal {
     return { numero: this.#numero, tipo: this.#tipo.codigo, data: this.#data, estabelecimento_id: this.#estabelecimentoId,
       contingencia: this.#contingencia, formacao: this.#formacao, emissor_nif: this.#emissor.nif, emissor_nome: this.#emissor.nome,
       emissor_morada: this.#emissor.morada, cliente_nome: this.#cliente.nome, cliente_morada: this.#cliente.morada, cliente_nif: this.#cliente.nif,
-      liquido: this.#totais.liquido.kwanzas, imposto: this.#totais.imposto.kwanzas, total: this.#totais.total.kwanzas, estado: this.#estado.valor,
+      liquido: this.#totais.liquido.kwanzas, imposto: this.#totais.imposto.kwanzas, total: this.#totais.total.kwanzas, estado: this.#estado.valor, mes: this.#mes,
       ...(this.#origem?.paraLinha() ?? {}) };
   }
 

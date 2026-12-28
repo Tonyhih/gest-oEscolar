@@ -8,14 +8,16 @@ const ESQUEMA = '2.0';
 /** Quantos documentos a AGT aceita num pedido. */
 export const MAXIMO_POR_ENVIO = 30;
 
-const TAXAS = new Map([[14, 'NOR'], [7, 'INT'], [5, 'RED'], [0, 'ISE']]);
+/** O código e a região de cada taxa do IVA: a AGT põe à parte as de Cabinda («Registar Factura», tabela de impostos, lida a 28 dez 2026). */
+const TAXAS = new Map([[14, ['NOR', 'AO']], [7, ['INT', 'AO']], [5, ['RED', 'AO']], [2, ['NOR', 'AO-CAB']], [1, ['RED', 'AO-CAB']], [0, ['ISE', 'AO']]]);
+/** Os motivos que põem a operação fora do IVA, e não só isenta dele: aí o tipo de imposto é outro. */
+const NAO_SUJEITAS = ['M02'];
 // O que o PJschool já emite. Facturas creditam; a nota de crédito debita
-const CREDITAM = ['FR', 'FT'];
+const CREDITAM = ['FR', 'FT', 'FA'];
 const DEBITAM = ['NC'];
 
 /** @param {any} l @param {boolean} credita @param {{ reference: string, reason: string }|null} origem numa nota de crédito, a factura e o motivo */
 function linha(l, credita, origem) {
-  const taxa = Number(l.taxa);
   return {
     lineNumber: Number(l.ordem),
     operationType: l.tipo_operacao,
@@ -28,10 +30,16 @@ function linha(l, credita, origem) {
     unitPrice: Number(l.preco_unitario),
     ...(origem ? { referenceInfo: origem } : {}),
     [credita ? 'creditAmount' : 'debitAmount']: Number(l.liquido),
-    taxes: [{ taxType: 'IVA', taxCountryRegion: 'AO', taxCode: TAXAS.get(taxa) ?? 'OUT', taxPercentage: taxa, taxContribution: Number(l.imposto),
-      ...(l.codigo_isencao ? { taxExemptionCode: l.codigo_isencao } : {}) }],
+    taxes: [imposto(l)],
     settlementAmount: desconto(l),
   };
+}
+
+function imposto(l) {
+  const taxa = Number(l.taxa);
+  const [codigo, regiao] = TAXAS.get(taxa) ?? ['OUT', 'AO'];
+  const [taxType, taxCode] = NAO_SUJEITAS.includes(l.codigo_isencao) ? ['NS', 'NS'] : ['IVA', codigo];
+  return { taxType, taxCountryRegion: regiao, taxCode, taxPercentage: taxa, taxContribution: Number(l.imposto), ...(l.codigo_isencao ? { taxExemptionCode: l.codigo_isencao } : {}) };
 }
 
 /** O valor do desconto da linha: o que custava sem ele menos o que ficou, ao cêntimo. */

@@ -12,11 +12,12 @@ const DEPOIS_DE_ALTERADO = HORA;          // um documento alterado: só alguém 
 const ALARME_HORAS = 2;                   // a AGT penaliza o que lhe chega mais de 24 horas depois
 const ALARME_GRAVE_HORAS = 12;
 const DIAS_POR_VEZ = 200;                 // da conferência com a AGT
+const ADIANTAMENTOS_POR_VEZ = 200;        // no começo do mês há um por cada família que pagou adiantado
 
 /**
  * O trabalho do enviador, sem parar: assina o que está por assinar, prepara e entrega os envios, pergunta os resultados,
  * verifica as facturas todos os dias e avisa quando alguma está a demorar. Também pede as séries que faltam, confirma os números
- * depois de se repor uma cópia da base e compara o que a AGT tem com o que nós temos. Cada coisa anda ao seu ritmo: a AGT em baixo não
+ * depois de se repor uma cópia da base, compara o que a AGT tem com o que nós temos e factura os meses pagos adiantados quando começam. Cada coisa anda ao seu ritmo: a AGT em baixo não
  * atrasa as assinaturas, de que depende o PDF.
  *
  * Não guarda nada importante em memória: pode cair a qualquer momento e outro continua. Podem correr dois ao mesmo tempo.
@@ -32,6 +33,7 @@ export class Enviador {
   #pedirSeries;
   #confirmarReposicao;
   #conferir;
+  #facturarMeses;
   #registo;
   #agora;
   /** Até quando não se volta ao que falhou: assinar uma escola, preparar os envios de um NIF, tratar de um envio. @type {Map<string, number>} */
@@ -42,7 +44,8 @@ export class Enviador {
   /**
    * @param {{
    *   fila: { porAssinar: (excepto: string[]) => Promise<any[]>, porPreparar: (excepto: string[]) => Promise<any[]>, porTratar: (limite: number) => Promise<any[]>, atrasados: (horas: number) => Promise<any[]>,
-   *     porPedirSeries: () => Promise<any[]>, porConfirmar: () => Promise<any[]>, porConferir: (limite: number) => Promise<any[]> },
+   *     porPedirSeries: () => Promise<any[]>, porConfirmar: () => Promise<any[]>, porConferir: (limite: number) => Promise<any[]>,
+   *     porRegularizar: (limite: number) => Promise<any[]> },
    *   assinar: (escolaId: string, excepto: string[]) => Promise<{ assinados: number, alterados: string[] }>,
    *   preparar: (escolaId: string, dados: any) => Promise<{ envioId: string|null, documentos: number, alterados: string[] }>,
    *   tratar: (escolaId: string, envioId: string) => Promise<{ estado: string, avisos: string[] }|null>,
@@ -50,9 +53,10 @@ export class Enviador {
    *   pedirSeries: (escolaId: string) => Promise<{ concedidas: string[], avisos: string[] }>,
    *   confirmarReposicao: (escolaId: string) => Promise<{ avisos: string[] }|null>,
    *   conferir: (escolaId: string, pedido: any) => Promise<{ novas: number, fechou: boolean }>,
+   *   facturarMeses: (escolaId: string, facturaId: string) => Promise<{ factura: string }[]>,
    *   registo?: { log: (texto: string) => void, warn: (texto: string) => void, error: (texto: string) => void }, agora?: () => number }} dependencias
    */
-  constructor({ fila, assinar, preparar, tratar, verificar, pedirSeries, confirmarReposicao, conferir, registo = console, agora = Date.now }) {
+  constructor({ fila, assinar, preparar, tratar, verificar, pedirSeries, confirmarReposicao, conferir, facturarMeses, registo = console, agora = Date.now }) {
     this.#fila = fila;
     this.#assinar = assinar;
     this.#preparar = preparar;
@@ -61,6 +65,7 @@ export class Enviador {
     this.#pedirSeries = pedirSeries;
     this.#confirmarReposicao = confirmarReposicao;
     this.#conferir = conferir;
+    this.#facturarMeses = facturarMeses;
     this.#registo = registo;
     this.#agora = agora;
   }
@@ -77,6 +82,7 @@ export class Enviador {
       this.#ciclo(sinal, 'verificar as facturas', () => this.verificar(), 5 * MINUTO, HORA),
       this.#ciclo(sinal, 'tratar das séries', () => this.tratarDasSeries(), MINUTO),
       this.#ciclo(sinal, 'comparar com a AGT', () => this.conferir(), 5 * MINUTO),
+      this.#ciclo(sinal, 'facturar os meses adiantados', () => this.facturarMeses(), HORA),
       this.#ciclo(sinal, 'procurar facturas atrasadas', () => this.avisar(), HORA),
     ]);
   }
@@ -152,6 +158,15 @@ export class Enviador {
         else if (novas) this.#registo.warn(`${codigo}: ${novas} diferença(s) com a AGT nas facturas de ${pedido.dia}.`);
         return 1;
       });
+    }
+    return feitos;
+  }
+
+  /** Factura os meses pagos adiantados que já começaram. @returns {Promise<number>} quantos */
+  async facturarMeses() {
+    let feitos = 0;
+    for (const { id, escola_id: escolaId, codigo } of await this.#fila.porRegularizar(ADIANTAMENTOS_POR_VEZ)) {
+      feitos += await this.#tentar('facturar os meses de um adiantamento', codigo, id, async () => (await this.#facturarMeses(escolaId, id)).length);
     }
     return feitos;
   }

@@ -43,9 +43,10 @@ export function casosDosPagamentos(preparar) {
       SELECT $1, $2, $3, 'Uniforme ' || n, 1000, '${ANO + 1}-12-31', $4 FROM generate_series(1, $5::int) n RETURNING id`, [u.escolaId, aluno, rubrica, u.id, quantas])).map((r) => r.id);
     const naEscola = (fn) => comContexto(bd, ContextoEscola.daEscola(u.escolaId), fn);
     const pagar = (ids) => naEscola((l) => casosDeUsoFinancas(l).registarPagamento.executar(u, { alunoId: aluno, cobrancas: ids, metodo: 'numerario', estabelecimento: estabelecimento.id }));
-    /** Uma cobrança com multa: o pagamento fica por facturar, com o estabelecimento indicado. */
     const atrasadas = async (quantas) => (await dono(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, criado_por)
       SELECT $1, $2, $3, 'Atrasada ' || n, 1000, '2026-01-10', $4 FROM generate_series(1, $5::int) n RETURNING id`, [u.escolaId, aluno, comMulta, u.id, quantas])).map((r) => r.id);
+    const adiantadas = async (quantas) => (await dono(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, mes_referencia, criado_por)
+      SELECT $1, $2, $3, 'Mês adiantado ' || n, 1000, '${ANO + 1}-12-31', '${ANO + 1}-06-01', $4 FROM generate_series(1, $5::int) n RETURNING id`, [u.escolaId, aluno, rubricas[0], u.id, quantas])).map((r) => r.id);
     const erros = (r) => r.filter((x) => x.status === 'rejected').map((x) => x.reason);
     const documentos = () => dono('SELECT sequencia, pagamento_id FROM fiscal_documentos WHERE escola_id = $1 ORDER BY sequencia', [u.escolaId]);
     const seguidos = (docs) => docs.map((d) => d.sequencia - docs[0].sequencia);
@@ -56,7 +57,7 @@ export function casosDosPagamentos(preparar) {
       const docs = await documentos();
       expect(docs).toHaveLength(PAGAMENTOS);
       expect(seguidos(docs)).toEqual(docs.map((_, i) => i));
-      expect(new Set(r.map((x) => x.value.factura.numero)).size).toBe(PAGAMENTOS);
+      expect(new Set(r.map((x) => x.value.facturas[0].numero)).size).toBe(PAGAMENTOS);
       expect(new Set(r.map((x) => x.value.numero)).size).toBe(PAGAMENTOS);
     });
 
@@ -87,9 +88,42 @@ export function casosDosPagamentos(preparar) {
         ...Array.from({ length: 10 }, (_, i) => director(i)),
       ]);
       expect(erros(r).map((e) => e.message)).toEqual([]);
-      expect((await dono('SELECT count(*)::int AS n FROM fiscal_por_facturar WHERE escola_id = $1', [u.escolaId]))[0].n).toBe(10);
+      expect(await dono(`SELECT count(*)::int AS n FROM fiscal_linhas WHERE escola_id = $1 AND codigo LIKE '%-MULTA'`, [u.escolaId])).toEqual([{ n: 10 }]);
       const docs = await documentos();
       expect(seguidos(docs)).toEqual(docs.map((_, i) => i));
+    });
+
+    // Daqui para baixo há duas séries: a ordem em que se bloqueiam é sempre a mesma (Numeracao)
+    const porSerie = () => dono(`SELECT tipo, count(*)::int AS n, max(sequencia) - min(sequencia) + 1 AS seguidos FROM fiscal_documentos WHERE escola_id = $1 GROUP BY tipo, serie_id`, [u.escolaId]);
+
+    it('com meses adiantados e do próprio mês misturados, saem as duas facturas de cada pagamento, sem saltos', async () => {
+      await naEscola((l) => casosDeUsoFacturacao(l).registarSerie.executar(u, { estabelecimentoId: estabelecimento.id, tipo: 'FA', ano: ANO, codigo: 'FAA3', ultimo: 1000 }));
+      const [x, y, z] = [await cobrancas(20), await adiantadas(20), await adiantadas(10)];
+      const r = await Promise.allSettled([...x.map((c, i) => pagar(i % 2 ? [c, y[i]] : [y[i], c])), ...z.map((c) => pagar([c]))]);
+      expect(erros(r).map((e) => e.message)).toEqual([]);
+      expect(r.slice(0, 20).every((d) => d.value.facturas.map((f) => f.numero.slice(0, 2)).join() === 'FR,FA')).toBe(true);
+      const series = await porSerie();
+      expect(series.find((s) => s.tipo === 'FA')).toMatchObject({ n: 30 });
+      for (const s of series) expect(s.seguidos).toBe(s.n);
+    });
+
+    it('um pagamento por facturar facturado por três ao mesmo tempo só sai uma vez, com outros pagamentos pelo meio', async () => {
+      const verificacao = (problemas) => dono(`INSERT INTO fiscal_verificacoes (escola_id, documentos, total_problemas, problemas, pontas) VALUES ($1, 0, $2, '[]', '[]')`, [u.escolaId, problemas]);
+      await verificacao(1); // a emissão pára
+      const [x, y] = [await cobrancas(8), await adiantadas(8)];
+      const parados = [];
+      for (const [i, c] of x.entries()) parados.push(await pagar([c, y[i]]));
+      expect(parados.every((d) => d.sem_factura)).toBe(true);
+      await verificacao(0);
+      const antes = (await porSerie()).reduce((s, d) => s + d.n, 0);
+      const facturar = (d) => naEscola((l) => casosDeUsoFacturacao(l).facturarPagamento.executar(u, { pagamentoId: d.id }));
+      const novos = await cobrancas(10);
+      const r = await Promise.allSettled([...parados, ...parados, ...parados].map(facturar).concat(novos.map((c) => pagar([c]))));
+      expect(r.filter((d) => d.status === 'fulfilled')).toHaveLength(8 + 10);
+      expect(new Set(erros(r).map((e) => e.codigo))).toEqual(new Set(['NAO_ENCONTRADO']));
+      const series = await porSerie();
+      expect(series.reduce((s, d) => s + d.n, 0)).toBe(antes + 16 + 10);
+      for (const s of series) expect(s.seguidos).toBe(s.n);
     });
   });
 }

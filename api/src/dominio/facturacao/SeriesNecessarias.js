@@ -1,4 +1,4 @@
-const TIPOS = ['FR', 'NC'];
+const TIPOS = ['FR', 'NC', 'FA'];
 /** Depois deste dia a AGT já dá séries do ano seguinte. */
 const ULTIMO_DIA_SO_DO_ANO = '-12-15';
 
@@ -6,7 +6,7 @@ const ULTIMO_DIA_SO_DO_ANO = '-12-15';
 
 /**
  * Que séries uma escola que factura tem de ter. Por estabelecimento e por ano: a normal e a de contingência, de
- * facturas-recibo e de notas de crédito, e uma de facturas-recibo só para as que entram do papel ou de um duplicado. A partir de
+ * facturas-recibo, de notas de crédito e de facturas de adiantamento, e uma de facturas-recibo só para as que entram do papel ou de um duplicado. A partir de
  * 16 de Dezembro, também as do ano seguinte.
  */
 export class SeriesNecessarias {

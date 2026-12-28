@@ -22,4 +22,7 @@ export { Espera } from './Espera.js';
 export { SituacaoDaEmissao } from './SituacaoDaEmissao.js';
 export { FacturaDeOrigem } from './FacturaDeOrigem.js';
 export { SeriesNecessarias } from './SeriesNecessarias.js';
+export { Adiantamento } from './Adiantamento.js';
+export { RegrasFiscais } from './RegrasFiscais.js';
+export { PrazoDeFacturacao } from './PrazoDeFacturacao.js';
 export { Conferencia } from './Conferencia.js';

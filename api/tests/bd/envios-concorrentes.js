@@ -228,6 +228,45 @@ export function casosDosEnvios(preparar) {
         expect(registos.filter((t) => /deadlock|bloqueio cruzado/i.test(t))).toEqual([]);
         expect((await naEscola((l) => verificarFacturas(l).executar(u.escolaId))).problemas).toEqual([]);
       });
+
+      it('os meses adiantados que começam: três enviadores, o director, devoluções e anulações ao mesmo tempo, e cada mês sai uma vez', async () => {
+        registos.length = 0;
+        const [m1, m2] = [`${ANO + 1}-05-01`, `${ANO + 1}-06-01`];
+        const ids = (await dono(`INSERT INTO cobrancas (escola_id, aluno_id, rubrica_id, descricao, valor, vencimento, mes_referencia, criado_por)
+          SELECT $1, $2, $3, 'Mês ' || n, 1000, '${ANO + 1}-12-31', CASE WHEN n % 2 = 0 THEN $5::date ELSE $6::date END, $4 FROM generate_series(1, 60) n RETURNING id, mes_referencia::text AS mes`,
+        [u.escolaId, aluno, rubrica, u.id, m1, m2]));
+        const doMes = (m) => ids.filter((x) => x.mes === m).map((x) => x.id);
+        const pares = doMes(m1).map((c, i) => [c, doMes(m2)[i]]);
+        await comEnviadores(() => Promise.all(pares.map((cobrancas) => naEscola((l) => casosDeUsoFinancas(l).registarPagamento.executar(u, { alunoId: aluno, cobrancas, metodo: 'numerario', estabelecimento })))));
+        const adiantadas = await dono(`SELECT id, pagamento_id FROM fiscal_documentos WHERE emissor_nif = $1 AND tipo = 'FA' ORDER BY sequencia`, [NIF]);
+        expect(adiantadas).toHaveLength(30);
+        // O tempo passa: aqui, em vez do relógio, mudam-se os meses das cobranças para dois que já começaram
+        await dono(`UPDATE cobrancas SET mes_referencia = CASE WHEN mes_referencia = $2 THEN '2026-01-01'::date ELSE '2026-02-01'::date END WHERE id = ANY($1::uuid[])`, [ids.map((x) => x.id), m1]);
+        await comEnviadores(async () => {
+          const r = await todos([
+            ...adiantadas.map((f) => (l) => casosDeUsoFacturacao(l).facturarMeses.executar(u, f.id)),
+            ...adiantadas.slice(0, 5).map((f) => anular(f.pagamento_id)), ...adiantadas.slice(5, 10).map((f) => devolver(f.id, 300)),
+          ].concat([1, 2, 3].map(() => async () => { await enviador().facturarMeses(); })));
+          expect(r.filter((x) => /deadlock|duplicate/i.test(x))).toEqual([]);
+          await enviador().facturarMeses();
+        });
+        const meses = await dono(`SELECT f.id, p.estado, f.total::float8 AS total,
+            (SELECT count(*)::int FROM fiscal_documentos d WHERE d.adiantamento_documento_id = f.id AND d.tipo = 'FR') AS facturas,
+            (SELECT count(DISTINCT mes)::int FROM fiscal_documentos d WHERE d.adiantamento_documento_id = f.id AND d.tipo = 'FR') AS distintos,
+            (SELECT coalesce(sum(d.total), 0)::float8 FROM fiscal_documentos d WHERE d.adiantamento_documento_id = f.id AND d.tipo = 'FR') AS facturado,
+            (SELECT coalesce(sum(n.total), 0)::float8 FROM fiscal_documentos n WHERE n.referencia_documento_id = f.id AND n.mes IS NOT NULL) AS abatido,
+            (SELECT coalesce(sum(n.total), 0)::float8 FROM fiscal_documentos n WHERE n.referencia_documento_id = f.id) AS notas
+          FROM fiscal_documentos f JOIN pagamentos p ON p.id = f.pagamento_id WHERE f.emissor_nif = $1 AND f.tipo = 'FA'`, [NIF]);
+        for (const m of meses) {
+          expect(m.facturas).toBe(m.distintos);
+          expect(m.facturado).toBe(m.abatido);
+          expect(m.notas).toBe(m.total); // tudo abatido, devolvido ou anulado, e nunca a mais
+        }
+        expect(meses.filter((m) => m.estado === 'valido' && m.facturas === 2).length).toBeGreaterThanOrEqual(20);
+        expect(registos.filter((t) => /deadlock|bloqueio cruzado|duplicate/i.test(t))).toEqual([]);
+        expect(await dono(`SELECT serie_id FROM fiscal_documentos WHERE emissor_nif = $1 GROUP BY serie_id HAVING count(*) <> max(sequencia)`, [NIF])).toEqual([]);
+        expect((await naEscola((l) => verificarFacturas(l).executar(u.escolaId))).problemas).toEqual([]);
+      });
     });
   });
 }

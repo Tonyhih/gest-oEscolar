@@ -18,6 +18,7 @@ export function relatorioFinanceiro(d) {
     colunas: [{ titulo: 'Resumo', largura: util - 200, alinhar: 'left' }, { titulo: 'Valor', largura: 200, alinhar: 'right' }],
     linhas: [
       ['Total recebido no mês', kwanzas(d.totalRecebido)],
+      ...(d.devolvido ? [['Devolvido com notas de crédito, já descontado', `${kwanzas(d.devolvido.total)} (${d.devolvido.notas})`]] : []),
       ['Recibos emitidos', String(d.pagamentos)],
       [`Recebido em ${d.nomeMesAnterior}`, `${kwanzas(d.anterior.totalRecebido)} (${variacao})`],
       ['Multas por atraso cobradas', kwanzas(d.multas)],
