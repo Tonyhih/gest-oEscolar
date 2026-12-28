@@ -35,7 +35,7 @@ export class ConsultasComunicacaoFiscal {
    */
   async situacao(escolaId, { nif, ambiente }) {
     return SituacaoDaEmissao.daLinha(await this.#um(`
-      SELECT clock_timestamp() AS agora,
+      SELECT clock_timestamp() AS agora, c.ultima_entrega_em::text AS ultima_entrega,
         coalesce((SELECT v.integra FROM fiscal_verificacoes v WHERE v.escola_id = $1 ORDER BY v.verificada_em DESC LIMIT 1), true) AS integra,
         EXISTS (SELECT 1 FROM fiscal_reposicoes r WHERE r.escola_id = $1 AND r.terminada_em IS NULL) AS reposicao,
         EXISTS (SELECT 1 FROM fiscal_contingencias k WHERE k.escola_id = $1 AND k.nif = $2 AND k.ambiente = $3 AND k.fim IS NULL) AS contingencia_aberta,
@@ -51,14 +51,15 @@ export class ConsultasComunicacaoFiscal {
 
   /**
    * Regista que a escola começou a emitir em contingência.
-   * @param {Date} vistaEm quando se viu que a AGT não recebia facturas: se entretanto recebeu alguma, já não começa
+   * @param {string|null} ultimaEntrega a que se viu em situacao: se entretanto a AGT recebeu outra, já não começa. Comparam-se as entregas e não as horas,
+   *   porque uma entrega pode ter hora anterior e só ficar gravada depois
    * @returns {Promise<boolean>} false se já lá estava, ou se já não é preciso
    */
-  async comecar(escolaId, { nif, ambiente }, vistaEm) {
+  async comecar(escolaId, { nif, ambiente }, ultimaEntrega) {
     return (await this.#q(`INSERT INTO fiscal_contingencias (escola_id, nif, ambiente)
-                           SELECT $1::uuid, $2::text, $3::text WHERE NOT EXISTS (SELECT 1 FROM fiscal_comunicacao c
-                             WHERE c.escola_id = $1 AND c.nif = $2 AND c.ambiente = $3 AND c.ultima_entrega_em > $4)
-                           ON CONFLICT (escola_id, nif, ambiente) WHERE fim IS NULL DO NOTHING RETURNING id`, [escolaId, nif, ambiente, vistaEm])).length > 0;
+                           SELECT $1::uuid, $2::text, $3::text WHERE (SELECT c.ultima_entrega_em FROM fiscal_comunicacao c
+                             WHERE c.escola_id = $1 AND c.nif = $2 AND c.ambiente = $3) IS NOT DISTINCT FROM $4::timestamptz
+                           ON CONFLICT (escola_id, nif, ambiente) WHERE fim IS NULL DO NOTHING RETURNING id`, [escolaId, nif, ambiente, ultimaEntrega])).length > 0;
   }
 
   /** O director informou a AGT, como a lei manda. @returns {Promise<{ id: string, inicio: Date }|null>} null se não houver essa contingência, ou se já estava dito */

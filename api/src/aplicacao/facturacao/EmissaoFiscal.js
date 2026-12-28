@@ -62,7 +62,7 @@ export class EmissaoFiscal {
     const { comunicacao } = this.#facturacao;
     const situacao = await comunicacao.situacao(escolaId, dados);
     if (!situacao.contingencia) return false;
-    await comunicacao.comecar(escolaId, dados, situacao.vistaEm);
+    if (situacao.contingenciaPorRegistar) await comunicacao.comecar(escolaId, dados, situacao.ultimaEntrega);
     const ano = Number(hojeEmAngola((await this.#facturacao.agora()).getTime()).slice(0, 4));
     return Boolean(await this.#facturacao.serieAberta(escolaId, { ...dados, estabelecimentoId, tipo, ano, contingencia: true, formacao: false }));
   }

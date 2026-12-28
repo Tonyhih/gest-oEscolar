@@ -24,7 +24,7 @@ const IMPEDIMENTOS = {
 export class SituacaoDaEmissao {
   static get LIMITE_DIAS() { return LIMITE_DIAS; }
 
-  #vistaEm;
+  #ultimaEntrega;
   #integra;
   #reposicao;
   #semResposta;
@@ -32,12 +32,13 @@ export class SituacaoDaEmissao {
   #contingenciaAberta;
 
   /**
-   * @param {{ agora: Date, integra?: boolean, reposicao?: boolean, semRespostaDesde?: Date|null, semEntregaDesde?: Date|null, contingenciaAberta?: boolean }} dados
-   *   semRespostaDesde: desde quando há facturas à espera e a AGT não responde a nada; semEntregaDesde: desde quando não recebe facturas
+   * @param {{ agora: Date, integra?: boolean, reposicao?: boolean, semRespostaDesde?: Date|null, semEntregaDesde?: Date|null, contingenciaAberta?: boolean, ultimaEntrega?: string|null }} dados
+   *   semRespostaDesde: desde quando há facturas à espera e a AGT não responde a nada; semEntregaDesde: desde quando não recebe facturas;
+   *   ultimaEntrega: a hora da última, tal como a base a diz, para se saber se entretanto houve outra
    */
-  constructor({ agora, integra = true, reposicao = false, semRespostaDesde = null, semEntregaDesde = null, contingenciaAberta = false }) {
+  constructor({ agora, integra = true, reposicao = false, semRespostaDesde = null, semEntregaDesde = null, contingenciaAberta = false, ultimaEntrega = null }) {
     const ha = (desde) => (desde ? Math.max(0, agora.getTime() - desde.getTime()) : 0);
-    this.#vistaEm = agora;
+    this.#ultimaEntrega = ultimaEntrega;
     this.#integra = integra;
     this.#reposicao = reposicao;
     this.#semResposta = ha(semRespostaDesde);
@@ -48,11 +49,11 @@ export class SituacaoDaEmissao {
 
   static daLinha(l) {
     return new SituacaoDaEmissao({ agora: l.agora, integra: l.integra, reposicao: l.reposicao, semRespostaDesde: l.sem_resposta_desde,
-      semEntregaDesde: l.sem_entrega_desde, contingenciaAberta: l.contingencia_aberta });
+      semEntregaDesde: l.sem_entrega_desde, contingenciaAberta: l.contingencia_aberta, ultimaEntrega: l.ultima_entrega });
   }
 
-  /** Quando é que isto se viu. */
-  get vistaEm() { return this.#vistaEm; }
+  /** A última entrega que a AGT tinha recebido quando isto se viu. */
+  get ultimaEntrega() { return this.#ultimaEntrega; }
 
   /** Porque é que não se pode emitir: 'emissao_parada', 'reposicao', 'sem_comunicacao', ou null. */
   get impedimento() {
@@ -69,7 +70,13 @@ export class SituacaoDaEmissao {
   }
 
   /** A AGT não está a receber facturas: o que se emite sai na série de contingência, e segue quando ela voltar. */
-  get contingencia() { return this.#contingenciaAberta || this.#semEntrega >= CONTINGENCIA_HORAS * HORA; }
+  get contingencia() { return this.#contingenciaAberta || this.contingenciaPorRegistar; }
+
+  /**
+   * A contingência começa agora. Se já estava aberta não se volta a registar: a AGT pode ter voltado neste instante, e
+   * abria-se uma segunda sem razão.
+   */
+  get contingenciaPorRegistar() { return !this.#contingenciaAberta && this.#semEntrega >= CONTINGENCIA_HORAS * HORA; }
 
   /** Dias inteiros sem resposta da AGT, com facturas à espera. */
   get diasSemComunicar() { return Math.floor(this.#semResposta / DIA); }

@@ -9,6 +9,7 @@ import { ChavePrivada } from '../../src/infra/facturacao/ChavePrivada.js';
 import { ProgramaFiscal } from '../../src/dominio/facturacao/index.js';
 import { criarEnviador, ligacoesAgt } from '../../src/aplicacao/facturacao/envio/index.js';
 import { registarReposicao } from '../../src/aplicacao/facturacao/index.js';
+import { ConsultasComunicacaoFiscal } from '../../src/repositorios/RepositorioComunicacaoFiscal.js';
 import { hojeEmAngola } from '../../src/util/relogio.js';
 
 // Facturação electrónica, entrega 12: o que acontece quando alguma coisa falha. A AGT em baixo, a passagem de ano, as facturas em
@@ -285,6 +286,18 @@ describe('A AGT em baixo', () => {
     await cairDuranteUmaHora();
     await pago();
     expect(await ultimo()).toMatchObject({ contingencia: false, sequencia: 4 });
+  });
+
+  it('não abre uma contingência se a AGT recebeu facturas entretanto, mesmo que essa entrega tenha hora anterior', async () => {
+    await comecar();
+    await facturado();
+    const consultas = new ConsultasComunicacaoFiscal((sql, p) => ctx.todos(sql, p));
+    const [onde] = await ctx.todos('SELECT nif, ambiente FROM fiscal_comunicacao WHERE escola_id = $1', [a.id]);
+    const { ultimaEntrega } = await consultas.situacao(a.id, onde);
+    await ctx.um(`UPDATE fiscal_comunicacao SET ultima_entrega_em = ultima_entrega_em - interval '1 millisecond' WHERE escola_id = $1`, [a.id]);
+    expect(await consultas.comecar(a.id, onde, ultimaEntrega)).toBe(false);
+    expect(await consultas.comecar(a.id, onde, (await consultas.situacao(a.id, onde)).ultimaEntrega)).toBe(true);
+    expect(await consultas.comecar(a.id, onde, (await consultas.situacao(a.id, onde)).ultimaEntrega)).toBe(false); // já lá está
   });
 
   it('a falha de uma escola não põe as outras em contingência', async () => {

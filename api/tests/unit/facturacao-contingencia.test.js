@@ -29,6 +29,10 @@ describe('Situação da emissão', () => {
     expect(s({ semEntregaDesde: ha(0, 59) }).contingencia).toBe(false);
     expect(s({ semEntregaDesde: ha(0, 60) }).contingencia).toBe(true);
     expect(s({ contingenciaAberta: true }).contingencia).toBe(true);
+    // Só se regista a que começa: a que já estava aberta pode acabar neste instante, e abria-se outra
+    expect(s({ semEntregaDesde: ha(0, 59) }).contingenciaPorRegistar).toBe(false);
+    expect(s({ semEntregaDesde: ha(0, 60) }).contingenciaPorRegistar).toBe(true);
+    expect(s({ semEntregaDesde: ha(0, 60), contingenciaAberta: true }).contingenciaPorRegistar).toBe(false);
     expect(s({ semRespostaDesde: ha(2) }).contingencia).toBe(false); // não responder a uma pergunta não chega
   });
 

@@ -47,6 +47,19 @@ export function casosDosEnvios(preparar) {
     const cortarEsperas = () => dono(`UPDATE fiscal_envios SET proxima_em = now() - interval '1 second' WHERE terminado_em IS NULL AND proxima_em > now()
       AND id IN (SELECT id FROM fiscal_envios WHERE terminado_em IS NULL FOR UPDATE SKIP LOCKED)`);
 
+    /**
+     * Acaba de pedir as séries que ficaram a meio quando a rede falhou. Os enviadores pedem-nas uma a uma e só voltam a isso ao
+     * fim de um minuto: as facturas podem acabar antes. Os testes de baixo precisam da das notas de crédito e das de contingência.
+     */
+    const acabarDePedirSeries = async () => {
+      for (let i = 0, faltam = 1; faltam; i++) {
+        expect(i, 'séries por pedir').toBeLessThan(20);
+        await dono('UPDATE fiscal_pedidos_series SET proxima_em = now() WHERE nif = $1 AND terminado_em IS NULL', [NIF]);
+        await Promise.all([enviador(), enviador(), enviador()].map((e) => e.tratarDasSeries()));
+        [{ n: faltam }] = await dono('SELECT count(*)::int AS n FROM fiscal_pedidos_series WHERE nif = $1 AND terminado_em IS NULL', [NIF]);
+      }
+    };
+
     beforeAll(async () => {
       p = preparar();
       const id = p.escolaB;
@@ -97,6 +110,7 @@ export function casosDosEnvios(preparar) {
         parar.abort();
         await Promise.all(aCorrer);
       }
+      await acabarDePedirSeries();
       const docs = await documentos();
       expect(docs).toHaveLength(FACTURAS);
       expect(falhas).toBeGreaterThan(0);

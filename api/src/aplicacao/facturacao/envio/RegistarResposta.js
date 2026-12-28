@@ -55,7 +55,7 @@ export class RegistarResposta {
       if (entrega && await comunicacao.terminar(escolaId, envio)) avisos.push('a AGT voltou a receber facturas: acabou a contingência');
     } else if (entrega) {
       const situacao = await comunicacao.situacao(escolaId, envio);
-      if (situacao.contingencia && await comunicacao.comecar(escolaId, envio, situacao.vistaEm)) {
+      if (situacao.contingenciaPorRegistar && await comunicacao.comecar(escolaId, envio, situacao.ultimaEntrega)) {
         avisos.push('a AGT não recebe facturas há mais de uma hora: as seguintes saem em contingência, e o director tem de a informar');
       }
     }
