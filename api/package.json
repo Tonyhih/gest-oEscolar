@@ -16,7 +16,8 @@
     "primeiro-admin": "node scripts/primeiro-admin.js",
     "verificar-facturas": "node scripts/verificar-facturas.js",
     "enviador": "node src/enviador.js",
-    "retomar-envios": "node scripts/retomar-envios.js"
+    "retomar-envios": "node scripts/retomar-envios.js",
+    "registar-reposicao": "node scripts/registar-reposicao.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

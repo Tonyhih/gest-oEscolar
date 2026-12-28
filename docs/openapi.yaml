@@ -702,6 +702,15 @@ paths:
                 dataPagamento: { type: string, format: date, description: Por omissão hoje; nunca futura }
                 estabelecimento: { $ref: '#/components/schemas/Uuid' }
                 nifCliente: { type: string, description: 'NIF do encarregado, para a factura. Só conta numa escola que factura pelo PJschool (RF108), como o estabelecimento' }
+                facturaAnterior:
+                  type: object
+                  description: 'A factura que o encarregado já tem: em papel, de uma avaria (M), ou num duplicado, depois de se repor uma cópia da base (D) (RF116, RF117)'
+                  required: [origem, numero, data]
+                  properties:
+                    origem: { type: string, enum: [M, D] }
+                    serie: { type: string, description: A do papel; só com M }
+                    numero: { type: string, description: 'O do papel, ou o número inteiro da factura do duplicado' }
+                    data: { type: string, format: date }
       responses:
         '201': { description: 'Pagamento com numeroTexto (ex.: 1/2026), valorTotal e itens; numa escola que factura pelo PJschool, também factura { id, numero, estado, semValorFiscal } ou, se ficou por facturar, semFactura { motivos (multa, adiantado, emissao_parada) } (RF108, RF109)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
@@ -981,9 +990,9 @@ paths:
   /facturacao/acompanhamento:
     get:
       tags: [Facturação electrónica]
-      summary: 'O que a AGT recusou, o que está atrasado ou parado, as notas de crédito e os pagamentos sem factura (RF114) – DE'
+      summary: 'O que a AGT recusou, o que está atrasado ou parado, as notas de crédito e os pagamentos sem factura; as séries, as contingências, a cópia da base reposta e as diferenças com a AGT (RF114 a RF118) – DE'
       responses:
-        '200': { description: '{ totais, rejeitados, atrasados, paragens, comAviso, notasCredito, porFacturar }; cada lista traz no máximo 50, e totais diz quantos são' }
+        '200': { description: '{ totais, rejeitados, atrasados, paragens, comAviso, notasCredito, porFacturar, comunicacao: { impedimento, contingencia, dias, nivel, anoSeguinte }, series, pedidosSeries, contingencias, reposicao, diferencas, conferencia }; cada lista traz no máximo 50, e totais diz quantos são' }
         '403': { description: Sem permissão ou módulo desligado nesta escola }
   /facturacao/facturas/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
@@ -1042,6 +1051,32 @@ paths:
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '409': { description: Não foi recusado pela AGT ou já tem outro no lugar }
         '422': { description: 'NIF inválido, ou com outros documentos que contam' }
+  /facturacao/series:
+    post:
+      tags: [Facturação electrónica]
+      summary: 'Pedir à AGT as séries que faltam; da primeira vez, é isto que põe a escola a facturar. Os pedidos que ela recusou voltam a tentar-se já (RF115) – DE'
+      responses:
+        '202': { description: '{ pedidas }: quantos pedidos novos ficaram feitos. As séries chegam depois, e vêem-se em /facturacao/acompanhamento' }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '422': { description: 'Falta a adesão, a chave, uma rubrica por confirmar ou o código de um estabelecimento; ou foi reposta uma cópia da base e a AGT ainda não confirmou os últimos números' }
+  /facturacao/contingencias/{id}/avisada:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Facturação electrónica]
+      summary: 'A escola já informou a AGT desta contingência, como a lei manda (RF116) – DE'
+      responses:
+        '200': { description: Marcada }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /facturacao/diferencas/{id}/vista:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Facturação electrónica]
+      summary: 'O director já viu esta diferença entre a AGT e o PJschool (RF118) – DE'
+      responses:
+        '200': { description: Marcada }
+        '403': { description: Sem permissão ou módulo desligado nesta escola }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /facturacao/rubricas:
     get:
       tags: [Facturação electrónica]

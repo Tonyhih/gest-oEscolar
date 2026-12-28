@@ -1,4 +1,6 @@
+import { hojeEmAngola } from '../../../util/relogio.js';
 import { LigacaoAgt } from './LigacaoAgt.js';
+import { ArquivoAgt } from './simulador/ArquivoAgt.js';
 import { ConferenciaAgt } from './simulador/ConferenciaAgt.js';
 import { OrdensDeEnsaio } from './simulador/OrdensDeEnsaio.js';
 
@@ -17,12 +19,15 @@ const DESCRICAO_MAXIMA = 100; // errorDescription, ao perguntar o resultado
  * Esquece tudo quando o processo reinicia. Aos pedidos de que não se lembra responde que foram cancelados, e o enviador
  * volta a enviar esses documentos. Pela mesma razão, aceita as referências a documentos de que não se lembra, a não ser que se
  * lhe diga que se lembra de tudo (lembraTudo).
+ *
+ * Também dá séries e listas (ArquivoAgt). As do ano seguinte, só depois de 15 de Dezembro (E33).
  */
 export class LigacaoAgtSimulada extends LigacaoAgt {
   #conferencia;
   #chavesDoNif;
   #agora;
   #lembraTudo;
+  #arquivo;
   #ordens = new OrdensDeEnsaio();
   #pedidos = new Map();     // referência → { nif, submissao, documentos, erros, cancelado, faltam, como }
   #submissoes = new Map();  // NIF e submissionUUID → referência
@@ -33,19 +38,25 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
   /**
    * @param {{ programa: Record<string, any>, assinador: import('../Assinador.js').Assinador, tempoMaximo?: number, chaveDoPrograma: string,
    *   chavesDoNif: (nif: string) => Promise<import('./simulador/ConferenciaAgt.js').ChaveDoNif[]>,
-   *   regras?: Partial<typeof import('./simulador/regrasDaAgt.js').REGRAS>, agora?: () => number, lembraTudo?: boolean }} dependencias
-   *   chaveDoPrograma e chavesDoNif: as chaves públicas que a AGT verdadeira já teria, do produtor e de cada contribuinte
+   *   regras?: Partial<typeof import('./simulador/regrasDaAgt.js').REGRAS>, agora?: () => number, lembraTudo?: boolean,
+   *   memoria?: any }} dependencias
+   *   chaveDoPrograma e chavesDoNif: as chaves públicas que a AGT verdadeira já teria, do produtor e de cada contribuinte; memoria: onde
+   *   vai buscar o que já esqueceu (ArquivoAgt)
    */
-  constructor({ chaveDoPrograma, chavesDoNif, regras, agora = Date.now, lembraTudo = false, ...ligacao }) {
+  constructor({ chaveDoPrograma, chavesDoNif, regras, agora = Date.now, lembraTudo = false, memoria = null, ...ligacao }) {
     super(ligacao);
     this.#conferencia = new ConferenciaAgt({ chaveDoPrograma, regras });
     this.#chavesDoNif = chavesDoNif;
     this.#agora = agora;
     this.#lembraTudo = lembraTudo;
+    this.#arquivo = new ArquivoAgt(lembraTudo ? null : memoria);
   }
 
   /** O que se manda fazer nos próximos pedidos. */
   get ordens() { return this.#ordens; }
+
+  /** O que ela guarda de cada contribuinte. */
+  get arquivo() { return this.#arquivo; }
 
   /** O mesmo que ordens.seguinte, mas devolve a ligação. */
   naSeguinte(servico, fn) {
@@ -58,7 +69,10 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
     const fn = this.#ordens.proximo(servico);
     // Antes de tudo o resto: daqui para baixo não se espera por nada, e dois pedidos nunca se misturam
     const chaves = await this.#chavesDoNif(String(pedido.taxRegistrationNumber));
-    const tratar = () => (servico === 'registarFactura' ? this.#registar(pedido, chaves) : this.#estado(pedido, chaves));
+    const tratar = () => {
+      if (servico === 'registarFactura') return this.#registar(pedido, chaves);
+      return servico === 'obterEstado' ? this.#estado(pedido, chaves) : this.#lista(servico, pedido, chaves);
+    };
     return fn ? fn(tratar, pedido) : tratar();
   }
 
@@ -95,6 +109,7 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
     const documentStatus = ordem?.estado ?? (erros.length ? 'I' : 'V');
     const valido = documentStatus !== 'I';
     this.#registados.set(`${nif} ${documentNo}`, { referencia, valido, liquido: emCentimos(d.documentTotals.netTotal), devolvido: 0 });
+    this.#arquivo.receber(nif, d, valido);
     if (valido) for (const [numero, valor] of devolucoes(d)) { const f = this.#registados.get(`${nif} ${numero}`); if (f) f.devolvido += valor; }
     return { documentNo, documentStatus, errorList: erros.map(erroDoResultado) };
   }
@@ -114,6 +129,32 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
       }
     }
     return erros;
+  }
+
+  // ------------------------------------------------------------------ Séries e listas
+
+  #lista(servico, p, chaves) {
+    const erros = this.#conferencia.pedidoDeLista(servico, p, chaves);
+    if (erros.length) {
+      return servico === 'solicitarSerie' ? resposta(400, { errorList: erros.map((e) => ({ idError: e.codigo, descriptionError: e.descricao })) }) : resposta(400, { errorEntry: erroDoResultado(erros[0]) });
+    }
+    const nif = p.taxRegistrationNumber;
+    if (servico === 'solicitarSerie') return this.#darSerie(nif, p);
+    if (servico === 'listarSeries') {
+      return this.#arquivo.series(nif, { estabelecimento: p.establishmentNumber, ano: p.seriesYear ? Number(p.seriesYear) : null })
+        .then((series) => resposta(200, { resultCode: '1', seriesResultCount: series.length, seriesInfo: series }));
+    }
+    return this.#arquivo.pagina(nif, { de: p.queryStartDate, ate: p.queryEndDate, pagina: p.page ?? 0 }).then((documentListResult) => resposta(200, { documentListResult }));
+  }
+
+  #darSerie(nif, p) {
+    const hoje = hojeEmAngola(this.#agora());
+    const [ano, pedido] = [Number(hoje.slice(0, 4)), Number(p.seriesYear)];
+    if (pedido !== ano && !(pedido === ano + 1 && hoje > `${ano}-12-15`)) {
+      return resposta(400, { errorList: [{ idError: 'E33', descriptionError: `Ano da série (${p.seriesYear}) fora do período em que se pode pedir.` }] });
+    }
+    const seriesCode = this.#arquivo.darSerie(nif, { tipo: p.documentType, ano: pedido, contingencia: p.seriesContingencyIndicator === 'C', estabelecimento: p.establishmentNumber });
+    return resposta(200, { resultCode: 1, errorList: [''], seriesFEResult: { seriesCode, authorizedQuantity: '999999999999', firstDocumentNo: '1', lastDocumentNo: '999999999999' } });
   }
 
   // ------------------------------------------------------------------ Perguntar o resultado
@@ -143,7 +184,11 @@ export class LigacaoAgtSimulada extends LigacaoAgt {
     const [referencia, { nif, submissao, documentos }] = this.#pedidos.entries().next().value;
     this.#pedidos.delete(referencia);
     this.#submissoes.delete(submissao);
-    for (const { documentNo } of documentos) if (this.#registados.get(`${nif} ${documentNo}`)?.referencia === referencia) this.#registados.delete(`${nif} ${documentNo}`);
+    for (const { documentNo } of documentos) {
+      if (this.#registados.get(`${nif} ${documentNo}`)?.referencia !== referencia) continue;
+      this.#registados.delete(`${nif} ${documentNo}`);
+      this.#arquivo.esquecer(nif, documentNo);
+    }
   }
 }
 

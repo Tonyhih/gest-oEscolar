@@ -1,4 +1,4 @@
-const SERVICOS = ['registarFactura', 'obterEstado'];
+const SERVICOS = ['registarFactura', 'obterEstado', 'solicitarSerie', 'listarSeries', 'listarFacturas'];
 const json = (estado, dados) => ({ estado, corpo: JSON.stringify(dados) });
 const AINDA_NAO = {
   em_curso: (p) => json(200, { statusResult: { requestID: p.requestID, resultCode: 8, taxRegistrationNumber: p.taxRegistrationNumber, documentStatusList: [], requestErrorList: [] } }),
@@ -21,6 +21,7 @@ export class OrdensDeEnsaio {
   /** @type {{ consultas: number, como: string }[]} */
   #demoras = [];
   #cancelar = 0;
+  #emBaixo = false;
 
   // ------------------------------------------------------------------ O que se manda
 
@@ -44,6 +45,17 @@ export class OrdensDeEnsaio {
 
   /** O próximo pedido aceite é cancelado: a AGT não fica com nenhum dos documentos. */
   cancelar() { this.#cancelar += 1; return this; }
+
+  /** A AGT está em baixo: nenhum pedido chega, seja de que serviço for, até ao fn devolvido se chamar. @returns {() => void} */
+  cairTudo() {
+    this.#emBaixo = true;
+    return () => { this.#emBaixo = false; };
+  }
+
+  /** O próximo pedido de uma série, ou de uma lista, é recusado. @param {string} servico @param {string} codigo */
+  negar(servico, codigo, { descricao = 'Recusado por ordem do ensaio.' } = {}) {
+    return this.seguinte(servico, () => json(400, { errorList: [{ idError: codigo, descriptionError: descricao }] }));
+  }
 
   /** A rede cai à ida: a AGT não chega a receber. */
   cairAntes(servico, vezes = 1) { return this.#repetir(servico, vezes, () => { throw new Error('A rede caiu à ida.'); }); }
@@ -72,7 +84,7 @@ export class OrdensDeEnsaio {
   // ------------------------------------------------------------------ O que o simulador cumpre
 
   /** @returns {Function|undefined} */
-  proximo(servico) { return this.#seguintes[servico].shift(); }
+  proximo(servico) { return this.#emBaixo ? () => { throw new Error('A AGT está em baixo.'); } : this.#seguintes[servico].shift(); }
 
   /** O que se mandou decidir sobre um documento, ou null. A ordem com o número dele passa à frente. */
   decisao(numero) {

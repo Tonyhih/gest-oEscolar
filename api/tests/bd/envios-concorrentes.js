@@ -135,7 +135,8 @@ export function casosDosEnvios(preparar) {
       };
       let livres;
       beforeAll(async () => {
-        await naEscola((l) => casosDeUsoFacturacao(l).registarSerie.executar(u, { estabelecimentoId: estabelecimento, tipo: 'NC', ano: ANO, codigo: 'NCENV', ultimo: 100000 }));
+        // A série das notas de crédito pediram-na os próprios enviadores, no teste de cima
+        expect(await dono(`SELECT count(*)::int AS n FROM fiscal_series WHERE nif = $1 AND tipo = 'NC' AND ano = $2 AND estabelecimento_id = $3 AND NOT contingencia AND estado <> 'F'`, [NIF, ANO, estabelecimento])).toEqual([{ n: 1 }]);
         livres = await dono(`SELECT id, pagamento_id, total::float8 AS total FROM fiscal_documentos WHERE emissor_nif = $1 AND tipo = 'FR' AND estado = 'valido' ORDER BY sequencia DESC`, [NIF]);
         registos.length = 0;
       });
@@ -185,6 +186,47 @@ export function casosDosEnvios(preparar) {
           expect(r.filter((x) => x !== 'feito' && !/já foi substituído/.test(x))).toEqual([]);
         });
         expect(await dono('SELECT estado FROM fiscal_documentos WHERE corrige_documento_id = $1', [id])).toEqual([{ estado: 'valido' }]);
+      });
+
+      it('três enviadores a pedir séries ao mesmo tempo: uma de cada, e nenhum pedido repetido (entrega 12)', async () => {
+        const usos = await dono(`SELECT count(*)::int AS n FROM fiscal_series WHERE nif = $1 AND estado <> 'F' AND NOT formacao
+          GROUP BY estabelecimento_id, tipo, ano, contingencia, recuperacao`, [NIF]);
+        expect(usos.length).toBeGreaterThanOrEqual(5);
+        expect(usos.every((x) => x.n === 1)).toBe(true);
+        // Todas foram pedidas, menos a que a escola já tinha registado à mão
+        const pedidos = await dono('SELECT count(*)::int AS n, count(DISTINCT serie_id)::int AS series FROM fiscal_pedidos_series WHERE nif = $1 AND terminado_em IS NOT NULL', [NIF]);
+        expect(pedidos).toEqual([{ n: usos.length - 1, series: usos.length - 1 }]); // a rede falhou a meio de alguns: repetiu-se o mesmo pedido, não outro
+      });
+
+      it('a AGT cai e volta com oito caixas a cobrar: uma só contingência, sem saltos nem bloqueios, e chega tudo (entrega 12)', async () => {
+        registos.length = 0;
+        const antes = (await documentos()).length;
+        const voltar = agt.ordens.cairTudo();
+        await pagar(1);
+        for (let i = 0; i < 2; i++) { await enviador().assinar(); await enviador().enviar(); }
+        // Passaram duas horas desde a última entrega
+        await p.comoDono(async (c) => {
+          await c.query('ALTER TABLE fiscal_envios DISABLE TRIGGER USER');
+          await c.query(`UPDATE fiscal_envios SET criado_em = criado_em - interval '2 hours' WHERE nif = $1 AND estado = 'por_entregar'`, [NIF]);
+          await c.query('ALTER TABLE fiscal_envios ENABLE TRIGGER USER');
+          await c.query(`UPDATE fiscal_comunicacao SET ultima_entrega_em = ultima_entrega_em - interval '2 hours' WHERE nif = $1`, [NIF]);
+        });
+        await pagar(40);
+        const contar = (onde) => dono(`SELECT count(*)::int AS n FROM fiscal_documentos WHERE emissor_nif = $1 AND ${onde}`, [NIF]).then((r) => r[0].n);
+        expect(await contar('contingencia')).toBe(40);
+        expect(await dono('SELECT fim FROM fiscal_contingencias WHERE nif = $1', [NIF])).toEqual([{ fim: null }]);
+
+        await comEnviadores(async () => { await Promise.all([pagar(40), (async () => { await new Promise((r) => { setTimeout(r, 150); }); voltar(); })()]); });
+        expect((await documentos()).length).toBe(antes + 81);
+        await pagar(1);
+        await comEnviadores(async () => {});
+        expect(await dono('SELECT count(*)::int AS n FROM fiscal_contingencias WHERE nif = $1 AND fim IS NULL', [NIF])).toEqual([{ n: 0 }]);
+        expect(await dono('SELECT count(*)::int AS n FROM fiscal_contingencias WHERE nif = $1', [NIF])).toEqual([{ n: 1 }]);
+        expect((await dono('SELECT contingencia FROM fiscal_documentos WHERE emissor_nif = $1 ORDER BY emitido_em DESC LIMIT 1', [NIF]))[0].contingencia).toBe(false);
+        const saltos = await dono(`SELECT serie_id FROM fiscal_documentos WHERE emissor_nif = $1 GROUP BY serie_id HAVING count(*) <> max(sequencia)`, [NIF]);
+        expect(saltos).toEqual([]);
+        expect(registos.filter((t) => /deadlock|bloqueio cruzado/i.test(t))).toEqual([]);
+        expect((await naEscola((l) => verificarFacturas(l).executar(u.escolaId))).problemas).toEqual([]);
       });
     });
   });

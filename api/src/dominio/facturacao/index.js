@@ -19,3 +19,7 @@ export { CadeiaFiscal } from './CadeiaFiscal.js';
 export { ImpressaoFiscal } from './ImpressaoFiscal.js';
 export { MotivoDeParagem } from './MotivoDeParagem.js';
 export { Espera } from './Espera.js';
+export { SituacaoDaEmissao } from './SituacaoDaEmissao.js';
+export { FacturaDeOrigem } from './FacturaDeOrigem.js';
+export { SeriesNecessarias } from './SeriesNecessarias.js';
+export { Conferencia } from './Conferencia.js';

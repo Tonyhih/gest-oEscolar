@@ -5,18 +5,25 @@ import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
+import ComunicacaoComAgt from '@/components/facturas/ComunicacaoComAgt.vue';
+import DiferencasComAgt from '@/components/facturas/DiferencasComAgt.vue';
+import SeriesDaEscola from '@/components/facturas/SeriesDaEscola.vue';
 import JanelaSubstituir from '@/components/facturas/JanelaSubstituir.vue';
 import { nomeFactura, PARAGENS, PASSOS, textoSemFactura } from '@/util/facturacao.js';
 import { data as fData, dataHora, kz } from '@/util/formatar.js';
 import { vRotulos } from '@/directivas/rotulos.js';
 
-// As facturas da escola, para o director: o que a AGT recusou e o que ele pode fazer, o que está atrasado e porquê, as notas de
-// crédito e os pagamentos sem factura. Só com a facturação electrónica ligada.
+// As facturas da escola, para o director: o que a AGT recusou e o que ele pode fazer, o que está atrasado e porquê, o que muda
+// quando ela não responde, as notas de crédito, os pagamentos sem factura e as séries. Só com a facturação electrónica ligada.
 const emit = defineEmits(['aluno']);
 const { dados, carregando, erro, executar } = usePedido(() => recursoFacturacao.acompanhamento());
 const accao = useAccao();
 const aSubstituir = ref(null);
-const tudoEmDia = computed(() => dados.value && !dados.value.totais.rejeitados && !dados.value.totais.atrasados && !dados.value.paragens.length);
+const tudoEmDia = computed(() => {
+  const d = dados.value;
+  return d && !d.totais.rejeitados && !d.totais.atrasados && ![d.paragens, d.contingencias, d.diferencas].some((l) => l?.length)
+    && !d.comunicacao?.impedimento && !d.comunicacao?.nivel && !d.reposicao;
+});
 const tipo = (d) => (d.tipo === 'NC' ? 'Nota de crédito' : 'Factura-recibo');
 /** O que se vê não é tudo: diz quantos faltam. */
 const eMais = (total, lista) => (total > lista.length ? `Mostram-se ${lista.length} de ${total}.` : '');
@@ -38,6 +45,8 @@ async function emitida(nova) {
     <template v-if="dados">
       <p v-if="tudoEmDia" class="alert alert-success small" data-tudo-em-dia>
         <strong>Tudo em dia.</strong> Nenhuma factura recusada nem atrasada{{ dados.totais.aEspera ? `. ${plural(dados.totais.aEspera, 'espera', 'esperam')} ainda pela resposta da AGT, dentro do tempo normal` : '' }}.</p>
+
+      <ComunicacaoComAgt :comunicacao="dados.comunicacao" :contingencias="dados.contingencias" :reposicao="dados.reposicao" @mudou="executar()" />
 
       <section v-for="p in dados.paragens" :key="p.id" class="alert small" :class="p.resolve === 'escola' ? 'alert-danger' : 'alert-warning'" role="alert" data-paragem>
         <h2 class="h6">Os envios à AGT estão parados desde {{ dataHora(p.inicio) }}</h2>
@@ -66,6 +75,8 @@ async function emitida(nova) {
         </ul>
         <p v-if="eMais(dados.totais.rejeitados, dados.rejeitados)" class="card-footer small mb-0">{{ eMais(dados.totais.rejeitados, dados.rejeitados) }}</p>
       </section>
+
+      <DiferencasComAgt :diferencas="dados.diferencas" :conferencia="dados.conferencia" @mudou="executar()" @aluno="emit('aluno', $event)" />
 
       <section v-if="dados.atrasados.length" class="card shadow-sm mb-3" aria-labelledby="t-atrasadas" data-atrasadas>
         <div class="card-header"><h2 id="t-atrasadas" class="h6 mb-0">Há mais de 2 horas sem resposta da AGT ({{ dados.totais.atrasados }})</h2></div>
@@ -124,6 +135,8 @@ async function emitida(nova) {
         </ul>
         <p v-if="eMais(dados.totais.porFacturar, dados.porFacturar)" class="card-footer small mb-0">{{ eMais(dados.totais.porFacturar, dados.porFacturar) }}</p>
       </section>
+
+      <SeriesDaEscola :series="dados.series" :pedidos="dados.pedidosSeries" :ano-seguinte="dados.comunicacao?.anoSeguinte" @mudou="executar()" />
     </template>
   </EstadoPedido>
   <JanelaSubstituir :documento="aSubstituir" @fechar="aSubstituir = null" @emitida="emitida" />

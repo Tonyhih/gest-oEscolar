@@ -12,7 +12,7 @@ import { PagamentoRegistado } from '../../dominio/partilhado/eventos.js';
  * Com multa ou com um mês adiantado, fica guardado que está por facturar e porquê.
  */
 export class RegistarPagamento extends CasoDeUsoFinancas {
-  async executar(u, { alunoId, cobrancas, metodo, referencia, dataPagamento, estabelecimento, nifCliente }) {
+  async executar(u, { alunoId, cobrancas, metodo, referencia, dataPagamento, estabelecimento, nifCliente, facturaAnterior }) {
     await this.repositorio.aluno(alunoId);
     const hoje = this.relogio.hoje();
     const data = dataPagamento ?? hoje;
@@ -21,7 +21,7 @@ export class RegistarPagamento extends CasoDeUsoFinancas {
     const id = await this.repositorio.emTransaccao(async (uow, eventos) => {
       const encontradas = await uow.cobrancasDoAluno(ids, alunoId);
       const pagamento = Pagamento.registar(encontradas, ids.length, { data, hoje, metodo });
-      const facturar = await this.facturacao.preparar(uow.cliente, u, { pagamento, alunoId, estabelecimentoId: estabelecimento, nifCliente });
+      const facturar = await this.facturacao.preparar(uow.cliente, u, { pagamento, alunoId, estabelecimentoId: estabelecimento, nifCliente, facturaAnterior });
       const p = await uow.gravarPagamento(pagamento, { alunoId, referencia, utilizadorId: u.id });
       eventos.registar(new PagamentoRegistado(u, { alunoId, pagamentoId: p.id, numeroTexto: p.numeroTexto, total: p.total.kwanzas, metodo }));
       await facturar?.(eventos);

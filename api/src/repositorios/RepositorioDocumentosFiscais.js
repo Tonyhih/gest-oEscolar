@@ -34,8 +34,32 @@ export class ConsultasDocumentosFiscais {
       SELECT e.id, e.nome FROM fiscal_estabelecimentos e
       WHERE e.escola_id = $1 AND e.activo AND e.codigo_agt IS NOT NULL AND EXISTS (
         SELECT 1 FROM fiscal_series s WHERE s.escola_id = e.escola_id AND s.estabelecimento_id = e.id AND s.nif = $2 AND s.ambiente = $3
-          AND s.ano = $4 AND s.tipo = 'FR' AND s.estado <> 'F' AND NOT s.contingencia AND NOT s.formacao)
+          AND s.ano = $4 AND s.tipo = 'FR' AND s.estado <> 'F' AND NOT s.contingencia AND NOT s.formacao AND NOT s.recuperacao)
       ORDER BY e.criado_em, e.id${fixar ? ' FOR SHARE OF e' : ''}`, [escolaId, nif, ambiente, ano]);
+  }
+
+  /** Se há uma série aberta para as facturas que já existiam em papel, neste estabelecimento ou em algum. */
+  async temSerieParaPapel(escolaId, { nif, ambiente, ano, estabelecimentoId = null }) {
+    return (await this.#um(`SELECT EXISTS (SELECT 1 FROM fiscal_series WHERE escola_id = $1 AND nif = $2 AND ambiente = $3 AND ano = $4 AND recuperacao AND estado <> 'F'
+                              AND ($5::uuid IS NULL OR estabelecimento_id = $5)) AS sim`, [escolaId, nif, ambiente, ano, estabelecimentoId])).sim;
+  }
+
+  /** Se alguma vez se repôs uma cópia da base: só então há facturas que só existem no duplicado do cliente. */
+  async jaSeRepos(escolaId) { return (await this.#um('SELECT EXISTS (SELECT 1 FROM fiscal_reposicoes WHERE escola_id = $1) AS sim', [escolaId])).sim; }
+
+  /** O recibo em que já entrou este papel ou este duplicado, ou null. */
+  async reciboDaOrigem(escolaId, { origem, serie, numero }) {
+    return (await this.#um(`
+      SELECT p.numero || '/' || p.ano AS recibo FROM pagamentos p WHERE p.escola_id = $1 AND p.id IN (
+        SELECT d.pagamento_id FROM fiscal_documentos d WHERE d.escola_id = $1 AND d.origem = $2 AND lower(d.origem_serie) = lower($3) AND d.origem_numero = $4
+        UNION ALL SELECT s.pagamento_id FROM fiscal_por_facturar s WHERE s.escola_id = $1 AND s.origem = $2 AND lower(s.origem_serie) = lower($3) AND s.origem_numero = $4)
+      LIMIT 1`, [escolaId, origem, serie, numero]))?.recibo ?? null;
+  }
+
+  /** O recibo do pagamento desta factura, se a tivermos, ou null. */
+  async reciboDaFactura(escolaId, numero) {
+    return (await this.#um(`SELECT p.numero || '/' || p.ano AS recibo FROM fiscal_documentos d JOIN pagamentos p ON p.id = d.pagamento_id
+                            WHERE d.escola_id = $1 AND d.numero = $2`, [escolaId, numero]))?.recibo ?? null;
   }
 
   /** A rubrica de cada cobrança, bloqueada (sempre pela mesma ordem, para dois pagamentos não se travarem). */
@@ -94,8 +118,9 @@ export class ConsultasDocumentosFiscais {
   }
 
   /** Guarda que o pagamento ficou sem factura, porquê, e o que foi indicado para quando se puder facturar. */
-  guardarPorFacturar(escolaId, { pagamentoId, motivos, estabelecimentoId, nif }) {
-    return inserir(this.#executor, 'fiscal_por_facturar', { escola_id: escolaId, pagamento_id: pagamentoId, motivos, estabelecimento_id: estabelecimentoId, nif });
+  guardarPorFacturar(escolaId, { pagamentoId, motivos, estabelecimentoId, nif, origem = null }) {
+    return inserir(this.#executor, 'fiscal_por_facturar', { escola_id: escolaId, pagamento_id: pagamentoId, motivos, estabelecimento_id: estabelecimentoId, nif,
+      ...(origem?.paraLinha() ?? {}) });
   }
 
   // ------------------------------------------------------------------ Corrigir e anular

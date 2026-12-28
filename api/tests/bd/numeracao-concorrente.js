@@ -164,8 +164,20 @@ export function casosDaNumeracao(preparar) {
       await abrirSerie(escolas.A, 'FTA2', { tipo: 'FT', primeiro: 101, ultimo: 110 });
       const r = await aoMesmoTempo(Array.from({ length: EMISSOES }, () => ({ escola: escolas.A, tipo: 'FT' })));
       expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(10);
-      for (const x of r.filter((y) => y.status === 'rejected')) expect(x.reason).toMatchObject({ codigo: 'CONFLITO', message: expect.stringMatching(/último número/) });
+      for (const x of r.filter((y) => y.status === 'rejected')) expect(x.reason).toMatchObject({ codigo: 'REGRA', message: expect.stringMatching(/Não há uma série aberta de FT/) });
       expect((await emitidos('FTA2')).map((d) => d.sequencia)).toEqual(seguidos(101, 10));
+      expect(await naBase('FTA2')).toMatchObject({ proximo: 111, estado: 'F' });
+    });
+
+    it('com a seguinte já à espera, a série que acaba dá o lugar a ela no meio das 50: ninguém fica sem número', async () => {
+      await abrirSerie(escolas.A, 'FTA3', { tipo: 'FT', ultimo: 11 });
+      await aoMesmoTempo([{ escola: escolas.A, tipo: 'FT' }]);
+      await abrirSerie(escolas.A, 'FTA4', { tipo: 'FT' });
+      const r = await aoMesmoTempo(Array.from({ length: EMISSOES }, () => ({ escola: escolas.A, tipo: 'FT' })));
+      expect(r.filter((x) => x.status === 'rejected').map((x) => x.reason)).toEqual([]);
+      expect((await emitidos('FTA3')).map((d) => d.sequencia)).toEqual(seguidos(1, 11));
+      expect((await emitidos('FTA4')).map((d) => d.sequencia)).toEqual(seguidos(1, 40));
+      expect([await naBase('FTA3'), await naBase('FTA4')]).toMatchObject([{ estado: 'F' }, { estado: 'U', proximo: 41 }]);
     });
 
     it('duas escolas com o mesmo NIF a registar a mesma série ao mesmo tempo: só uma fica com ela', async () => {

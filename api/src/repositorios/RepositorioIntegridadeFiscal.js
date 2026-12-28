@@ -6,7 +6,7 @@ import { ConteudoFiscal } from '../dominio/facturacao/index.js';
 const DATA = (c) => `to_char(${c}, 'YYYY-MM-DD')`;
 const NUMERO = (c) => `trim_scale(${c})::text`;
 const ESPECIAIS = {
-  data: DATA, data_servico: DATA, emitido_em: (c) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`,
+  data: DATA, data_servico: DATA, origem_data: DATA, emitido_em: (c) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`,
   liquido: NUMERO, imposto: NUMERO, total: NUMERO, preco_base: NUMERO, preco_unitario: NUMERO, desconto: NUMERO, taxa: NUMERO,
 };
 const emTexto = (tabela, coluna) => (ESPECIAIS[coluna] ?? ((c) => `${c}::text`))(`${tabela}.${coluna}`);

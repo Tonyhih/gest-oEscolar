@@ -88,7 +88,9 @@ const atencao = computed(() => {
     itens.push({ chave: 'facturas', icone: 'pagamentos', cor: 'disc-cor-3', to: { name: 'pagamentos', query: { separador: 'facturas' } },
                  titulo: 'Facturas por resolver na AGT',
                  texto: [f.rejeitados ? plural(f.rejeitados, 'recusada', 'recusadas') : '', f.atrasados ? `${f.atrasados} há mais de 12 horas sem resposta` : '',
-                   f.paragens ? 'os envios estão parados' : ''].filter(Boolean).join(' · ') + '.' });
+                   f.paragens ? 'os envios estão parados' : '', f.impedimento ? 'não se pode emitir' : '',
+                   f.diasSemComunicar ? `há ${f.diasSemComunicar} dias sem resposta da AGT` : '', f.contingencias ? 'falta avisar a AGT de que emitiu em contingência' : '',
+                   f.diferencas ? plural(f.diferencas, 'diferença com a AGT', 'diferenças com a AGT') : ''].filter(Boolean).join(' · ') + '.' });
   }
   if (x.financas?.alunosEmDivida) {
     itens.push({ chave: 'dividas', icone: 'pagamentos', cor: 'disc-cor-3', to: { name: 'pagamentos' },

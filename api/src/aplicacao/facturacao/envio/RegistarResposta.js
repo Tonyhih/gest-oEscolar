@@ -17,6 +17,9 @@ const resumido = (erros) => erros.map(({ codigo, descricao }) => ({ codigo, desc
  * - o pedido recusado ou cancelado inteiro: voltam à fila com o mesmo número, ou ficam parados se for preciso alguém agir;
  * - sem resposta: o envio fica como está e repete-se igual, cada vez com mais tempo de espera.
  *
+ * Guarda também quando é que a AGT respondeu. Se ela não recebe facturas há mais de uma hora, começa a contingência; termina à
+ * primeira entrega a que ela responda.
+ *
  * Nunca adivinha: um documento de que a AGT não falou continua «enviado» e volta-se a perguntar.
  */
 export class RegistarResposta {
@@ -39,8 +42,23 @@ export class RegistarResposta {
       if (!envio) return null;
       const accao = { uow, escolaId, envio, chaveVale: emVigor, avisos: [] };
       const estado = await this.#registar(accao, resposta);
+      await this.#comunicacao(accao, resposta);
       return { estado, avisos: accao.avisos };
     });
+  }
+
+  async #comunicacao({ uow: { comunicacao }, escolaId, envio, avisos }, { tipo }) {
+    if (tipo === 'chave_trocada') return;
+    const entrega = envio.estado === 'por_entregar';
+    if (tipo !== 'sem_resposta') {
+      await comunicacao.respondeu(escolaId, envio, { entrega });
+      if (entrega && await comunicacao.terminar(escolaId, envio)) avisos.push('a AGT voltou a receber facturas: acabou a contingência');
+    } else if (entrega) {
+      const situacao = await comunicacao.situacao(escolaId, envio);
+      if (situacao.contingencia && await comunicacao.comecar(escolaId, envio, situacao.vistaEm)) {
+        avisos.push('a AGT não recebe facturas há mais de uma hora: as seguintes saem em contingência, e o director tem de a informar');
+      }
+    }
   }
 
   async #registar(a, r) {

@@ -12,8 +12,9 @@ const nada = async () => [];
 function criar(mudar = {}, fila = {}) {
   const registos = [];
   const guardar = (t) => registos.push(t);
-  return { registos, enviador: new Enviador({ fila: { porAssinar: nada, porPreparar: nada, porTratar: nada, atrasados: nada, ...fila },
+  return { registos, enviador: new Enviador({ fila: { porAssinar: nada, porPreparar: nada, porTratar: nada, atrasados: nada, porPedirSeries: nada, porConfirmar: nada, porConferir: nada, ...fila },
     assinar: async () => ({ assinados: 0, alterados: [] }), preparar: async () => ({ envioId: null, documentos: 0, alterados: [] }), tratar: async () => null, verificar: nada,
+    pedirSeries: async () => ({ concedidas: [], avisos: [] }), confirmarReposicao: async () => null, conferir: async () => ({ novas: 0, fechou: false }),
     registo: { log: guardar, warn: guardar, error: guardar }, ...mudar }) };
 }
 

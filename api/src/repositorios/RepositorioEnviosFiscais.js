@@ -1,5 +1,6 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { ConsultasChavesFiscais, NAO_ESTA_EM } from './RepositorioChavesFiscais.js';
+import { ConsultasComunicacaoFiscal } from './RepositorioComunicacaoFiscal.js';
 import { ConsultasIntegridadeFiscal } from './RepositorioIntegridadeFiscal.js';
 
 const DAQUI_A = (p) => `clock_timestamp() + ${p} * interval '1 second'`;
@@ -175,9 +176,10 @@ export class RepositorioEnviosFiscais extends RepositorioBase {
   /**
    * As chaves bloqueiam-se sempre antes dos documentos, como em GuardarChave: ao contrário, os dois podiam travar-se.
    * @template T
-   * @param {(uow: { envios: ConsultasEnviosFiscais, chaves: ConsultasChavesFiscais, documentos: ConsultasIntegridadeFiscal }) => Promise<T>} fn
+   * @param {(uow: { envios: ConsultasEnviosFiscais, chaves: ConsultasChavesFiscais, documentos: ConsultasIntegridadeFiscal, comunicacao: ConsultasComunicacaoFiscal }) => Promise<T>} fn
    */
   emTransaccao(fn) {
-    return this.transaccao((cliente) => fn({ envios: ConsultasEnviosFiscais.de(cliente), chaves: ConsultasChavesFiscais.de(cliente), documentos: ConsultasIntegridadeFiscal.de(cliente) }));
+    return this.transaccao((cliente) => fn({ envios: ConsultasEnviosFiscais.de(cliente), chaves: ConsultasChavesFiscais.de(cliente), documentos: ConsultasIntegridadeFiscal.de(cliente),
+      comunicacao: ConsultasComunicacaoFiscal.de(cliente) }));
   }
 }

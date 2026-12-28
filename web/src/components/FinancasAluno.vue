@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { api } from '@/api/cliente.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { MOTIVO_MAXIMO, nomeFactura, situacaoFactura, textoSemFactura } from '@/util/facturacao.js';
+import { IMPEDIMENTOS, MOTIVO_MAXIMO, nomeFactura, situacaoFactura, textoSemFactura } from '@/util/facturacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -42,18 +42,29 @@ const escolhidas = ref([]);
 const metodo = ref('numerario');
 const referencia = ref('');
 const dataPagamento = ref(hoje());
-watch(() => props.alunoId, () => { escolhidas.value = []; nifCliente.value = ''; ficha.executar(); });
+watch(() => props.alunoId, () => { escolhidas.value = []; limparFactura(); ficha.executar(); });
 
 // Facturação electrónica: só vem na ficha das escolas que já facturam pelo PJschool. Nas outras, nada disto aparece
 const facturacao = computed(() => ficha.dados.value?.facturacao ?? null);
 const variosEstabelecimentos = computed(() => (facturacao.value?.estabelecimentos.length ?? 0) > 1);
 const estabelecimento = ref('');
 const nifCliente = ref('');
+// A factura que o encarregado já tem: em papel, de quando houve uma avaria, ou num duplicado, se se perdeu ao repor uma cópia da base
+const anterior = reactive({ origem: '', serie: '', numero: '', data: '' });
+const podeTrazer = computed(() => Boolean(facturacao.value?.aceitaPapel || facturacao.value?.aceitaDuplicado));
+function limparFactura() {
+  nifCliente.value = '';
+  Object.assign(anterior, { origem: '', serie: '', numero: '', data: '' });
+}
+const facturaAnterior = () => (anterior.origem ? { origem: anterior.origem, numero: anterior.numero.trim(), data: anterior.data,
+  ...(anterior.origem === 'M' ? { serie: anterior.serie.trim() } : {}) } : undefined);
 const daFactura = () => (facturacao.value ? {
+  facturaAnterior: facturaAnterior(),
   estabelecimento: (variosEstabelecimentos.value && estabelecimento.value) || undefined,
   nifCliente: nifCliente.value.trim() || undefined,
 } : {});
 const textoFactura = (f) => `Factura-recibo ${f.numero}${f.semValorFiscal ? ' (ensaio, sem valor fiscal)' : ''}`;
+const textoRecuperada = (p) => `Factura-recibo ${p.facturaRecuperada}, a do duplicado: a AGT já a tinha`;
 
 const pendentes = computed(() => ficha.dados.value?.cobrancas.filter((c) => c.estado === 'pendente') ?? []);
 const outras = computed(() => ficha.dados.value?.cobrancas.filter((c) => c.estado !== 'pendente') ?? []);
@@ -86,10 +97,10 @@ async function pagar() {
   const corpo = { cobrancas: escolhidas.value, metodo: metodo.value, referencia: referencia.value || undefined, dataPagamento: dataPagamento.value, ...daFactura() };
   const p = await accao.correr(() => recursoFinancas.registarPagamento(props.alunoId, corpo));
   if (p) {
-    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${p.factura ? ` ${textoFactura(p.factura)}.` : ''}${p.semFactura ? ` ${textoSemFactura(p.semFactura)}.` : ''}`;
+    accao.sucesso.value = `Pagamento registado: recibo n.º ${p.numeroTexto}.${p.factura ? ` ${textoFactura(p.factura)}.` : ''}${p.semFactura ? ` ${textoSemFactura(p.semFactura)}.` : ''}${p.facturaRecuperada ? ` ${textoRecuperada(p)}.` : ''}`;
     escolhidas.value = [];
     referencia.value = '';
-    nifCliente.value = '';
+    limparFactura();
     await ficha.executar();
     // Com factura, é ela que se entrega: o recibo fica como comprovativo interno e só sai se o pedirem
     if (!p.factura) await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
@@ -98,7 +109,7 @@ async function pagar() {
     // vezes e entrega já o recibo provisório
     escolhidas.value = [];
     referencia.value = '';
-    nifCliente.value = '';
+    limparFactura();
     await actualizarFila();
     const ultimo = [...pagamentosNaFila.value].sort((a, b) => b.criadoEm - a.criadoEm)[0];
     if (ultimo) imprimirProvisorio(ultimo);
@@ -159,7 +170,9 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
             </div>
             <div v-if="facturacao" class="row g-2 mb-2" data-facturacao>
               <div v-if="facturacao.emissaoParada" class="col-12 small text-warning-emphasis" data-emissao-parada>
-                A emissão de facturas está parada. O pagamento fica registado sem factura.</div>
+                {{ IMPEDIMENTOS[facturacao.impedimento] ?? IMPEDIMENTOS.emissao_parada }} O pagamento fica registado sem factura.</div>
+              <div v-else-if="facturacao.contingencia" class="col-12 small text-warning-emphasis" data-contingencia>
+                A AGT não está a responder. A factura sai em contingência, com essa indicação no papel, e segue quando ela voltar.</div>
               <div v-if="variosEstabelecimentos" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-estabelecimento">Onde foi pago</label>
                 <select id="pg-estabelecimento" v-model="estabelecimento" class="form-select form-select-sm" required>
                   <option value="" disabled>Escolha…</option>
@@ -169,6 +182,23 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
               <div v-else-if="facturacao.cliente.aceitaNif" class="col-12 col-md-6"><label class="form-label small mb-0" for="pg-nif">NIF de {{ facturacao.cliente.nome }} (opcional)</label>
                 <input id="pg-nif" v-model="nifCliente" class="form-control form-control-sm" maxlength="30" autocomplete="off" aria-describedby="pg-nif-ajuda" />
                 <div id="pg-nif-ajuda" class="form-text">Sem NIF, sai como consumidor final. Confirme-o bem: depois da primeira factura não muda.</div></div>
+              <fieldset v-if="podeTrazer" class="col-12" data-factura-anterior>
+                <label class="form-label small mb-0" for="pg-anterior">O encarregado já tem a factura deste pagamento?</label>
+                <select id="pg-anterior" v-model="anterior.origem" class="form-select form-select-sm">
+                  <option value="">Não, sai agora</option>
+                  <option v-if="facturacao.aceitaPapel" value="M">Sim, foi passada em papel durante uma avaria</option>
+                  <option v-if="facturacao.aceitaDuplicado" value="D">Sim, é do PJschool e perdeu-se: tenho o duplicado</option>
+                </select>
+                <div v-if="anterior.origem" class="row g-2 mt-0">
+                  <div v-if="anterior.origem === 'M'" class="col-6 col-md-4"><label class="form-label small mb-0" for="pg-ant-serie">Série do papel</label>
+                    <input id="pg-ant-serie" v-model="anterior.serie" class="form-control form-control-sm" maxlength="60" required autocomplete="off" /></div>
+                  <div class="col-6 col-md-4"><label class="form-label small mb-0" for="pg-ant-numero">{{ anterior.origem === 'M' ? 'Número do papel' : 'Número da factura' }}</label>
+                    <input id="pg-ant-numero" v-model="anterior.numero" class="form-control form-control-sm" maxlength="80" required autocomplete="off"
+                           :placeholder="anterior.origem === 'D' ? 'FR FRA1/43' : ''" /></div>
+                  <div class="col-6 col-md-4"><label class="form-label small mb-0" for="pg-ant-data">Data que lá está</label>
+                    <input id="pg-ant-data" v-model="anterior.data" type="date" class="form-control form-control-sm" :max="hoje()" required /></div>
+                </div>
+              </fieldset>
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-6 col-md-3"><label class="form-label small mb-0" for="pg-metodo">Forma de pagamento</label>
@@ -224,6 +254,9 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <span v-for="n in p.factura?.notasCredito ?? []" :key="n.id" class="small d-block" data-nota>Nota de crédito {{ n.numero }} · {{ kz(n.total) }}
                   <template v-if="n.estado === 'rejeitado'">· recusada pela AGT</template>
                   <button v-else type="button" class="btn btn-sm btn-link p-0 ms-1 align-baseline" :aria-label="`Nota de crédito ${n.numero} em PDF`" :disabled="accao.ocupado.value" @click="imprimirFactura(n, 'a4')">PDF</button></span>
+                <span v-if="p.factura?.regista" class="small d-block" data-regista>Regista a {{ p.factura.regista }}</span>
+                <span v-if="p.factura?.contingencia" class="small d-block text-warning-emphasis">Emitida em contingência</span>
+                <span v-if="p.facturaRecuperada" class="small d-block" data-recuperada>{{ textoRecuperada(p) }}</span>
                 <span v-if="p.semFactura" class="small d-block text-warning-emphasis" data-sem-factura>{{ textoSemFactura(p.semFactura) }}</span>
               </span>
               <span class="d-flex flex-wrap gap-2">

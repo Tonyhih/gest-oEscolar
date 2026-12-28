@@ -2,6 +2,7 @@ import { RepositorioBase } from './RepositorioBase.js';
 import { actualizar, inserir } from '../util/sql.js';
 import { ConsultasChavesFiscais } from './RepositorioChavesFiscais.js';
 import { ConsultasEnviosFiscais } from './RepositorioEnviosFiscais.js';
+import { ConsultasComunicacaoFiscal } from './RepositorioComunicacaoFiscal.js';
 
 // As rubricas que ainda podem ir para uma factura: as activas do ano lectivo activo e, de qualquer ano, as que têm
 // cobranças por pagar (uma dívida antiga factura-se quando for paga)
@@ -107,30 +108,35 @@ export class ConsultasFacturacao {
     return actualizar(this.#executor, 'rubricas', { id, escolaId }, linha);
   }
 
-  /** @returns {Promise<{ id: string }|null>} null se já houver uma série por fechar para o mesmo uso, ou o código já for deste NIF */
+  /** @returns {Promise<{ id: string }|null>} null se já houver uma série por estrear para o mesmo uso, ou o código já for deste NIF */
   registarSerie(escolaId, linha, utilizadorId) {
     return this.#um(`
       INSERT INTO fiscal_series (escola_id, estabelecimento_id, nif, ambiente, tipo, ano, contingencia, formacao, codigo, primeiro, ultimo,
-        proximo, estado, resposta_agt, registada_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $10, 'A', $12, $13)
+        proximo, estado, resposta_agt, registada_por, recuperacao)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $10, 'A', $12, $13, $14)
       ON CONFLICT DO NOTHING RETURNING id`,
     [escolaId, linha.estabelecimento_id, linha.nif, linha.ambiente, linha.tipo, linha.ano, linha.contingencia, linha.formacao, linha.codigo,
-      linha.primeiro, linha.ultimo, linha.resposta_agt === null ? null : JSON.stringify(linha.resposta_agt), utilizadorId]);
+      linha.primeiro, linha.ultimo, linha.resposta_agt === null ? null : JSON.stringify(linha.resposta_agt), utilizadorId, linha.recuperacao ?? false]);
   }
 
-  /** A série por fechar para este uso (há no máximo uma), ou null. */
+  /** A série de que saem os números deste uso: a que está em utilização ou, se não houver, a que está por estrear. null se não houver nenhuma. */
   serieAberta(escolaId, uso) { return this.#serieAberta(escolaId, uso, ''); }
 
-  /** A mesma, bloqueada até ao fim da transacção: quem chegar a seguir espera e lê o número que esta deixar. */
-  serieParaEmitir(escolaId, uso) { return this.#serieAberta(escolaId, uso, ' FOR UPDATE'); }
+  /**
+   * A mesma, bloqueada até ao fim da transacção: quem chegar a seguir espera e lê o número que esta deixar. Se entretanto
+   * saiu o último número dela e se fechou, a base responde que não há nenhuma, e à segunda pergunta dá a seguinte.
+   */
+  async serieParaEmitir(escolaId, uso) {
+    return (await this.#serieAberta(escolaId, uso, ' FOR UPDATE')) ?? this.#serieAberta(escolaId, uso, ' FOR UPDATE');
+  }
 
-  #serieAberta(escolaId, { nif, ambiente, estabelecimentoId, tipo, ano, contingencia, formacao }, bloqueio) {
+  #serieAberta(escolaId, { nif, ambiente, estabelecimentoId, tipo, ano, contingencia, formacao, recuperacao = false }, bloqueio) {
     return this.#um(`
-      SELECT id, estabelecimento_id, tipo, ano, contingencia, formacao, codigo, primeiro, ultimo, proximo, estado, ultima_emissao_em
+      SELECT id, estabelecimento_id, tipo, ano, contingencia, formacao, recuperacao, codigo, primeiro, ultimo, proximo, estado, ultima_emissao_em
       FROM fiscal_series
       WHERE escola_id = $1 AND nif = $2 AND ambiente = $3 AND estabelecimento_id = $4 AND tipo = $5 AND ano = $6 AND contingencia = $7
-        AND formacao = $8 AND estado <> 'F'${bloqueio}`,
-    [escolaId, nif, ambiente, estabelecimentoId, tipo, ano, contingencia, formacao]);
+        AND formacao = $8 AND recuperacao = $9 AND estado <> 'F' ORDER BY estado DESC LIMIT 1${bloqueio}`,
+    [escolaId, nif, ambiente, estabelecimentoId, tipo, ano, contingencia, formacao, recuperacao]);
   }
 
   gravarUsoSerie(id, escolaId, uso) { return actualizar(this.#executor, 'fiscal_series', { id, escolaId }, uso); }
@@ -141,8 +147,14 @@ export class ConsultasFacturacao {
                      WHERE escola_id = $1 ORDER BY verificada_em DESC LIMIT 1`, [escolaId]);
   }
 
-  /** A última verificação encontrou uma factura alterada: não sai mais nenhuma até outra passar. */
-  async emissaoParada(escolaId) { return (await this.ultimaVerificacao(escolaId))?.integra === false; }
+  /** Se a escola pode emitir agora, e desde quando a AGT não responde. */
+  get comunicacao() { return new ConsultasComunicacaoFiscal(this.#q); }
+
+  /** O director já viu uma diferença com a AGT: deixa de contar como por resolver. */
+  marcarDiferencaVista(id, escolaId, utilizadorId) {
+    return this.#um(`UPDATE fiscal_diferencas SET vista_em = clock_timestamp(), vista_por = $3
+                     WHERE id = $1 AND escola_id = $2 AND vista_em IS NULL RETURNING id, tipo, numero`, [id, escolaId, utilizadorId]);
+  }
 
   /** A hora do servidor da base de dados neste instante (now() daria a do início da transacção, antes de esperar pela série). */
   async agora() { return (await this.#um('SELECT clock_timestamp() AS agora')).agora; }

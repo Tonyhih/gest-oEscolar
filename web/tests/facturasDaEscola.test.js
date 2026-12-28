@@ -5,7 +5,8 @@ import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from '@vue/te
 // uma factura. NIF e nomes inventados.
 enableAutoUnmount(afterEach);
 const VAZIO = { totais: { rejeitados: 0, aEspera: 0, atrasados: 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 0, valorPorFacturar: 0 },
-  rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [] };
+  rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [], series: [], pedidosSeries: [], contingencias: [], reposicao: null, diferencas: [], conferencia: null,
+  comunicacao: { impedimento: null, contingencia: false, dias: 0, nivel: null, anoSeguinte: null } };
 const DOC = { id: 'd1', numero: 'FR FRA1/1', tipo: 'FR', data: '2027-02-05', total: 1500, estado: 'rejeitado', factura: null, clienteNome: 'Maria Exemplo', clienteNif: '5000000077', alunoId: 'a1',
   alunoNome: 'João Exemplo', recibo: '7/2027', natureza: null, motivo: null };
 const RECUSADA = { ...DOC, accao: 'nif', explicacao: 'A AGT não aceitou o NIF de quem compra.', erros: [{ codigo: 'E11', descricao: 'NIF desconhecido' }] };
@@ -14,7 +15,8 @@ const FACTURA = { id: 'd1', numero: 'FR FRA1/1', estado: 'valido', total: 1600, 
   linhas: [{ ordem: 1, descricao: 'Propina', total: 1500, porDevolver: 1000 }, { ordem: 2, descricao: 'Cartão', total: 100, porDevolver: 0 }] };
 let resposta;
 const recurso = { acompanhamento: vi.fn(async () => structuredClone(resposta)), factura: vi.fn(async () => structuredClone(FACTURA)),
-  passarNotaDeCredito: vi.fn(async () => ({ id: 'n9', numero: 'NC NCA1/9' })), substituir: vi.fn(async () => ({ id: 'd2', numero: 'FR FRA1/2' })) };
+  passarNotaDeCredito: vi.fn(async () => ({ id: 'n9', numero: 'NC NCA1/9' })), substituir: vi.fn(async () => ({ id: 'd2', numero: 'FR FRA1/2' })),
+  pedirSeries: vi.fn(async () => ({ pedidas: 5 })), marcarContingenciaAvisada: vi.fn(async () => ({ id: 'k1' })), marcarDiferencaVista: vi.fn(async () => ({ id: 'x1' })) };
 vi.mock('@/api/recursos/facturacao.js', () => ({ facturacao: recurso }));
 const facturaPdf = vi.fn(async () => {});
 vi.mock('@/api/recursos/financas.js', () => ({ financas: { facturaPdf } }));
@@ -175,5 +177,87 @@ describe('Onde o director encontra as facturas', () => {
     const item = w.findAllComponents(RouterLinkStub).find((l) => l.text().includes('Facturas por resolver na AGT'));
     expect(item.text()).toContain('2 recusadas · 1 há mais de 12 horas sem resposta.');
     expect(item.props('to')).toEqual({ name: 'pagamentos', query: { separador: 'facturas' } });
+  });
+});
+
+describe('Quando a AGT não responde, e na passagem de ano (entrega 12)', () => {
+  const SERIE = { id: 's1', codigo: 'FRA1', tipo: 'FR', ano: 2027, contingencia: false, recuperacao: false, estado: 'U', usados: 1200, faltam: 98800, estabelecimento: 'Sede' };
+  const PEDIDO = { id: 'q1', tipo: 'NC', ano: 2027, contingencia: true, recuperacao: false, estabelecimento: 'Sede', pedidoEm: '2027-03-02T09:00:00Z', erros: [] };
+  const COM = VAZIO.comunicacao;
+
+  it('uma escola sem séries pede-as com um botão; sem resposta da AGT, diz quantas faltam', async () => {
+    const w = await abrir();
+    expect(w.find('[data-series]').text()).toContain('Ainda não há nenhuma');
+    resposta = { ...VAZIO, pedidosSeries: [PEDIDO, { ...PEDIDO, id: 'q2' }] };
+    await w.find('[data-pedir-series]').trigger('click');
+    await flushPromises();
+    expect(recurso.pedirSeries.mock.calls).toEqual([[{}, undefined, { fila: false }]]);
+    expect(notificar.mock.calls.flat().join(' ')).toContain('As séries foram pedidas à AGT');
+    expect(w.find('[data-series]').text()).toContain('2 pedidos à espera da resposta da AGT');
+    expect(w.find('[data-pedir-series]').exists()).toBe(false);
+  });
+
+  it('mostra as séries e para que servem, e uma recusa da AGT com o botão para pedir outra vez', async () => {
+    const w = await abrir({ series: [SERIE, { ...SERIE, id: 's2', codigo: 'FRC1', contingencia: true }, { ...SERIE, id: 's3', codigo: 'FRP1', recuperacao: true }],
+      pedidosSeries: [{ ...PEDIDO, erros: [{ codigo: 'E48', descricao: 'Estabelecimento desconhecido' }] }] });
+    expect(w.findAll('[data-series] tbody tr').map((l) => l.findAll('td')[1].text())).toEqual(['Factura-recibo', 'Factura-recibo, para quando a AGT não responde', 'Factura-recibo, para o que vem do papel']);
+    expect(w.find('[data-serie-recusada]').text()).toMatch(/Nota de crédito, para quando a AGT não responde, 2027 \(Sede\).*E48: Estabelecimento desconhecido/s);
+    expect(w.find('[data-pedir-series]').text()).toBe('Pedir outra vez');
+  });
+
+  it('em Dezembro, diz se as séries do ano novo já cá estão', async () => {
+    const comunicacao = { ...COM, anoSeguinte: 2028 };
+    expect((await abrir({ comunicacao, series: [SERIE], pedidosSeries: [{ ...PEDIDO, ano: 2028 }] })).find('[data-ano-novo]').text()).toContain('ainda faltam algumas');
+    expect((await abrir({ comunicacao, series: [SERIE, { ...SERIE, id: 's9', ano: 2028 }] })).find('[data-ano-novo]').text()).toBe('As séries de 2028 já cá estão.');
+    expect((await abrir({ series: [SERIE] })).find('[data-ano-novo]').exists()).toBe(false);
+  });
+
+  it('uma contingência explica-se e lembra que a escola tem de informar a AGT; marca-se uma vez', async () => {
+    const CONT = { id: 'k1', inicio: '2027-03-02T09:00:00Z', fim: null, avisadaEm: null, documentos: 3 };
+    const w = await abrir({ contingencias: [CONT] });
+    expect(w.find('[data-tudo-em-dia]').exists()).toBe(false);
+    expect(w.find('[data-contingencia]').text()).toMatch(/3 documentos saíram com essa indicação.*A lei manda a escola informar a AGT/s);
+    resposta = { ...VAZIO, contingencias: [{ ...CONT, avisadaEm: '2027-03-02T10:00:00Z' }] };
+    await w.find('[data-contingencia] button').trigger('click');
+    await flushPromises();
+    expect(recurso.marcarContingenciaAvisada.mock.calls).toEqual([['k1', {}, undefined, { fila: false }]]);
+    expect(w.find('[data-contingencia]').text()).toContain('A AGT foi informada em');
+    expect(w.find('[data-contingencia] button').exists()).toBe(false);
+  });
+
+  it('avisa aos 30 e aos 50 dias sem resposta, e depois dos 60 diz que não se pode emitir', async () => {
+    let w = await abrir({ comunicacao: { ...COM, dias: 31, nivel: 'aviso' } });
+    expect(w.find('[data-sem-comunicar]').text()).toContain('Há 31 dias que a AGT não responde');
+    expect(w.find('[data-sem-comunicar]').classes()).toContain('alert-warning');
+    w = await abrir({ comunicacao: { ...COM, dias: 52, nivel: 'grave' } });
+    expect(w.find('[data-sem-comunicar]').classes()).toContain('alert-danger');
+    w = await abrir({ comunicacao: { ...COM, dias: 61, nivel: 'bloqueio', impedimento: 'sem_comunicacao' } });
+    expect(w.find('[data-sem-comunicar]').exists()).toBe(false);
+    expect(w.find('[data-impedimento]').text()).toMatch(/mais de 60 dias.*sem factura.*volta\s+sozinha/s);
+  });
+
+  it('depois de repor uma cópia: a emissão fechada, e a seguir as facturas a procurar pelos duplicados', async () => {
+    const REP = { ordem: 1, copiaDe: '2027-03-02T10:30:00Z', causa: 'registada', confirmadaEm: null, terminadaEm: null, series: [], porRecuperar: [] };
+    let w = await abrir({ comunicacao: { ...COM, impedimento: 'reposicao' }, reposicao: REP });
+    expect(w.find('[data-reposicao]').text()).toMatch(/Foi reposta a cópia.*está fechada.*abre sozinha/s);
+    expect(w.find('[data-impedimento]').exists()).toBe(false); // não se diz a mesma coisa duas vezes
+    w = await abrir({ reposicao: { ...REP, terminadaEm: '2027-03-02T12:00:00Z', porRecuperar: [{ numero: 'FR FRA1/3', data: '2027-03-02', total: 2000 }] } });
+    expect(w.find('[data-reposicao]').text()).toMatch(/já voltou a abrir.*FR FRA1\/3/s);
+    expect(w.find('[data-tudo-em-dia]').exists()).toBe(false);
+  });
+
+  it('uma factura que o comprador recusou na AGT aparece com o que fazer, e sai quando o director a viu', async () => {
+    const DIF = { id: 'x1', tipo: 'comprador', numero: 'FR FRA1/7', dia: '2027-03-02', totalAgt: 1500, total: 1500, documentoId: 'd7', alunoId: 'a7', alunoNome: 'Ana Exemplo' };
+    const w = await abrir({ diferencas: [DIF], conferencia: { dia: '2027-03-02', feitaEm: '2027-03-03T03:00:00Z', naAgt: 4, aqui: 4 } });
+    expect(w.find('[data-diferencas]').text()).toMatch(/FR FRA1\/7.*O encarregado recusou-a na AGT.*Ana Exemplo/s);
+    expect(w.find('[data-conferencia]').text()).toContain('Última comparação com a AGT');
+    const [ver, vi_] = w.findAll('[data-diferencas] button');
+    await ver.trigger('click');
+    expect(w.emitted('aluno')).toEqual([['a7']]);
+    resposta = VAZIO;
+    await vi_.trigger('click');
+    await flushPromises();
+    expect(recurso.marcarDiferencaVista.mock.calls).toEqual([['x1', {}, undefined, { fila: false }]]);
+    expect(w.find('[data-diferencas]').exists()).toBe(false);
   });
 });

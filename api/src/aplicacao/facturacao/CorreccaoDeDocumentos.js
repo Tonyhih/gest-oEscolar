@@ -35,7 +35,13 @@ export class CorreccaoDeDocumentos {
   async anularFacturaDoPagamento(cliente, eventos, u, { pagamentoId, alunoId, motivo }) {
     const consultas = this.#naTransaccao(cliente);
     const factura = await consultas.documentos.documentoDoPagamento(pagamentoId, u.escolaId);
-    if (!factura) return null;
+    if (!factura) {
+      const recuperada = await consultas.reposicoes.doPagamento(pagamentoId, u.escolaId);
+      if (recuperada) {
+        throw conflito(`A factura ${recuperada} deste pagamento perdeu-se ao repor uma cópia da base e só a AGT a tem. Para o anular, fale com a equipa do PJschool.`);
+      }
+      return null;
+    }
     if (factura.ambiente !== 'producao') {
       const ligada = await consultas.facturacao.ligada(u.escolaId);
       if (!ligada || (await consultas.facturacao.dadosFiscais(u.escolaId))?.ambiente !== factura.ambiente) return null;
@@ -85,7 +91,7 @@ export class CorreccaoDeDocumentos {
     const anteriores = [];
     for (const { id } of await documentos.notasDaFactura(facturaId, u.escolaId)) anteriores.push(await ler(id));
 
-    const { id, documento } = await emissao.emitir(u, { tipo: 'NC', estabelecimentoId: original.estabelecimentoId, ambiente: dados.ambiente,
+    const { id, documento } = await emissao.emitir(u, { tipo: 'NC', estabelecimentoId: original.estabelecimentoId, dados,
       referenciaId: facturaId, corrigeId: antigo?.id ?? null },
     ({ serie, data, escola }) => DocumentoFiscal.emitirNotaCredito({ serie, data, escola, original, motivo, partes, anteriores, corrige }));
     // Tudo devolvido de uma vez é uma anulação, e essa faz-se com o pagamento: as propinas voltam a ficar por pagar
@@ -131,8 +137,8 @@ export class CorreccaoDeDocumentos {
     const corrige = DocumentoFiscal.daLinha(await integridade.documento(antigo.id, u.escolaId));
     const quem = await this.#acertarCliente(documentos, u, antigo.aluno_id, nif);
 
-    const { id, documento, momento } = await emissao.emitir(u, { tipo: antigo.tipo, estabelecimentoId: antigo.estabelecimento_id, ambiente: dados.ambiente,
-      pagamentoId: pagamento.id, corrigeId: antigo.id },
+    const { id, documento, momento } = await emissao.emitir(u, { tipo: antigo.tipo, estabelecimentoId: antigo.estabelecimento_id, dados,
+      pagamentoId: pagamento.id, corrigeId: antigo.id, recuperacao: corrige.origem !== null },
     ({ serie, data, escola }) => FacturaDoPagamento.conferir(pagamento, DocumentoFiscal.emitirFactura({ tipo: antigo.tipo, serie, data, escola, linhas, corrige,
       cliente: new ClienteFiscal(quem) })));
     await documentos.marcarRubricasFacturadas([...new Set(rubricas.map((r) => r.id))], u.escolaId, momento);

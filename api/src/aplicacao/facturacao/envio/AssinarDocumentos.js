@@ -1,5 +1,5 @@
 import { CadeiaFiscal, EstadoDocumentoFiscal } from '../../../dominio/facturacao/index.js';
-import { abrirChave } from './abrirChave.js';
+import { abrirChave, criarChaveDeEnsaio } from './abrirChave.js';
 
 const POR_VEZ = 50;
 
@@ -39,7 +39,7 @@ export class AssinarDocumentos {
    *   alterados: os números dos que já não são o que se emitiu; semChave: os que esperam que a escola guarde a chave
    */
   async executar(escolaId, { limite = POR_VEZ, excepto = [] } = {}) {
-    for (const nif of await this.#repositorio.consultas.nifsSemChaveDeEnsaio(escolaId)) await this.#criarChaveDeEnsaio(escolaId, nif);
+    for (const nif of await this.#repositorio.consultas.nifsSemChaveDeEnsaio(escolaId)) await criarChaveDeEnsaio(this.#repositorio.consultas, { cofre: this.#cofre, gerarChave: this.#gerarChave }, escolaId, nif);
     const resultado = await this.#repositorio.emTransaccao((uow) => this.#assinar(uow, escolaId, limite, excepto));
     return { ...resultado, semChave: await this.#repositorio.consultas.semChave(escolaId) };
   }
@@ -48,6 +48,7 @@ export class AssinarDocumentos {
     const abertas = new Map();
     const alterados = [];
     let assinados = 0;
+    await chaves.fixarTodas(escolaId);
     for (const { id, estado, chave_id: chaveId } of await chaves.porAssinar(escolaId, limite, excepto)) {
       const documento = await documentos.documento(id, escolaId);
       if (CadeiaFiscal.resumoDe(documento, documento.resumo_anterior, this.#resumir) !== documento.resumo) {
@@ -65,11 +66,5 @@ export class AssinarDocumentos {
 
   #abrir(guardada, escolaId) {
     return abrirChave(this.#cofre, guardada, escolaId);
-  }
-
-  async #criarChaveDeEnsaio(escolaId, nif) {
-    const chave = await this.#gerarChave();
-    await this.#repositorio.consultas.guardarDeEnsaio(escolaId, { nif, publica: chave.publica, impressao_digital: chave.impressaoDigital,
-      ...this.#cofre.fechar(chave, { escolaId, nif, ambiente: 'simulado' }) });
   }
 }

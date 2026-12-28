@@ -3,6 +3,8 @@ import { EstadoSerie } from './EstadoSerie.js';
 import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
 
 const CODIGO = /^[A-Za-z0-9]{3,60}$/;
+/** Quando faltam tão poucos números, pede-se já a série seguinte: um quinto dos que tem, até 500. */
+const RESERVA_MAXIMA = 500;
 const inteiroPositivo = (n) => Number.isSafeInteger(n) && n >= 1;
 
 /**
@@ -16,6 +18,7 @@ export class Serie {
   #estabelecimentoId;
   #contingencia;
   #formacao;
+  #recuperacao;
   #codigo;
   #primeiro;
   #ultimo;
@@ -25,22 +28,24 @@ export class Serie {
 
   /**
    * @param {{ tipo: string|TipoDocumentoFiscal, ano: number, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean,
-   *   codigo: string, primeiro?: number, ultimo: number, proximo?: number, estado?: string, ultimaEmissaoEm?: Date|null }} dados
-   *   formacao: só para aprender a usar o módulo, os documentos dela não são facturas
+   *   recuperacao?: boolean, codigo: string, primeiro?: number, ultimo: number, proximo?: number, estado?: string, ultimaEmissaoEm?: Date|null }} dados
+   *   formacao: só para aprender a usar o módulo, os documentos dela não são facturas; recuperacao: só para as
+   *   facturas que já existiam em papel ou num duplicado
    */
-  constructor({ tipo, ano, estabelecimentoId, contingencia = false, formacao = false, codigo, primeiro = 1, ultimo, proximo = primeiro,
-    estado = 'A', ultimaEmissaoEm = null }) {
+  constructor({ tipo, ano, estabelecimentoId, contingencia = false, formacao = false, recuperacao = false, codigo, primeiro = 1, ultimo,
+    proximo = primeiro, estado = 'A', ultimaEmissaoEm = null }) {
     if (!Number.isInteger(ano) || ano < 2025) throw new TypeError(`Ano da série inválido: ${ano}`);
     if (!CODIGO.test(codigo ?? '')) throw new TypeError(`Código de série inválido: ${codigo}`);
     if (![primeiro, ultimo, proximo].every(inteiroPositivo) || primeiro > ultimo || proximo < primeiro || proximo > ultimo + 1) {
       throw new TypeError(`Números da série inválidos: ${primeiro} a ${ultimo}, próximo ${proximo}`);
     }
-    if (contingencia && formacao) throw new TypeError('Uma série de formação não é de contingência.');
+    if ([contingencia, formacao, recuperacao].filter(Boolean).length > 1) throw new TypeError('Uma série é de contingência, de formação ou de recuperação, e só de uma delas.');
     this.#tipo = TipoDocumentoFiscal.de(tipo);
     this.#ano = ano;
     this.#estabelecimentoId = estabelecimentoId;
     this.#contingencia = contingencia;
     this.#formacao = formacao;
+    this.#recuperacao = recuperacao;
     this.#codigo = codigo;
     this.#primeiro = primeiro;
     this.#ultimo = ultimo;
@@ -51,12 +56,12 @@ export class Serie {
 
   static daLinha(l) {
     return new Serie({ tipo: l.tipo, ano: l.ano, estabelecimentoId: l.estabelecimento_id, contingencia: l.contingencia, formacao: l.formacao,
-      codigo: l.codigo, primeiro: l.primeiro, ultimo: l.ultimo, proximo: l.proximo, estado: l.estado, ultimaEmissaoEm: l.ultima_emissao_em });
+      recuperacao: l.recuperacao, codigo: l.codigo, primeiro: l.primeiro, ultimo: l.ultimo, proximo: l.proximo, estado: l.estado, ultimaEmissaoEm: l.ultima_emissao_em });
   }
 
   paraLinha() {
     return { tipo: this.#tipo.codigo, ano: this.#ano, estabelecimento_id: this.#estabelecimentoId, contingencia: this.#contingencia,
-      formacao: this.#formacao, codigo: this.#codigo, primeiro: this.#primeiro, ultimo: this.#ultimo, ...this.usoParaLinha() };
+      formacao: this.#formacao, recuperacao: this.#recuperacao, codigo: this.#codigo, primeiro: this.#primeiro, ultimo: this.#ultimo, ...this.usoParaLinha() };
   }
 
   /** Só o que muda ao dar um número ou ao fechar. */
@@ -67,6 +72,7 @@ export class Serie {
   get estabelecimentoId() { return this.#estabelecimentoId; }
   get contingencia() { return this.#contingencia; }
   get formacao() { return this.#formacao; }
+  get recuperacao() { return this.#recuperacao; }
   get codigo() { return this.#codigo; }
   get primeiro() { return this.#primeiro; }
   get ultimo() { return this.#ultimo; }
@@ -75,6 +81,11 @@ export class Serie {
   /** O momento do último número dado; null se ainda não deu nenhum. */
   get ultimaEmissaoEm() { return this.#ultimaEmissaoEm; }
   get esgotada() { return this.#proximo > this.#ultimo; }
+  /** Está na hora de ter outra pronta. */
+  get quaseNoFim() {
+    const reserva = Math.min(RESERVA_MAXIMA, Math.ceil((this.#ultimo - this.#primeiro + 1) / 5));
+    return this.#ultimo - this.#proximo + 1 < reserva;
+  }
 
   /** O número completo que o próximo documento vai ter, sem o gastar: «FR FR6327S1N/42», sem zeros à esquerda. */
   get proximoNumero() { return `${this.#tipo} ${this.#codigo}/${this.#proximo}`; }

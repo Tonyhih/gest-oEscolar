@@ -5,6 +5,8 @@ import { ConsultasFacturacao, RepositorioFacturacao } from '../../repositorios/R
 import { ConsultasDocumentosFiscais, RepositorioDocumentosFiscais } from '../../repositorios/RepositorioDocumentosFiscais.js';
 import { RepositorioAcompanhamentoFiscal } from '../../repositorios/RepositorioAcompanhamentoFiscal.js';
 import { ConsultasIntegridadeFiscal, RepositorioIntegridadeFiscal } from '../../repositorios/RepositorioIntegridadeFiscal.js';
+import { ConsultasReposicoesFiscais, RepositorioReposicoesFiscais } from '../../repositorios/RepositorioReposicoesFiscais.js';
+import { ConsultasSeriesFiscais } from '../../repositorios/RepositorioSeriesFiscais.js';
 import { Assinador } from '../../infra/facturacao/Assinador.js';
 import { ChavePrivada } from '../../infra/facturacao/ChavePrivada.js';
 import { motivoDoCodigo } from '../../infra/facturacao/codigosAgt.js';
@@ -19,6 +21,8 @@ import { ActualizarEstabelecimento } from './ActualizarEstabelecimento.js';
 import { ListarRubricasFiscais } from './ListarRubricasFiscais.js';
 import { GravarRubricasFiscais } from './GravarRubricasFiscais.js';
 import { GuardarChave } from './GuardarChave.js';
+import { PedirPrimeirasSeries } from './PedirPrimeirasSeries.js';
+import { MarcarContingenciaAvisada, MarcarDiferencaVista } from './AvisosDaComunicacao.js';
 import { RegistarSerie } from './RegistarSerie.js';
 import { Numeracao } from './Numeracao.js';
 import { FacturacaoDosPagamentos } from './FacturacaoDosPagamentos.js';
@@ -27,13 +31,15 @@ import { AcompanharFacturas } from './AcompanharFacturas.js';
 import { ObterFactura } from './ObterFactura.js';
 import { PassarNotaDeCredito, SubstituirDocumento } from './Correccoes.js';
 import { FechoDoDocumento } from './FechoDoDocumento.js';
+import { RegistarReposicao } from './RegistarReposicao.js';
 import { VerificarFacturas } from './VerificarFacturas.js';
 import { VerificarTodasAsEscolas } from './VerificarTodasAsEscolas.js';
 import { resumir } from './resumir.js';
 
 export { ObterDadosFiscais, GravarDadosFiscais, CriarEstabelecimento, ActualizarEstabelecimento, ListarRubricasFiscais, GravarRubricasFiscais,
   RegistarSerie, Numeracao, FacturacaoDosPagamentos, FechoDoDocumento, VerificarFacturas, VerificarTodasAsEscolas,
-  GuardarChave, CorreccaoDeDocumentos, AcompanharFacturas, ObterFactura, PassarNotaDeCredito, SubstituirDocumento };
+  GuardarChave, CorreccaoDeDocumentos, AcompanharFacturas, ObterFactura, PassarNotaDeCredito, SubstituirDocumento,
+  PedirPrimeirasSeries, MarcarContingenciaAvisada, MarcarDiferencaVista, RegistarReposicao };
 
 const UM_DIA = 24 * 60 * 60 * 1000;
 
@@ -62,6 +68,7 @@ export function facturacaoDosPagamentos(ligacao) {
 const naTransaccao = (cliente) => {
   const integridade = ConsultasIntegridadeFiscal.de(cliente);
   return { facturacao: ConsultasFacturacao.de(cliente), documentos: ConsultasDocumentosFiscais.de(cliente), integridade,
+    reposicoes: ConsultasReposicoesFiscais.de(cliente),
     fecho: new FechoDoDocumento({ consultas: integridade, resumir }) };
 };
 
@@ -88,6 +95,9 @@ export function casosDeUsoFacturacao(ligacao, opcoes = undefined) {
     get gravarRubricas() { return new GravarRubricasFiscais(deps); },
     get guardarChave() { return new GuardarChave({ ...deps, lerChave: ChavePrivada.ler }); },
     get registarSerie() { return new RegistarSerie(deps); },
+    get pedirSeries() { return new PedirPrimeirasSeries({ ...deps, seriesDe: (cliente) => ConsultasSeriesFiscais.de(cliente) }); },
+    get marcarContingenciaAvisada() { return new MarcarContingenciaAvisada(deps); },
+    get marcarDiferencaVista() { return new MarcarDiferencaVista(deps); },
     get acompanhar() { return new AcompanharFacturas(dependenciasAcompanhamento(ligacao)); },
     get factura() { return new ObterFactura({ ...deps, documentos: new RepositorioDocumentosFiscais(ligacao, ligacao.contexto).consultas,
       integridade: new RepositorioIntegridadeFiscal(ligacao, ligacao.contexto).consultas }); },
@@ -112,5 +122,13 @@ export function verificacaoDiaria(bd, { semVerificacaoDesde = null } = {}) {
   return new VerificarTodasAsEscolas({
     escolas: () => comContexto(bd, ContextoEscola.plataforma(), (l) => new RepositorioIntegridadeFiscal(l, l.contexto).consultas.escolasAVerificar(semVerificacaoDesde)),
     verificar: (id) => comContexto(bd, ContextoEscola.daEscola(id), (l) => verificarFacturas(l).executar(id)),
+  });
+}
+
+/** Regista que se repôs uma cópia da base (scripts/registar-reposicao.js). Só a lista das escolas se lê fora do contexto de cada uma. */
+export function registarReposicao(bd) {
+  return new RegistarReposicao({
+    escolas: () => comContexto(bd, ContextoEscola.plataforma(), (l) => new RepositorioReposicoesFiscais(l, l.contexto).consultas.escolasComSeries()),
+    abrir: (id, dados) => comContexto(bd, ContextoEscola.daEscola(id), (l) => new RepositorioReposicoesFiscais(l, l.contexto).emTransaccao(({ reposicoes }) => reposicoes.abrir(id, dados))),
   });
 }

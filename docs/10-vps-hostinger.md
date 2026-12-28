@@ -137,6 +137,24 @@ No dia em que houver ordem para o ligar:
 
 Para o parar: `docker stop` do contentor `enviador`, ou tirar o serviço do compose e publicar. Nada se perde: as facturas esperam e seguem quando voltar.
 
+## 3-B. Repor uma cópia da base de dados numa escola que factura
+
+Uma cópia reposta volta atrás no tempo: as facturas que saíram depois dela já estão na AGT e nas mãos das famílias, e o PJschool já não as conhece. Se emitisse logo, repetia os números. Por isso:
+
+1. **Parar a API e o enviador** antes de repor.
+2. **Repor a cópia** (`api/scripts/copia-seguranca.sh` tem o comando no fim).
+3. **Dizer que se repôs, antes de voltar a ligar a API**, com o momento da cópia, com fuso horário, e um ficheiro fora da base que conta as reposições:
+   ```bash
+   npm run registar-reposicao -- 2026-12-28T02:15:00+01:00 /caminho/reposicoes.log
+   ```
+   Se disser «NÃO FICOU REGISTADO», não ligar a API.
+4. **Ligar a API e o enviador.** Os pagamentos registam-se sem factura até a AGT confirmar os últimos números. Depois fecham-se as séries, chegam outras e a emissão abre sozinha.
+5. **Recuperar o que falta:** o director vê em Pagamentos › Facturas as facturas que a cópia não trouxe. A escola procura os duplicados e regista outra vez os pagamentos, com o número de cada um.
+
+Se alguém se esquecer do passo 3, a conferência do dia seguinte descobre-o e fecha a emissão, mas até lá podem ter saído números repetidos, que a AGT recusa.
+
+O mesmo vale para voltar atrás no tempo no Neon (*point-in-time restore* ou um ramo antigo).
+
 ## 4. Passagem do Render para a VPS (feita a 19/12/2026)
 1. Primeira publicação na VPS: os certificados HTTPS foram emitidos para `pjschool.tech`, `www.pjschool.tech` e `69-62-123-181.sslip.io`, e a API ligou-se ao Neon como `pjschool_app`.
 2. O serviço `gestao-escolar-api` foi **suspenso** no Render. Não foi apagado: para o reactivar, abra **Render → gestao-escolar-api → Resume Service**.

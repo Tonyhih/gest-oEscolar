@@ -373,8 +373,11 @@ describe('O ecrã do director', () => {
 
   it('sem nada para resolver, vem vazio e o início não diz nada', async () => {
     await facturado();
-    expect(await acompanhar()).toEqual({ totais: { rejeitados: 0, aEspera: 0, atrasados: 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 0, valorPorFacturar: 0 },
-      rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [] });
+    expect(await acompanhar()).toEqual({ totais: { rejeitados: 0, aEspera: 0, atrasados: 0, atrasadosGraves: 0, paragensDaEscola: 0, porFacturar: 0, valorPorFacturar: 0, diferencas: 0, contingenciasPorAvisar: 0 },
+      rejeitados: [], atrasados: [], paragens: [], comAviso: [], notasCredito: [], porFacturar: [],
+      // O que é da entrega 12 prova-se em facturacao-contingencia.test.js
+      comunicacao: expect.objectContaining({ impedimento: null, contingencia: false, dias: 0, nivel: null }), series: expect.any(Array), pedidosSeries: [], contingencias: [], reposicao: null,
+      diferencas: [], conferencia: null });
     expect(await pendencias()).toBeUndefined();
   });
 

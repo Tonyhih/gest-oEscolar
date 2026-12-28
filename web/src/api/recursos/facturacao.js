@@ -20,6 +20,12 @@ export const facturacao = {
   guardarChave: (...resto) => api.put('/facturacao/chave', ...resto),
   /** O que a AGT recusou ou ainda não recebeu, as notas de crédito e os pagamentos sem factura. */
   acompanhamento: (...resto) => api.get('/facturacao/acompanhamento', ...resto),
+  /** Pede as séries à AGT: da primeira vez, é com isto que a escola passa a facturar. Sempre com { fila: false }. */
+  pedirSeries: (...resto) => api.post('/facturacao/series', ...resto),
+  /** O director já informou a AGT de uma contingência. */
+  marcarContingenciaAvisada: (contingenciaId, ...resto) => api.post(`/facturacao/contingencias/${contingenciaId}/avisada`, ...resto),
+  /** O director já viu uma diferença entre a AGT e o PJschool. */
+  marcarDiferencaVista: (diferencaId, ...resto) => api.post(`/facturacao/diferencas/${diferencaId}/vista`, ...resto),
   /** Uma factura com as linhas e o que ainda se pode devolver de cada uma. */
   factura: (facturaId, ...resto) => api.get(`/facturacao/facturas/${facturaId}`, ...resto),
   /** Passa uma nota de crédito que devolve parte de uma factura. */
@@ -37,6 +43,9 @@ export const CAMINHOS = Object.freeze([["get", "/facturacao/dados-fiscais"],
   ["put", "/facturacao/rubricas"],
   ["put", "/facturacao/chave"],
   ["get", "/facturacao/acompanhamento"],
+  ["post", "/facturacao/series"],
+  ["post", "/facturacao/contingencias/:/avisada"],
+  ["post", "/facturacao/diferencas/:/vista"],
   ["get", "/facturacao/facturas/:"],
   ["post", "/facturacao/facturas/:/notas-credito"],
   ["post", "/facturacao/facturas/:/substituir"]]);

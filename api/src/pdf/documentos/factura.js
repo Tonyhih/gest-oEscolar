@@ -28,7 +28,8 @@ const efeito = ({ credito: c }) => (c.anula ? `Anula por inteiro a factura ${c.f
 const CONHECIMENTO = 'Tomei conhecimento desta nota de crédito.';
 
 /** As frases que dizem que documento é este, quando não basta o título. */
-const notas = (d) => [...(d.credito ? [efeito(d)] : []), ...(d.substitui ? [`Substitui ${d.substitui}, que não foi aceite pela AGT.`] : [])];
+const notas = (d) => [...(d.credito ? [efeito(d)] : []), ...(d.substitui ? [`Substitui ${d.substitui}, que não foi aceite pela AGT.`] : []),
+  ...(d.origem ? [`${d.origem.texto}, de ${dataCurta(d.origem.data)}.`] : [])];
 
 // ---------------------------------------------------------------------- A4
 function a4(d) {

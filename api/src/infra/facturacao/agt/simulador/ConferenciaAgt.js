@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { lerJws } from '../../jws.js';
-import { errosDoRegisto, perguntaBemFeita } from './formatoAgt.js';
+import { errosDoPedido, errosDoRegisto, perguntaBemFeita } from './formatoAgt.js';
 import { centimos, impostoDaLinha, montanteDaLinha, montantePorExcesso } from './contasAgt.js';
 import { regrasCom } from './regrasDaAgt.js';
 
@@ -70,6 +70,30 @@ export class ConferenciaAgt {
       return erro('E40', 'A assinatura “jwsSignature” não está de acordo com a chamada do serviço.');
     }
     return null;
+  }
+
+  /**
+   * Porque é que um pedido de série ou de uma lista não se aceita.
+   * @param {'solicitarSerie'|'listarSeries'|'listarFacturas'} servico @param {any} p @param {ChaveDoNif[]} chaves
+   * @returns {Erro[]}
+   */
+  pedidoDeLista(servico, p, chaves) {
+    const forma = errosDoPedido(servico, p, this.#regras);
+    if (forma.length) return forma;
+    if (!this.#assinado(p.softwareInfo.jwsSoftwareSignature, this.#chaveDoPrograma, p.softwareInfo.softwareInfoDetail)) return [erro('E08', 'Assinatura do Produtor de Software.')];
+    // Nestes serviços o E06 não é o prazo do pedido, como nas facturas
+    if (!chaves.length) return [erro('E06', 'Contribuinte não aderiu à facturação electrónica.')];
+    const nif = { taxRegistrationNumber: p.taxRegistrationNumber };
+    const assinados = {
+      solicitarSerie: { ...nif, seriesYear: p.seriesYear, documentType: p.documentType, establishmentNumber: p.establishmentNumber,
+        ...(this.#regras.indicadorNaAssinatura ? { seriesContingencyIndicator: p.seriesContingencyIndicator } : {}) },
+      listarSeries: nif,
+      listarFacturas: { ...nif, queryStartDate: p.queryStartDate, queryEndDate: p.queryEndDate, requestedPage: p.page },
+    }[servico];
+    if (!chaves.some((c) => c.vale && this.#assinado(p.jwsSignature, c.publica, assinados))) {
+      return [erro('E40', 'A assinatura “jwsSignature” não está de acordo com a chamada do serviço.')];
+    }
+    return [];
   }
 
   // ------------------------------------------------------------------ Assinaturas

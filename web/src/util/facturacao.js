@@ -9,7 +9,8 @@ export const MODOS = {
 
 /** Porque é que um pagamento ficou sem factura (dominio/facturacao/FacturaDoPagamento.js). */
 const SEM_FACTURA = { multa: 'tem multa por atraso', adiantado: 'tem um mês pago antes de começar',
-  emissao_parada: 'a emissão de facturas está parada' };
+  emissao_parada: 'a emissão de facturas está parada', sem_comunicacao: 'há mais de 60 dias que a AGT não responde',
+  reposicao: 'foi reposta uma cópia da base de dados' };
 export const textoSemFactura = ({ motivos }) => `Sem factura, por emitir: ${motivos.map((m) => SEM_FACTURA[m] ?? m).join(' e ')}`;
 
 /** O nome do ficheiro: 'factura-FR-FRA1-42.pdf', com «-talao», ou 'nota-credito-NC-NCA1-3.pdf'. */
@@ -27,6 +28,25 @@ export function situacaoFactura({ estado, substitui }) {
   if (estado === 'rejeitado') return 'A AGT não a aceitou: não se pode entregar. A direcção emite outra no lugar dela.';
   return substitui ? `Substitui a ${substitui}, que a AGT não aceitou.` : '';
 }
+
+/** Porque é que a escola não pode emitir facturas agora (dominio/facturacao/SituacaoDaEmissao.js), para quem recebe um pagamento. */
+export const IMPEDIMENTOS = {
+  emissao_parada: 'A emissão de facturas está parada.',
+  sem_comunicacao: 'A emissão de facturas está parada: há mais de 60 dias que a AGT não responde, e a lei manda parar.',
+  reposicao: 'A emissão de facturas está fechada enquanto a AGT não confirma os últimos números.',
+};
+
+/** Uma série em palavras: «Factura-recibo», «Nota de crédito, para quando a AGT não responde», «Factura-recibo, para o que vem do papel». */
+export const nomeSerie = ({ tipo, contingencia, recuperacao }) => `${tipo === 'NC' ? 'Nota de crédito' : 'Factura-recibo'}${
+  contingencia ? ', para quando a AGT não responde' : recuperacao ? ', para o que vem do papel' : ''}`;
+
+/** O que a comparação diária encontrou, e o que o director faz com isso. */
+export const DIFERENCAS = {
+  comprador: { titulo: 'O encarregado recusou-a na AGT', texto: 'Fale com ele. Se tiver razão, anule o pagamento ou devolva a parte certa na ficha do aluno.' },
+  falta_na_agt: { titulo: 'A AGT não a tem', texto: 'O PJschool tem-na como aceite, e ela não aparece na lista da AGT. Avise a equipa do PJschool.' },
+  so_na_agt: { titulo: 'Só a AGT a tem', texto: 'Não foi emitida por esta base de dados. Avise a equipa do PJschool.' },
+  valor: { titulo: 'O valor não é o mesmo', texto: 'Avise a equipa do PJschool.' },
+};
 
 /** Porque é que os envios à AGT pararam, em palavras do director. */
 export const PARAGENS = {

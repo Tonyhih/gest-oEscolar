@@ -131,3 +131,15 @@ export function errosDoRegisto(p, regras) {
 /** Se a pergunta pelo resultado traz os campos todos («Obter Estado de Validação de Documento»). */
 export const perguntaBemFeita = (p, regras) =>
   !doCabecalho(p, regras).length && !campos(p, { requestID: texto(1, 15), jwsSignature: texto(1, Infinity, JWS) }).length;
+
+const ASSINATURA = { jwsSignature: texto(1, Infinity, JWS) };
+const ANO = (v) => (Number.isInteger(Number(v)) && Number(v) >= 2025 && Number(v) < 3000 ? null : 'E02');
+// «Solicitar Série», «Listar Séries» e «Listar Facturas» (versão 2.0, lidas a 28 dez 2026)
+const PEDIDOS = {
+  solicitarSerie: { ...ASSINATURA, seriesYear: ANO, documentType: umDe(...TIPOS), establishmentNumber: texto(1, 200), seriesContingencyIndicator: umDe('N', 'C') },
+  listarSeries: { ...ASSINATURA, establishmentNumber: texto(1, 200), seriesYear: opcional(ANO), documentType: opcional(umDe(...TIPOS)), seriesStatus: opcional(umDe('A', 'U', 'F')) },
+  listarFacturas: { ...ASSINATURA, queryStartDate: dia, queryEndDate: dia, tipoListagem: opcional(umDe('EMITIDAS', 'RECEBIDAS')), page: opcional(inteiro(0)), size: opcional(inteiro(1)) },
+};
+
+/** Os erros de forma de um pedido de série ou de uma lista. @param {'solicitarSerie'|'listarSeries'|'listarFacturas'} servico */
+export const errosDoPedido = (servico, p, regras) => [...doCabecalho(p, regras), ...campos(p, PEDIDOS[servico])];

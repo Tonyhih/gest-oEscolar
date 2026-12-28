@@ -2,7 +2,7 @@ import { camposDoDocumento } from '../camposAgt.js';
 
 /**
  * Os pedidos à AGT, com os nomes da documentação dela (versão 2.0, «Solicitar Registo de Documento» e «Obter Estado», lida a
- * 27 dez 2026). Só aqui e em camposAgt.js é que esses nomes aparecem.
+ * 27 dez 2026; «Solicitar Série», «Listar Séries» e «Listar Facturas», a 28). Só aqui e em camposAgt.js é que esses nomes aparecem.
  */
 const ESQUEMA = '2.0';
 /** Quantos documentos a AGT aceita num pedido. */
@@ -67,3 +67,30 @@ export function pedidoDeEstado(programa, { submissao, nif, instante, referencia,
   return JSON.stringify({ ...cabecalho(programa, { submissao, nif, instante }), jwsSignature: assinatura, requestID: referencia });
 }
 
+
+// ------------------------------------------------------------------ Séries e listas
+
+/**
+ * O que a escola assina ao pedir uma série. A tabela da AGT não tem o indicador de contingência, mas a assinatura do exemplo
+ * dela tem-no; na dúvida vai, porque sem ele alguém podia trocar uma série normal por uma de contingência.
+ */
+export const camposDaSerie = ({ nif, ano, tipo, estabelecimento, contingencia }) =>
+  ({ taxRegistrationNumber: nif, seriesYear: String(ano), documentType: tipo, establishmentNumber: estabelecimento, seriesContingencyIndicator: contingencia ? 'C' : 'N' });
+
+export function pedidoDeSerie(programa, { submissao, instante, assinatura, ...serie }) {
+  return JSON.stringify({ ...cabecalho(programa, { submissao, nif: serie.nif, instante }), ...camposDaSerie(serie), jwsSignature: assinatura });
+}
+
+/** O que a escola assina ao pedir a lista das séries. */
+export const camposDaListaDeSeries = ({ nif }) => ({ taxRegistrationNumber: nif });
+
+export function pedidoDeListaDeSeries(programa, { submissao, nif, instante, assinatura, estabelecimento, ano }) {
+  return JSON.stringify({ ...cabecalho(programa, { submissao, nif, instante }), jwsSignature: assinatura, establishmentNumber: estabelecimento, ...(ano ? { seriesYear: String(ano) } : {}) });
+}
+
+/** O que a escola assina ao pedir uma página da lista das facturas. */
+export const camposDaListaDeFacturas = ({ nif, de, ate, pagina }) => ({ taxRegistrationNumber: nif, queryStartDate: de, queryEndDate: ate, requestedPage: pagina });
+
+export function pedidoDeListaDeFacturas(programa, { submissao, nif, instante, assinatura, de, ate, pagina }) {
+  return JSON.stringify({ ...cabecalho(programa, { submissao, nif, instante }), jwsSignature: assinatura, queryStartDate: de, queryEndDate: ate, tipoListagem: 'EMITIDAS', page: pagina });
+}

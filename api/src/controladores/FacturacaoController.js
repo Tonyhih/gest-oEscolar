@@ -40,6 +40,12 @@ export class FacturacaoController {
 
   acompanhar = async (req, res) => { res.json(await this.#casos(req.bd).acompanhar.executar(req.utilizador)); };
 
+  pedirSeries = async (req, res) => { res.status(202).json(await this.#casos(req.bd).pedirSeries.executar(req.utilizador)); };
+
+  marcarContingenciaAvisada = async (req, res) => { res.json(await this.#casos(req.bd).marcarContingenciaAvisada.executar(req.utilizador, req.dados.params.id)); };
+
+  marcarDiferencaVista = async (req, res) => { res.json(await this.#casos(req.bd).marcarDiferencaVista.executar(req.utilizador, req.dados.params.id)); };
+
   factura = async (req, res) => { res.json(await this.#casos(req.bd).factura.executar(req.utilizador, req.dados.params.id)); };
 
   passarNota = async (req, res) => {

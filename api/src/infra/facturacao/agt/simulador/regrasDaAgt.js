@@ -28,6 +28,8 @@ export const REGRAS = Object.freeze({
   recusaNaHora: true,
   /** O «período permitido» da data do pedido (E06), em horas. Não se diz qual é. null: não se confere. */
   prazoDoPedidoHoras: null,
+  /** O indicador de contingência entra na assinatura do pedido de uma série: o exemplo tem-no, a tabela não. */
+  indicadorNaAssinatura: true,
 });
 
 /** @param {Partial<typeof REGRAS>} mudadas */

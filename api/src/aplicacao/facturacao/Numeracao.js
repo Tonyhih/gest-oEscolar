@@ -1,4 +1,4 @@
-import { conflito, regra } from '../../dominio/partilhado/erros.js';
+import { regra } from '../../dominio/partilhado/erros.js';
 import { DadosFiscais, Serie } from '../../dominio/facturacao/index.js';
 import { hojeEmAngola } from '../../util/relogio.js';
 
@@ -20,20 +20,18 @@ export class Numeracao {
   /**
    * @template T
    * @param {string} escolaId
-   * @param {{ tipo: string, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean }} uso
+   * @param {{ tipo: string, estabelecimentoId: string, contingencia?: boolean, formacao?: boolean, recuperacao?: boolean }} uso
    * @param {(emissao: { serie: Serie, serieId: string, momento: Date, data: string, escola: DadosFiscais }) => Promise<T>} emitir
    *   emite um só documento nesta série (DocumentoFiscal.emitir…) e grava-o; a data é a do servidor, em Luanda
    * @returns {Promise<T>}
    */
-  async comNumero(escolaId, { tipo, estabelecimentoId, contingencia = false, formacao = false }, emitir) {
-    if (await this.#uow.emissaoParada(escolaId)) {
-      throw conflito('A emissão está parada: a verificação das facturas encontrou uma alteração. Fale com a administração do PJschool.');
-    }
+  async comNumero(escolaId, { tipo, estabelecimentoId, contingencia = false, formacao = false, recuperacao = false }, emitir) {
     // Fixos até ao fim: o NIF não muda entre escolher a série e gravar o documento
     const dados = await this.#uow.dadosFiscais(escolaId, { fixar: true });
     if (!dados) throw regra('Faltam os dados fiscais da escola.');
+    if (!formacao) (await this.#uow.comunicacao.situacao(escolaId, dados)).exigirAberta();
     const ano = Number(hojeEmAngola((await this.#uow.agora()).getTime()).slice(0, 4));
-    const linha = await this.#uow.serieParaEmitir(escolaId, { nif: dados.nif, ambiente: dados.ambiente, estabelecimentoId, tipo, ano, contingencia, formacao });
+    const linha = await this.#uow.serieParaEmitir(escolaId, { nif: dados.nif, ambiente: dados.ambiente, estabelecimentoId, tipo, ano, contingencia, formacao, recuperacao });
     if (!linha) throw regra(`Não há uma série aberta de ${tipo} de ${ano} para este estabelecimento.`);
 
     // A hora lê-se depois de ter a série: a de quem esperou por ela tem de ser posterior à do número anterior
@@ -45,6 +43,11 @@ export class Numeracao {
     const resultado = await emitir({ serie, serieId: linha.id, momento, data, escola: DadosFiscais.daLinha(dados) });
     if (serie.proximo !== linha.proximo + 1) throw new Error(`Cada emissão gasta um número da série, e esta gastou ${serie.proximo - linha.proximo}.`);
     await this.#uow.gravarUsoSerie(linha.id, escolaId, serie.usoParaLinha());
+    // Saiu o último número: a que estiver à espera toma o lugar dela
+    if (serie.esgotada) {
+      serie.fechar();
+      await this.#uow.gravarUsoSerie(linha.id, escolaId, serie.usoParaLinha());
+    }
     return resultado;
   }
 }

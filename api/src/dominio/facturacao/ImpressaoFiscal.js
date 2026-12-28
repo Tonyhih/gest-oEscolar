@@ -1,5 +1,6 @@
 import { conflito, regra } from '../partilhado/erros.js';
 import { Dinheiro } from '../partilhado/Dinheiro.js';
+import { FacturaDeOrigem } from './FacturaDeOrigem.js';
 import { TipoDocumentoFiscal } from './TipoDocumentoFiscal.js';
 
 const FORMATOS = Object.freeze(['a4', 'talao']);
@@ -122,6 +123,8 @@ export class ImpressaoFiscal {
       // Numa nota de crédito, a factura e o motivo; num documento que veio no lugar de um rejeitado, o número dele
       credito: d.referencia_numero ? { factura: d.referencia_numero, motivo: d.motivo, anula: d.natureza === 'anulacao' } : null,
       substitui: d.corrige_numero ?? null,
+      // Uma factura que já existia em papel: a série, o número e a data dele
+      origem: d.origem ? { texto: `Regista a ${FacturaDeOrigem.daLinha(d)}`, data: d.origem_data } : null,
       linhas: d.linhas.map((l) => ({ descricao: l.descricao, quantidade: Number(l.quantidade), unidade: l.unidade, preco: Number(l.preco_base),
         desconto: Number(l.desconto), taxa: Number(l.taxa), codigoIsencao: l.codigo_isencao, liquido: Number(l.liquido) })),
       impostos: this.impostos, liquido: Number(d.liquido), imposto: Number(d.imposto), total: Number(d.total),

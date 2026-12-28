@@ -5,7 +5,8 @@ const HA_MAIS_DE = (p) => `d.emitido_em < clock_timestamp() - ${p} * interval '1
 /** Rejeitado e à espera de outro no lugar dele. Uma factura de um pagamento já anulado não precisa de outra. */
 const POR_SUBSTITUIR = `d.estado = 'rejeitado' AND NOT d.formacao AND NOT EXISTS (SELECT 1 FROM fiscal_documentos n WHERE n.corrige_documento_id = d.id)
   AND (d.tipo = 'NC' OR EXISTS (SELECT 1 FROM pagamentos x WHERE x.id = d.pagamento_id AND x.estado = 'valido'))`;
-const COM_FACTURA = `EXISTS (SELECT 1 FROM fiscal_documentos f WHERE f.pagamento_id = s.pagamento_id)`;
+const COM_FACTURA = `(EXISTS (SELECT 1 FROM fiscal_documentos f WHERE f.pagamento_id = s.pagamento_id) OR EXISTS (SELECT 1 FROM fiscal_recuperados x WHERE x.pagamento_id = s.pagamento_id))`;
+const POR_VER = `resolvida_em IS NULL AND vista_em IS NULL`;
 
 /** O documento e de quem é; numa nota de crédito, o pagamento e o aluno são os da factura. */
 const DOCUMENTO = `d.id, d.numero, d.tipo, to_char(d.data, 'YYYY-MM-DD') AS data, d.total::float8 AS total, d.estado, d.ambiente <> 'producao' AS sem_valor_fiscal,
@@ -33,7 +34,9 @@ export class ConsultasAcompanhamentoFiscal {
              (SELECT count(*)::int FROM fiscal_por_facturar s JOIN pagamentos p ON p.id = s.pagamento_id
               WHERE s.escola_id = $1 AND p.estado = 'valido' AND NOT ${COM_FACTURA}) AS por_facturar,
              (SELECT coalesce(sum(p.valor_total), 0)::float8 FROM fiscal_por_facturar s JOIN pagamentos p ON p.id = s.pagamento_id
-              WHERE s.escola_id = $1 AND p.estado = 'valido' AND NOT ${COM_FACTURA}) AS valor_por_facturar
+              WHERE s.escola_id = $1 AND p.estado = 'valido' AND NOT ${COM_FACTURA}) AS valor_por_facturar,
+             (SELECT count(*)::int FROM fiscal_diferencas x WHERE x.escola_id = $1 AND ${POR_VER}) AS diferencas,
+             (SELECT count(*)::int FROM fiscal_contingencias x WHERE x.escola_id = $1 AND x.avisada_em IS NULL) AS contingencias_por_avisar
       FROM fiscal_documentos d WHERE d.escola_id = $1 AND d.estado IN ('por_assinar', 'por_enviar', 'parado', 'enviado', 'rejeitado')`, [escolaId, atraso, grave]))[0];
   }
 
@@ -72,6 +75,57 @@ export class ConsultasAcompanhamentoFiscal {
                            s.motivos, p.aluno_id, a.nome AS aluno_nome
                     FROM fiscal_por_facturar s JOIN pagamentos p ON p.id = s.pagamento_id JOIN alunos a ON a.id = p.aluno_id
                     WHERE s.escola_id = $1 AND p.estado = 'valido' AND NOT ${COM_FACTURA} ORDER BY p.data_pagamento, p.numero LIMIT $2`, [escolaId, limite]);
+  }
+
+  // ------------------------------------------------------------------ Séries, falhas e conferência
+
+  /** As séries por fechar, menos as de formação, com quantos números faltam. */
+  series(escolaId) {
+    return this.#q(`SELECT s.id, s.codigo, s.tipo, s.ano, s.contingencia, s.recuperacao, s.estado, s.proximo - s.primeiro AS usados, s.ultimo - s.proximo + 1 AS faltam, e.nome AS estabelecimento
+                    FROM fiscal_series s JOIN fiscal_estabelecimentos e ON e.id = s.estabelecimento_id
+                    WHERE s.escola_id = $1 AND s.estado <> 'F' AND NOT s.formacao ORDER BY s.ano, e.nome, s.recuperacao, s.contingencia, s.tipo DESC, s.estado DESC`, [escolaId]);
+  }
+
+  /** As que se pediram à AGT e ainda não vieram, com a recusa dela, se a houve. */
+  pedidosDeSeries(escolaId) {
+    return this.#q(`SELECT p.id, p.tipo, p.ano, p.contingencia, p.recuperacao, p.pedido_em, coalesce(p.erros, '[]') AS erros, e.nome AS estabelecimento
+                    FROM fiscal_pedidos_series p JOIN fiscal_estabelecimentos e ON e.id = p.estabelecimento_id
+                    WHERE p.escola_id = $1 AND p.terminado_em IS NULL ORDER BY p.ano, e.nome, p.recuperacao, p.contingencia, p.tipo`, [escolaId]);
+  }
+
+  /** As contingências a decorrer ou de que a AGT ainda não foi informada, com as facturas que saíram assim. */
+  contingencias({ escolaId, limite }) {
+    return this.#q(`SELECT k.id, k.inicio, k.fim, k.avisada_em,
+                           (SELECT count(*)::int FROM fiscal_documentos d WHERE d.escola_id = k.escola_id AND d.emissor_nif = k.nif AND d.ambiente = k.ambiente AND d.contingencia
+                              AND d.emitido_em >= k.inicio AND (k.fim IS NULL OR d.emitido_em <= k.fim)) AS documentos
+                    FROM fiscal_contingencias k WHERE k.escola_id = $1 AND (k.fim IS NULL OR k.avisada_em IS NULL) ORDER BY k.inicio DESC LIMIT $2`, [escolaId, limite]);
+  }
+
+  /** A última cópia da base reposta, enquanto a emissão estiver fechada ou houver facturas por ligar. */
+  reposicao(escolaId) {
+    return this.#q(`SELECT r.ordem, r.copia_de, r.causa, r.registada_em, r.confirmada_em, r.terminada_em, coalesce(r.series, '[]') AS series
+                    FROM fiscal_reposicoes r WHERE r.escola_id = $1 AND (r.terminada_em IS NULL
+                      OR EXISTS (SELECT 1 FROM fiscal_recuperados x WHERE x.escola_id = $1 AND x.pagamento_id IS NULL AND x.tipo = 'FR')) ORDER BY r.ordem DESC LIMIT 1`, [escolaId]);
+  }
+
+  /** As facturas-recibo que a AGT tem e a cópia não trouxe, à espera de que se registe outra vez o pagamento. */
+  porRecuperar({ escolaId, limite }) {
+    return this.#q(`SELECT numero, to_char(data, 'YYYY-MM-DD') AS data, total::float8 AS total FROM fiscal_recuperados
+                    WHERE escola_id = $1 AND pagamento_id IS NULL AND tipo = 'FR' ORDER BY data, numero LIMIT $2`, [escolaId, limite]);
+  }
+
+  /** O que a conferência encontrou e o director ainda não viu. */
+  diferencas({ escolaId, limite }) {
+    return this.#q(`SELECT x.id, x.tipo, x.numero, to_char(x.dia, 'YYYY-MM-DD') AS dia, x.total_agt::float8 AS total_agt, x.encontrada_em, d.total::float8 AS total, d.id AS documento_id,
+                           p.aluno_id, a.nome AS aluno_nome
+                    FROM fiscal_diferencas x LEFT JOIN fiscal_documentos d ON d.id = x.documento_id LEFT JOIN fiscal_documentos r ON r.id = d.referencia_documento_id
+                    LEFT JOIN pagamentos p ON p.id = coalesce(d.pagamento_id, r.pagamento_id) LEFT JOIN alunos a ON a.id = p.aluno_id
+                    WHERE x.escola_id = $1 AND x.resolvida_em IS NULL AND x.vista_em IS NULL ORDER BY x.encontrada_em, x.numero LIMIT $2`, [escolaId, limite]);
+  }
+
+  /** O último dia que se comparou com a AGT, e quando. */
+  ultimaConferencia(escolaId) {
+    return this.#q(`SELECT to_char(dia, 'YYYY-MM-DD') AS dia, feita_em, na_agt, aqui FROM fiscal_conferencias WHERE escola_id = $1 AND volta = 1 ORDER BY dia DESC LIMIT 1`, [escolaId]);
   }
 }
 

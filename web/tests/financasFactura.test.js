@@ -160,3 +160,49 @@ describe('Pagamentos do aluno', () => {
     });
   });
 });
+
+describe('Durante uma falha da AGT e depois dela (entrega 12)', () => {
+  const BASE = { estabelecimentos: [{ id: 'e1', nome: 'Sede' }], cliente: { nome: 'Maria Exemplo', nif: '5000000077', aceitaNif: false }, semValorFiscal: true };
+
+  it('avisa que a factura sai em contingência, ou porque é que não sai', async () => {
+    ficha.facturacao = { ...BASE, contingencia: true };
+    expect((await abrir()).find('[data-contingencia]').text()).toContain('sai em contingência');
+    for (const [impedimento, texto] of [['reposicao', /fechada enquanto a AGT não confirma/], ['sem_comunicacao', /mais de 60 dias/], ['emissao_parada', /está parada/]]) {
+      ficha.facturacao = { ...BASE, emissaoParada: true, impedimento };
+      const w = await abrir();
+      expect(w.find('[data-emissao-parada]').text(), impedimento).toMatch(texto);
+      expect(w.find('[data-emissao-parada]').text()).toContain('fica registado sem factura');
+    }
+  });
+
+  it('só pergunta pela factura em papel quando a escola tem a série para isso, e manda a série, o número e a data dela', async () => {
+    ficha.facturacao = { ...BASE };
+    expect((await abrir()).find('[data-factura-anterior]').exists()).toBe(false);
+    ficha.facturacao = { ...BASE, aceitaPapel: true };
+    const w = await abrir();
+    expect(w.find('#pg-anterior option[value=D]').exists()).toBe(false);
+    await w.find('#pg-anterior').setValue('M');
+    await w.find('#pg-ant-serie').setValue(' A ');
+    await w.find('#pg-ant-numero').setValue('17');
+    await w.find('#pg-ant-data').setValue('2027-02-04');
+    await pagar(w);
+    expect(corpo().facturaAnterior).toEqual({ origem: 'M', serie: 'A', numero: '17', data: '2027-02-04' });
+    expect(w.find('#pg-anterior').element.value).toBe(''); // o pagamento seguinte não leva o mesmo papel
+  });
+
+  it('depois de repor uma cópia, aceita o duplicado, e diz quando a AGT já tinha a factura', async () => {
+    ficha.facturacao = { ...BASE, aceitaDuplicado: true };
+    ficha.pagamentos = [{ ...PAGO, facturaRecuperada: 'FR FRA1/3' }, { ...PAGO, id: 'p2', factura: { ...FACTURA, contingencia: true, regista: 'factura em papel, série A n.º 17, de 04/02/2027' } }];
+    recurso.registarPagamento.mockResolvedValueOnce({ ...PAGO, facturaRecuperada: 'FR FRA1/3' });
+    const w = await abrir();
+    expect(w.find('[data-recuperada]').text()).toBe('Factura-recibo FR FRA1/3, a do duplicado: a AGT já a tinha');
+    expect(w.find('[data-regista]').text()).toBe('Regista a factura em papel, série A n.º 17, de 04/02/2027');
+    await w.find('#pg-anterior').setValue('D');
+    expect(w.find('#pg-ant-serie').exists()).toBe(false);
+    await w.find('#pg-ant-numero').setValue('FR FRA1/3');
+    await w.find('#pg-ant-data').setValue('2027-02-04');
+    await pagar(w);
+    expect(corpo().facturaAnterior).toEqual({ origem: 'D', numero: 'FR FRA1/3', data: '2027-02-04' });
+    expect(notificar.mock.calls.flat().join(' ')).toContain('Factura-recibo FR FRA1/3, a do duplicado: a AGT já a tinha.');
+  });
+});

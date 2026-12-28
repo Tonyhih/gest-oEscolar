@@ -56,8 +56,16 @@ export class ConsultasChavesFiscais {
                      FROM fiscal_chaves WHERE escola_id = $1 AND nif = $2 AND ambiente = $3 AND fim IS NULL FOR SHARE`, [escolaId, nif, ambiente]);
   }
 
-  /** As chaves em vigor da escola, fixas até ao fim da transacção. */
-  fixarTodas(escolaId) { return this.#q('SELECT id FROM fiscal_chaves WHERE escola_id = $1 AND fim IS NULL ORDER BY id FOR SHARE', [escolaId]); }
+  /**
+   * As chaves em vigor da escola, fixas até ao fim da transacção. Pede-se antes de reservar documentos: quem troca a chave também
+   * começa por ela, e pela ordem contrária ficavam os dois à espera um do outro. À segunda apanha a chave nova, se a troca
+   * acabou enquanto se esperava.
+   */
+  async fixarTodas(escolaId) {
+    const fixar = () => this.#q('SELECT id FROM fiscal_chaves WHERE escola_id = $1 AND fim IS NULL ORDER BY id FOR SHARE', [escolaId]);
+    await fixar();
+    return fixar();
+  }
 
   /** Uma chave que já assinou, fixa até ao fim da transacção, e se ainda vale. */
   async fixar(id, escolaId) {
