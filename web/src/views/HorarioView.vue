@@ -16,6 +16,7 @@ import IconeMenu from '@/components/IconeMenu.vue';
 import GrelhaHorario from '@/components/GrelhaHorario.vue';
 import HorasTempos from '@/components/HorasTempos.vue';
 import SalasHorario from '@/components/SalasHorario.vue';
+import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
 
 // Horário automático (RF119): o director ou um subdirector abre a página e o horário aparece feito, a partir da
 // distribuição dos professores e da carga horária. Pode comparar propostas, fixar aulas e dizer em que dias um
@@ -143,6 +144,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       <button v-if="h.publicado.value" type="button" class="btn btn-sm btn-outline-secondary" data-retirar :disabled="h.aGerar.value || accao.ocupado.value" @click="retirar">Retirar</button>
     </div>
     <HorasTempos :horas="h.dados.value.horas" :sugeridas="h.dados.value.horasSugeridas" :ocupado="accao.ocupado.value" @gravar="gravarHoras" />
+    <SubstituicoesHorario v-if="h.grelha.value && !h.porGravar.value" :problema="h.problema.value" :grelha="h.grelha.value" :horas="horasPorTurno" />
     <SalasHorario v-if="h.grelha.value" :problema="h.problema.value" :grelha="h.grelha.value" :ocupado="accao.ocupado.value || h.aGerar.value" @mudar="mudarSala" />
     <p class="small mb-2" role="status" aria-live="polite" data-aviso>{{ h.aviso.value }}</p>
     <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>

@@ -94,6 +94,7 @@ Os cálculos são feitos na base de dados com números exactos, o que evita o er
   - Gravar guarda um rascunho, que só a direcção vê. Com **Publicar**, cada professor vê o seu em **O meu horário**, e os alunos e encarregados vêem o da turma em **Horário**, no portal. No telemóvel abre no dia de hoje; também se vê sem internet, depois de aberto uma vez. Mudar e gravar depois não altera o que eles vêem até se publicar de novo; **Retirar** esconde o horário.
   - **Horas dos tempos**: cada turno tem a hora de início, a duração, a pausa e o intervalo grande. Vêm sugeridas; a escola confirma-as ou muda-as, e elas aparecem na grelha, no portal e no PDF.
   - **Salas**: avisa quando duas turmas ficam na mesma sala à mesma hora, por exemplo ao sábado, sugere uma livre e muda-a ali mesmo.
+  - **Substituições**: escolhe-se o dia e quem falta, e a página sugere um professor livre para cada aula. É só uma sugestão: não muda o horário nem avisa ninguém.
   - **PDF** do horário gravado, para afixar: uma turma ou um professor, ou todos num só ficheiro (uma folha cada).
   - Se a distribuição ou a carga mudarem depois de gravar, avisa que é preciso gerar de novo. Mudar o turno de uma turma apaga as aulas dela.
 - **Quem cria turmas:** o director autoriza (ou não) cada subdirector a criar turmas, em Turmas. Ligado por omissão.
