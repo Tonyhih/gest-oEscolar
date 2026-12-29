@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { recibo } from '../../src/pdf/documentos/recibo.js';
 import { kwanzas } from '../../src/util/extenso.js';
-import { semEspacos, textoPdf } from './apoio/textoPdf.js';
+import { linhasPdf, semEspacos, textoPdf } from './apoio/textoPdf.js';
 
 const RETICENCIAS = '\x85'; // «…» em WinAnsi: a marca de um texto cortado pela tabela
 
@@ -57,5 +57,11 @@ describe('recibo de pagamento em PDF: os valores saem por inteiro', () => {
     const t = await texto([{ descricao, valor: 7500, multa: 750 }]);
     expect(t).not.toContain(RETICENCIAS);
     expect(semEspacos(t)).toContain(semEspacos(descricao));
+  });
+
+  it('a quantia do texto não se divide entre duas linhas', async () => {
+    // Com estes nomes a linha acabava em «a quantia de 1» e a seguinte começava em «500,00 Kz»
+    const linhas = linhasPdf(await recibo(dados([{ descricao: 'Propina de Dezembro', valor: 1500, multa: 0 }])));
+    expect(linhas.some((l) => semEspacos(l).includes('1500,00Kz(mil'))).toBe(true);
   });
 });

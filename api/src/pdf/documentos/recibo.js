@@ -15,10 +15,11 @@ export function recibo(d) {
   doc.font('Times-Bold').fontSize(16).text(`RECIBO N.º ${d.numeroTexto}`, { align: 'center' });
   doc.moveDown(0.8);
   const larg = doc.page.width - 100;
+  // Na quantia os espaços não quebram, para o número não ficar dividido entre duas linhas
   doc.font('Times-Roman').fontSize(11.5).text(
     `Recebemos de ${d.pagador}, referente ao(à) aluno(a) ${d.aluno.nome} (processo n.º ${d.aluno.numeroProcesso}`
     + `${d.aluno.turma ? `, ${d.aluno.turma}` : ''}), a quantia de `, 50, doc.y, { width: larg, align: 'justify', continued: true, lineGap: 3 })
-    .font('Times-Bold').text(`${kwanzas(d.valorTotal)} (${kwanzasPorExtenso(d.valorTotal)})`, { continued: true })
+    .font('Times-Bold').text(`${kwanzas(d.valorTotal).replaceAll(' ', '\u00a0')} (${kwanzasPorExtenso(d.valorTotal)})`, { continued: true })
     .font('Times-Roman').text(', pelo pagamento de:');
   doc.moveDown(0.6);
   const comMulta = d.itens.some((i) => i.multa > 0);
