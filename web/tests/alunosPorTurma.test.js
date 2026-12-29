@@ -17,7 +17,8 @@ const listarTurmas = vi.fn(async () => TURMAS);
 const rota = reactive({ name: 'alunos', query: {} });
 const replace = vi.fn(async ({ query }) => { rota.query = query; });
 let perfil = 'secretaria';
-vi.mock('vue-router', () => ({ useRoute: () => rota, useRouter: () => ({ replace, push: vi.fn() }) }));
+let sair;
+vi.mock('vue-router', () => ({ useRoute: () => rota, useRouter: () => ({ replace, push: vi.fn() }), onBeforeRouteLeave: (guarda) => { sair = guarda; } }));
 vi.mock('@/stores/autenticacao.js', () => ({ useAutenticacao: () => ({ temPerfil: (...p) => p.includes(perfil) }) }));
 vi.mock('@/api/recursos/alunos.js', () => ({ alunos: { listar: listarAlunos, criar: vi.fn() } }));
 vi.mock('@/api/recursos/turmas.js', () => ({ turmas: { listar: listarTurmas } }));
@@ -68,6 +69,19 @@ describe('filtro por turma na página Alunos', () => {
     expect(listarAlunos).toHaveBeenLastCalledWith({ pesquisa: 'Adelaide', turma: 't7', pagina: 1, limite: 20 });
     expect(w.text()).toContain('Nenhum aluno desta turma corresponde à pesquisa.');
     expect(rota.query).toEqual({ pesquisa: 'Adelaide', turma: 't7' });
+  });
+
+  it('abrir um aluno logo depois de escrever: a pesquisa em espera não anula a abertura da ficha', async () => {
+    const w = await abrir();
+    const pedidos = listarAlunos.mock.calls.length;
+    vi.useFakeTimers();
+    await w.find('#pesquisa').setValue('Abel');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(sair()).not.toBe(false);
+    await vi.advanceTimersByTimeAsync(500);
+    vi.useRealTimers();
+    expect(replace).not.toHaveBeenCalled();
+    expect(listarAlunos).toHaveBeenCalledTimes(pedidos);
   });
 
   it('ao voltar da ficha, o endereço traz a turma e a lista abre logo filtrada', async () => {
