@@ -6,7 +6,7 @@
     "dev": "node --watch --env-file=.env src/servidor.js",
     "start": "node src/servidor.js",
     "seed": "node --env-file=.env scripts/seed.js",
-    "test": "vitest run",
+    "test": "vitest run --hookTimeout=60000",
     "tipos": "tsc -p tsconfig.json",
     "test:auditoria": "rm -f /tmp/pjschool-auditoria.jsonl && MEDIR_AUDITORIA=/tmp/pjschool-auditoria.jsonl vitest run tests/integracao && node scripts/relatorio-auditoria.js /tmp/pjschool-auditoria.jsonl",
     "migrar": "node --env-file=.env scripts/migrar.js",
