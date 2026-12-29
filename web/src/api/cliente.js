@@ -298,12 +298,9 @@ async function porNaFila(uid, { id, metodo, caminho, query: q, corpo: c }) {
   window.dispatchEvent(new Event('pjschool:fila'));
 }
 
-/**
- * Descarrega um ficheiro (por exemplo, a pauta em CSV) com o token de sessão. Com `corpo`, o pedido é um POST: serve para o
- * que fica registado por ter saído, como o original de uma factura. Nunca vai para a fila nem se repete sozinho.
- */
-export async function descarregar(caminho, nomeFicheiro, query, corpo) {
-  const resposta = await verificar(await enviar(caminho, { query, ...(corpo ? { metodo: 'POST', corpo } : {}) }).catch((e) => {
+/** Descarrega um ficheiro (por exemplo, a pauta em CSV) com o token de sessão. */
+export async function descarregar(caminho, nomeFicheiro, query) {
+  const resposta = await verificar(await enviar(caminho, { query }).catch((e) => {
     if (e.codigo === 'SEM_LIGACAO') throw new ErroApi('Os documentos em PDF precisam de internet. Tente de novo quando houver ligação.', 0, 'SEM_LIGACAO');
     throw e;
   }));

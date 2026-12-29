@@ -123,8 +123,6 @@ describe('4. recibo provisório', () => {
     // Uma cobrança que não está no telemóvel: o total fica por confirmar
     expect(dadosReciboProvisorio({ ...item, corpo: { cobrancas: ['x'] } }, cobrancas).total).toBeNull();
     expect(codigoProvisorio('1234')).toBe('P-1234');
-    // Numa escola que factura pelo PJschool, diz que não serve de factura
-    expect([r.naoServeDeFactura, dadosReciboProvisorio(item, cobrancas, { naoServeDeFactura: true }).naoServeDeFactura]).toEqual([false, true]);
   });
 
   it('as cobranças de um pagamento por enviar não se pagam outra vez (as recusadas sim)', () => {

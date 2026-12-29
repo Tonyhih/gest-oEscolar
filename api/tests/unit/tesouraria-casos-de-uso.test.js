@@ -71,7 +71,6 @@ describe('Dívidas e relatório', () => {
         { classe: '7.ª', ordem: 7, rubrica: 'Declaração', valor: '500', multa: '0' },
       ],
       anulados: async () => ({ n: 1, total: '2000' }),
-      devolvido: async () => ({ notas: 1, total: '750.50' }),
       alunosEmDivida: async () => 3,
     });
     const r = await new RelatorioDoMes(deps).executar(secretaria, {});
@@ -79,7 +78,6 @@ describe('Dívidas e relatório', () => {
     expect(r.porClasse).toEqual([{ nome: '7.ª', total: 5000 }, { nome: '10.ª', total: 10000 }]);
     expect(r.porRubrica).toEqual([{ nome: 'Propina', total: 14500 }, { nome: 'Declaração', total: 500 }]);
     expect(r.anulados).toEqual({ recibos: 1, total: 2000 });
-    expect(r.devolvido).toEqual({ notas: 1, total: 750.5 });
   });
 });
 

@@ -104,25 +104,6 @@ describe('páginas do portal no menu', () => {
     avisos.mockRestore();
   });
 
-  it('as propinas dão a factura e a nota de crédito, dizem o que mudou, e não dão uma recusada (facturação, entrega 11)', async () => {
-    const auth = useAutenticacao();
-    auth.token = 't';
-    auth.utilizador = { id: 'u1', perfil: 'encarregado', nome: 'X', turmasDirigidas: [] };
-    const portal = usePortal();
-    portal.escolhido = 'a1';
-    const pagamento = (id, factura) => ({ id, numeroTexto: `${id}/2027`, total: 1500, data: '2027-02-05', metodo: 'numerario', estado: 'valido', itens: [{ descricao: 'Propina de Fevereiro' }], factura });
-    portal.resumos = { a1: resumo({ financas: { totais: { pendente: 0, emAtraso: 0 }, cobrancas: [], proximas: [], pagamentos: [
-      pagamento('1', { id: 'f1', numero: 'FR FRA1/1', estado: 'anulado', notasCredito: [{ id: 'n1', numero: 'NC NCA1/1', estado: 'valido', total: 1500 }] }),
-      pagamento('2', { id: 'f2', numero: 'FR FRA1/2', estado: 'rejeitado' }),
-      pagamento('3', { id: 'f3', numero: 'FR FRA1/3', estado: 'valido', substitui: 'FR FRA1/2' })] } }) };
-    const Propinas = (await import('@/views/portal/PortalPropinasView.vue')).default;
-    const w = mount(Propinas, { global: { stubs: { RouterLink: RouterLinkStub } } });
-    expect(w.findAll('button').map((b) => b.attributes('aria-label')).filter((t) => /em PDF/.test(t ?? ''))).toEqual(
-      ['Factura FR FRA1/1 em PDF', 'Nota de crédito NC NCA1/1 em PDF', 'Factura FR FRA1/3 em PDF']);
-    expect(w.findAll('[data-situacao-factura]').map((s) => s.text())).toEqual(['Anulada por uma nota de crédito.',
-      expect.stringMatching(/não a aceitou/), 'Substitui a FR FRA1/2, que a AGT não aceitou.']);
-  });
-
   it('as faltas mostram o aviso do limite; as provas, a lista', async () => {
     const auth = useAutenticacao();
     auth.token = 't';

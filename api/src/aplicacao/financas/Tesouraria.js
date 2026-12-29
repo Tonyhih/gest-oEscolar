@@ -1,5 +1,4 @@
 import { RelatorioFinanceiro, mesAnterior, nomeMes } from '../../dominio/financas/RelatorioFinanceiro.js';
-import { FiscalidadeRubrica } from '../../dominio/facturacao/index.js';
 import { naoEncontrado } from '../../dominio/partilhado/erros.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 
@@ -34,8 +33,7 @@ export class CasoDeUsoTesouraria {
 
   async resumoDoMes(u, mes) {
     const m = mes ?? this.hoje().slice(0, 7);
-    return RelatorioFinanceiro.resumo(m, await this.consultas.recebidoPorMetodo(u.escolaId, m), await this.consultas.divida(u.escolaId, this.hoje()),
-      await this.consultas.devolvido(u.escolaId, m));
+    return RelatorioFinanceiro.resumo(m, await this.consultas.recebidoPorMetodo(u.escolaId, m), await this.consultas.divida(u.escolaId, this.hoje()));
   }
 
   async relatorioDoMes(u, mes) {
@@ -87,7 +85,6 @@ export class ActualizarRubrica extends CasoDeUsoTesouraria {
   async executar(u, id, d) {
     const antes = await this.consultas.rubricaDaEscola(id, u.escolaId);
     if (!antes) throw naoEncontrado('Rubrica');
-    FiscalidadeRubrica.exigirNomeLivre(antes, d.nome);
     await this.consultas.actualizarRubrica(id, u.escolaId, d);
     await this.repositorio.publicar(new DadosAlterados(u, {
       entidade: 'escola', entidadeId: u.escolaId, accao: 'actualizar_rubrica', antes: this.camel(antes), depois: d,

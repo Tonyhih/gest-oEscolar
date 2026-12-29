@@ -70,14 +70,6 @@ async function gravarLocal() {
   if (r) executar();
 }
 
-// Facturação electrónica: desligada por omissão. Ligada, o director passa a ver Configuração › Dados fiscais
-const emEdicao = computed(() => dados.value.dados.find((e) => e.id === edicao.escolaId));
-async function mudarFacturacao(ligada) {
-  await accao.correr(() => recursoPlataforma.ligarFacturacao(edicao.escolaId, { ligada }, undefined, { fila: false }),
-    `Facturação electrónica ${ligada ? 'ligada' : 'desligada'} nesta escola.`);
-  executar();
-}
-
 async function alternar(escola) {
   const estado = escola.estado === 'activo' ? 'inactivo' : 'activo';
   if (estado === 'inactivo' && !confirm(`Desactivar "${escola.nome}"? Nenhum utilizador da escola conseguirá entrar.`)) return;
@@ -228,13 +220,6 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
     </form>
     <h3 class="h6">Logótipo</h3>
     <LogotipoEscola :key="edicao.escolaId" :caminho="`/plataforma/escolas/${edicao.escolaId}/logotipo`" :nome-escola="edicao.nome" id="ed-logotipo" @mudou="executar()" />
-    <h3 class="h6 mt-3">Facturação electrónica</h3>
-    <div class="form-check form-switch">
-      <input id="ed-facturacao" class="form-check-input" type="checkbox" role="switch" :checked="emEdicao?.facturacaoElectronica"
-             :disabled="accao.ocupado.value" aria-describedby="ed-facturacao-ajuda" @change="mudarFacturacao($event.target.checked)" />
-      <label class="form-check-label" for="ed-facturacao">Módulo ligado nesta escola</label>
-    </div>
-    <div id="ed-facturacao-ajuda" class="form-text">Em preparação: ainda não emite facturas. Ligado, o director passa a ver «Dados fiscais» na Configuração.</div>
     <div class="mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" @click="edicao.escolaId = null">Fechar</button></div>
   </section>
 

@@ -59,23 +59,3 @@ export class MudarLocalEscola extends CasoDeUsoPlataforma {
     });
   }
 }
-
-/**
- * O interruptor da facturação electrónica de uma escola (desligado por omissão). Desligar não apaga os dados fiscais já
- * gravados: só deixam de se ver e de se mudar. Fica na auditoria da escola, para o director saber quem o mudou.
- */
-export class LigarFacturacao extends CasoDeUsoPlataforma {
-  async executar(u, id, { ligada }) {
-    return this.repositorio.emTransaccao(async (uow, eventos) => {
-      const antes = await uow.facturacaoDaEscola(id);
-      if (!antes) throw naoEncontrado('Escola');
-      if (antes.ligada !== ligada) {
-        await uow.ligarFacturacao(id, ligada);
-        eventos.registar(new DadosAlterados({ id: u.id, escolaId: id }, {
-          entidade: 'escola', entidadeId: id, accao: ligada ? 'ligar_facturacao' : 'desligar_facturacao', antes, depois: { ligada },
-        }));
-      }
-      return { escolaId: id, facturacaoElectronica: ligada };
-    });
-  }
-}

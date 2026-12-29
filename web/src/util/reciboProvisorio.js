@@ -11,9 +11,8 @@ export const codigoProvisorio = (chave) => `P-${String(chave ?? '').replace(/-/g
  *   o pagamento na fila
  * @param {Array<{ id: string, descricao: string, valor: number, multaPrevista?: number, vencimento?: string }>} cobrancas
  *   as cobranças da ficha guardada
- * O último argumento traz os nomes e se a escola factura pelo PJschool: aí o recibo diz que não serve de factura.
  */
-export function dadosReciboProvisorio(item, cobrancas, { escola = '', aluno = '', numeroProcesso = '', operador = '', naoServeDeFactura = false } = {}) {
+export function dadosReciboProvisorio(item, cobrancas, { escola = '', aluno = '', numeroProcesso = '', operador = '' } = {}) {
   const corpo = item?.corpo ?? {};
   const data = corpo.dataPagamento ?? new Date(item?.criadoEm ?? Date.now()).toISOString().slice(0, 10);
   const porId = new Map((cobrancas ?? []).map((c) => [c.id, c]));
@@ -26,7 +25,7 @@ export function dadosReciboProvisorio(item, cobrancas, { escola = '', aluno = ''
   const conhecido = itens.every((i) => i.valor !== null);
   return {
     codigo: codigoProvisorio(item?.id),
-    escola, aluno, numeroProcesso, operador, naoServeDeFactura,
+    escola, aluno, numeroProcesso, operador,
     data, metodo: corpo.metodo ?? '', referencia: corpo.referencia ?? '',
     registadoEm: item?.criadoEm ?? Date.now(),
     itens,

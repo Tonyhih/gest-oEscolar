@@ -29,7 +29,6 @@
 | Distribuição e autorizações | `/distribuicao`, `/escola/autorizacao-turmas`, `/utilizadores/importar` | RF101–RF103 |
 | Documentos | mini-pauta, termo, certificados (prévia e rascunho), declarações, histórico escolar, reimpressão | RF46–RF48, RF55, RF56 |
 | Pagamentos | `/financas/rubricas` (+ `/gerar`), `/alunos/:id/financas`, `…/cobrancas`, `…/pagamentos`, `/pagamentos/:id/recibo`, anulações, `/financas/dividas`, `/financas/resumo` | RF57–RF62 |
-| Facturação electrónica (em preparação) | `/facturacao/dados-fiscais`, `/facturacao/estabelecimentos`, `/facturacao/rubricas`, `/facturacao/chave`, `/facturacao/facturas/:id`, `/facturacao/facturas/:id/impressoes`, `/facturacao/facturas/:id/notas-credito`, `/facturacao/facturas/:id/substituir`, `/facturacao/acompanhamento`, `/facturacao/series`, `/facturacao/contingencias/:id/avisada`, `/facturacao/diferencas/:id/vista`, `/facturacao/diferencas/:id/recusa`, `/facturacao/pagamentos/:id/facturar`, `/facturacao/adiantamentos/:id/facturar`, `/portal/facturas/:id/impressoes`, `/plataforma/escolas/:id/facturacao` | RF106, RF107, RF110, RF112 a RF119 |
 | Portal | `/portal/educandos`, `/portal/alunos/:id`, `/portal/pagamentos/:id/recibo`, `/portal/avisos` | RF51, RF54, RF63, RF66, RF67 |
 | Auditoria | `/auditoria` | RF39 |
 | Estágio e TFC (13.ª) | `/estagios`, `/estagios/:id`, `/estagios/:id/tfc` | RF40–RF43 |
@@ -38,92 +37,6 @@
 **Avisos:** criam-se na mesma transacção da acção que os origina (publicar, registar faltas, pagar, anular). A chave de cada aviso (por exemplo `recibo:<id>`) impede repetições. Os avisos de propina em atraso criam-se quando o portal é aberto, porque não há uma acção que os origine.
 
 **Pagamentos:** os valores são `numeric(12,2)` na base de dados e as contas fazem-se em cêntimos inteiros no JavaScript. O número do recibo é atribuído com a linha da escola bloqueada (`FOR UPDATE`), para dois pagamentos ao mesmo tempo não terem o mesmo número.
-
-**Factura-recibo (em preparação):** `RegistarPagamento` confirma a factura antes de gravar o pagamento e emite-a no fim, na mesma transacção (`aplicacao/facturacao/FacturacaoDosPagamentos.js`). Os bloqueios seguem sempre esta ordem: cobranças, rubricas, dados fiscais, estabelecimento, escola, séries (a de facturas-recibo antes da de adiantamento, e as duas antes da de notas de crédito). Os ecrãs do director bloqueiam o que mudam e só depois a escola; ao contrário, os dois podiam travar-se.
-
-**Regras das escolas (em preparação):**
-
-- **Dividir um pagamento** (`FacturaDoPagamento.dividir`): o que já se prestou e as multas vão na factura-recibo; os meses por começar, na de adiantamento (FA). Um papel é um só, e regista-se numa factura-recibo com tudo.
-- **Regularizar** (`RegularizacaoDeAdiantamentos`): segura o pagamento e depois bloqueia a FA, pela ordem de quem o anula. Emite a factura-recibo de cada mês que começou e a nota de crédito que o abate (Decreto Presidencial 71/25, artigo 8.º, n.º 10). Só com a FA já válida na AGT. Corre no enviador, de hora a hora, e no pedido do director. Uma factura de um mês que a AGT rejeite substitui-se à mão, como as outras. A família vê-a no portal, mas não recebe um aviso por cada mês.
-- **Por facturar:** só com a emissão parada. `PrazoDeFacturacao` conta 5 dias úteis sem os feriados, por isso pode avisar cedo, nunca tarde. A factura leva a data do dia e a linha a do pagamento.
-- **O que não está confirmado** está em `RegrasFiscais` (domínio) e em `fiscal_escolas`. A primeira opção de cada regra é a que vale por omissão. Uma FR com vários meses (`adiantados = factura_recibo`) é uma pergunta por responder à AGT.
-- **Cabinda:** a região que vai para a AGT sai da taxa da linha (1% ou 2%: `AO-CAB`). Não se distinguem os bens do Anexo III do Código do IVA, que não têm a taxa reduzida.
-- **Data do papel** (`papel_data = papel`): só no ano em curso, porque as séries do ano anterior já fecharam, e nunca antes da adesão. A série do papel é a única em que as datas podem andar para trás.
-- **Relatórios** (`RepositorioTesouraria`): somam-se movimentos. Um pagamento conta no dia em que se recebeu e uma nota de crédito no dia dela, a abater. A factura e a nota que regularizam um adiantamento não contam: o dinheiro já tinha entrado.
-
-**Facturas que ninguém pode alterar (em preparação):** a factura grava-se com as linhas e fecha-se logo, ainda com a série bloqueada: `FechoDoDocumento` lê o que ficou na base, tira-lhe o SHA-256 junto com o resumo da factura anterior da série e guarda os dois. Daí em diante os gatilhos da migração 065 só deixam avançar o estado. Como quem é dono das tabelas pode desligar um gatilho, `VerificarFacturas` refaz as contas todas:
-
-- **Comando:** `npm run verificar-facturas` (ou `node scripts/verificar-facturas.js` no contentor da API), com o `DATABASE_URL` da API. Passa por todas as escolas com séries, mesmo com o módulo desligado. Sai com 0 se estiver tudo certo, 1 se não conseguiu verificar alguma e 2 se alguma tiver alterações. O enviador corre-a todos os dias, na primeira volta depois das 2 da manhã de Angola, só para as escolas ainda por verificar nesse dia (decisão de 27 dez 2026). Enquanto ele não estiver ligado no servidor, corre à mão.
-- **O que encontra:** um documento alterado, uma assinatura que não é da chave da escola ou não corresponde ao documento, uma cadeia refeita (compara com o último resumo que a verificação anterior viu), um número em falta, um número a mais.
-- **O que acontece:** o resultado fica em `fiscal_verificacoes`. Com um problema, a emissão da escola pára e os pagamentos ficam em `fiscal_por_facturar` com o motivo `emissao_parada`. Volta quando outra verificação passar, o que obriga a repor o que foi mudado (a partir de uma cópia de segurança); não há botão para ignorar.
-- **O que não cobre:** quem tiver acesso total à base pode alterar a última factura e refazer-lhe o resumo antes da verificação seguinte. Numa já assinada, a assinatura denuncia-o, porque a base não chega para assinar outra vez, a menos que troquem também a chave pública guardada; só a cópia na AGT fecha isso, quando o enviador falar com ela. A assinatura cobre os oito campos da AGT (número, NIF, tipo, data, cliente e totais), não as linhas. O estado do documento não entra no resumo, porque muda.
-- **Uma coluna nova** em `fiscal_documentos` ou `fiscal_linhas` fica protegida pelo gatilho sem mais nada; um teste obriga a decidir se entra no resumo (`dominio/facturacao/ConteudoFiscal.js`).
-
-**Chaves e assinatura (em preparação):** cada escola assina com a chave privada que a AGT lhe deu. Quem a tiver pode facturar em nome da escola, por isso há dois lados que nunca se juntam:
-
-- **A API só sabe guardar.** `GuardarChave` lê a chave colada (`infra/facturacao/ChavePrivada.js`), cifra-a com `CofreFechado` e grava-a em `fiscal_chaves`. O cofre fechado só tem a chave pública do cofre: nem com a base inteira se volta a obter a chave. O envelope está preso à escola, ao NIF e ao ambiente, e copiado para outra escola não abre. A chave passa uma vez pela memória do processo, no pedido em que é guardada; não vai para a auditoria (só a impressão digital), para os registos nem para as mensagens de erro.
-- **O enviador assina** (`aplicacao/facturacao/envio/AssinarDocumentos.js`), com um `CofreAberto`. Reserva os documentos por assinar (`FOR UPDATE SKIP LOCKED`), refaz o resumo de cada um, assina e passa-o a `por_enviar`. Um documento alterado não se assina. Nada do que a API carrega chega a este código, e há um teste que segue os `import` e o confirma. Enquanto o enviador não estiver ligado, as facturas ficam `por_assinar`.
-- **Formato** (`infra/facturacao/jws.js`, `camposAgt.js`): JWS compacto com RS256, como manda a documentação da AGT, versão 2 (Portal do Parceiro, «Estrutura das Assinaturas Digitais», lida a 27 dez 2026). O cabeçalho leva `typ: JWT`; os exemplos da AGT trazem `JOSE`, e muda-se em `Assinador`. O limite de 256 caracteres que uma tabela da AGT indica contradiz o texto e o exemplo dela, e não se aplica.
-- **Trocar a chave:** gerar chaves novas no portal da AGT inutiliza as antigas. Guardar a nova termina a anterior e pára o que estava assinado e fora de um envio; o enviador assina-o outra vez. O que já foi enviado, ou pode ter sido, fica como está.
-- **Em ensaio** (`simulado`), a chave não vem da AGT: o enviador cria uma por NIF. Uma chave verdadeira é recusada, para nenhum ensaio sair assinado com ela.
-
-| Variável | Onde | Para quê |
-|---|---|---|
-| `FACTURACAO_COFRE_PUBLICA` | API | A chave pública do cofre (RSA de 3072 bits ou mais), numa linha de base64. Sem ela, a API não aceita chaves de escolas |
-| `FACTURACAO_COFRE_PRIVADA` | **Só no enviador**, com cópia fora do servidor | Abre as chaves das escolas. Perdê-la obriga todas as escolas a guardar a chave outra vez |
-| `FACTURACAO_PROGRAMA_PRIVADA` | **Só no enviador** | A chave do produtor, com que se assina a identificação do programa |
-
-| `FACTURACAO_PROGRAMA_NOME`, `FACTURACAO_PROGRAMA_VALIDACAO` | Enviador e API | O nome e o número de validação com que o programa está registado na AGT. Na API vão no rodapé das facturas: as duas ou nenhuma, e só fazem falta em produção |
-| `ENVIADOR_PAUSA_MS` | Enviador, opcional | Quanto descansa quando não há nada para fazer. Por omissão, 500 |
-
-A API recusa arrancar se encontrar uma das duas privadas no seu ambiente. Nenhuma destas variáveis está hoje no servidor.
-
-**Enviador (em preparação, desligado):** `src/enviador.js` é um processo à parte, com a imagem da API e outro comando (`npm run enviador`). Não atende pedidos. Tem sete trabalhos, cada um ao seu ritmo (`aplicacao/facturacao/envio/Enviador.js`): assinar, enviar, tratar das séries, facturar os meses adiantados que começaram, conferir com a AGT, verificar as facturas uma vez por dia e avisar das atrasadas. A AGT em baixo não atrasa as assinaturas, de que depende o PDF.
-
-- **A fila são os próprios documentos.** `PrepararEnvio` junta até 30 documentos `por_enviar` de um NIF, confere outra vez o resumo e a assinatura de cada um, e grava o pedido inteiro em `fiscal_envios` antes de alguém o entregar. O id do envio é o identificador único que a AGT recebe, e o corpo nunca muda.
-- **Entregar e perguntar** (`TratarEnvio`): reserva o envio por 2 minutos, larga a base de dados, fala com a AGT (30 s no máximo) e regista a resposta numa transacção (`RegistarResposta`). Quem perdeu a reserva não regista nada. Se cair a meio, a reserva passa e outro repete o mesmo pedido, que a AGT reconhece pelo identificador. Podem correr vários ao mesmo tempo.
-- **Esperas:** 5 s depois de falhar uma entrega e 10 s antes da primeira pergunta, a dobrar até 30 minutos. Só há um envio por entregar por NIF: com a AGT em baixo, as facturas novas juntam-se para o seguinte.
-- **Chave por provar:** enquanto a AGT não aceitar uma factura assinada com a chave, vai uma de cada vez. Uma chave errada gasta um número e não trinta.
-- **Recusas que não são culpa da factura:** abrem uma linha em `fiscal_paragens` e os documentos ficam `parado`, com o mesmo número. As da chave terminam sozinhas quando o director guarda outra. As outras (`adesao`, `programa`, `serie`, `tecnico`) resolvem-se fora do programa e depois corre-se `npm run retomar-envios -- <código da escola>`. A do programa pára todas as escolas; a da série, só essa série.
-- **Na dúvida não adivinha.** Uma resposta que não se percebe conta como não ter havido resposta. Um documento de que a AGT não falou continua `enviado` e volta-se a perguntar. Num «já registado» (E09) vale o que a AGT decidiu no pedido em que ele entrou.
-- **`LigacaoAgt`** (Adapter, `infra/facturacao/agt/`) é a única que conhece os campos e os códigos da AGT (versão 2 da documentação, «Solicitar Registo de Documento» e «Obter Estado», lida a 27 dez 2026). Só existe `LigacaoAgtSimulada`, dentro do processo, para as escolas em `simulado`: nada sai para a internet, e um teste confirma que o código não conhece nenhum endereço da AGT. Nos ambientes `testes` e `producao` as facturas assinam-se e esperam. A ligação verdadeira precisa de ordem do responsável e da conta de parceiro.
-- **O simulador** (`LigacaoAgtSimulada` e `infra/facturacao/agt/simulador/`) responde como a documentação diz que a AGT responde. `ConferenciaAgt` confere a forma do pedido, as três assinaturas (programa, factura e pergunta), as linhas, os impostos, as somas e o NIF do cliente, com contas próprias (`contasAgt.js`): se usasse as do domínio, um erro nelas passava. As chaves públicas das escolas vêm da base de dados, porque não há portal onde as ir buscar. O que só a AGT sabe (se o NIF existe, a certificação, a série, a data de adesão) pede-se com uma ordem.
-  - **Ordens de ensaio**, só nos testes: `agt.ordens.rejeitar('E11').demorar(3).cairDepois('registarFactura')`. Há também `penalizar`, `recusar`, `cancelar`, `cairAntes`, `calar`, `repetir`, `esperar` e `seguinte`, e `cairTudo` (até a mandar voltar) e `negar` para as séries e as listas. Cada ordem gasta-se quando se cumpre. No enviador a correr ninguém as dá.
-  - **O que a AGT não esclarece** está em `regrasDaAgt.js`, cada ponto com o valor que nos parece mais provável. Quando ela responder, muda-se ali, e os testes que falharem dizem o que tem de mudar no resto.
-  - Não dá valor fiscal a nada: uma factura «válida» para ele continua `simulado` e a sair como «sem valor fiscal». Esquece tudo quando o processo reinicia.
-- **Diferença para o projecto:** o E06 é «data do pedido fora do período permitido» na documentação da AGT, e não «a escola não aderiu» (esse é o E28). Um pedido antigo faz-se de novo com a hora certa; se era recente, o relógio está errado e os envios param.
-- **Módulo desligado:** não há facturas novas, mas as já emitidas seguem até ao fim, porque a lei as obriga a chegar à AGT.
-- **Registos:** só o código da escola, os números das facturas e os códigos de erro. Um aviso às 2 horas sem resposta e outro, «URGENTE», às 12. Ficam nos registos do contentor, para a equipa. O director vê o mesmo no ecrã dele, que não depende do enviador.
-- **Custo:** pergunta à base de dados de meio em meio segundo, por isso o Neon deixa de adormecer enquanto o enviador estiver ligado.
-
-**Factura em papel (em preparação):** `ImprimirFactura` (`aplicacao/facturacao/impressao/`) dá o PDF em A4 ou em talão de 80 mm. `ImpressaoFiscal` (domínio) decide o que o papel diz e `pdf/documentos/factura.js` só desenha.
-
-- **Original e 2.ª via:** imprimir é um `POST`, porque gasta o original. O PDF faz-se primeiro e só depois se regista em `fiscal_impressoes`: se ele falhar, o original não se perde. Dois pedidos ao mesmo tempo dão um original e uma 2.ª via. O registo quer dizer que o PDF saiu do servidor, não que alguém o imprimiu.
-- **Quando sai:** depois de assinada. Enquanto o enviador não estiver ligado no servidor, as facturas ficam `por_assinar` e não há PDF.
-- **Antes de imprimir** refaz o resumo e confere a assinatura. Funciona com o módulo desligado, para as facturas já emitidas.
-- **Código QR** (`pdf/qr.js`, `infra/facturacao/consultaAgt.js`): o endereço da consulta no Quiosque da AGT, com o NIF e o número, na menor versão em que cabe, correcção M, desenhado em vectores. O decreto manda a versão 4, onde só cabem 62 caracteres, e o endereço tem mais de 100. Falta o logótipo da AGT ao centro, que ela tem de fornecer.
-- **Rodapé:** os caracteres 1, 11, 21 e 31 da assinatura e o programa. É a regra do regime antigo, por confirmar. «Processado por programa validado» só em produção.
-
-**Anular e corrigir (em preparação):** `CorreccaoDeDocumentos` (`aplicacao/facturacao/`) emite as notas de crédito e os documentos que ficam no lugar de um rejeitado, com a mesma `EmissaoFiscal` das facturas: número, resumo, assinatura e envio são os de qualquer documento.
-
-- **Anular um pagamento** (`financas/Anulacoes.js`): sem factura, ou com uma que a AGT recusou, é como antes. Com facturas válidas, sai na mesma transacção uma nota de crédito por cada uma, pelo que ainda vale. Se alguma, ou uma nota dela, ainda espera resposta, recusa, porque não se sabe o que há para desfazer. Uma factura de ensaio, de quando a escola experimentava, não prende o pagamento.
-- **A factura só passa a `anulado` quando a AGT aceita a nota.** Se a recusar, a factura continua válida e a nota aparece ao director, que emite outra.
-- **Devolver parte** é por linha da factura, com o IVA dentro. O que falta devolver de cada linha conta-se das notas que não foram recusadas. Não muda o pagamento nem as cobranças: espera pelo contabilista. Devolver tudo de uma vez recusa-se, porque isso é anular.
-- **Substituir** refaz as linhas com as rubricas de hoje, porque o erro podia ser delas, e confere que o total é o do pagamento.
-- **Pedidos ao mesmo tempo:** cada caso de uso bloqueia primeiro a factura e só depois pergunta o que já existe. A base de dados confere tudo outra vez (migração 069).
-- **Ecrã do director** (`AcompanharFacturas`): lê o estado na altura, sem guardar avisos. `infra/facturacao/explicacaoAgt.js` traduz os códigos da AGT e diz de quem é o passo seguinte.
-- **Por confirmar na AGT:** se `debitAmount` se arredonda para cima ou se corta (a documentação diz as duas coisas; cortamos), e com que código recusa um `rejectedDocumentNo` errado. Estão em `regrasDaAgt.js`.
-
-**Falhas, passagem de ano e cópias repostas (em preparação):** a base de tudo é `SituacaoDaEmissao` (domínio), que diz se a escola pode emitir e se é em contingência. A emissão pergunta-lhe antes de cada documento, por isso não depende de o enviador estar a trabalhar.
-
-- **Séries** (`PedirPrimeirasSeries`, `envio/PedirSeries.js`): `SeriesNecessarias` diz quais fazem falta, e cada uma que falta é uma linha em `fiscal_pedidos_series`. Um pedido sem resposta repete-se igual; um recusado espera um dia ou pelo director. Se a escola trocou de chave com o pedido a caminho, a recusa não conta e repete-se logo. Quando faltam 500 números, ou um quinto se a série for pequena, pede-se a seguinte, que entra ao serviço depois do último número. Não se estende uma série, porque a AGT fala nisso mas não diz como.
-- **Contingência:** começa quando a AGT não recebe facturas há uma hora, com um envio a falhar, e acaba na primeira entrega a que ela responde. Uma recusa é uma resposta, não uma falha. Sem série de contingência, continua-se na normal.
-- **60 dias:** contam-se só enquanto há facturas à espera e a AGT não responde a nada. Uma escola parada nas férias não está sem comunicar.
-- **Papel e duplicados** (`facturaAnterior` ao registar um pagamento): o documento leva a data do servidor, ou a do papel se a escola o escolher (`RegrasFiscais`), e a nota «Regista a factura em papel, série A n.º 17, de 04/02/2027», com o número da autorização da AGT. Só há esta escolha no ecrã quando a escola tem a série.
-- **Cópia reposta** (`RegistarReposicao`, `envio/ConfirmarReposicao.js`): o procedimento está em docs/10-vps-hostinger.md, secção 3-B. `ConfirmarReposicao` percorre as listas da AGT, guarda em `fiscal_recuperados` o que ela tem e nós não, e só então fecha as séries. A emissão abre quando chegarem as novas.
-- **Conferência** (`envio/ConferirDia.js`): depois das 4 da manhã, porque as facturas da véspera já tiveram tempo de chegar. Se a AGT tiver números à frente dos nossos, foi porque se repôs uma cópia sem o dizer: fecha a emissão e confirma como se fosse registada. Nas escolas com o mesmo NIF, as séries das outras ficam de fora.
-- **Ordem dos bloqueios:** a chave antes dos documentos, também ao assinar; os dados fiscais antes dos pedidos de séries, e estes antes das séries. `tests/bd/` corre-o em PostgreSQL com três enviadores e oito caixas.
-- **Por confirmar na AGT:** quanto tempo de falha basta para a contingência, como se informa a AGT dela, se dá duas séries de contingência do mesmo tipo e ano (usamos uma para o papel) e que data leva a factura que regista um papel.
 
 **Estágio e TFC:** só na 13.ª classe e um por matrícula. A nota do estágio e o TFC são da coordenação (a secretaria regista o estágio). A nota da defesa exige a data da defesa.
 
