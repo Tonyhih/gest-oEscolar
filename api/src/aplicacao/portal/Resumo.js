@@ -1,5 +1,6 @@
 import { camel } from '../../util/sql.js';
 import { Portal } from '../../dominio/portal/index.js';
+import { SituacaoDaFactura } from '../../dominio/facturacao/index.js';
 import { CasoDeUsoPortal } from './CasoDeUsoPortal.js';
 
 /** Os alunos que a conta vê: os educandos do encarregado, ou o próprio aluno. */
@@ -45,7 +46,8 @@ export class ResumoAluno extends CasoDeUsoPortal {
       totais: f.totais,
       pendentes: f.cobrancas.filter((x) => x.estado === 'pendente'),
       pagamentos: f.pagamentos.filter((p) => p.estado === 'valido').slice(0, 12)
-        .map(({ id, numeroTexto, dataPagamento, valorTotal, itens }) => ({ id, numeroTexto, dataPagamento, valorTotal, itens })),
+        .map(({ id, numeroTexto, dataPagamento, valorTotal, itens, facturacao }) => ({ id, numeroTexto, dataPagamento, valorTotal, itens,
+          ...(facturacao ? { facturacao: SituacaoDaFactura.paraFora(facturacao) } : {}) })),
     };
     return r;
   }

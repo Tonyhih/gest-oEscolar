@@ -6,18 +6,19 @@ const SQL_CONTA = `SELECT u.id, u.perfil, u.nome_utilizador, u.palavra_passe_has
 
 const SQL_UTILIZADOR = `SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.escola_id, u.estado, u.trocar_palavra_passe, u.sessao_versao,
             u.nome_utilizador, u.senha_gerida, u.email_confirmado_em,
-            e.nome AS escola_nome, e.estado AS escola_estado, p.id AS professor_id,
+            e.nome AS escola_nome, e.estado AS escola_estado, coalesce(f.activa, false) AS facturacao, p.id AS professor_id,
             coalesce((SELECT array_agg(t.id::text) FROM turmas t WHERE t.director_turma_id = p.id), '{}'::text[])
               AS turmas_dirigidas
      FROM utilizadores u
      LEFT JOIN escolas e     ON e.id = u.escola_id
+     LEFT JOIN facturacao_escolas f ON f.escola_id = e.id
      LEFT JOIN professores p ON p.utilizador_id = u.id
      WHERE u.id = $1`;
 
 /** A linha da base de dados como o utilizador da sessão (`req.utilizador`). */
 const comoUtilizador = (r) => ({
   id: r.id, nome: r.nome, email: r.email, telefone: r.telefone, perfil: r.perfil, estado: r.estado,
-  escolaId: r.escola_id, escola: r.escola_id ? { id: r.escola_id, nome: r.escola_nome, estado: r.escola_estado } : null,
+  escolaId: r.escola_id, escola: r.escola_id ? { id: r.escola_id, nome: r.escola_nome, estado: r.escola_estado, facturacao: r.facturacao } : null,
   professorId: r.professor_id, turmasDirigidas: r.turmas_dirigidas, trocarPalavraPasse: r.trocar_palavra_passe,
   sessaoVersao: r.sessao_versao, nomeUtilizador: r.nome_utilizador, senhaGerida: r.senha_gerida,
   emailConfirmado: Boolean(r.email_confirmado_em),

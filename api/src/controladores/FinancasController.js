@@ -38,11 +38,13 @@ export class FinancasController {
   pagar = async (req, res) => {
     const { params, body } = req.dados;
     res.status(201).json(V.pagamento(await this.#casos(req.bd).registarPagamento.executar(req.utilizador, { alunoId: params.id, ...body })));
+    req.app?.locals.facturacao?.acordar(); // já gravado: o pedido de factura segue por trás
   };
 
   anularPagamento = async (req, res) => {
     const { params, body } = req.dados;
     res.json(await this.#casos(req.bd).anularPagamento.executar(req.utilizador, { id: params.id, ...body }));
+    req.app?.locals.facturacao?.acordar();
   };
 
   anularCobranca = async (req, res) => {

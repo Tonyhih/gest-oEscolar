@@ -57,6 +57,10 @@ export const escola = comLocalOficial(z.object({
   ciclos: z.array(z.enum(['primario', 'i_ciclo', 'ii_ciclo_geral', 'ii_ciclo_tecnico'])).min(1),
 }));
 // Nome da escola registada (corrigir ou actualizar, administração da plataforma)
+// Facturação pela PJ Facturação (RF122)
+export const interruptorFacturacao = z.object({ activa: z.boolean() }).strict();
+export const codigoFacturacao = z.object({ codigo: texto(8, 20) }).strict();
+export const estabelecimentoFacturacao = z.object({ estabelecimento: uuid }).strict();
 export const nomeEscola = z.object({ nome: texto(3) }).strict();
 export const localEscola = comLocalOficial(z.object({ provincia: texto(2, 60), municipio: texto(2, 60) }).strict());
 // Logótipo já reduzido no navegador, como «data:image/png;base64,...» (o serviço confirma o tipo e o tamanho)

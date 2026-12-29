@@ -118,6 +118,7 @@ function financasFalsas({ cobrancas = [cobranca()], pagamento = {} } = {}) {
   const publicador = criarPublicador({
     registarAuditoria: async (c, autor, r) => registo.auditoria.push({ executor: c, ...r }),
     notificador: (c) => ({ recibo: async (_e, d) => registo.avisos.push(d) }),
+    pedidos: () => ({ registado: async () => {}, anulado: async () => {} }), // a facturação tem os seus testes
   });
   const uow = {
     cliente: 'cliente-da-transaccao',

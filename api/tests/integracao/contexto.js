@@ -21,7 +21,7 @@ export const mesLectivo = (k) => `${CAL.mes(k).nome} ${CAL.mes(k).ano}`;
  * Devolve helpers para pedidos autenticados.
  */
 export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
-  limiteGeral = { limite: 1e6, janelaMs: 60000 }, limiteCaros = { limite: 1e6, janelaMs: 60000 } } = {}) {
+  limiteGeral = { limite: 1e6, janelaMs: 60000 }, limiteCaros = { limite: 1e6, janelaMs: 60000 }, facturacao = null } = {}) {
   const pglite = new PGlite({ parsers: { 1700: (v) => (v === null ? null : Number(v)), 1082: (v) => v } });
   await aplicarMigracoes(pglite);
   await pglite.query('BEGIN');
@@ -45,14 +45,16 @@ export async function criarContexto({ limiteLogin = 1000, demonstracao = false,
     limitePedidos: limiteLogin,
     limiteGeral,
     limiteCaros,
+    facturacao, // a PJ Facturação (RF122): null, como num servidor sem ela
   };
   let app = criarApp({ bd: bdApp, config });
+  const { facturacao: trabalho } = app.locals;
   // F0.3: com MEDIR_AUDITORIA, regista que escritas acrescentam linhas à auditoria (medir-auditoria.js)
   if (process.env.MEDIR_AUDITORIA) app = medirAuditoria(app, pglite, process.env.MEDIR_AUDITORIA);
   const tokens = new Map();
 
   const ctx = {
-    app, bd, bdApp, config,
+    app, bd, bdApp, config, facturacao: trabalho,
     /** Faz login (com cache) e devolve o token. */
     async token(email, palavraPasse = PALAVRA_PASSE) {
       if (!tokens.has(email)) {

@@ -15,5 +15,7 @@
   "POST /cursos": "possível falha: services/estrutura.js criarCurso não chama registar()",
   "PATCH /cursos/:id": "possível falha: services/estrutura.js actualizarCurso não chama registar()",
   "POST /disciplinas": "possível falha: services/estrutura.js criarDisciplina não chama registar()",
-  "POST /encarregados": "possível falha: services/pessoas.js criarEncarregado não chama registar()"
+  "POST /encarregados": "possível falha: services/pessoas.js criarEncarregado não chama registar()",
+  "POST /facturacao/avisos": "esperado: a PJ Facturação só avisa que há novidades; não há uma pessoa nem se altera nada no pedido",
+  "POST /facturacao/tentar": "esperado: repete já pedidos que se iam repetir sozinhos; cada um fica com o seu resultado em facturacao_pedidos"
 }

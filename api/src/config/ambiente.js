@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { lerPrivada, lerPublica } from '../infra/facturacao/assinatura.js';
+
+/** As variáveis da PJ Facturação. */
+const PJF = ['PJF_ENDERECO', 'PJF_PROGRAMA', 'PJF_PRIVADA', 'PJF_AVISOS_PUBLICA'];
+/** Vazio (o Compose passa "" quando não há valor) conta como não definido. */
+const opcional = (tipo) => z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), tipo.optional());
+const serve = (ler) => (chave) => { try { ler(chave); return true; } catch { return false; } };
 
 const esquema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -14,8 +21,16 @@ const esquema = z.object({
   // Vazio (o Compose passa "" quando não há valor) conta como não definido
   RESEND_API_KEY: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
   EMAIL_REMETENTE: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().default('PJschool <nao-responder@mail.pjschool.tech>')),
+  // PJ Facturação, o programa que emite as facturas (RF122). As quatro ou nenhuma: sem elas não se fala com ela
+  PJF_ENDERECO: opcional(z.string().trim().url()),
+  PJF_PROGRAMA: opcional(z.string().trim().uuid()),
+  PJF_PRIVADA: opcional(z.string().trim().refine(serve(lerPrivada), 'não é uma chave Ed25519 (PKCS8 em base64)')),
+  PJF_AVISOS_PUBLICA: opcional(z.string().trim().refine(serve(lerPublica), 'não é uma chave Ed25519 (SPKI em base64)')),
   // Endereço do front-end usado nas ligações dos emails (por omissão, a primeira origem de CORS_ORIGENS)
   APP_URL: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().url().optional()),
+}).superRefine((e, ctx) => {
+  const faltam = PJF.filter((c) => !e[c]);
+  if (faltam.length && faltam.length < PJF.length) ctx.addIssue({ code: 'custom', path: [faltam[0]], message: `falta (com a PJ Facturação são precisas as quatro: ${PJF.join(', ')})` });
 });
 
 // Segredos que estão no repositório (exemplo e testes): em produção seriam conhecidos de toda a gente
@@ -36,6 +51,7 @@ export function problemasProducao(e) {
   }
   if (origens.some((o) => o.startsWith('http://'))) problemas.push('CORS_ORIGENS: use endereços https://');
   if (e.APP_URL && !e.APP_URL.startsWith('https://')) problemas.push('APP_URL: use um endereço https://');
+  if (e.PJF_ENDERECO && !e.PJF_ENDERECO.startsWith('https://')) problemas.push('PJF_ENDERECO: use um endereço https://');
   return problemas;
 }
 
@@ -61,6 +77,7 @@ export function lerAmbiente(env = process.env) {
     // Só origens (esquema + domínio + porta), sem caminho
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     email: { chave: e.RESEND_API_KEY || null, remetente: e.EMAIL_REMETENTE },
+    facturacao: e.PJF_ENDERECO ? { endereco: e.PJF_ENDERECO, programa: e.PJF_PROGRAMA, privada: e.PJF_PRIVADA, avisosPublica: e.PJF_AVISOS_PUBLICA } : null,
     urlApp: (e.APP_URL ?? e.CORS_ORIGENS.split(',')[0].trim()).replace(/\/+$/, ''),
     // Tentativas falhadas por IP em 15 min, somando login, activação e recuperação. Muitas famílias e escolas
     // saem para a Internet pelo mesmo IP (rede da escola, rede móvel): o bloqueio fino é por conta,

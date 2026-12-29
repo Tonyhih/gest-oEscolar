@@ -11,14 +11,15 @@ import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
  *   pdf          { listaDevedores, relatorioFinanceiro, recibo }
  *   portal       { alunosPermitidos(u), exigirPropinasVisiveis(u) }  para o recibo no portal
  *   camel, relogio { hoje() }
+ *   facturas     { dosPagamentos(ids) }  as facturas do pagamento, para o recibo dizer o número (RF122)
  *
  * Auditoria (Fase 4, F4.2): o caso de uso publica o evento (repositorio.publicar) e o observador grava-o.
  *
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoTesouraria {
-  constructor({ repositorio, anos, cabecalho, pdf, portal, camel, relogio }) {
-    Object.assign(this, { repositorio, anos, cabecalho, pdf, portal, camel, relogio });
+  constructor({ repositorio, anos, cabecalho, pdf, portal, camel, relogio, facturas }) {
+    Object.assign(this, { repositorio, anos, cabecalho, pdf, portal, camel, relogio, facturas });
   }
 
   get consultas() { return this.repositorio.consultas; }
@@ -55,7 +56,10 @@ export class CasoDeUsoTesouraria {
     const c = this.consultas;
     const p = await c.pagamento(pagamentoId, u.escolaId);
     RelatorioFinanceiro.exigirPodeVerRecibo(u, p, permitidos);
-    return RelatorioFinanceiro.recibo(p, await c.itensDoPagamento(pagamentoId), await c.turmaDoAluno(p.aluno_id), await c.encarregadoPrincipal(p.aluno_id));
+    const recibo = RelatorioFinanceiro.recibo(p, await c.itensDoPagamento(pagamentoId), await c.turmaDoAluno(p.aluno_id), await c.encarregadoPrincipal(p.aluno_id));
+    const f = (await this.facturas?.dosPagamentos([pagamentoId]))?.get(pagamentoId);
+    const facturas = (f?.documentos ?? []).filter((d) => d.estado !== 'recusado').map((d) => d.numero);
+    return facturas.length ? { ...recibo, facturas } : recibo;
   }
 
   async reciboPdf(u, pagamentoId, permitidos) {

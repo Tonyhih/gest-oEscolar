@@ -4,9 +4,14 @@ import { CasoDeUsoPlataforma } from './CasoDeUsoPlataforma.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
 import { CodigoEscola } from '../../dominio/plataforma/index.js';
 
-/** RF01, RF04: escolas com totais agregados (sem dados pessoais). */
+/** RF01, RF04: escolas com totais agregados (sem dados pessoais). Com a PJ Facturação no servidor, também o interruptor de cada uma (RF122). */
 export class ListarEscolas extends CasoDeUsoPlataforma {
-  executar(filtros) { return this.consultas.escolas(filtros); }
+  async executar(filtros) {
+    const lista = await this.consultas.escolas(filtros);
+    if (!this.facturacao) return lista;
+    const activas = await this.facturacao.activas(lista.dados.map((e) => e.id));
+    return { ...lista, dados: lista.dados.map((e) => ({ ...e, facturacao: activas.has(e.id) })) };
+  }
 }
 
 /** RF01. O código não vem do formulário: é a sigla da província e o número seguinte dela (HLA-01). */

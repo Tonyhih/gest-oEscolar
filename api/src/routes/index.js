@@ -35,6 +35,7 @@ import { rotasEstrutura } from './estrutura.js';
 import { EstruturaController } from '../controladores/EstruturaController.js';
 import { rotasTurmas } from './turmas.js';
 import { rotasHorario } from './horario.js';
+import { rotasFacturacao } from './facturacao.js';
 import { TurmasController } from '../controladores/TurmasController.js';
 import { rotasDocumentos, rotaReimpressao } from './documentos.js';
 import { DocumentosController } from '../controladores/DocumentosController.js';
@@ -87,6 +88,8 @@ export function criarRotas(config) {
   rotasPlataforma(r, { AP, acessoRestrito, caro, logotipo: EC });
   // Cobrança: definições, preço por aluno, notas de cobrança e o registo de pago ou não pago
   rotasCobranca(r, { AP, caro });
+  // Facturação: a ligação de cada escola à PJ Facturação
+  rotasFacturacao(r, { AP, auth, caro });
 
   // ---------------------------------------------------------- Utilizadores da escola
   rotasUtilizadores(r, { auth, caro, apagar: AC.utilizador });

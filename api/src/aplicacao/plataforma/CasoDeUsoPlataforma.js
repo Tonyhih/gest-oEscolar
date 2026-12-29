@@ -23,6 +23,7 @@ export function lerPedidoAssinado(ficheiro) {
  *   cabecalho    { dadosEscola(bd, escolaId) }
  *   pdf          { pedidoPalavraPasseDirector(d) }
  *   relogio      { hoje() }
+ *   facturacao   { activas(ids) }  as escolas com o interruptor da facturação ligado; null sem a PJ Facturação (RF122)
  *
  * Auditoria (Fase 4, F4.2): os casos de uso registam o evento na unidade de trabalho (ou publicam-no com
  * repositorio.publicar, sem transacção) e o observador grava-o.
@@ -30,8 +31,8 @@ export function lerPedidoAssinado(ficheiro) {
  * Responsabilidade única: cada subclasse é uma operação. Inversão de dependências: sem SQL nem Express.
  */
 export class CasoDeUsoPlataforma {
-  constructor({ repositorio, ligacao, credenciais, tentativas, cabecalho, pdf, relogio }) {
-    Object.assign(this, { repositorio, ligacao, credenciais, tentativas, cabecalho, pdf, relogio });
+  constructor({ repositorio, ligacao, credenciais, tentativas, cabecalho, pdf, relogio, facturacao = null }) {
+    Object.assign(this, { repositorio, ligacao, credenciais, tentativas, cabecalho, pdf, relogio, facturacao });
   }
 
   get consultas() { return this.repositorio.consultas; }

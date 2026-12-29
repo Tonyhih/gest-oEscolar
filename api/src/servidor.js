@@ -13,6 +13,7 @@ const app = criarApp({ bd, config });
 
 const servidor = app.listen(config.porta, () => {
   console.log(`API à escuta em http://localhost:${config.porta}/api/v1`);
+  app.locals.facturacao?.iniciar();
 });
 
 // Com que utilizador a API está ligada à base de dados (sem mostrar a ligação nem a palavra-passe)
@@ -28,5 +29,5 @@ comContexto(bd, ContextoEscola.sistema(), administradoresPorTrocar).then((n) => 
 
 // Encerramento limpo (o Docker envia SIGTERM ao reiniciar): acaba os pedidos, os PDFs e a base de dados
 for (const sinal of ['SIGTERM', 'SIGINT']) {
-  process.on(sinal, () => servidor.close(() => fecharPoolPdf().then(() => bd.fechar()).then(() => process.exit(0))));
+  process.on(sinal, () => servidor.close(() => Promise.resolve(app.locals.facturacao?.parar()).then(() => fecharPoolPdf()).then(() => bd.fechar()).then(() => process.exit(0))));
 }

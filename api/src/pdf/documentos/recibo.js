@@ -40,6 +40,7 @@ export function recibo(d) {
   doc.font('Times-Roman').fontSize(11)
     .text(`Forma de pagamento: ${METODOS[d.metodo] ?? d.metodo}${d.referencia ? ` · Referência: ${d.referencia}` : ''}`, 50, doc.y, { width: larg })
     .text(`Data do pagamento: ${dataCurta(d.data)}`, { width: larg });
+  if (d.facturas?.length) doc.text(`${d.facturas.length > 1 ? 'Documentos fiscais' : 'Factura'}: ${d.facturas.join(', ')}`, { width: larg });
   if (d.anulado) doc.moveDown(0.5).font('Times-Bold').fillColor('#b00').text(`RECIBO ANULADO: ${d.anuladoMotivo}`, { width: larg }).fillColor('#000');
   const p = partesData(d.data);
   doc.moveDown(1).font('Times-Roman').text(`${d.escola.municipio ?? '__________'}, aos ${p.dia} de ${p.mes} de ${p.ano}.`, { width: larg });

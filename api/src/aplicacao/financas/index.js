@@ -8,6 +8,7 @@ import { alunosPermitidos, exigirPropinasVisiveis } from '../portal/partilhado.j
 import { geradorPdf } from '../../pdf/gerador.js';
 import { ApresentadorFinancas } from '../../vistas/financas/ApresentadorFinancas.js';
 import { camel } from '../../util/sql.js';
+import { ConsultasFacturacao } from '../../repositorios/RepositorioFacturacao.js';
 import { publicador } from '../observadores/index.js';
 import { ObterFichaFinanceira } from './ObterFichaFinanceira.js';
 import { GerarPropinas } from './GerarPropinas.js';
@@ -28,11 +29,15 @@ export {
 
 const relogio = { hoje: () => new Date().toISOString().slice(0, 10) };
 
+/** As facturas que a PJ Facturação passou por cada pagamento da escola. */
+const facturasDe = (ligacao) => ({ dosPagamentos: (ids) => ConsultasFacturacao.de(ligacao).dosPagamentos(ligacao.contexto.escolaId, ids) });
+
 export function dependenciasFinancas(ligacao) {
   return {
     // Os eventos das finanças vão para a auditoria (F4.2) e para o aviso do recibo (F4.3), pelos observadores
     repositorio: new RepositorioFinancas(ligacao, ligacao.contexto, { publicador }),
     relogio,
+    facturas: facturasDe(ligacao),
   };
 }
 
@@ -60,6 +65,7 @@ export function dependenciasTesouraria(ligacao) {
     portal: { alunosPermitidos: (u) => alunosPermitidos(ligacao, u), exigirPropinasVisiveis: (u) => exigirPropinasVisiveis(ligacao, u) },
     camel,
     relogio,
+    facturas: facturasDe(ligacao),
   };
 }
 

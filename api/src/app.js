@@ -5,6 +5,9 @@ import cors from 'cors';
 import { criarRotas } from './routes/index.js';
 import { ErroAplicacao, tratarErros } from './middleware/erros.js';
 import { configurarEmail } from './infra/email/index.js';
+import { configurarFacturacao } from './infra/facturacao/index.js';
+import { criarDespertador } from './aplicacao/facturacao/index.js';
+import { guardarCorpoDoAviso } from './middleware/avisoPJFacturacao.js';
 
 /**
  * Cria a aplicação Express sem a pôr à escuta (para os testes com Supertest).
@@ -16,6 +19,9 @@ export function criarApp({ bd, config }) {
   configurarEmail({ chave: config.email?.chave, remetente: config.email?.remetente, producao: config.producao,
     urlApp: config.urlApp ?? config.corsOrigens?.[0],
     mostrarNaConsola: !config.producao && process.env.NODE_ENV !== 'test' && !process.env.VITEST });
+  // A PJ Facturação: null sem as variáveis PJF_*. Só trabalha depois de iniciar() (servidor.js)
+  configurarFacturacao(config.facturacao);
+  app.locals.facturacao = criarDespertador(bd);
   if (config.producao) app.set('trust proxy', 1); // o Render está atrás de um proxy (IP real para o limite de login)
 
   app.disable('x-powered-by');
@@ -32,7 +38,7 @@ export function criarApp({ bd, config }) {
   }));
   // JSON até 100 KB. Aceitam mais só o pedido de redefinição da palavra-passe do director, que leva o pedido assinado
   // (PDF ou fotografia até 800 KB, em base64), e o horário, que leva as aulas de todas as turmas do ano
-  const jsonPequeno = express.json({ limit: '100kb' });
+  const jsonPequeno = express.json({ limit: '100kb', verify: guardarCorpoDoAviso });
   const jsonComAnexo = express.json({ limit: '1200kb' });
   const ROTA_COM_ANEXO = /^\/api\/v1\/(plataforma\/escolas\/[^/]+\/director\/palavra-passe|horario)\/?$/;
   app.use((req, res, next) => (ROTA_COM_ANEXO.test(req.path) ? jsonComAnexo : jsonPequeno)(req, res, next));

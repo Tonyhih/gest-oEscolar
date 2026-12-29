@@ -1,6 +1,8 @@
 // Casos de uso do administrador da plataforma (Fase 3): escolas, director e equipa, palavra-passe do director.
 // Raiz de composição do módulo; corre no contexto da plataforma (todas as escolas).
 import { RepositorioPlataforma } from '../../repositorios/RepositorioPlataforma.js';
+import { ConsultasFacturacao } from '../../repositorios/RepositorioFacturacao.js';
+import { pjFacturacao } from '../../infra/facturacao/index.js';
 import { publicador } from '../observadores/index.js';
 import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/credenciais.js';
 import { chaveEntrada, limparFalhas } from '../tentativas/index.js';
@@ -26,6 +28,7 @@ export function dependenciasPlataforma(ligacao) {
     tentativas: { chaveEntrada, limparFalhas },
     cabecalho: { dadosEscola },
     pdf: { pedidoPalavraPasseDirector: geradorPdf(ligacao).pedidoPalavraPasseDirector },
+    facturacao: pjFacturacao() ? ConsultasFacturacao.de(ligacao) : null,
     relogio: { hoje: () => new Date().toISOString().slice(0, 10) },
   };
 }
