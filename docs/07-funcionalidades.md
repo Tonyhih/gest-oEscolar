@@ -335,5 +335,6 @@ Os testes correm sozinhos no GitHub Actions a cada alteração.
 
 ## 7. O que ainda não faz
 
+- **Facturas** pela PJ Facturação (RF122): programadas e desligadas em todas as escolas ([11-pj-facturacao.md](11-pj-facturacao.md)).
 - **Pagamentos online** (Multicaixa Express, referências) e pagamentos parciais: os pagamentos registam-se na secretaria.
 - **Envio de avisos por email ou SMS:** por agora, os avisos ficam no portal.

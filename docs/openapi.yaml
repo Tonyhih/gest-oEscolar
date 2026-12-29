@@ -533,7 +533,7 @@ paths:
   /financas/rubricas/{id}:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     delete:
-      tags: [Finanças]
+      tags: [Pagamentos]
       summary: Apagar uma rubrica do preçário (RF100) – DE, SA
       description: 'Só se ainda não tiver cobranças geradas; com cobranças, 409 a sugerir desactivar. Fica na auditoria (accao «apagar»). Uma resposta 409 explica o que ainda usa o registo.'
       responses:
@@ -1899,6 +1899,85 @@ paths:
       responses:
         '204': { description: Retirado }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /plataforma/escolas/{id}/facturacao:
+    patch:
+      tags: [Plataforma]
+      summary: Ligar ou desligar a facturação de uma escola (RF122) – AP. Desligada, os pagamentos registam-se sem factura
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [activa], properties: { activa: { type: boolean } } } } }
+      responses:
+        '200': { description: '{ id, facturacao }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /facturacao:
+    get:
+      tags: [Pagamentos]
+      summary: A ligação da escola à PJ Facturação, o que falta e os pagamentos à espera (RF122) – DE
+      responses:
+        '200': { description: 'A página da facturação: { configurada, estado, ligadaEm, desligadaEm, empresa, situacao, falha, estabelecimento, estabelecimentos, conferencia, espera }' }
+  /facturacao/ligacao:
+    post:
+      tags: [Pagamentos]
+      summary: Ligar a escola com o código da PJ Facturação (RF122) – DE
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [codigo], properties: { codigo: { type: string, example: K7QF-2MXA } } } } }
+      responses:
+        '200': { description: 'A página da facturação: { configurada, estado, ligadaEm, desligadaEm, empresa, situacao, falha, estabelecimento, estabelecimentos, conferencia, espera }' }
+        '422': { $ref: '#/components/responses/Regra' }
+    patch:
+      tags: [Pagamentos]
+      summary: Escolher o estabelecimento em que se passam as facturas da escola (RF122) – DE
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [estabelecimento], properties: { estabelecimento: { $ref: '#/components/schemas/Uuid' } } } } }
+      responses:
+        '200': { description: 'A página da facturação: { configurada, estado, ligadaEm, desligadaEm, empresa, situacao, falha, estabelecimento, estabelecimentos, conferencia, espera }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    delete:
+      tags: [Pagamentos]
+      summary: Desligar a escola da PJ Facturação (RF122) – DE. As facturas já passadas ficam
+      responses:
+        '200': { description: 'A página da facturação: { configurada, estado, ligadaEm, desligadaEm, empresa, situacao, falha, estabelecimento, estabelecimentos, conferencia, espera }' }
+  /facturacao/tentar:
+    post:
+      tags: [Pagamentos]
+      summary: Repetir já os pedidos à espera (RF122) – DE
+      responses:
+        '200': { description: 'A página da facturação: { configurada, estado, ligadaEm, desligadaEm, empresa, situacao, falha, estabelecimento, estabelecimentos, conferencia, espera }' }
+  /facturacao/aviso:
+    get:
+      tags: [Pagamentos]
+      summary: Quantos pagamentos estão sem factura (RF122) – DE, SA, SE
+      responses:
+        '200': { description: '{ estado, porEnviar, atrasados }; atrasados: há mais de 3 dias' }
+  /facturacao/documentos/{id}/pdf:
+    get:
+      tags: [Pagamentos]
+      summary: Uma factura ou nota de crédito em PDF, feita pela PJ Facturação (RF122) – DE, SA, SE
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: PDF }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /portal/facturas/{id}/pdf:
+    get:
+      tags: [Pagamentos]
+      summary: O mesmo, para o encarregado e o aluno (RF122) – EE, AL. Só dos seus alunos
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: PDF }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /facturacao/avisos:
+    post:
+      tags: [Pagamentos]
+      summary: A PJ Facturação avisa que há novidades (RF122). Sem conta; assinado nos cabeçalhos PJF-Ligacao, PJF-Instante e PJF-Assinatura
+      security: []
+      responses:
+        '204': { description: Recebido }
+        '401': { description: Não é da PJ Facturação }
   /horario/pdf:
     get:
       tags: [Turmas e matrículas]

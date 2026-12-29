@@ -307,6 +307,20 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/professores/eu/horario` | PR | RF120 | 200 |
 | GET | `/portal/alunos/:id/horario` | EE, AL | RF120 | 200 |
 | PUT | `/horario` | DE, SP, SA | RF119 | 200 |
+
+### Facturação (PJ Facturação)
+| Método | Caminho | Perfis | RF | Respostas |
+|---|---|---|---|---|
+| PATCH | `/plataforma/escolas/:id/facturacao` | AP | RF122 | 200, 404 |
+| GET | `/facturacao` | DE | RF122 | 200, 403 |
+| POST | `/facturacao/ligacao` | DE | RF122 | 200, 409, 422 |
+| PATCH | `/facturacao/ligacao` | DE | RF122 | 200, 404, 409 |
+| DELETE | `/facturacao/ligacao` | DE | RF122 | 200, 409 |
+| POST | `/facturacao/tentar` | DE | RF122 | 200 |
+| GET | `/facturacao/aviso` | DE, SA, SE | RF122 | 200, 403 |
+| GET | `/facturacao/documentos/:id/pdf` | DE, SA, SE | RF122 | 200 (PDF), 404, 422 |
+| GET | `/portal/facturas/:id/pdf` | EE, AL | RF122 | 200 (PDF), 404, 422 |
+| POST | `/facturacao/avisos` | a PJ Facturação, com assinatura | RF122 | 204, 401 |
 | PUT | `/escola/autorizacao-turmas` | DE | RF102 | 200, 400 |
 | POST | `/utilizadores/importar` | DE | RF101 | 201 (criados e recusadas), 400 |
 
