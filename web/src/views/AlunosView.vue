@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { alunos as recursoAlunos } from '@/api/recursos/alunos.js';
 import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
@@ -46,6 +46,9 @@ function pesquisar() {
   espera = setTimeout(filtrar, 300);
 }
 onBeforeUnmount(() => clearTimeout(espera));
+// Quem abre um aluno logo depois de escrever ainda tem a pesquisa em espera: se ela corresse enquanto a ficha carrega,
+// o router.replace anulava a abertura e a página ficava na lista
+onBeforeRouteLeave(() => { clearTimeout(espera); espera = null; });
 watch(() => route.query, () => {
   if (route.name !== 'alunos' || espera) return;
   const novo = doEndereco();
