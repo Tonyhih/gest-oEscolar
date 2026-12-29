@@ -6,13 +6,13 @@ import { gerarHash, gerarPalavraPasseProvisoria } from '../../infra/seguranca/cr
 import { chaveEntrada, limparFalhas } from '../tentativas/index.js';
 import { dadosEscola } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
-import { ListarEscolas, CriarEscola, MudarEstadoEscola, MudarNomeEscola, MudarLocalEscola, LigarFacturacao } from './Escolas.js';
+import { ListarEscolas, CriarEscola, MudarEstadoEscola, MudarNomeEscola, MudarLocalEscola } from './Escolas.js';
 import {
   CriarDirector, EquipaDaEscola, MudarDirector, NotaPedidoPalavraPasse, RedefinirPalavraPasseDirector, ListarPedidosAssinados, ObterPedidoAssinado,
 } from './Direccao.js';
 
 export {
-  ListarEscolas, CriarEscola, MudarEstadoEscola, MudarNomeEscola, MudarLocalEscola, LigarFacturacao,
+  ListarEscolas, CriarEscola, MudarEstadoEscola, MudarNomeEscola, MudarLocalEscola,
   CriarDirector, EquipaDaEscola, MudarDirector, NotaPedidoPalavraPasse, RedefinirPalavraPasseDirector, ListarPedidosAssinados, ObterPedidoAssinado,
 };
 export { MAX_PEDIDO, lerPedidoAssinado } from './CasoDeUsoPlataforma.js';
@@ -40,7 +40,6 @@ export function casosDeUsoPlataforma(ligacao) {
     get actualizar() { return novo(MudarEstadoEscola); },
     get actualizarNome() { return novo(MudarNomeEscola); },
     get actualizarLocal() { return novo(MudarLocalEscola); },
-    get ligarFacturacao() { return novo(LigarFacturacao); },
     get criarDirector() { return novo(CriarDirector); },
     get equipa() { return novo(EquipaDaEscola); },
     get mudarDirector() { return novo(MudarDirector); },

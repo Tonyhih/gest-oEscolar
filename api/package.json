@@ -13,11 +13,7 @@
     "dev:memoria": "node scripts/dev-memoria.js",
     "migrar:producao": "node scripts/migrar.js",
     "criar-admin": "node scripts/criar-admin.js",
-    "primeiro-admin": "node scripts/primeiro-admin.js",
-    "verificar-facturas": "node scripts/verificar-facturas.js",
-    "enviador": "node src/enviador.js",
-    "retomar-envios": "node scripts/retomar-envios.js",
-    "registar-reposicao": "node scripts/registar-reposicao.js"
+    "primeiro-admin": "node scripts/primeiro-admin.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -28,7 +24,6 @@
     "jsonwebtoken": "^9.0.3",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
-    "qrcode-generator": "^2.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -56,7 +56,7 @@ export class Perfil {
   /** Página inicial deste perfil: 'escola', 'professor', 'plataforma', 'portal' ou null. */
   get vista() { return null; }
 
-  /** Blocos extra do início da escola ('resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos', 'facturasPorResolver'). */
+  /** Blocos extra do início da escola ('resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'). */
   blocos() { return []; }
 
   /** Páginas do front-end que este perfil abre (nomes das rotas de web/src/router/index.js). */

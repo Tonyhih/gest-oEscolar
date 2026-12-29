@@ -388,14 +388,6 @@ export const cobranca = z.object({ rubrica: uuid, descricao: texto(3, 200).optio
 export const pagamento = z.object({
   cobrancas: z.array(uuid).min(1).max(24), metodo: z.enum(['numerario', 'transferencia', 'multicaixa', 'deposito', 'outro']),
   referencia: texto(1, 60).optional(), dataPagamento: data.optional(),
-  // Só contam numa escola que factura pelo PJschool: onde foi e, se o encarregado o der, o NIF para a factura
-  estabelecimento: uuid.optional(), nifCliente: texto(10, 30).optional(),
-  // A factura que o cliente já tem: em papel (M), com a série, o número e a autorização do bloco, ou no duplicado (D), com o número completo
-  facturaAnterior: z.object({
-    origem: z.enum(['M', 'D']), serie: texto(1, 60).optional(), numero: texto(1, 80), data,
-    autorizacao: texto(1, 60).optional(),
-  }).refine((f) => f.origem === 'D' || f.serie, 'Indique a série que está no papel.')
-    .refine((f) => f.origem === 'D' || f.autorizacao, 'Indique o número da autorização da AGT que está no bloco.').optional(),
 });
 export const datasProvas = z.object({ npp: data.nullable().optional(), npt: data.nullable().optional() });
 export const queryBoletim = z.object({ trimestre: trimestre.optional() });

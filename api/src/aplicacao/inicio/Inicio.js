@@ -5,15 +5,14 @@ import { Inicio } from '../../dominio/inicio/index.js';
  *   repositorio  RepositorioInicio da ligação do pedido (consultas)
  *   turmas       { listar(u) }  as turmas que o utilizador vê no ano activo
  *   pedidos      { acesso(escolaId), documentos(escolaId) }  os pedidos por tratar
- *   facturas     (escolaId) => o que a AGT recusou ou ainda não recebeu, em números, ou null
  *   perfil       { blocos(u) }  os blocos extra do início para este perfil (Fase 2, F2.4)
  *   camel, hoje  a conversão das linhas e o dia de hoje (AAAA-MM-DD)
  *
  * Responsabilidade única: monta o início. Inversão de dependências: sem SQL nem Express.
  */
 export class InicioDaEscola {
-  constructor({ repositorio, turmas, pedidos, facturas, perfil, camel, hoje }) {
-    Object.assign(this, { repositorio, turmas, pedidos, facturas, perfil, camel, hoje });
+  constructor({ repositorio, turmas, pedidos, perfil, camel, hoje }) {
+    Object.assign(this, { repositorio, turmas, pedidos, perfil, camel, hoje });
   }
 
   async executar(u) {
@@ -34,10 +33,9 @@ export class InicioDaEscola {
       acesso: blocos.includes('pedidosAcesso') ? await this.pedidos.acesso(u.escolaId) : 0,
       documentos: blocos.includes('pedidosDocumentos') ? await this.pedidos.documentos(u.escolaId) : { pendentes: 0, prontos: 0 },
     };
-    const facturas = blocos.includes('facturasPorResolver') ? await this.facturas(u.escolaId) : null;
     return {
       anoLectivo: ano, trimestre, totais: Inicio.totais(lista, professores), turmas: lista,
-      pendencias: { ...Inicio.pendencias(lista, trimestre, pedidos), ...(facturas ? { facturas } : {}) }, financas,
+      pendencias: Inicio.pendencias(lista, trimestre, pedidos), financas,
     };
   }
 }

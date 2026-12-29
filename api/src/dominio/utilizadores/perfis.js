@@ -34,7 +34,6 @@ export class PerfilDirector extends PerfilEquipa {
       ...super.accoes(),
       // Só o director
       'utilizadores.gerir', 'auditoria.ver', 'anosLectivos.activar', 'escola.autorizarTurmas',
-      'facturacao.configurar',
       // Direcção pedagógica
       'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
@@ -47,7 +46,7 @@ export class PerfilDirector extends PerfilEquipa {
       'portal.darAcesso', 'pedidosAcesso.gerir', 'codigosAcesso.gerar',
     ];
   }
-  blocos() { return [...BLOCOS_SECRETARIA, 'facturasPorResolver']; }
+  blocos() { return BLOCOS_SECRETARIA; }
   paginas() {
     return [
       ...super.paginas(), 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal', 'matriculas',

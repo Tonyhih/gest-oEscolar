@@ -1,5 +1,5 @@
 import {
-  TrimestrePublicado, FaltasMarcadas, FaltaDisciplinarMarcada, PagamentoRegistado, PagamentoAnulado, FacturaCorrigida,
+  TrimestrePublicado, FaltasMarcadas, FaltaDisciplinarMarcada, PagamentoRegistado, PagamentoAnulado,
 } from '../../dominio/partilhado/eventos.js';
 
 /**
@@ -26,8 +26,7 @@ export class ObservadorAvisos {
       .subscrever(FaltasMarcadas, (evento, contexto) => this.faltasMarcadas(evento, contexto))
       .subscrever(FaltaDisciplinarMarcada, (evento, contexto) => this.faltaDisciplinar(evento, contexto))
       .subscrever(PagamentoRegistado, (evento, contexto) => this.reciboEmitido(evento, contexto))
-      .subscrever(PagamentoAnulado, (evento, contexto) => this.reciboAnulado(evento, contexto))
-      .subscrever(FacturaCorrigida, (evento, contexto) => this.facturaCorrigida(evento, contexto));
+      .subscrever(PagamentoAnulado, (evento, contexto) => this.reciboAnulado(evento, contexto));
   }
 
   /** O trimestre foi publicado: um aviso para cada aluno activo da turma. */
@@ -60,10 +59,5 @@ export class ObservadorAvisos {
   reciboAnulado(evento, { cliente }) {
     const { alunoId, pagamentoId, numeroTexto, motivo } = evento.dados;
     return this.#notificador(cliente).recibo(evento.escolaId, { alunoId, pagamentoId, numeroTexto, anulado: true, motivo });
-  }
-
-  /** Nota de crédito ou documento novo no lugar de um rejeitado: a família tem de o receber. */
-  facturaCorrigida(evento, { cliente }) {
-    return this.#notificador(cliente).facturaCorrigida(evento.escolaId, evento.dados);
   }
 }

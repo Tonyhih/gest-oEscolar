@@ -133,24 +133,6 @@ export class PagamentoAnulado extends EventoDominio {
   }
 }
 
-/**
- * A escola passou uma nota de crédito que devolve parte de uma factura, ou emitiu um documento no lugar de um que a AGT
- * rejeitou. Serve o aviso à família; a auditoria é a do DadosAlterados que o acompanha.
- */
-export class FacturaCorrigida extends EventoDominio {
-  static TIPO = 'FacturaCorrigida';
-
-  /**
-   * @param {{ id: string, escolaId?: string|null }} autor
-   * @param {{ alunoId: string, documentoId: string, numero: string, factura?: string|null, credito?: number|null, substitui?: string|null }} dados
-   *   factura e credito: só numa nota de crédito, a que ela rectifica e quanto devolve; substitui: o número do rejeitado
-   */
-  constructor(autor, { alunoId, documentoId, numero, factura = null, credito = null, substitui = null }) {
-    if (!alunoId || !documentoId || !numero) throw new TypeError('FacturaCorrigida precisa do aluno, do documento e do número.');
-    super(autor, { alunoId, documentoId, numero, factura, credito, substitui });
-  }
-}
-
 /** O professor registou as faltas de presença de uma aula (`matriculas` são os alunos que faltaram). */
 export class FaltasMarcadas extends EventoDominio {
   static TIPO = 'FaltasMarcadas';

@@ -27,7 +27,6 @@ import { rotasConselho } from './conselho.js';
 import { rotasEscola } from './escola.js';
 import { rotasUtilizadores } from './utilizadores.js';
 import { rotasCobranca } from './cobranca.js';
-import { rotasFacturacao } from './facturacao.js';
 import { rotasPlataforma } from './plataforma.js';
 import { rotasPortal } from './portal.js';
 import { rotasPessoas } from './pessoas.js';
@@ -198,9 +197,6 @@ export function criarRotas(config) {
   r.get('/financas/resumo', auth, pode('financas.ver'), v({ query: E.queryMes }), FC.resumo);
   r.get('/financas/relatorio', auth, pode('financas.ver'), v({ query: E.queryMes }), FC.relatorio);
   r.get('/financas/relatorio/pdf', auth, pode('financas.ver'), v({ query: E.queryMes }), caro, FC.relatorioPdf);
-
-  // Facturação electrónica: os dados fiscais da escola (só com o módulo ligado) e as facturas em PDF: routes/facturacao.js
-  rotasFacturacao(r, { auth, caro, cofrePublico: config.facturacao?.cofrePublico, programa: config.facturacao?.programa });
 
   // Pedidos de documentos à secretaria
   const PD = new PedidosDocumentosController();

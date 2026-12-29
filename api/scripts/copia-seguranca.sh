@@ -26,4 +26,3 @@ find "$PASTA" -name 'gestao-escolar-*.dump' -mtime +90 -print -delete
 
 # Para repor numa base de dados vazia (teste de reposição, de preferência numa base de testes):
 #   pg_restore --no-owner --no-privileges --dbname="$DATABASE_URL_TESTE" "$FICHEIRO"
-# Se for para ficar a uso e houver escolas a facturar, registe a reposição antes de ligar a API: docs/10-vps-hostinger.md, secção 3-B

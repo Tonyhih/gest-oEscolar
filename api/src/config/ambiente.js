@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CofreFechado } from '../infra/facturacao/CofreFechado.js';
 
 const esquema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -17,28 +16,7 @@ const esquema = z.object({
   EMAIL_REMETENTE: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().default('PJschool <nao-responder@mail.pjschool.tech>')),
   // Endereço do front-end usado nas ligações dos emails (por omissão, a primeira origem de CORS_ORIGENS)
   APP_URL: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().url().optional()),
-  // Facturação electrónica: a chave PÚBLICA do cofre onde ficam as chaves das escolas (docs/04-backend.md), numa linha de
-  // base64. Sem ela, a API não aceita chaves. A privada é só do enviador
-  FACTURACAO_COFRE_PUBLICA: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
-  // O nome e o número com que a AGT validou o programa: vão no rodapé das facturas. Não são segredo. Só fazem falta em produção
-  FACTURACAO_PROGRAMA_NOME: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
-  FACTURACAO_PROGRAMA_VALIDACAO: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().optional()),
 });
-
-/** Os segredos do enviador (o processo que assina e envia as facturas): neste processo, que atende a internet, não podem estar. */
-const SO_DO_ENVIADOR = ['FACTURACAO_COFRE_PRIVADA', 'FACTURACAO_PROGRAMA_PRIVADA'];
-
-/** O que está mal na configuração da facturação, em qualquer ambiente. Nunca inclui os valores. */
-export function problemasFacturacao(e, env = {}) {
-  const problemas = SO_DO_ENVIADOR.filter((n) => env[n]?.trim()).map((n) => `${n}: é só do enviador e não pode estar no ambiente da API`);
-  if (e.FACTURACAO_COFRE_PUBLICA) {
-    try { CofreFechado.daConfiguracao(e.FACTURACAO_COFRE_PUBLICA); } catch (erro) { problemas.push(`FACTURACAO_COFRE_PUBLICA: ${erro.message}`); }
-  }
-  if (Boolean(e.FACTURACAO_PROGRAMA_NOME) !== Boolean(e.FACTURACAO_PROGRAMA_VALIDACAO)) {
-    problemas.push('FACTURACAO_PROGRAMA_NOME e FACTURACAO_PROGRAMA_VALIDACAO: ou estão as duas ou nenhuma');
-  }
-  return problemas;
-}
 
 // Segredos que estão no repositório (exemplo e testes): em produção seriam conhecidos de toda a gente
 const SEGREDOS_PUBLICOS = ['troque-por-um-segredo-com-pelo-menos-32-caracteres', 'segredo-de-teste-com-mais-de-32-caracteres'];
@@ -74,11 +52,6 @@ export function lerAmbiente(env = process.env) {
     console.error('Configuração insegura para produção:', problemas.join('; '));
     process.exit(1);
   }
-  const daFacturacao = problemasFacturacao(e, env);
-  if (daFacturacao.length) {
-    console.error('Configuração insegura da facturação:', daFacturacao.join('; '));
-    process.exit(1);
-  }
   return {
     producao: e.NODE_ENV === 'production',
     porta: e.PORT,
@@ -89,8 +62,6 @@ export function lerAmbiente(env = process.env) {
     corsOrigens: e.CORS_ORIGENS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     email: { chave: e.RESEND_API_KEY || null, remetente: e.EMAIL_REMETENTE },
     urlApp: (e.APP_URL ?? e.CORS_ORIGENS.split(',')[0].trim()).replace(/\/+$/, ''),
-    facturacao: { cofrePublico: e.FACTURACAO_COFRE_PUBLICA ?? null,
-      programa: e.FACTURACAO_PROGRAMA_NOME ? { nome: e.FACTURACAO_PROGRAMA_NOME, validacao: e.FACTURACAO_PROGRAMA_VALIDACAO } : null },
     // Tentativas falhadas por IP em 15 min, somando login, activação e recuperação. Muitas famílias e escolas
     // saem para a Internet pelo mesmo IP (rede da escola, rede móvel): o bloqueio fino é por conta,
     // ao fim de 10 falhas com o mesmo email, telemóvel ou n.º de processo (aplicacao/tentativas e dominio/autenticacao/BloqueioEntrada.js).
