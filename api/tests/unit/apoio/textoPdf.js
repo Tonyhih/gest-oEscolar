@@ -21,3 +21,19 @@ export function textoPdf(buffer) {
 
 /** O texto sem espaços, para procurar frases em texto justificado. */
 export const semEspacos = (t) => t.replace(/\s+/g, '');
+
+/** O texto de cada linha impressa: junta, por ordem, os pedaços escritos à mesma altura da página. */
+export function linhasPdf(buffer) {
+  const linhas = [];
+  for (const m of buffer.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+    let conteudo;
+    try { conteudo = inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { continue; }
+    const alturas = new Map();
+    for (const [, y, tj] of conteudo.matchAll(/1 0 0 1 [\d.]+ ([\d.]+) Tm\s[^[]*\[([^\]]*)\]\s*TJ/g)) {
+      const hex = [...tj.matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => h[1]).join('');
+      alturas.set(y, `${alturas.get(y) ?? ''}${Buffer.from(hex, 'hex').toString('latin1')}`);
+    }
+    linhas.push(...alturas.values());
+  }
+  return linhas;
+}
