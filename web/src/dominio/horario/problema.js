@@ -47,7 +47,9 @@ export function diagnosticar({ turmas, professores, livre }) {
     const total = t.disciplinas.reduce((n, d) => n + d.carga, 0);
     const dias = t.sabado ? 6 : 5;
     if (total > dias * TEMPOS) {
-      causas.push(`${t.designacao} tem ${total} tempos por semana e em ${dias} dias só cabem ${dias * TEMPOS}.${t.sabado ? '' : ' Pode ligar as aulas ao sábado.'}`);
+      // O sábado só se sugere quando chega para resolver
+      const conselho = !t.sabado && total <= LUGARES ? ' Pode ligar as aulas ao sábado.' : ` Reduza a carga horária: o máximo é de ${LUGARES} tempos, com sábado.`;
+      causas.push(`${t.designacao} tem ${total} tempos por semana e em ${dias} dias só cabem ${dias * TEMPOS}.${conselho}`);
     }
     if (t.disciplinas.every((d) => d.fimDoDia === 'nunca')) {
       causas.push(`${t.designacao} só tem Matemática para pôr no horário, e a Matemática não pode ficar no último tempo. Atribua professor às outras disciplinas.`);

@@ -80,6 +80,13 @@ describe('diagnóstico e formatos', () => {
     const cheia = escola(['manha']);
     cheia.turmas[0].disciplinas[3].carga = 9;
     expect(com({}, cheia)[0]).toMatch(/34 tempos por semana e em 5 dias só cabem 30\. Pode ligar as aulas ao sábado/);
+    // Com mais de 36, o sábado não chega: não se sugere
+    cheia.turmas[0].disciplinas[3].carga = 23;
+    for (const aulasAoSabado of [false, true]) {
+      const [causa] = diagnosticar(montarProblema(cheia, { aulasAoSabado, indisponivel: {} }));
+      expect(causa).toMatch(/tem 48 tempos .* Reduza a carga horária: o máximo é de 36 tempos, com sábado\.$/);
+      expect(causa).not.toContain('Pode ligar');
+    }
   });
 
   it('uma disciplina sem professor ou sem carga fica de fora, com o motivo', () => {
