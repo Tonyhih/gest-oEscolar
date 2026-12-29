@@ -1841,7 +1841,7 @@ paths:
       parameters:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
       responses:
-        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, sala, directorTurma, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }] }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
+        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, sala, directorTurma, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }], publicado: { em, actual } | null }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
     put:
       tags: [Turmas e matrículas]
@@ -1862,6 +1862,25 @@ paths:
         '200': { description: '{ turmas, aulas }: quantas ficaram no horário' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
+  /horario/publicacao:
+    post:
+      tags: [Turmas e matrículas]
+      summary: Publicar o horário gravado (RF120) – DE, SP, SA. Os professores, alunos e encarregados passam a vê-lo
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [anoLectivo], properties: { anoLectivo: { $ref: '#/components/schemas/Uuid' } } } } }
+      responses:
+        '200': { description: '{ em, actual }: quando foi publicado e se é igual ao que está gravado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+    delete:
+      tags: [Turmas e matrículas]
+      summary: Retirar o horário publicado (RF120) – DE, SP, SA. O gravado fica
+      parameters:
+        - { name: anoLectivo, in: query, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '204': { description: Retirado }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
   /horario/pdf:
     get:
       tags: [Turmas e matrículas]

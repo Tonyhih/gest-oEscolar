@@ -7,6 +7,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useHorario } from '@/composables/useHorario.js';
 import { DIAS } from '@/dominio/horario/problema.js';
+import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
@@ -59,6 +60,16 @@ async function gravar() {
   const r = await accao.correr(() => recursoHorario.gravar(h.corpo(), undefined, { fila: false }), 'Horário gravado.');
   if (r) h.gravado();
 }
+// Publicar é um passo à parte: o que está gravado é o rascunho da direcção
+async function publicar() {
+  if (!window.confirm('Publicar o horário? Os professores, os alunos e os encarregados passam a vê-lo.')) return;
+  const r = await accao.correr(() => recursoHorario.publicar({ anoLectivo: anoId.value }, { fila: false }), 'Horário publicado.');
+  if (r) h.publicado.value = r;
+}
+async function retirar() {
+  if (!window.confirm('Retirar o horário? Os professores, os alunos e os encarregados deixam de o ver. O que está gravado não se perde.')) return;
+  await accao.correr(async () => { await recursoHorario.retirar(anoId.value); h.publicado.value = null; }, 'Horário retirado.');
+}
 // O PDF sai do horário gravado: com alterações por gravar, primeiro grava-se
 const nomeFicheiro = (s) => s.replace(/[ªº]/g, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const pdf = (so) => {
@@ -106,6 +117,15 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       </div>
     </div>
 
+    <div v-if="h.grelha.value" class="d-flex flex-wrap gap-2 align-items-center mb-3 small" data-publicacao>
+      <span v-if="!h.publicado.value"><strong>Rascunho.</strong> Só a direcção vê este horário.</span>
+      <span v-else-if="h.publicado.value.actual && !h.porGravar.value"><strong>Publicado</strong> em {{ dataHora(h.publicado.value.em) }}. Os professores, os alunos e os encarregados vêem este horário.</span>
+      <span v-else><strong>Há mudanças por publicar.</strong> Os professores, os alunos e os encarregados ainda vêem o horário de {{ dataHora(h.publicado.value.em) }}.</span>
+      <button v-if="!h.publicado.value?.actual || h.porGravar.value" type="button" class="btn btn-sm btn-success" data-publicar
+              :disabled="h.porGravar.value || !h.avaliacao.value?.valido || h.aGerar.value || accao.ocupado.value" @click="publicar">
+        {{ h.porGravar.value ? 'Grave para publicar' : 'Publicar' }}</button>
+      <button v-if="h.publicado.value" type="button" class="btn btn-sm btn-outline-secondary" data-retirar :disabled="h.aGerar.value || accao.ocupado.value" @click="retirar">Retirar</button>
+    </div>
     <p class="small mb-2" role="status" aria-live="polite" data-aviso>{{ h.aviso.value }}</p>
     <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>
       <strong>Não foi possível fazer o horário com estas condições.</strong>

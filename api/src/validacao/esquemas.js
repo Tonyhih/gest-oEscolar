@@ -258,6 +258,7 @@ export const filtroDistribuicao = z.object({ anoLectivo: uuid.optional() });
 export const atribuicoes = z.array(z.object({ disciplina: uuid, professor: uuid }));
 // Horário automático: um lugar é a posição na semana, de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo)
 export const filtroHorario = z.object({ anoLectivo: uuid.optional() });
+export const anoDoHorario = z.object({ anoLectivo: uuid });
 export const horarioPdf = z.object({ anoLectivo: uuid.optional(), vista: z.enum(['turmas', 'professores']), id: uuid.optional() });
 export const horario = z.object({
   anoLectivo: uuid,

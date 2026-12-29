@@ -18,6 +18,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const fixas = ref([]);
   const aGerar = ref(false);
   const porGravar = ref(false);
+  const publicado = ref(null);           // null, ou { em, actual }: a última publicação e se é igual ao que está gravado
   const mexido = ref(false);             // a pessoa mudou alguma coisa (o horário que aparece feito ao abrir não conta)
   const aviso = ref('');
   const causas = ref([]);
@@ -33,6 +34,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     parar();
     dados.value = novos;
     aulasAoSabado.value = novos.aulasAoSabado;
+    publicado.value = novos.publicado ?? null;
     indisponivel.value = Object.fromEntries(novos.professores.filter((p) => p.indisponivel.length).map((p) => [p.id, [...p.indisponivel]]));
     propostas.value = [];
     causas.value = [];
@@ -101,7 +103,12 @@ export function useHorario({ gerador = criarGerador() } = {}) {
 
   function gerarDeNovo() { mexido.value = true; return gerar(); }
 
-  function gravado() { porGravar.value = false; mexido.value = false; aviso.value = ''; }
+  function gravado() {
+    if (publicado.value) publicado.value = { ...publicado.value, actual: false };
+    porGravar.value = false;
+    mexido.value = false;
+    aviso.value = '';
+  }
 
   function mudarDia(professorId, dia, pode) {
     mexido.value = true;
@@ -142,6 +149,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, mexido, aviso, causas,
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas,
     carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, corpo };
 }

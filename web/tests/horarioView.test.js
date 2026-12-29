@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
-const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn() }));
+const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn() }));
 vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
 vi.mock('@/api/recursos/academico.js', () => ({ horario: falsos }));
 vi.mock('vue-router', async (original) => ({ ...(await original()), onBeforeRouteLeave: (fn) => { sair = fn; } }));
@@ -77,6 +77,32 @@ describe('página Horário (RF119)', () => {
     await w.find('[data-gravar]').trigger('click');
     await assentar();
     expect(sair()).toBe(true);
+    confirmar.mockRestore();
+  });
+
+  it('publicar é um passo à parte: só com o horário gravado, e avisa quando há mudanças por publicar', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    falsos.publicar.mockResolvedValue({ em: '2027-01-20T10:00:00Z', actual: true });
+    const w = await abrir();
+    const estado = () => w.find('[data-publicacao]').text();
+    expect(estado()).toContain('Só a direcção vê este horário.');
+    expect(w.find('[data-publicar]').attributes('disabled')).toBeDefined();
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    await w.find('[data-publicar]').trigger('click');
+    await assentar();
+    expect(falsos.publicar).toHaveBeenCalledWith({ anoLectivo: 'ano' }, { fila: false });
+    expect(estado()).toContain('Publicado');
+    expect(w.find('[data-publicar]').exists()).toBe(false);
+    await w.findAll('[data-proposta]')[1].trigger('click');
+    expect(estado()).toContain('Há mudanças por publicar.');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    expect(w.find('[data-publicar]').attributes('disabled')).toBeUndefined();
+    await w.find('[data-retirar]').trigger('click');
+    await assentar();
+    expect(falsos.retirar).toHaveBeenCalledWith('ano');
+    expect(estado()).toContain('Rascunho.');
     confirmar.mockRestore();
   });
 

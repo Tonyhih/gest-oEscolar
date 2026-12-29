@@ -107,8 +107,33 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(r.status).toBe(404);
   });
 
+  it('só se vê o que a escola publica; mudar e gravar depois não altera o publicado', async () => {
+    const anoLectivo = dados.anoLectivo.id;
+    const doAdao = async () => (await ctx.como(A.adao).get('/professores/eu/horario')).body.horario;
+    const publicado = async () => (await ctx.como(A.director).get('/horario')).body.publicado;
+    await ctx.como(A.director).put('/horario').send(corpo());
+    expect([await publicado(), await doAdao()]).toEqual([null, null]);
+    expect((await ctx.como(B.director).post('/horario/publicacao').send({ anoLectivo })).status).toBe(404);
+    const r = await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo });
+    expect([r.status, r.body]).toEqual([200, { em: expect.any(String), actual: true }]);
+    const antes = await doAdao();
+    expect(antes.blocos.length).toBeGreaterThan(0);
+
+    // Outro horário gravado (com sábado): o professor continua a ver o publicado, e a página avisa a direcção
+    await ctx.como(A.director).put('/horario').send(corpo({ aulasAoSabado: true, horarios: construir(dados.turmas, true) }));
+    expect((await publicado()).actual).toBe(false);
+    expect(await doAdao()).toEqual(antes);
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo });
+    expect(await doAdao()).not.toEqual(antes);
+
+    expect((await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${anoLectivo}`)).status).toBe(204);
+    expect([await publicado(), await doAdao()]).toEqual([null, null]);
+    expect((await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${anoLectivo}`)).status).toBe(404);
+  });
+
   it('cada professor vê o seu horário, e o aluno e o encarregado o da turma (RF120)', async () => {
     await ctx.como(A.director).put('/horario').send(corpo());
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id });
     const conta = (h) => h.blocos.flatMap((b) => b.linhas.flat()).filter(Boolean).length;
     const eu = (await ctx.como(A.adao).get('/professores/eu/horario')).body;
     const { n } = await ctx.um(`SELECT count(*)::int AS n FROM aulas a JOIN professores p ON p.id = a.professor_id
@@ -147,6 +172,8 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect((await ctx.como(A.director).put(`/turmas/${t.id}/atribuicoes`).send(lista)).status).toBe(200);
     const n = await ctx.um('SELECT count(*)::int AS n FROM aulas WHERE turma_id = $1 AND disciplina_id = $2', [t.id, aula.disciplina_id]);
     expect(n.n).toBeLessThan(t.disciplinas.find((d) => d.id === aula.disciplina_id).carga);
+    // Com aulas em falta, não se publica
+    expect((await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id })).status).toBe(422);
   });
 
   it('mudar o turno da turma apaga-lhe as aulas', async () => {

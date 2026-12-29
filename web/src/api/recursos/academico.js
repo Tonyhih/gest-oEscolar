@@ -22,6 +22,10 @@ export const horario = {
   obter: (...resto) => api.get('/horario', ...resto),
   /** Grava o horário do ano inteiro. */
   gravar: (...resto) => api.put('/horario', ...resto),
+  /** Publica o horário gravado: os professores, os alunos e os encarregados passam a vê-lo. */
+  publicar: (...resto) => api.post('/horario/publicacao', ...resto),
+  /** Retira o horário publicado. */
+  retirar: (anoLectivoId, ...resto) => api.delete(`/horario/publicacao?anoLectivo=${anoLectivoId}`, ...resto),
   /** O horário gravado em PDF (nome do ficheiro, query: anoLectivo, vista, id). */
   pdf: (...resto) => descarregar('/horario/pdf', ...resto),
 };
@@ -89,6 +93,8 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu/horario"],
   ["get", "/horario"],
   ["put", "/horario"],
+  ["post", "/horario/publicacao"],
+  ["delete", "/horario/publicacao?anoLectivo=:"],
   ["ficheiro", "/horario/pdf"],
   ["get", "/acompanhamento"],
   ["post", "/acompanhamento/lembretes"],

@@ -1,6 +1,13 @@
 import { RepositorioBase } from './RepositorioBase.js';
 import { SQL_TURMA } from './RepositorioTurmas.js';
 
+// As aulas de um ano ($1 escola, $2 ano): as gravadas (o rascunho da direcção) e as da última publicação
+const GRAVADAS = `SELECT turma_id, dia::int, tempo::int, disciplina_id, professor_id FROM aulas
+  WHERE escola_id = $1 AND ano_lectivo_id = $2 AND tempo <= 6`;
+const PUBLICADAS = `SELECT x.* FROM horarios_publicados h,
+  jsonb_to_recordset(h.aulas) AS x(turma_id uuid, dia int, tempo int, disciplina_id uuid, professor_id uuid)
+  WHERE h.escola_id = $1 AND h.ano_lectivo_id = $2`;
+
 /**
  * O SQL do horário automático (RF119): as turmas do ano com o plano e o professor de cada disciplina, os dias em que os
  * professores não podem e as aulas gravadas. Responsabilidade única: só ler e gravar.
@@ -52,15 +59,34 @@ export class ConsultasHorario {
     return this.#q('SELECT turma_id, dia, tempo, disciplina_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, dia, tempo', [ids]);
   }
 
-  /** As aulas gravadas do ano com os nomes: todas, as de uma turma ou as de um professor. */
-  aulasComNomes(escolaId, anoId, { turma = null, professor = null } = {}) {
+  /** As aulas do ano com os nomes (as gravadas ou as publicadas): todas, as de uma turma ou as de um professor. */
+  aulasComNomes(escolaId, anoId, { turma = null, professor = null, publicadas = false } = {}) {
     return this.#q(`
       SELECT a.turma_id AS turma, a.dia, a.tempo, json_build_object('nome', d.nome, 'sigla', d.sigla) AS disciplina,
              json_build_object('id', p.id, 'nome', us.nome) AS professor
-      FROM aulas a JOIN disciplinas d ON d.id = a.disciplina_id
+      FROM (${publicadas ? PUBLICADAS : GRAVADAS}) a JOIN disciplinas d ON d.id = a.disciplina_id
       JOIN professores p ON p.id = a.professor_id JOIN utilizadores us ON us.id = p.utilizador_id
-      WHERE a.escola_id = $1 AND a.ano_lectivo_id = $2 AND a.tempo <= 6
-        AND ($3::uuid IS NULL OR a.turma_id = $3) AND ($4::uuid IS NULL OR a.professor_id = $4)`, [escolaId, anoId, turma, professor]);
+      WHERE ($3::uuid IS NULL OR a.turma_id = $3) AND ($4::uuid IS NULL OR a.professor_id = $4)`, [escolaId, anoId, turma, professor]);
+  }
+
+  /** A publicação do ano ({ em, actual }: igual ao que está gravado?), ou null se nunca foi publicado. */
+  async publicacao(escolaId, anoId) {
+    return (await this.#q(`
+      SELECT publicado_em AS em, NOT EXISTS (((${GRAVADAS}) EXCEPT (${PUBLICADAS})) UNION ALL ((${PUBLICADAS}) EXCEPT (${GRAVADAS}))) AS actual
+      FROM horarios_publicados WHERE escola_id = $1 AND ano_lectivo_id = $2`, [escolaId, anoId]))[0] ?? null;
+  }
+
+  /** Publica as aulas gravadas: fica uma cópia, para o rascunho poder mudar sem ninguém o ver. */
+  publicar(escolaId, anoId, utilizadorId) {
+    return this.#q(`
+      INSERT INTO horarios_publicados (escola_id, ano_lectivo_id, publicado_por, aulas)
+      SELECT $1, $2, $3, coalesce(jsonb_agg(to_jsonb(g)), '[]') FROM (${GRAVADAS}) g
+      ON CONFLICT (ano_lectivo_id) DO UPDATE SET aulas = excluded.aulas, publicado_em = now(), publicado_por = excluded.publicado_por`, [escolaId, anoId, utilizadorId]);
+  }
+
+  /** @returns {Promise<any[]>} a linha retirada, ou nenhuma */
+  retirarPublicacao(escolaId, anoId) {
+    return this.#q('DELETE FROM horarios_publicados WHERE escola_id = $1 AND ano_lectivo_id = $2 RETURNING ano_lectivo_id', [escolaId, anoId]);
   }
 
   gravarSabado(escolaId, sim) {

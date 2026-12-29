@@ -12,7 +12,7 @@ const { dados, carregando, erro, executar } = usePedido(() => portal.horario(r.v
 
 <template>
   <EstadoPedido :carregando="carregando && !dados" :erro="erro" :vazio="!dados?.horario"
-                texto-vazio="A escola ainda não fez o horário desta turma. Quando o fizer, aparece aqui." @repetir="executar()">
+                texto-vazio="A escola ainda não publicou o horário desta turma. Quando o publicar, aparece aqui." @repetir="executar()">
     <SemanaHorario :horario="dados.horario" />
   </EstadoPedido>
 </template>
