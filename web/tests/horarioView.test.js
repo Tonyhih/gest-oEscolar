@@ -3,7 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
-const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn() }));
+const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn(), gravarHoras: vi.fn() }));
+const actualizarTurma = vi.hoisted(() => vi.fn());
+vi.mock('@/api/recursos/turmas.js', () => ({ turmas: { actualizar: actualizarTurma } }));
 vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
 vi.mock('@/api/recursos/academico.js', () => ({ horario: falsos }));
 vi.mock('vue-router', async (original) => ({ ...(await original()), onBeforeRouteLeave: (fn) => { sair = fn; } }));
@@ -27,7 +29,9 @@ const { default: HorarioView } = await import('@/views/HorarioView.vue');
 const { useAutenticacao } = await import('@/stores/autenticacao.js');
 
 const disciplina = (id, nome, professor, carga = 4) => ({ id, nome, sigla: id.toUpperCase(), carga, professor, ...RegrasHorario.daDisciplina(nome) });
+const turno = (inicio, duracao = 45) => ({ inicio, duracao, pausa: 5, intervalo: 20, intervaloDepois: 3 });
 const dados = (extra = {}) => ({
+  horas: { manha: turno('07:30'), tarde: turno('13:00'), noite: turno('18:30', 40) }, horasSugeridas: true,
   anoLectivo: { id: 'ano', designacao: '2026/2027' }, aulasAoSabado: false, horarios: [],
   professores: [{ id: 'a', nome: 'Ana', indisponivel: [] }, { id: 'b', nome: 'Beto', indisponivel: [] }, { id: 'c', nome: 'Carla', indisponivel: [] }],
   turmas: [{ id: 't1', designacao: '7.ª A – Manhã', turno: 'manha', disciplinas: [
@@ -91,6 +95,7 @@ describe('página Horário (RF119)', () => {
     await assentar();
     await w.find('[data-publicar]').trigger('click');
     await assentar();
+    expect(confirmar.mock.calls.at(-1)[0]).toContain('Manhã: 7h30–12h40');
     expect(falsos.publicar).toHaveBeenCalledWith({ anoLectivo: 'ano' }, { fila: false });
     expect(estado()).toContain('Publicado');
     expect(w.find('[data-publicar]').exists()).toBe(false);
@@ -104,6 +109,37 @@ describe('página Horário (RF119)', () => {
     expect(falsos.retirar).toHaveBeenCalledWith('ano');
     expect(estado()).toContain('Rascunho.');
     confirmar.mockRestore();
+  });
+
+  it('as horas vêm sugeridas, vêem-se na grelha e mudam sem mexer no horário por gravar', async () => {
+    const w = await abrir();
+    expect(w.find('[data-horas]').text()).toContain('sugeridas');
+    expect(w.find('.grelha-horario tbody th').text()).toContain('7h30');
+    await w.find('#ht-manha-inicio').setValue('07:00');
+    expect(w.find('[data-resultado="manha"] li').text()).toBe('7h00–7h45');
+    falsos.gravarHoras.mockImplementation(async (horas) => ({ horas, horasSugeridas: false }));
+    const aulas = w.findAll('button.aula').map((b) => b.attributes('title'));
+    await w.find('[data-horas] form').trigger('submit');
+    await assentar();
+    expect(falsos.gravarHoras.mock.calls[0][0].manha.inicio).toBe('07:00');
+    expect(w.find('.grelha-horario tbody th').text()).toContain('7h00');
+    expect(w.findAll('button.aula').map((b) => b.attributes('title'))).toEqual(aulas);
+    expect(w.find('[data-horas]').text()).not.toContain('sugeridas');
+  });
+
+  it('duas turmas na mesma sala ao sábado: avisa, sugere uma livre e muda-a', async () => {
+    actualizarTurma.mockResolvedValue({ id: 'n' });
+    const t = (id, nome, turnoT, sala, prof) => ({ id, designacao: nome, turno: turnoT, sala, disciplinas: ['x', 'y', 'z', 'k', 'l', 'm'].map((d, i) => disciplina(d, `Disciplina ${d}`, prof[i % prof.length])) });
+    const p = (id) => ({ id, nome: id, indisponivel: [] });
+    const w = await abrir(dados({ aulasAoSabado: true, professores: ['a', 'b', 'c', 'd', 'e', 'f'].map(p),
+      turmas: [t('m', '7.ª A – Manhã', 'manha', '3', ['a', 'b']), t('v', '8.ª A – Tarde', 'tarde', '9', ['e', 'f']), t('n', '10.ª A – Noite', 'noite', '3', ['c', 'd'])] }));
+    const aviso = w.find('[data-choques-sala]');
+    expect(aviso.text()).toContain('Sala 3 (sábado): 7.ª A – Manhã e 10.ª A – Noite.');
+    await w.find('#sala-n').setValue('12');
+    await aviso.find('form').trigger('submit');
+    await assentar();
+    expect(actualizarTurma).toHaveBeenCalledWith('n', { sala: '12' });
+    expect(w.find('[data-choques-sala]').exists()).toBe(false);
   });
 
   it('uma aula fixa fica no lugar ao gerar de novo', async () => {

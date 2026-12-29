@@ -1,6 +1,6 @@
 import { naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
-import { FolhasHorario, RegrasHorario, SABADO, TEMPOS_POR_DIA } from '../../dominio/horario/index.js';
+import { FolhasHorario, HorasTempos, RegrasHorario, SABADO, TEMPOS_POR_DIA } from '../../dominio/horario/index.js';
 import { ApresentadorTurma } from '../../vistas/turmas/ApresentadorTurma.js';
 
 /**
@@ -26,6 +26,12 @@ class CasoDeUsoHorario {
     return turmas.map((t) => ({ ...t, disciplinas: porTurma.get(t.id) }));
   }
 
+  /** As folhas com as horas da escola. filtro: as opções de aulasComNomes. */
+  async folhas(consultas, escolaId, anoId, turmas, filtro) {
+    const horas = new HorasTempos(await consultas.horasTempos(escolaId));
+    return new FolhasHorario({ turmas, horas, aulas: await consultas.aulasComNomes(escolaId, anoId, filtro) });
+  }
+
   /** O horário gravado das turmas, no formato do gerador: os lugares de cada disciplina. */
   async gravado(consultas, turmas) {
     const horarios = new Map();
@@ -43,10 +49,12 @@ class CasoDeUsoHorario {
 export class ObterHorario extends CasoDeUsoHorario {
   async executar(u, { anoLectivo }) {
     const c = this.repositorio.consultas;
+    const guardadas = await c.horasTempos(u.escolaId);
+    const horas = { horas: new HorasTempos(guardadas).json(), horasSugeridas: !guardadas };
     const ano = await c.ano(u.escolaId, anoLectivo);
     if (!ano) {
       if (anoLectivo) throw naoEncontrado('Ano lectivo');
-      return { anoLectivo: null, aulasAoSabado: await c.aulasAoSabado(u.escolaId), turmas: [], professores: [], horarios: [], publicado: null };
+      return { anoLectivo: null, aulasAoSabado: await c.aulasAoSabado(u.escolaId), turmas: [], professores: [], horarios: [], publicado: null, ...horas };
     }
     const turmas = await this.turmasComPlano(c, u.escolaId, ano.id);
     return {
@@ -56,6 +64,7 @@ export class ObterHorario extends CasoDeUsoHorario {
       professores: await c.professores(u.escolaId),
       horarios: await this.gravado(c, turmas),
       publicado: await c.publicacao(u.escolaId, ano.id),
+      ...horas,
     };
   }
 }
@@ -84,6 +93,19 @@ export class GravarHorario extends CasoDeUsoHorario {
         depois: { aulas: aulas.length, aulasAoSabado, aoSabado: aulas.filter((a) => a.dia === SABADO).length, diasIndisponiveis: dias.length },
       }));
       return { turmas: new Set(aulas.map((a) => a.turma)).size, aulas: aulas.length };
+    });
+  }
+}
+
+/** Grava as horas dos tempos da escola (RF121). Aparecem logo no portal, na área do professor e no PDF. */
+export class GravarHoras extends CasoDeUsoHorario {
+  async executar(u, turnos) {
+    const horas = new HorasTempos(turnos).exigirValidas().json();
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
+      const antes = await uow.horasTempos(u.escolaId);
+      await uow.gravarHorasTempos(u.escolaId, horas);
+      eventos.registar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'gravar_horas_tempos', antes, depois: horas }));
+      return { horas, horasSugeridas: false };
     });
   }
 }
@@ -128,7 +150,7 @@ export class HorarioPdf extends CasoDeUsoHorario {
     const turmas = await this.turmas(c, u.escolaId, ano.id);
     const deProfessor = vista === 'professores';
     if (id && !(deProfessor ? await c.professores(u.escolaId) : turmas).some((x) => x.id === id)) throw naoEncontrado(deProfessor ? 'Professor' : 'Turma');
-    const todas = new FolhasHorario({ turmas, aulas: await c.aulasComNomes(u.escolaId, ano.id, id ? { [deProfessor ? 'professor' : 'turma']: id } : {}) });
+    const todas = await this.folhas(c, u.escolaId, ano.id, turmas, id ? { [deProfessor ? 'professor' : 'turma']: id } : {});
     const folhas = deProfessor ? todas.porProfessor(id) : todas.porTurma(id);
     if (!folhas.length) throw regra('Ainda não há aulas gravadas para imprimir. Grave primeiro o horário.');
     await this.repositorio.publicar(new DadosAlterados(u, {
@@ -148,7 +170,7 @@ export class HorarioDoProfessor extends CasoDeUsoHorario {
     const c = this.repositorio.consultas;
     const ano = await c.ano(u.escolaId);
     if (!ano || !u.professorId) return { anoLectivo: ano?.designacao ?? null, horario: null };
-    const folhas = new FolhasHorario({ turmas: await this.turmas(c, u.escolaId, ano.id), aulas: await c.aulasComNomes(u.escolaId, ano.id, { professor: u.professorId, publicadas: true }) });
+    const folhas = await this.folhas(c, u.escolaId, ano.id, await this.turmas(c, u.escolaId, ano.id), { professor: u.professorId, publicadas: true });
     return { anoLectivo: ano.designacao, horario: semana(folhas.porProfessor(u.professorId)[0]) };
   }
 }
@@ -160,7 +182,7 @@ export class HorarioDoAluno extends CasoDeUsoHorario {
     const m = await this.portal.matriculaActiva(alunoId);
     if (!m) return { anoLectivo: null, horario: null };
     const c = this.repositorio.consultas;
-    const folhas = new FolhasHorario({ turmas: await this.turmas(c, u.escolaId, m.ano_id), aulas: await c.aulasComNomes(u.escolaId, m.ano_id, { turma: m.turma_id, publicadas: true }) });
+    const folhas = await this.folhas(c, u.escolaId, m.ano_id, await this.turmas(c, u.escolaId, m.ano_id), { turma: m.turma_id, publicadas: true });
     return { anoLectivo: m.ano, horario: semana(folhas.porTurma(m.turma_id)[0]) };
   }
 }

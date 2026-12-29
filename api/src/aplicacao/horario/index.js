@@ -5,9 +5,9 @@ import { dadosEscola } from '../cabecalho/index.js';
 import { geradorPdf } from '../../pdf/gerador.js';
 import { alunosPermitidos } from '../portal/partilhado.js';
 import { ConsultasPortal } from '../../repositorios/RepositorioPortal.js';
-import { ObterHorario, GravarHorario, PublicarHorario, RetirarHorario, HorarioPdf, HorarioDoProfessor, HorarioDoAluno } from './Horario.js';
+import { ObterHorario, GravarHorario, GravarHoras, PublicarHorario, RetirarHorario, HorarioPdf, HorarioDoProfessor, HorarioDoAluno } from './Horario.js';
 
-export { ObterHorario, GravarHorario, PublicarHorario, RetirarHorario, HorarioPdf, HorarioDoProfessor, HorarioDoAluno };
+export { ObterHorario, GravarHorario, GravarHoras, PublicarHorario, RetirarHorario, HorarioPdf, HorarioDoProfessor, HorarioDoAluno };
 
 const relogio = { hoje: () => new Date().toISOString().slice(0, 10) };
 
@@ -26,6 +26,7 @@ export function casosDeUsoHorario(ligacao) {
   return {
     get obter() { return new ObterHorario(deps); },
     get gravar() { return new GravarHorario(deps); },
+    get gravarHoras() { return new GravarHoras(deps); },
     get publicar() { return new PublicarHorario(deps); },
     get retirar() { return new RetirarHorario(deps); },
     get pdf() { return new HorarioPdf(deps); },

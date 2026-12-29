@@ -13,7 +13,7 @@ function linha(doc, texto, x, y, largura, { fonte, tamanho }) {
 }
 
 /** A tabela de um turno (as colunas têm a mesma largura em todos os blocos da folha). Devolve onde acaba. */
-function bloco(doc, { turno, linhas }, dias, { x, y, util, altura }) {
+function bloco(doc, { turno, horas, linhas }, dias, { x, y, util, altura }) {
   const largura = (util - PRIMEIRA) / dias;
   const [t1, t2] = altura < 23 ? [8.5, 7.5] : [10, 8.5];
   const caixa = (cx, cy, w, h, fundo) => {
@@ -31,14 +31,18 @@ function bloco(doc, { turno, linhas }, dias, { x, y, util, altura }) {
   linhas.forEach((celulas, h) => {
     const cy = y + titulo + h * altura;
     caixa(x, cy, PRIMEIRA, altura);
-    linha(doc, `${h + 1}.º tempo`, x + 2, cy + (altura - 10) / 2, PRIMEIRA - 4, { fonte: 'Times-Roman', tamanho: 10 });
+    const meio = cy + (altura - t1 - t2) / 2 + 1;
+    linha(doc, `${h + 1}.º tempo`, x + 2, meio, PRIMEIRA - 4, { fonte: 'Times-Bold', tamanho: t1 });
+    linha(doc, horas[h], x + 2, meio + t1 + 0.5, PRIMEIRA - 4, { fonte: 'Times-Roman', tamanho: t2 });
     celulas.forEach((c, d) => {
       const cx = x + PRIMEIRA + d * largura;
       caixa(cx, cy, largura, altura);
       if (!c) return;
-      const topo = cy + (altura - t1 - t2) / 2 + 1;
+      // Uma turma da tarde ou da noite tem, ao sábado, as horas da manhã (só há um bloco: a terceira linha cabe)
+      const topo = meio - (c.hora ? t2 / 2 : 0);
       linha(doc, c.linha1, cx + 3, topo, largura - 6, { fonte: 'Times-Bold', tamanho: t1 });
       linha(doc, c.linha2, cx + 3, topo + t1 + 0.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2 });
+      if (c.hora) linha(doc, c.hora, cx + 3, topo + t1 + t2 + 1.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2 });
     });
   });
   return y + titulo + linhas.length * altura;
@@ -47,7 +51,7 @@ function bloco(doc, { turno, linhas }, dias, { x, y, util, altura }) {
 /**
  * Horário semanal (RF119), em A4 deitado: uma página por turma ou por professor.
  * @param {{ escola: object, anoLectivo: string, hoje: string, titulo: string,
- *   folhas: { titulo: string, info: [string, string][], dias: number, blocos: { turno: string, linhas: any[][] }[] }[] }} d
+ *   folhas: { titulo: string, info: [string, string][], dias: number, blocos: { turno: string, horas: string[], linhas: any[][] }[] }[] }} d
  */
 export function horario(d) {
   const doc = novoDocumento({ titulo: d.titulo, paisagem: true, margem: 30 });

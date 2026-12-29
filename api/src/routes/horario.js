@@ -12,6 +12,7 @@ import { HorarioController } from '../controladores/HorarioController.js';
 export function rotasHorario(r, { auth, caro, controller: H = new HorarioController() }) {
   r.get('/horario', auth, pode('horario.gerir'), v({ query: E.filtroHorario }), H.obter);
   r.get('/horario/pdf', auth, pode('horario.gerir'), v({ query: E.horarioPdf }), caro, H.pdf);
+  r.put('/horario/horas', auth, pode('horario.gerir'), v({ body: E.horasTempos }), H.gravarHoras);
   r.post('/horario/publicacao', auth, pode('horario.gerir'), v({ body: E.anoDoHorario }), H.publicar);
   r.delete('/horario/publicacao', auth, pode('horario.gerir'), v({ query: E.anoDoHorario }), H.retirar);
   // O horário de cada um (RF120): o professor, o aluno e o encarregado

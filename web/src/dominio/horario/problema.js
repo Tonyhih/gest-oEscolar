@@ -27,7 +27,7 @@ export function montarProblema({ turmas, professores }, { aulasAoSabado, indispo
   const deFora = [];
   return {
     turmas: turmas.map((t) => ({
-      id: t.id, designacao: t.designacao, turno: TURNOS.indexOf(t.turno), sabado: aulasAoSabado || t.turno === 'noite',
+      id: t.id, designacao: t.designacao, sala: t.sala, turno: TURNOS.indexOf(t.turno), sabado: aulasAoSabado || t.turno === 'noite',
       disciplinas: t.disciplinas.filter((d) => {
         const entra = Boolean(d.professor && d.carga);
         if (!entra) deFora.push({ turma: t.designacao, disciplina: d.nome, motivo: d.professor ? 'sem carga horária' : 'sem professor' });

@@ -89,6 +89,15 @@ export class ConsultasHorario {
     return this.#q('DELETE FROM horarios_publicados WHERE escola_id = $1 AND ano_lectivo_id = $2 RETURNING ano_lectivo_id', [escolaId, anoId]);
   }
 
+  /** As horas dos tempos que a escola gravou, ou null (valem as sugeridas). */
+  async horasTempos(escolaId) {
+    return (await this.#q('SELECT horas_tempos FROM escolas WHERE id = $1', [escolaId]))[0].horas_tempos;
+  }
+
+  gravarHorasTempos(escolaId, horas) {
+    return this.#q('UPDATE escolas SET horas_tempos = $2::jsonb WHERE id = $1', [escolaId, JSON.stringify(horas)]);
+  }
+
   gravarSabado(escolaId, sim) {
     return this.#q('UPDATE escolas SET aulas_ao_sabado = $2 WHERE id = $1', [escolaId, sim]);
   }

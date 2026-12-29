@@ -20,7 +20,8 @@ describe('FolhasHorario', () => {
     expect(r.map((f) => [f.titulo, f.dias])).toEqual([['7.ª A – Manhã', 5], ['8.ª A – Tarde', 5], ['9.ª A – Noite', 6]]);
     expect(r[0].blocos[0].linhas[1][0]).toEqual({ linha1: 'Língua Portuguesa', linha2: 'Beto', curto: 'LP' });
     expect(r[2].blocos).toHaveLength(1);
-    expect(r[2].blocos[0].linhas[1][5]).toEqual({ linha1: 'Matemática', linha2: 'Ana', curto: 'MAT' });
+    expect(r[2].blocos[0].linhas[1][5]).toEqual({ linha1: 'Matemática', linha2: 'Ana', curto: 'MAT', hora: '8h20–9h05' }); // sábado: a hora da manhã
+    expect(r[2].blocos[0].horas[1]).toBe('19h15–19h55');
     expect(folhas.porTurma('t')).toHaveLength(1);
     expect(folhas.porTurma('v')).toEqual([]);
   });
@@ -40,6 +41,6 @@ describe('FolhasHorario', () => {
     const pdf = await horario({ ...base, folhas: [...folhas.porTurma(), ...folhas.porProfessor()] });
     expect(paginas(pdf)).toBe(5);
     const texto = semEspacos(textoPdf(pdf));
-    for (const t of ['HORÁRIO', 'LínguaPortuguesa', 'Sábado(manhã)', '6.ºtempo', 'DirecçãoTeste']) expect(texto).toContain(t);
+    for (const t of ['HORÁRIO', 'LínguaPortuguesa', 'Sábado(manhã)', '6.ºtempo', '7h30', '8h15', '19h15', '19h55', '8h20', '9h05', 'DirecçãoTeste']) expect(texto).toContain(t);
   });
 });

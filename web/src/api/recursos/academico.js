@@ -22,6 +22,8 @@ export const horario = {
   obter: (...resto) => api.get('/horario', ...resto),
   /** Grava o horário do ano inteiro. */
   gravar: (...resto) => api.put('/horario', ...resto),
+  /** Grava as horas dos tempos de cada turno. */
+  gravarHoras: (...resto) => api.put('/horario/horas', ...resto),
   /** Publica o horário gravado: os professores, os alunos e os encarregados passam a vê-lo. */
   publicar: (...resto) => api.post('/horario/publicacao', ...resto),
   /** Retira o horário publicado. */
@@ -93,6 +95,7 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu/horario"],
   ["get", "/horario"],
   ["put", "/horario"],
+  ["put", "/horario/horas"],
   ["post", "/horario/publicacao"],
   ["delete", "/horario/publicacao?anoLectivo=:"],
   ["ficheiro", "/horario/pdf"],

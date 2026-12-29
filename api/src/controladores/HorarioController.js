@@ -11,6 +11,8 @@ export class HorarioController {
 
   gravar = async (req, res) => { res.json(await this.#casos(req.bd).gravar.executar(req.utilizador, req.dados.body)); };
 
+  gravarHoras = async (req, res) => { res.json(await this.#casos(req.bd).gravarHoras.executar(req.utilizador, req.dados.body)); };
+
   publicar = async (req, res) => { res.json(await this.#casos(req.bd).publicar.executar(req.utilizador, req.dados.body)); };
 
   retirar = async (req, res) => {

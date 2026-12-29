@@ -8,9 +8,11 @@
 -- 3. Os dias em que um professor não pode vir à escola ficam em professores_indisponiveis.
 -- 4. O que os professores, os alunos e os encarregados vêem é a cópia feita ao publicar (horarios_publicados); as aulas
 --    gravadas são o rascunho da direcção.
+-- 5. As horas dos tempos de cada turno (RF121) ficam em escolas.horas_tempos; vazio: as sugeridas.
 -- =====================================================================
 
 ALTER TABLE escolas ADD COLUMN aulas_ao_sabado boolean NOT NULL DEFAULT false;
+ALTER TABLE escolas ADD COLUMN horas_tempos jsonb;   -- { manha|tarde|noite: { inicio, duracao, pausa, intervalo, intervaloDepois } }
 
 ALTER TABLE aulas DROP CONSTRAINT aulas_escola_id_turno_tempo_fkey;
 

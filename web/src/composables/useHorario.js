@@ -141,6 +141,14 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   function fixar(turma, lugar) { fixas.value[turma][lugar] = fixas.value[turma][lugar] ? 0 : 1; }
   function soltar() { fixas.value = semFixas(); }
 
+  /** A turma mudou de sala (já gravado na API): as aulas ficam onde estão. */
+  function mudarSala(turmaId, sala) {
+    dados.value = { ...dados.value, turmas: dados.value.turmas.map((t) => (t.id === turmaId ? { ...t, sala } : t)) };
+  }
+
+  /** As horas dos tempos que a API gravou. */
+  function mudarHoras(novas) { dados.value = { ...dados.value, ...novas }; }
+
   /** O corpo de PUT /horario com o horário actual. */
   const corpo = () => ({
     anoLectivo: dados.value.anoLectivo.id, aulasAoSabado: aulasAoSabado.value,
@@ -150,5 +158,5 @@ export function useHorario({ gerador = criarGerador() } = {}) {
 
   onBeforeUnmount(parar);
   return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas,
-    carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, corpo };
+    carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, mudarSala, mudarHoras, corpo };
 }

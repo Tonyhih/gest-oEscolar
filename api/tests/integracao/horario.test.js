@@ -107,6 +107,27 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(r.status).toBe(404);
   });
 
+  it('as horas dos tempos: vêm sugeridas, a escola muda as suas e elas aparecem no horário publicado (RF121)', async () => {
+    const lido = (await ctx.como(A.director).get('/horario')).body;
+    expect([lido.horasSugeridas, lido.horas.manha.inicio]).toEqual([true, '07:30']);
+    const novas = { ...lido.horas, manha: { ...lido.horas.manha, inicio: '07:00' } };
+    await ctx.como(A.director).put('/horario').send(corpo());
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id });
+    const r = await ctx.como(A.subPedagogico).put('/horario/horas').send(novas);
+    expect([r.status, r.body]).toEqual([200, { horas: novas, horasSugeridas: false }]);
+    expect((await ctx.como(A.director).get('/horario')).body).toMatchObject({ horas: novas, horasSugeridas: false });
+    const manha = (await ctx.como(A.adao).get('/professores/eu/horario')).body.horario.blocos.find((b) => b.turno === 'Manhã');
+    expect(manha.horas[0]).toBe('7h00–7h45');
+    expect((await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'gravar_horas_tempos'`)).depois.manha.inicio).toBe('07:00');
+
+    const sobrepostas = { ...novas, tarde: { ...novas.tarde, inicio: '10:00' } };
+    expect((await ctx.como(A.director).put('/horario/horas').send(sobrepostas)).status).toBe(422);
+    expect((await ctx.como(A.director).put('/horario/horas').send({ ...novas, manha: { ...novas.manha, inicio: '7h' } })).status).toBe(400);
+    expect((await ctx.como(A.secretaria).put('/horario/horas').send(novas)).status).toBe(403);
+    expect((await ctx.como(B.director).get('/horario')).body.horasSugeridas).toBe(true);
+    await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${dados.anoLectivo.id}`);
+  });
+
   it('só se vê o que a escola publica; mudar e gravar depois não altera o publicado', async () => {
     const anoLectivo = dados.anoLectivo.id;
     const doAdao = async () => (await ctx.como(A.adao).get('/professores/eu/horario')).body.horario;

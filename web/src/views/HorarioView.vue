@@ -3,15 +3,19 @@ import { computed, ref, watch } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 import { anosLectivos } from '@/api/recursos/estrutura.js';
 import { horario as recursoHorario } from '@/api/recursos/academico.js';
+import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useHorario } from '@/composables/useHorario.js';
-import { DIAS } from '@/dominio/horario/problema.js';
+import { DIAS, NOMES_TURNOS, TURNOS } from '@/dominio/horario/problema.js';
+import { horasDoDia, horasDoTurno } from '@/dominio/horario/horas.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import GrelhaHorario from '@/components/GrelhaHorario.vue';
+import HorasTempos from '@/components/HorasTempos.vue';
+import SalasHorario from '@/components/SalasHorario.vue';
 
 // Horário automático (RF119): o director ou um subdirector abre a página e o horário aparece feito, a partir da
 // distribuição dos professores e da carga horária. Pode comparar propostas, fixar aulas e dizer em que dias um
@@ -62,10 +66,22 @@ async function gravar() {
 }
 // Publicar é um passo à parte: o que está gravado é o rascunho da direcção
 async function publicar() {
-  if (!window.confirm('Publicar o horário? Os professores, os alunos e os encarregados passam a vê-lo.')) return;
+  // As horas vão com o horário: quem publica confirma-as, mesmo que ainda sejam as sugeridas
+  const usados = new Set(h.problema.value.turmas.map((t) => t.turno));
+  const horas = TURNOS.filter((_, i) => usados.has(i)).map((t) => `${NOMES_TURNOS[t]}: ${horasDoDia(h.dados.value.horas[t])}`).join('\n');
+  if (!window.confirm(`Publicar o horário? Os professores, os alunos e os encarregados passam a vê-lo, com estas horas:\n${horas}`)) return;
   const r = await accao.correr(() => recursoHorario.publicar({ anoLectivo: anoId.value }, { fila: false }), 'Horário publicado.');
   if (r) h.publicado.value = r;
 }
+async function gravarHoras(horas) {
+  const r = await accao.correr(() => recursoHorario.gravarHoras(horas, undefined, { fila: false }), 'Horas gravadas.');
+  if (r) h.mudarHoras(r);
+}
+async function mudarSala({ turma, sala }) {
+  const r = await accao.correr(() => recursoTurmas.actualizar(turma, { sala }), 'Sala mudada.');
+  if (r) h.mudarSala(turma, sala);
+}
+const horasPorTurno = computed(() => TURNOS.map((t) => horasDoTurno(h.dados.value.horas[t])));
 async function retirar() {
   if (!window.confirm('Retirar o horário? Os professores, os alunos e os encarregados deixam de o ver. O que está gravado não se perde.')) return;
   await accao.correr(async () => { await recursoHorario.retirar(anoId.value); h.publicado.value = null; }, 'Horário retirado.');
@@ -126,6 +142,8 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
         {{ h.porGravar.value ? 'Grave para publicar' : 'Publicar' }}</button>
       <button v-if="h.publicado.value" type="button" class="btn btn-sm btn-outline-secondary" data-retirar :disabled="h.aGerar.value || accao.ocupado.value" @click="retirar">Retirar</button>
     </div>
+    <HorasTempos :horas="h.dados.value.horas" :sugeridas="h.dados.value.horasSugeridas" :ocupado="accao.ocupado.value" @gravar="gravarHoras" />
+    <SalasHorario v-if="h.grelha.value" :problema="h.problema.value" :grelha="h.grelha.value" :ocupado="accao.ocupado.value || h.aGerar.value" @mudar="mudarSala" />
     <p class="small mb-2" role="status" aria-live="polite" data-aviso>{{ h.aviso.value }}</p>
     <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>
       <strong>Não foi possível fazer o horário com estas condições.</strong>
@@ -179,7 +197,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
         </div>
       </fieldset>
 
-      <GrelhaHorario v-if="vista" :problema="h.problema.value" :grelha="h.grelha.value" :fixas="h.fixas.value" :bloqueada="h.aGerar.value"
+      <GrelhaHorario v-if="vista" :problema="h.problema.value" :grelha="h.grelha.value" :fixas="h.fixas.value" :horas="horasPorTurno" :bloqueada="h.aGerar.value"
                      :turma="ehProfessor ? -1 : indice" :professor="ehProfessor ? indice : -1" @fixar="h.fixar(indice, $event)" />
       <p class="small text-body-secondary mt-1">{{ ehProfessor
         ? 'Desmarque um dia e o horário refaz-se sozinho, a mexer em poucas aulas.'
