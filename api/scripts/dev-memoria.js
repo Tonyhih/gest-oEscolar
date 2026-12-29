@@ -35,6 +35,7 @@ const config = {
   jwt: { segredo: 'segredo-so-para-desenvolvimento-em-memoria-0000', expira: '8h' },
   corsOrigens: (process.env.CORS_ORIGENS ?? 'http://localhost:5173,http://localhost:4173').split(','),
   limiteLogin: 50,
+  facturacao: { cofrePublico: process.env.FACTURACAO_COFRE_PUBLICA || null },
 };
 
 criarApp({ bd, config }).listen(porta, () => {

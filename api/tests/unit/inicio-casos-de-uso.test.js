@@ -10,7 +10,7 @@ const turma = (id, extra = {}) => ({
   avaliacao: { apenasEstagio: false, avaliacaoQualitativa: false }, ...extra,
 });
 
-function inicioFalso({ ano = { id: 'a1', designacao: '2026/2027' }, blocos = [] } = {}) {
+function inicioFalso({ ano = { id: 'a1', designacao: '2026/2027' }, blocos = [], facturas = null } = {}) {
   const consultas = {
     anoActivo: async () => ano,
     trimestres: async () => [
@@ -27,6 +27,7 @@ function inicioFalso({ ano = { id: 'a1', designacao: '2026/2027' }, blocos = [] 
     turmas: { listar: async () => [turma('t1'), turma('t2', { directorTurmaNome: null, totalAlunos: 35 }), turma('t3', { estado: 'fechado' }),
       turma('t4', { avaliacao: { apenasEstagio: false, avaliacaoQualitativa: true } })] },
     pedidos: { acesso: async () => 4, documentos: async () => ({ pendentes: 1, prontos: 2 }) },
+    facturas: async () => facturas,
     perfil: { blocos: () => blocos },
     camel: (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.replace(/_(\w)/g, (_, l) => l.toUpperCase()), v])),
     hoje: () => '2027-02-10',
@@ -54,6 +55,13 @@ describe('Início da escola', () => {
     const financas = { mes: '2027-02', recebidoMes: 1500, pagamentosMes: 3, emAtraso: 200, alunosEmDivida: 2 };
     expect(r.financas).toEqual(financas);
     expect(await inicioFalso({ ano: null, blocos }).executar({ escolaId: 'e1' })).toEqual(Inicio.semAno(financas));
+  });
+
+  it('as facturas por resolver só aparecem a quem as resolve, e só quando as há', async () => {
+    const facturas = { rejeitados: 1, atrasados: 0, paragens: 0 };
+    expect((await inicioFalso({ blocos: ['facturasPorResolver'], facturas }).executar({ escolaId: 'e1' })).pendencias.facturas).toEqual(facturas);
+    expect((await inicioFalso({ blocos: ['facturasPorResolver'] }).executar({ escolaId: 'e1' })).pendencias).not.toHaveProperty('facturas');
+    expect((await inicioFalso({ facturas }).executar({ escolaId: 'e1' })).pendencias).not.toHaveProperty('facturas');
   });
 
   it('fora das datas: o último trimestre aberto, senão o último que já começou, senão nenhum', () => {

@@ -6,10 +6,10 @@ const INSIGNIA = fileURLToPath(new URL('../../assets/insignia.png', import.meta.
 
 export const A4 = { largura: 595.28, altura: 841.89 };
 
-/** Novo documento A4 (retrato ou paisagem) com os metadados. */
-export function novoDocumento({ titulo, paisagem = false, margem = 40 }) {
+/** Novo documento com os metadados: A4 (retrato ou paisagem) ou, com `tamanho`, [largura, altura] em pontos. */
+export function novoDocumento({ titulo, paisagem = false, margem = 40, tamanho = 'A4' }) {
   return new PDFDocument({
-    size: 'A4', layout: paisagem ? 'landscape' : 'portrait', margin: margem, bufferPages: true,
+    size: tamanho, layout: paisagem ? 'landscape' : 'portrait', margin: margem, bufferPages: true,
     info: { Title: titulo, Author: 'PJschool', Creator: 'PJschool' },
   });
 }
@@ -148,11 +148,12 @@ export function rodape(doc, texto) {
   }
 }
 
-/** Marca de água diagonal (rascunhos). */
+/** Marca de água diagonal (rascunhos). Um texto que não caiba numa linha fica mais pequeno. */
 export function marcaDagua(doc, texto) {
   doc.save();
   doc.rotate(-35, { origin: [doc.page.width / 2, doc.page.height / 2] });
-  doc.font('Times-Bold').fontSize(70).fillColor('#d00', 0.12)
+  doc.font('Times-Bold').fontSize(70);
+  doc.fontSize(Math.min(70, (70 * (doc.page.width - 20)) / doc.widthOfString(texto))).fillColor('#d00', 0.12)
     .text(texto, 0, doc.page.height / 2 - 40, { width: doc.page.width, align: 'center' });
   doc.restore();
   doc.fillColor('#000', 1);

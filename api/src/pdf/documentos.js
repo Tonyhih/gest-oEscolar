@@ -18,4 +18,5 @@ export {
   listaCredenciais,
   relatorioFinanceiro,
   boletim,
+  factura,
 } from './documentos/catalogo.js';

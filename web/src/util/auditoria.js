@@ -27,6 +27,9 @@ export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamen
   actualizar_nome: 'Nome da escola', actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
   preco_aluno_plataforma: 'Preço por aluno da plataforma', definir_preco_aluno: 'Preço por aluno da escola',
   emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar',
+  ligar_facturacao: 'Facturação electrónica ligada', desligar_facturacao: 'Facturação electrónica desligada',
+  gravar_dados_fiscais: 'Dados fiscais', criar_estabelecimento: 'Estabelecimento criado', actualizar_estabelecimento: 'Estabelecimento alterado',
+  gravar_iva_rubricas: 'IVA das rubricas', guardar_chave_fiscal: 'Chave da AGT guardada', registar_serie_fiscal: 'Série de facturação registada', emitir_factura_recibo: 'Factura-recibo emitida', emitir_nota_credito: 'Nota de crédito emitida', substituir_factura: 'Factura emitida no lugar de uma rejeitada', imprimir_factura: 'Factura impressa', pagamento_por_facturar: 'Pagamento sem factura',
   abrir_acesso_restrito: 'Acesso restrito aberto', acesso_restrito_recusado: 'Acesso restrito recusado (palavra-passe errada)' };
 
 /** Resumo curto de antes/depois. */

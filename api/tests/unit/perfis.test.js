@@ -95,7 +95,7 @@ describe('Polimorfismo: quem chama pergunta ao perfil', () => {
   it('o painel diz a vista do início e os blocos de quem trata da secretaria', () => {
     const painel = (c) => Perfil.de(c).painel();
     const secretaria = ['resumoFinancas', 'pedidosAcesso', 'pedidosDocumentos'];
-    expect(painel('director')).toMatchObject({ vista: 'escola', blocos: secretaria });
+    expect(painel('director')).toMatchObject({ vista: 'escola', blocos: [...secretaria, 'facturasPorResolver'] });
     expect(painel('subdirector_administrativo').blocos).toEqual(secretaria);
     expect(painel('secretaria').blocos).toEqual(secretaria);
     expect(painel('subdirector_pedagogico')).toMatchObject({ vista: 'escola', blocos: [] });

@@ -62,11 +62,12 @@ export const RelatorioFinanceiro = {
     return { ...camel(linha), encarregado: linha.encarregado, descricoes: resumirDescricoes(linha.descricoes), total: kz(linha.total) };
   },
 
-  /** O recebido no mês por método e o que está em dívida. */
-  resumo(mes, recebidoLinhas, divida) {
+  /** O recebido no mês por método, já sem o que se devolveu com notas de crédito, e o que está em dívida. «devolvido» só aparece quando há notas. */
+  resumo(mes, recebidoLinhas, divida, devolvido = { notas: 0, total: 0 }) {
     const recebido = recebidoLinhas.map((r) => ({ ...r, total: kz(r.total) }));
     return {
       mes, recebido, totalRecebido: Dinheiro.somarKwanzas(recebido.map((r) => r.total)).kwanzas,
+      ...(devolvido.notas ? { devolvido: { notas: devolvido.notas, total: kz(devolvido.total) } } : {}),
       emAtraso: kz(divida.em_atraso), pendente: kz(divida.pendente),
     };
   },
@@ -82,7 +83,7 @@ export const RelatorioFinanceiro = {
       if (!mapa.has(k)) mapa.set(k, { nome: k, ordem: ordem ? r[ordem] : 0, total: Dinheiro.ZERO });
       mapa.get(k).total = mapa.get(k).total.mais(Dinheiro.kwanzas(r.valor));
     }
-    return [...mapa.values()].sort((a, b) => (ordem ? a.ordem - b.ordem : b.total.centimos - a.total.centimos) || a.nome.localeCompare(b.nome, 'pt'))
+    return [...mapa.values()].filter((g) => g.total.centimos !== 0).sort((a, b) => (ordem ? a.ordem - b.ordem : b.total.centimos - a.total.centimos) || a.nome.localeCompare(b.nome, 'pt'))
       .map(({ ordem: _o, ...x }) => ({ ...x, total: x.total.kwanzas }));
   },
 
@@ -98,10 +99,10 @@ export const RelatorioFinanceiro = {
       mes, mesAnterior: anterior,
       totalRecebido: totalMes, pagamentos: doMes(mes)?.pagamentos ?? 0,
       anterior: { totalRecebido: totalAnterior, pagamentos: doMes(anterior)?.pagamentos ?? 0 },
-      variacao: totalAnterior ? Math.round(((totalMes - totalAnterior) / totalAnterior) * 100) : null,
+      variacao: totalAnterior > 0 ? Math.round(((totalMes - totalAnterior) / totalAnterior) * 100) : null,
       porMetodo: base.recebido, porClasse: RelatorioFinanceiro.agrupar(itens, 'classe', 'ordem'), porRubrica: RelatorioFinanceiro.agrupar(itens, 'rubrica'),
       multas: Dinheiro.somarKwanzas(itens.map((r) => r.multa)).kwanzas,
-      anulados: { recibos: anulados.n, total: kz(anulados.total) },
+      anulados: { recibos: anulados.n, total: kz(anulados.total) }, ...(base.devolvido ? { devolvido: base.devolvido } : {}),
       emAtraso: base.emAtraso, pendente: base.pendente, alunosEmDivida,
     };
   },
@@ -122,7 +123,7 @@ export const RelatorioFinanceiro = {
       numeroTexto: `${p.numero}/${p.ano}`, data: String(p.data_pagamento).slice(0, 10), metodo: p.metodo, referencia: p.referencia,
       valorTotal: kz(p.valor_total), anulado: p.estado === 'anulado', anuladoMotivo: p.anulado_motivo,
       registadoPor: p.registado_por_nome, aluno: { nome: p.aluno_nome, numeroProcesso: p.numero_processo, turma: turma ?? null },
-      pagador: encarregado ?? p.aluno_nome,
+      pagador: encarregado ?? p.aluno_nome, naoServeDeFactura: p.escola_factura === true,
       itens: itens.map((i) => ({ ...i, valor: kz(i.valor), multa: kz(i.multa) })),
     };
   },

@@ -1,6 +1,7 @@
 import { validar as v } from '../middleware/validar.js';
 import { paramsId, paginacao } from '../validacao/comum.js';
 import * as E from '../validacao/esquemas.js';
+import { interruptor } from '../validacao/facturacao.js';
 import { PlataformaController } from '../controladores/PlataformaController.js';
 
 /**
@@ -18,6 +19,7 @@ export function rotasPlataforma(r, { AP, acessoRestrito, caro, logotipo: EC }) {
   r.patch('/plataforma/escolas/:id', ...AP, v({ params: paramsId, body: E.estadoEscola }), PC.actualizar);
   r.patch('/plataforma/escolas/:id/nome', ...AP, v({ params: paramsId, body: E.nomeEscola }), PC.actualizarNome);
   r.patch('/plataforma/escolas/:id/local', ...AP, v({ params: paramsId, body: E.localEscola }), PC.actualizarLocal);
+  r.put('/plataforma/escolas/:id/facturacao', ...AP, v({ params: paramsId, body: interruptor }), PC.ligarFacturacao);
   r.get('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), EC.logotipoDaEscola);
   r.put('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId, body: E.logotipo }), EC.guardarLogotipoDaEscola);
   r.delete('/plataforma/escolas/:id/logotipo', ...AP, v({ params: paramsId }), EC.apagarLogotipoDaEscola);

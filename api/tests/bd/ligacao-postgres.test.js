@@ -7,6 +7,11 @@ import { criarBdPostgres } from '../../src/config/bd.js';
 import { ContextoEscola } from '../../src/infra/contexto-escola.js';
 import { comContexto } from '../../src/infra/ligacao.js';
 import { casosDoContrato } from './contrato-ligacao.js';
+import { casosDaNumeracao } from './numeracao-concorrente.js';
+import { casosDosPagamentos } from './pagamentos-concorrentes.js';
+import { casosDaCadeia } from './cadeia-concorrente.js';
+import { casosDaAssinatura } from './assinatura-concorrente.js';
+import { casosDosEnvios } from './envios-concorrentes.js';
 
 // A ligação por pedido num PostgreSQL verdadeiro (o PGlite dos outros testes tem uma só sessão).
 // Precisa de um servidor descartável: TESTE_PG_URL com um superutilizador (no CI, um contentor postgres).
@@ -149,4 +154,19 @@ describe.skipIf(!URL_ADMIN)('Ligação por pedido no PostgreSQL (RLS)', { timeou
       expect((await c.query('SELECT count(*)::int AS n FROM escolas')).rows[0].n).toBeGreaterThanOrEqual(2);
     });
   });
+
+  // Facturação electrónica, entregas 4 a 6. Correm aqui porque os papéis da base de dados são do servidor inteiro: dois
+  // ficheiros de testes ao mesmo tempo apagavam-nos um ao outro
+  const servidor = () => ({
+    escolaA, escolaB, urlDaApi: urlCom('pjschool_app', BASE),
+    criarBd: (poolMax) => criarBdPostgres({ databaseUrl: urlCom('pjschool_app', BASE), producao: false, poolMax }),
+    comoDono: (fn) => comCliente(urlCom('dono_teste', BASE), fn),
+    comClienteDaApi: (fn) => comCliente(urlCom('pjschool_app', BASE), fn),
+    terminarLigacao: (pid) => comCliente(URL_ADMIN, (c) => c.query('SELECT pg_terminate_backend($1)', [pid])),
+  });
+  casosDaNumeracao(servidor);
+  casosDosPagamentos(servidor);
+  casosDaCadeia(servidor);
+  casosDaAssinatura(() => ({ ...servidor(), escolaB }));
+  casosDosEnvios(() => ({ ...servidor(), escolaB }));
 });

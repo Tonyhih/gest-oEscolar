@@ -40,6 +40,11 @@ export class NotificadorDeAvisos {
     return this.#consultas.criar({ escolaId, alunoId: dados.alunoId, ...this.#avisos.recibo(dados) });
   }
 
+  /** Uma nota de crédito, ou a factura que substitui uma rejeitada pela AGT. */
+  facturaCorrigida(escolaId, dados) {
+    return this.#consultas.criar({ escolaId, alunoId: dados.alunoId, ...this.#avisos.facturaCorrigida(dados) });
+  }
+
   /** As propinas em atraso não têm uma acção que as origine: o aviso cria-se quando o portal é aberto. */
   async propinasEmAtraso(alunos, hoje) {
     for (const r of await this.#consultas.propinasEmAtrasoSemAviso(alunos, hoje)) {

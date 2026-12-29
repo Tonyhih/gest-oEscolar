@@ -1,0 +1,34 @@
+# O enviador das facturas electrónicas (docs/10-vps-hostinger.md, «Ligar o enviador»). NÃO ESTÁ LIGADO: a publicação só envia o
+# docker-compose.yml, e este ficheiro não é lido por ninguém. Pô-lo a correr precisa de uma ordem expressa do responsável; nesse
+# dia, o que está aqui passa para o docker-compose.yml e as variáveis para o publicar.mjs.
+#
+# Para o experimentar noutra máquina: docker compose -f docker-compose.yml -f docker-compose.enviador.yml up
+services:
+  api:
+    environment:
+      # Só com a pública a API aceita as chaves das escolas; nunca as consegue abrir
+      FACTURACAO_COFRE_PUBLICA: ${FACTURACAO_COFRE_PUBLICA:?falta FACTURACAO_COFRE_PUBLICA}
+      # Para o rodapé das facturas
+      FACTURACAO_PROGRAMA_NOME: ${FACTURACAO_PROGRAMA_NOME:?falta FACTURACAO_PROGRAMA_NOME}
+      FACTURACAO_PROGRAMA_VALIDACAO: ${FACTURACAO_PROGRAMA_VALIDACAO:?falta FACTURACAO_PROGRAMA_VALIDACAO}
+
+  enviador:
+    image: ghcr.io/tonyhih/pjschool-api:${VERSAO:-main}
+    command: ["node", "src/enviador.js"]
+    restart: unless-stopped
+    # As migrações correm no arranque da API
+    depends_on:
+      api: { condition: service_healthy }
+    # Dá tempo a acabar o pedido que estiver em curso
+    stop_grace_period: 40s
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL}
+      FACTURACAO_COFRE_PRIVADA: ${FACTURACAO_COFRE_PRIVADA:?falta FACTURACAO_COFRE_PRIVADA}
+      FACTURACAO_PROGRAMA_PRIVADA: ${FACTURACAO_PROGRAMA_PRIVADA:?falta FACTURACAO_PROGRAMA_PRIVADA}
+      FACTURACAO_PROGRAMA_NOME: ${FACTURACAO_PROGRAMA_NOME:?falta FACTURACAO_PROGRAMA_NOME}
+      FACTURACAO_PROGRAMA_VALIDACAO: ${FACTURACAO_PROGRAMA_VALIDACAO:?falta FACTURACAO_PROGRAMA_VALIDACAO}
+      ENVIADOR_PAUSA_MS: ${ENVIADOR_PAUSA_MS:-}
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

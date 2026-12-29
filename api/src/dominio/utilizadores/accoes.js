@@ -67,6 +67,7 @@ export const ACCOES = Object.freeze({
   'financas.registar': 'Ver a ficha financeira do aluno, cobrar, receber e emitir recibos',
   'financas.anular': 'Anular pagamentos e cobranças',
   'rubricas.gerir': 'Criar, alterar, apagar e gerar rubricas',
+  'facturacao.configurar': 'Ver e alterar os dados fiscais e os estabelecimentos da escola',
   // Portal
   'portal.darAcesso': 'Dar acesso ao portal a alunos e encarregados',
   'pedidosAcesso.gerir': 'Tratar os pedidos de acesso ao portal',

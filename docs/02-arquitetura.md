@@ -302,6 +302,28 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | PUT | `/escola/autorizacao-turmas` | DE | RF102 | 200, 400 |
 | POST | `/utilizadores/importar` | DE | RF101 | 201 (criados e recusadas), 400 |
 
+### Facturação electrónica (em preparação)
+| Método | Caminho | Perfis | RF | Respostas |
+|---|---|---|---|---|
+| PUT | `/plataforma/escolas/:id/facturacao` | AP | RF106 | 200, 400, 404 |
+| GET · PUT | `/facturacao/dados-fiscais` | DE | RF106, RF109 | 200, 400, 403 (módulo desligado), 422 |
+| POST | `/facturacao/estabelecimentos` | DE | RF106 | 201, 400, 403, 409 |
+| PATCH | `/facturacao/estabelecimentos/:id` | DE | RF106 | 200, 400, 403, 404, 409 |
+| GET · PUT | `/facturacao/rubricas` | DE | RF107 | 200, 400, 403, 404 (rubrica de outra escola: não grava nenhuma), 422 |
+| PUT | `/facturacao/chave` | DE | RF110 | 200, 400, 403, 409 (a mesma chave), 422 (não é uma chave que sirva, em ensaio ou sem o cofre preparado) |
+| POST | `/facturacao/facturas/:id/impressoes` | SE, DE | RF112 | 200 (PDF), 400, 404, 409 (por assinar, rejeitada ou alterada) |
+| GET | `/facturacao/acompanhamento` | DE | RF114 a RF119 | 200, 403 |
+| GET | `/facturacao/facturas/:id` | DE | RF113 | 200, 403, 404 |
+| POST | `/facturacao/facturas/:id/notas-credito` | DE | RF113 | 201, 400, 403, 404, 409 (sem resposta da AGT ou já anulada), 422 (mais do que falta devolver, ou tudo) |
+| POST | `/facturacao/facturas/:id/substituir` | DE | RF113 | 201, 400, 403, 404, 409 (não foi recusada ou já tem outra no lugar), 422 |
+| POST | `/facturacao/series` | DE | RF115 | 202, 403, 422 (falta a chave, a adesão, uma rubrica ou o código do estabelecimento; ou há uma cópia da base por confirmar) |
+| POST | `/facturacao/contingencias/:id/avisada` | DE | RF116 | 200, 403, 404 |
+| POST | `/facturacao/diferencas/:id/vista` | DE | RF118 | 200, 403, 404, 422 (uma factura recusada pelo comprador) |
+| POST | `/facturacao/diferencas/:id/recusa` | DE | RF119 | 200, 400, 403, 404, 409 (falta a nota de crédito), 422 (falta a prova, ou a escola anula-as sempre) |
+| POST | `/facturacao/pagamentos/:id/facturar` | DE | RF114 | 201, 400, 403, 404, 409 (recibo anulado ou emissão parada), 422 |
+| POST | `/facturacao/adiantamentos/:id/facturar` | DE | RF119 | 201, 403, 404, 409 (nenhum mês por facturar) |
+| POST | `/portal/facturas/:id/impressoes` | EE, AL | RF112 | 200 (PDF), 400, 404, 409 |
+
 ### Documentos e histórico escolar
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
@@ -315,13 +337,13 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET, POST | `/financas/rubricas` | SE / DE | RF57 | 200 / 201, 422 |
-| PATCH | `/financas/rubricas/:id` | DE | RF57 | 200, 404 |
+| PATCH | `/financas/rubricas/:id` | DE | RF57 | 200, 404, 422 (mudar o nome de uma rubrica já facturada) |
 | POST | `/financas/rubricas/:id/gerar` | DE | RF58 | 200, 422 |
 | GET | `/alunos/:id/financas` | SE, DE | RF60 | 200, 404 |
 | POST | `/alunos/:id/cobrancas` | SE, DE | RF59 | 201, 422 |
-| POST | `/alunos/:id/pagamentos` | SE, DE | RF60 | 201, 404, 409, 422 |
+| POST | `/alunos/:id/pagamentos` | SE, DE | RF60, RF108, RF109 | 201, 404, 409, 422 |
 | GET | `/pagamentos/:id/recibo` | SE, DE | RF60 | 200 (PDF) |
-| POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200, 409 |
+| POST | `/pagamentos/:id/anular`, `/cobrancas/:id/anular` | DE | RF61 | 200 (com `notaCredito` se tinha factura), 409 (também um pagamento cuja factura espera pela AGT) |
 | GET | `/financas/dividas?turma=`, `/financas/resumo?mes=` | SE, DE | RF62 | 200 |
 | GET | `/financas/dividas/pdf?turma=` (lista de devedores com o encarregado e o telefone) | SE, DI, SA | RF79 | 200 (PDF), 404 |
 | GET | `/financas/relatorio?mes=`, `/financas/relatorio/pdf?mes=` (relatório do mês) | SE, DI, SA | RF80 | 200 / 200 (PDF) |

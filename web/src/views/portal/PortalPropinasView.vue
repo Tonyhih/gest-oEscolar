@@ -1,8 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { portal as recursoPortal } from '@/api/recursos/acessos.js';
+import MensagemAccao from '@/components/MensagemAccao.vue';
+import { useAccao } from '@/composables/usePedido.js';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import { data as fData, kz } from '@/util/formatar.js';
+import { facturasDe, nomeFactura, nomeTipo, situacaoFactura } from '@/util/facturacao.js';
+import { nomeDoMes } from '@/util/direccao.js';
 import { dividirPropinas } from '@/util/portal.js';
 
 // Propinas: as em atraso, a próxima, as seguintes, os recibos em PDF e como pagar.
@@ -11,6 +15,13 @@ const { r, ehAluno } = useDadosPortal();
 const propinas = computed(() => dividirPropinas(r.value?.financas?.pendentes ?? []));
 const verFuturas = ref(false);
 const recibo = (p) => recursoPortal.reciboPdf(p.id, `recibo-${p.numeroTexto.replace('/', '-')}.pdf`);
+const accao = useAccao();
+/** O que a família pode descarregar de um pagamento: as facturas e as notas de crédito delas, com o nome no botão. */
+const documentos = (p) => facturasDe(p).flatMap((f, i) => [
+  { ...f, texto: i === 0 ? 'Factura' : f.mes ? `Factura de ${nomeDoMes(f.mes)}` : nomeTipo(f.numero) },
+  ...(f.notasCredito ?? []).map((n) => ({ ...n, texto: 'Nota de crédito', nota: true })),
+]).filter((d) => d.estado !== 'rejeitado');
+const factura = (f) => accao.correr(() => recursoPortal.facturaPdf(f.id, nomeFactura(f.numero, 'a4'), undefined, { formato: 'a4' }));
 </script>
 
 <template>
@@ -46,10 +57,17 @@ const recibo = (p) => recursoPortal.reciboPdf(p.id, `recibo-${p.numeroTexto.repl
       </div>
       <div v-if="r.financas.pagamentos.length" class="card shadow-sm mt-3">
         <div class="card-header"><h2 class="h6 mb-0">Recibos</h2></div>
+        <MensagemAccao :erro="accao.erro.value" />
         <ul class="list-group list-group-flush">
           <li v-for="p in r.financas.pagamentos" :key="p.id" class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
-            <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}</span>
-            <button type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Recibo n.º ${p.numeroTexto} em PDF`" @click="recibo(p)">PDF</button>
+            <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}
+              <span v-if="p.factura && situacaoFactura(p.factura)" class="d-block text-body-secondary" data-situacao-factura>{{ situacaoFactura(p.factura) }}</span></span>
+            <!-- Numa escola que factura pelo PJschool, o que se entrega é a factura -->
+            <span v-if="p.factura" class="d-flex flex-wrap justify-content-end gap-2">
+              <button v-for="d in documentos(p)" :key="d.id" type="button" class="btn btn-sm btn-outline-primary" :aria-label="`${d.nota ? 'Nota de crédito' : 'Factura'} ${d.numero} em PDF`"
+                      :disabled="accao.ocupado.value" @click="factura(d)">{{ d.texto }}</button>
+            </span>
+            <button v-else type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Recibo n.º ${p.numeroTexto} em PDF`" @click="recibo(p)">PDF</button>
           </li>
         </ul>
       </div>

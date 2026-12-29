@@ -43,6 +43,17 @@ export const criarAvisos = ({ dataCurta, kwanzas }) => ({
           mensagem: `A escola recebeu ${kwanzas(total)}. O recibo pode ser descarregado na secção de propinas.`, chave: `recibo:${pagamentoId}` };
   },
 
+  /** Um documento no lugar de um rejeitado pela AGT, ou uma nota de crédito sobre uma factura. Tira-se na secção de propinas. */
+  facturaCorrigida({ documentoId, numero, factura, credito, substitui }) {
+    const chave = `documento:${documentoId}`;
+    if (credito === null) {
+      return { tipo: 'recibo', titulo: `Nova factura: ${numero}`, chave,
+        mensagem: `A factura ${numero} substitui a ${substitui}, que deixou de valer. Já pode tirá-la na secção de propinas.` };
+    }
+    return { tipo: 'recibo', titulo: `Nota de crédito ${numero}`, chave,
+      mensagem: `A escola passou uma nota de crédito de ${kwanzas(credito)} sobre a factura ${factura}${substitui ? `, no lugar da ${substitui}` : ''}. Já pode tirá-la na secção de propinas.` };
+  },
+
   /** Propina vencida e por pagar (não tem uma acção que a origine: cria-se quando o portal é aberto). */
   propinaEmAtraso({ id, descricao, nome, valor, vencimento }) {
     return {
