@@ -94,6 +94,8 @@ const nomeDaDisciplina = (id) => c.value?.disciplinas.find((d) => d.id === id)?.
 const siglaDe = (id) => c.value?.disciplinas.find((d) => d.id === id)?.sigla ?? 'disciplina';
 const miniPautaPdf = (t) => accao.correr(() => notas.miniPautaPdf(props.id, disciplina.value,
   `mini-pauta-${siglaDe(disciplina.value)}-${t}-trimestre.pdf`, t));
+const miniPautaFinalPdf = () => accao.correr(() => notas.miniPautaFinalPdf(props.id, disciplina.value,
+  `mini-pauta-final-${siglaDe(disciplina.value)}.pdf`));
 
 // ---------------------------------------------------------------- Acta e relatório
 const acta = reactive({ data: '', presentes: [], observacoes: '' });
@@ -235,9 +237,11 @@ const LINHAS_MOVIMENTO = [
             <select id="mp-d" v-model="disciplina" class="form-select">
               <option v-for="d in disciplinasVisiveis" :key="d.id" :value="d.id">{{ d.nome }} ({{ d.sigla }})</option>
             </select></div>
-          <div class="btn-group" role="group" aria-label="Mini-pautas trimestrais em PDF">
+          <div class="btn-group" role="group" aria-label="Mini-pautas em PDF">
             <button v-for="t in [1, 2, 3]" :key="t" type="button" class="btn btn-outline-secondary" :disabled="!disciplina || accao.ocupado.value"
                     @click="miniPautaPdf(t)">{{ t }}.º T (PDF)</button>
+            <button type="button" class="btn btn-outline-secondary" :disabled="!disciplina || accao.ocupado.value"
+                    @click="miniPautaFinalPdf">Final (PDF)</button>
           </div>
           <RouterLink v-if="podeEditarNotas && disciplina" class="btn btn-primary"
                       :to="{ name: 'notas', params: { id, disciplina }, query: { sigla: siglaDe(disciplina), nome: nomeDaDisciplina(disciplina), trimestre: 3 } }">Editar notas</RouterLink>
@@ -246,7 +250,7 @@ const LINHAS_MOVIMENTO = [
           <MiniPautaConselho v-if="r" :pauta="r" :pode-votar="podeVotar" @votar="votarNaMiniPauta" />
         </EstadoPedido>
         <p class="small text-body-secondary mt-2">{{ podeVotar ? 'O voto é o que falta à média final para a nota mínima.' : 'As mini-pautas aqui são só para consulta.' }}
-          A média final é arredondada à unidade só no fim. Os PDF são as mini-pautas de cada trimestre.</p>
+          A média final é arredondada à unidade só no fim. Os PDF são as mini-pautas de cada trimestre e a final.</p>
       </section>
 
       <!-- ============================================================ Acta e relatório -->

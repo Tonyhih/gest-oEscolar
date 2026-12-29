@@ -35,3 +35,20 @@ export function arredondar(v) {
   if (v === null || v === undefined || Number.isNaN(v)) return null;
   return Math.floor(Math.round(v * 1e9) / 1e9 + 0.5);
 }
+
+const semNota = (v) => v === null || v === undefined || Number.isNaN(v);
+
+/** Média do ano (MFD, MF ou CAP) = (MT1 + MT2 + MT3) / 3, ou null se faltar algum trimestre. */
+export function mediaAnual(mts) {
+  return mts?.length === 3 && !mts.some(semNota) ? (mts[0] + mts[1] + mts[2]) / 3 : null;
+}
+
+/**
+ * Classificação final (CF), arredondada à unidade: a média do ano ou, nas classes de exame, CAP × 0,4 + PF × 0,6.
+ * @param {number|null} media  a média do ano (ver mediaAnual)
+ * @param {{ classeDeExame?: boolean, pf?: number|null }} [exame]
+ */
+export function classificacaoFinal(media, { classeDeExame = false, pf = null } = {}) {
+  if (semNota(media) || (classeDeExame && semNota(pf))) return null;
+  return arredondar(classeDeExame ? media * 0.4 + pf * 0.6 : media);
+}

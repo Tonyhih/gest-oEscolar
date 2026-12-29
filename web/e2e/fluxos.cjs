@@ -779,9 +779,18 @@ let processoKiala = '';
     const [pdfUnica] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Imprimir PDF' }).click()]);
     if (!/^mapa-geral-7-A-.+\.pdf$/.test(pdfUnica.suggestedFilename())) throw new Error(`PDF inesperado: ${pdfUnica.suggestedFilename()}`);
     ok('visão única: os três trimestres e a nota final de todas as disciplinas, com PDF');
-    // Classe de exame (9.ª), 3.º trimestre: só AC (MT = MAC), depois CAP, PF e CF; a PF lança-se com o trimestre fechado
+    // Classe sem exame (7.ª), 3.º trimestre: a CF (média das três MT, arredondada) sai logo a seguir à MT
     await p.getByRole('link', { name: 'Lançar notas', exact: true }).click();
     await p.locator('table.grelha tbody tr').first().waitFor();
+    await p.locator('#f-classe').selectOption({ label: '7.ª classe' });
+    await p.locator('#f-disciplina').selectOption({ label: 'Matemática' });
+    await p.locator('#f-trimestre').selectOption('3');
+    await p.locator('table.grelha thead').getByText('CF', { exact: true }).waitFor();
+    const cf7 = await p.locator('table.grelha [data-coluna="cf"]').first().textContent();
+    if (!/^\s*\d+v?\s*$/.test(cf7)) throw new Error(`CF da 7.ª por calcular: ${cf7}`);
+    await p.screenshot({ path: `${OUT}/16d-lancar-notas-cf-7.png`, fullPage: true });
+    ok('classe sem exame, 3.º trimestre: a classificação final na grelha de lançar notas');
+    // Classe de exame (9.ª), 3.º trimestre: só AC (MT = MAC), depois CAP, PF e CF; a PF lança-se com o trimestre fechado
     await p.locator('#f-classe').selectOption({ label: '9.ª classe' });
     await p.locator('#f-disciplina').selectOption({ label: 'Matemática' });
     await p.locator('#f-trimestre').selectOption('3');
