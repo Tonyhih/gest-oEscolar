@@ -1,0 +1,28 @@
+name: Exemplos do recibo (temporário)
+on:
+  push:
+    branches: [claude/recibo-exemplos-temporario]
+permissions:
+  contents: read
+jobs:
+  exemplos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: api/package-lock.json }
+      - run: npm ci
+        working-directory: api
+      - run: git show origin/main:api/src/pdf/documentos/recibo.js > api/src/pdf/documentos/recibo-antes.js
+      - run: node tmp-exemplos/gera.mjs
+      - name: O teste novo com o recibo antigo (tem de falhar)
+        working-directory: api
+        run: |
+          cp src/pdf/documentos/recibo.js /tmp/novo.js
+          cp src/pdf/documentos/recibo-antes.js src/pdf/documentos/recibo.js
+          npx vitest run tests/unit/pdf-recibo.test.js || echo "@@FALHOU-COM-O-ANTIGO"
+          cp /tmp/novo.js src/pdf/documentos/recibo.js
+      - name: O teste novo com o recibo novo
+        working-directory: api
+        run: npx vitest run tests/unit/pdf-recibo.test.js
