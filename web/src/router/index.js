@@ -105,6 +105,8 @@ export const rotas = [
 
   { path: '/pagamentos', name: 'pagamentos', component: () => import('@/views/FinancasView.vue'),
     meta: { restrita: true, titulo: 'Pagamentos' } },
+  { path: '/facturacao', name: 'facturacao', component: () => import('@/views/FacturacaoView.vue'),
+    meta: { restrita: true, titulo: 'Facturação' } },
   { path: '/estagios', name: 'estagios', component: () => import('@/views/EstagiosView.vue'),
     meta: { restrita: true, titulo: 'Estágios e TFC' } },
   { path: '/acompanhamento', name: 'acompanhamento', component: () => import('@/views/AcompanhamentoView.vue'),

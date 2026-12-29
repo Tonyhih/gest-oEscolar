@@ -1,13 +1,15 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { api } from '@/api/cliente.js';
 import { financas as recursoFinancas } from '@/api/recursos/financas.js';
+import { facturacao as recursoFacturacao } from '@/api/recursos/facturacao.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { data as fData, hoje, kz, METODOS } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import ReciboProvisorio from '@/components/ReciboProvisorio.vue';
+import FacturasDoPagamento from '@/components/FacturasDoPagamento.vue';
 import { usePorEnviar } from '@/offline/porEnviar.js';
 import { cobrancasPorEnviar, codigoProvisorio, dadosReciboProvisorio } from '@/util/reciboProvisorio.js';
 import { vRotulos } from '@/directivas/rotulos.js';
@@ -54,6 +56,23 @@ function imprimirProvisorio(item) {
 let antes = 0;
 watch(() => pagamentosNaFila.value.length, (n) => { if (n < antes) ficha.executar(); antes = n; });
 
+// ---------------------------------------------------------------- Facturas (RF122)
+// A factura sai segundos depois do pagamento: enquanto alguma vem a caminho, volta a ver-se a ficha, sem a esconder
+const ESPERAS = [2000, 3000, 5000, 10000];
+let relogio = null;
+function seguirFacturas(vez = 0) {
+  clearTimeout(relogio);
+  const aCaminho = ficha.dados.value?.pagamentos.some((p) => ['a_espera', 'por_anular'].includes(p.facturacao?.estado) && !p.facturacao.falha);
+  if (!aCaminho || vez >= ESPERAS.length) return;
+  relogio = setTimeout(async () => {
+    const aluno = props.alunoId;
+    const nova = await recursoFinancas.fichaDoAluno(aluno).catch(() => null);
+    if (nova && aluno === props.alunoId) ficha.dados.value = nova;
+    seguirFacturas(vez + 1);
+  }, ESPERAS[vez]);
+}
+onBeforeUnmount(() => clearTimeout(relogio));
+
 const nomeRecibo = (p) => `recibo-${p.numeroTexto.replace('/', '-')}.pdf`;
 const recibo = (p) => accao.correr(() => recursoFinancas.reciboPdf(p.id, nomeRecibo(p)));
 
@@ -65,6 +84,7 @@ async function pagar() {
     escolhidas.value = [];
     referencia.value = '';
     await ficha.executar();
+    seguirFacturas();
     await recursoFinancas.reciboPdf(p.id, nomeRecibo(p)).catch(() => {});
   } else if (accao.sucesso.value) {
     // Sem internet: ficou na fila (o recibo definitivo sai quando for enviado); limpa a escolha para não pagar duas
@@ -89,7 +109,10 @@ async function anular(tipo, item) {
     : `Anular "${item.descricao}" (isenção, erro…)? Indique o motivo:`);
   if (!motivo || motivo.trim().length < 3) return;
   const caminho = tipo === 'pagamento' ? `/pagamentos/${item.id}/anular` : `/cobrancas/${item.id}/anular`;
-  if (await accao.correr(() => api.post(caminho, { motivo: motivo.trim() }), tipo === 'pagamento' ? 'Recibo anulado.' : 'Cobrança anulada.')) ficha.executar();
+  if (await accao.correr(() => api.post(caminho, { motivo: motivo.trim() }), tipo === 'pagamento' ? 'Recibo anulado.' : 'Cobrança anulada.')) {
+    await ficha.executar();
+    seguirFacturas();
+  }
 }
 const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
 </script>
@@ -175,6 +198,7 @@ const ESTADOS = { paga: 'text-bg-success', anulada: 'text-bg-secondary' };
                 <strong :class="{ 'text-decoration-line-through': p.estado === 'anulado' }">Recibo n.º {{ p.numeroTexto }} · {{ kz(p.valorTotal) }}</strong>
                 <span v-if="p.estado === 'anulado'" class="badge text-bg-secondary ms-1" :title="p.anuladoMotivo">anulado</span>
                 <span class="small text-body-secondary d-block">{{ fData(p.dataPagamento) }} · {{ METODOS[p.metodo] }} · {{ p.itens.map((i) => i.descricao).join(', ') }}</span>
+                <FacturasDoPagamento v-if="p.facturacao" :facturacao="p.facturacao" :pdf="recursoFacturacao.documentoPdf" />
               </span>
               <span class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-primary" @click="recibo(p)">PDF</button>

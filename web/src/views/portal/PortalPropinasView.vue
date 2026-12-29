@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { portal as recursoPortal } from '@/api/recursos/acessos.js';
+import { facturacao as recursoFacturacao } from '@/api/recursos/facturacao.js';
+import FacturasDoPagamento from '@/components/FacturasDoPagamento.vue';
 import { useDadosPortal } from '@/composables/useDadosPortal.js';
 import { data as fData, kz } from '@/util/formatar.js';
 import { dividirPropinas } from '@/util/portal.js';
@@ -48,7 +50,8 @@ const recibo = (p) => recursoPortal.reciboPdf(p.id, `recibo-${p.numeroTexto.repl
         <div class="card-header"><h2 class="h6 mb-0">Recibos</h2></div>
         <ul class="list-group list-group-flush">
           <li v-for="p in r.financas.pagamentos" :key="p.id" class="list-group-item d-flex justify-content-between align-items-center gap-2 small">
-            <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}</span>
+            <span><strong>N.º {{ p.numeroTexto }}</strong> · {{ fData(p.dataPagamento) }} · {{ kz(p.valorTotal) }}<br />{{ p.itens.map((i) => i.descricao).join(', ') }}
+              <FacturasDoPagamento v-if="p.facturacao" :facturacao="p.facturacao" :pdf="recursoFacturacao.documentoPdfPortal" /></span>
             <button type="button" class="btn btn-sm btn-outline-primary" :aria-label="`Recibo n.º ${p.numeroTexto} em PDF`" @click="recibo(p)">PDF</button>
           </li>
         </ul>

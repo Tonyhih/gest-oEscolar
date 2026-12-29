@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { plataforma as recursoPlataforma } from '@/api/recursos/plataforma.js';
+import { facturacao as recursoFacturacao } from '@/api/recursos/facturacao.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -68,6 +69,15 @@ async function gravarLocal() {
   const r = await accao.correr(() => recursoPlataforma.mudarLocal(edicao.escolaId,
     { provincia: edicao.provincia, municipio: edicao.municipio }), 'Local da escola gravado.');
   if (r) executar();
+}
+
+// Facturação pela PJ Facturação (RF122): a API só manda o campo quando o servidor a tem configurada
+const emEdicao = computed(() => dados.value.dados.find((e) => e.id === edicao.escolaId));
+async function alternarFacturacao() {
+  const activa = !emEdicao.value.facturacao;
+  if (!confirm(activa ? `Ligar a facturação em "${edicao.nome}"? O director passa a poder ligar a escola à PJ Facturação. Até ele o fazer, os pagamentos registam-se como sempre.`
+    : `Desligar a facturação em "${edicao.nome}"? Os pagamentos deixam de pedir factura, e os que esperam ficam parados.`)) return;
+  if (await accao.correr(() => recursoFacturacao.interruptor(edicao.escolaId, { activa }, { fila: false }), activa ? 'Facturação ligada nesta escola.' : 'Facturação desligada nesta escola.')) executar();
 }
 
 async function alternar(escola) {
@@ -220,6 +230,14 @@ const textoAnterior = (a) => (a.ficou === 'desactivar' ? `${a.nome}: conta desac
     </form>
     <h3 class="h6">Logótipo</h3>
     <LogotipoEscola :key="edicao.escolaId" :caminho="`/plataforma/escolas/${edicao.escolaId}/logotipo`" :nome-escola="edicao.nome" id="ed-logotipo" @mudou="executar()" />
+    <template v-if="emEdicao && 'facturacao' in emEdicao">
+      <h3 class="h6 mt-3">Facturação</h3>
+      <div class="form-check form-switch">
+        <input id="ed-facturacao" class="form-check-input" type="checkbox" role="switch" :checked="emEdicao.facturacao" :disabled="accao.ocupado.value" @click.prevent="alternarFacturacao" />
+        <label class="form-check-label" for="ed-facturacao">Pedir as facturas à PJ Facturação</label>
+      </div>
+      <div class="form-text">Desligado, os pagamentos desta escola registam-se como sempre, sem factura.</div>
+    </template>
     <div class="mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" @click="edicao.escolaId = null">Fechar</button></div>
   </section>
 

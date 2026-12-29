@@ -87,6 +87,8 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
         ...item('acessos-portal', 'Pedidos de acesso'),
         ...foraDosPassos('matriculas', 'Matrículas'),
         ...item('pagamentos', 'Pagamentos'),
+        // Só nas escolas com a facturação ligada (RF122): a página vem no painel da sessão do director
+        ...item('facturacao', 'Facturação'),
         ...item('pedidos-documentos', 'Documentos'),
         ...item('estagios', 'Estágios'),
       ],

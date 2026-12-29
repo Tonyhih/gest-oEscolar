@@ -12,6 +12,7 @@ import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import BotaoApagar from '@/components/BotaoApagar.vue';
 import FinancasAluno from '@/components/FinancasAluno.vue';
+import AvisoFacturacao from '@/components/AvisoFacturacao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import { ligacaoWhatsApp, mensagemDevedor, nomeDoMes, textoVariacao } from '@/util/direccao.js';
 import { vRotulos } from '@/directivas/rotulos.js';
@@ -123,6 +124,7 @@ function mudar(s) {
 
 <template>
   <h1 class="h4 mb-3">Pagamentos</h1>
+  <AvisoFacturacao v-if="auth.utilizador?.escola?.facturacao" />
   <ul class="nav nav-tabs mb-3" role="tablist">
     <li v-for="s in SEPARADORES" :key="s.id" class="nav-item" role="presentation">
       <button type="button" class="nav-link" :class="{ active: activo === s.id }" role="tab" :aria-selected="activo === s.id" @click="mudar(s.id)">{{ s.texto }}</button>

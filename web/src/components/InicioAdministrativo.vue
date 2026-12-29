@@ -6,6 +6,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { kz, METODOS } from '@/util/formatar.js';
 import { ligacaoWhatsApp, mensagemDevedor, nomeDoMes, textoVariacao } from '@/util/direccao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
+import AvisoFacturacao from '@/components/AvisoFacturacao.vue';
 
 // Início da direcção administrativa (subdirector administrativo e director): a receita do mês comparada com a do
 // mês anterior, os maiores devedores (com o WhatsApp do encarregado) e os pedidos de documentos por tratar.
@@ -24,6 +25,7 @@ const abertos = computed(() => props.pedidosDocumentos.pendentes + props.pedidos
 <template>
   <section class="mb-4" aria-labelledby="titulo-administrativo">
     <h2 id="titulo-administrativo" class="h5 mb-3">Finanças e secretaria</h2>
+    <AvisoFacturacao v-if="auth.utilizador?.escola?.facturacao" />
     <div class="row g-3">
       <!-- Receita do mês -->
       <div class="col-12 col-xl-4">

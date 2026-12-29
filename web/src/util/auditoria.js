@@ -27,7 +27,9 @@ export const ACCOES = { corrigir_nota: 'Correcção de nota', lancar: 'Lançamen
   actualizar_nome: 'Nome da escola', actualizar_local: 'Local da escola', actualizar_definicoes: 'Definições da plataforma',
   preco_aluno_plataforma: 'Preço por aluno da plataforma', definir_preco_aluno: 'Preço por aluno da escola',
   emitir_nota_cobranca: 'Nota de cobrança gerada', nota_cobranca_paga: 'Nota de cobrança paga', nota_cobranca_por_pagar: 'Nota de cobrança por pagar',
-  abrir_acesso_restrito: 'Acesso restrito aberto', acesso_restrito_recusado: 'Acesso restrito recusado (palavra-passe errada)' };
+  abrir_acesso_restrito: 'Acesso restrito aberto', acesso_restrito_recusado: 'Acesso restrito recusado (palavra-passe errada)',
+  interruptor_facturacao: 'Facturação ligada ou desligada pela plataforma', ligar_facturacao: 'Escola ligada à PJ Facturação',
+  desligar_facturacao: 'Escola desligada da PJ Facturação', estabelecimento_facturacao: 'Estabelecimento das facturas' };
 
 /** Resumo curto de antes/depois. */
 export const resumir = (o) => (o ? JSON.stringify(o).slice(0, 160) : '');
