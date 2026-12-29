@@ -173,6 +173,8 @@ async function situacaoDoAluno(browser) {
         if (!festejo && await p.locator('canvas[data-festejo]').count()) throw new Error(`${onde}: não devia haver festejo`);
       }
     }
+    // Um pedido ainda a meio quando a página fecha não é uma falha: tudo o que se verifica já foi verificado
+    await p.unrouteAll({ behavior: 'ignoreErrors' });
     await ctx.close();
   }
 }
