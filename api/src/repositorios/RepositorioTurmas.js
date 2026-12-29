@@ -153,16 +153,23 @@ export class ConsultasTurmas {
   }
 
   /**
-   * Depois de mudar as atribuições: as aulas gravadas (do antigo horário, que já não se edita) passam para o
-   * novo professor e as de disciplinas sem professor saem.
+   * Depois de mudar as atribuições: as aulas do horário passam para o novo professor. Saem as das disciplinas sem
+   * professor e as que o poriam em duas turmas à mesma hora; a página «Horário» avisa que é preciso gerar de novo.
    */
   async sincronizarAulas(turmaId) {
     await this.#q(`DELETE FROM aulas a WHERE a.turma_id = $1
                    AND NOT EXISTS (SELECT 1 FROM atribuicoes t WHERE t.turma_id = a.turma_id AND t.disciplina_id = a.disciplina_id)`, [turmaId]);
+    await this.#q(`DELETE FROM aulas a USING atribuicoes t, aulas o
+                   WHERE a.turma_id = $1 AND t.turma_id = a.turma_id AND t.disciplina_id = a.disciplina_id AND a.professor_id <> t.professor_id
+                     AND o.professor_id = t.professor_id AND o.turma_id <> a.turma_id AND o.ano_lectivo_id = a.ano_lectivo_id
+                     AND o.periodo = a.periodo AND o.dia = a.dia AND o.tempo = a.tempo`, [turmaId]);
     await this.#q(`UPDATE aulas a SET professor_id = t.professor_id FROM atribuicoes t
                    WHERE a.turma_id = $1 AND t.turma_id = a.turma_id AND t.disciplina_id = a.disciplina_id AND a.professor_id <> t.professor_id`,
     [turmaId]);
   }
+
+  /** A turma mudou de turno: o horário que tinha deixa de servir. */
+  apagarAulas(turmaId) { return this.#q('DELETE FROM aulas WHERE turma_id = $1', [turmaId]); }
 
   // ---------------------------------------------------------------------- Área do professor
 

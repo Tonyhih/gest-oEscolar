@@ -1820,6 +1820,97 @@ paths:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
       responses:
         '200': { description: '{ turmas: [{ id, designacao, disciplinas: [{ id, sigla, nome, chave, carga, professor }] }], professores: [{ id, nome, estado, disciplinas }] }. O coordenador vê só as turmas dos cursos que coordena. Grava-se com PUT /turmas/{id}/atribuicoes' }
+  /professores/eu/horario:
+    get:
+      tags: [Turmas e matrículas]
+      summary: O horário do próprio professor no ano activo (RF120) – PR
+      responses:
+        '200': { description: '{ anoLectivo, horario: { dias, blocos: [{ turno, horas, linhas }] } | null }. Cada bloco é um turno; horas tem as horas dos seis tempos; linhas[tempo][dia] é { linha1, linha2, curto, hora? } ou null (hora: só quando é diferente da da linha). null: ainda não há horário' }
+  /portal/alunos/{id}/horario:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Turmas e matrículas]
+      summary: O horário da turma do aluno (RF120) – EE (só os seus educandos), AL (só o próprio)
+      responses:
+        '200': { description: 'Como /professores/eu/horario' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /horario:
+    get:
+      tags: [Turmas e matrículas]
+      summary: 'Horário automático: turmas do ano com a carga, o professor e as regras de cada disciplina; professores com os dias em que não podem; horário gravado (RF119) – DE, SP, SA'
+      parameters:
+        - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
+      responses:
+        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, sala, directorTurma, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }], publicado: { em, actual } | null, horas: { manha, tarde, noite }, horasSugeridas }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    put:
+      tags: [Turmas e matrículas]
+      summary: Gravar o horário do ano inteiro (RF119) – DE, SP, SA. Substitui o anterior; tudo ou nada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anoLectivo, aulasAoSabado, indisponibilidades, horarios]
+              properties:
+                anoLectivo: { $ref: '#/components/schemas/Uuid' }
+                aulasAoSabado: { type: boolean }
+                indisponibilidades: { type: array, items: { type: object, properties: { professor: { $ref: '#/components/schemas/Uuid' }, dias: { type: array, items: { type: integer, minimum: 1, maximum: 6 } } } } }
+                horarios: { type: array, items: { type: object, properties: { turma: { $ref: '#/components/schemas/Uuid' }, disciplinas: { type: array, items: { type: object, properties: { disciplina: { $ref: '#/components/schemas/Uuid' }, lugares: { type: array, items: { type: integer, minimum: 0, maximum: 35 } } } } } } } }
+      responses:
+        '200': { description: '{ turmas, aulas }: quantas ficaram no horário' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /horario/horas:
+    put:
+      tags: [Turmas e matrículas]
+      summary: Gravar as horas dos tempos de cada turno (RF121) – DE, SP, SA. Aparecem logo no horário publicado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [manha, tarde, noite]
+              properties:
+                manha: { type: object, required: [inicio, duracao, pausa, intervalo, intervaloDepois], properties: { inicio: { type: string, example: '07:30' }, duracao: { type: integer, minimum: 20, maximum: 90 }, pausa: { type: integer, minimum: 0, maximum: 30 }, intervalo: { type: integer, minimum: 0, maximum: 60 }, intervaloDepois: { type: integer, minimum: 1, maximum: 5 } } }
+                tarde: { type: object, required: [inicio, duracao, pausa, intervalo, intervaloDepois], properties: { inicio: { type: string, example: '07:30' }, duracao: { type: integer, minimum: 20, maximum: 90 }, pausa: { type: integer, minimum: 0, maximum: 30 }, intervalo: { type: integer, minimum: 0, maximum: 60 }, intervaloDepois: { type: integer, minimum: 1, maximum: 5 } } }
+                noite: { type: object, required: [inicio, duracao, pausa, intervalo, intervaloDepois], properties: { inicio: { type: string, example: '07:30' }, duracao: { type: integer, minimum: 20, maximum: 90 }, pausa: { type: integer, minimum: 0, maximum: 30 }, intervalo: { type: integer, minimum: 0, maximum: 60 }, intervaloDepois: { type: integer, minimum: 1, maximum: 5 } } }
+      responses:
+        '200': { description: '{ horas, horasSugeridas: false }' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /horario/publicacao:
+    post:
+      tags: [Turmas e matrículas]
+      summary: Publicar o horário gravado (RF120) – DE, SP, SA. Os professores, alunos e encarregados passam a vê-lo
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [anoLectivo], properties: { anoLectivo: { $ref: '#/components/schemas/Uuid' } } } } }
+      responses:
+        '200': { description: '{ em, actual }: quando foi publicado e se é igual ao que está gravado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
+    delete:
+      tags: [Turmas e matrículas]
+      summary: Retirar o horário publicado (RF120) – DE, SP, SA. O gravado fica
+      parameters:
+        - { name: anoLectivo, in: query, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '204': { description: Retirado }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /horario/pdf:
+    get:
+      tags: [Turmas e matrículas]
+      summary: Horário gravado em PDF A4 deitado, uma folha por turma ou por professor (RF119) – DE, SP, SA
+      parameters:
+        - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
+        - { name: vista, in: query, required: true, schema: { type: string, enum: [turmas, professores] } }
+        - { name: id, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Só a folha desta turma ou deste professor' }
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /turmas/{id}/atribuicoes:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:

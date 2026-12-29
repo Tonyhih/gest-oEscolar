@@ -1,0 +1,212 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { criarContexto, A, B } from './contexto.js';
+
+let ctx, dados;
+beforeAll(async () => {
+  ctx = await criarContexto();
+  dados = (await ctx.como(A.director).get('/horario')).body;
+}, 60000);
+
+/** Um horário válido por construção: cada turma recebe as aulas nos primeiros lugares livres para a turma e o professor. */
+function construir(turmas, sabado = false) {
+  const ocupado = new Set();
+  const hora = (t, l) => (l >= 30 ? 'manha' : t.turno) + l;
+  return turmas.map((t, indice) => {
+    const falta = new Map(t.disciplinas.filter((d) => d.professor && d.carga).map((d) => [d, d.carga]));
+    const lugares = new Map([...falta.keys()].map((d) => [d, []]));
+    const total = [...falta.values()].reduce((a, b) => a + b, 0);
+    // No seed, a 7.ª A e a 9.ª A dividem os mesmos dois professores: só cabem com dias de tamanhos diferentes
+    if (total !== 20) throw new Error('o seed mudou: rever a divisão dos dias');
+    const divisao = sabado && t.turno === 'manha' ? [6, 5, 3, 2, 2, 2] : [6, 6, 4, 2, 2];
+    const porDia = indice % 2 ? divisao : [...divisao].reverse();
+    const vagas = porDia.flatMap((n, dia) => Array.from({ length: n }, (_, h) => ({ l: dia * 6 + h, ultima: h === n - 1, dia })));
+    const por = (i) => {
+      if (i === vagas.length) return true;
+      const { l, ultima, dia } = vagas[i];
+      for (const [d, n] of [...falta].sort((a, b) => b[1] - a[1])) {
+        const k = `${d.professor}:${hora(t, l)}`;
+        if (!n || ocupado.has(k) || (ultima && d.fimDoDia === 'nunca') || lugares.get(d).filter((x) => Math.floor(x / 6) === dia).length === 2) continue;
+        falta.set(d, n - 1); ocupado.add(k); lugares.get(d).push(l);
+        if (por(i + 1)) return true;
+        falta.set(d, n); ocupado.delete(k); lugares.get(d).pop();
+      }
+      return false;
+    };
+    if (!por(0)) throw new Error(`sem horário para ${t.designacao}`);
+    return { turma: t.id, disciplinas: [...lugares].map(([d, l]) => ({ disciplina: d.id, lugares: l })) };
+  });
+}
+const corpo = (extra = {}) => ({ anoLectivo: dados.anoLectivo.id, aulasAoSabado: false, indisponibilidades: [], horarios: construir(dados.turmas), ...extra });
+
+describe('Horário automático (RF119)', { timeout: 60000 }, () => {
+  it('devolve as turmas do ano com a carga, o professor e a regra de cada disciplina', async () => {
+    const mat = dados.turmas.flatMap((t) => t.disciplinas).find((d) => d.nome === 'Matemática' && d.professor);
+    expect(mat).toMatchObject({ fimDoDia: 'nunca', extremos: false, sigla: expect.any(String), carga: expect.any(Number) });
+    expect(dados.professores[0]).toEqual({ id: expect.any(String), nome: expect.any(String), indisponivel: [] });
+    const comDirector = await ctx.um(`SELECT t.id, u.nome FROM turmas t JOIN professores p ON p.id = t.director_turma_id JOIN utilizadores u ON u.id = p.utilizador_id
+      WHERE t.id = ANY($1::uuid[]) LIMIT 1`, [dados.turmas.map((t) => t.id)]);
+    expect(dados.turmas.find((t) => t.id === comDirector.id).directorTurma).toBe(comDirector.nome);
+    expect(dados.turmas.some((t) => /Inicia/.test(t.designacao))).toBe(false);
+  });
+
+  it('grava e devolve o mesmo horário, com o registo na auditoria', async () => {
+    const enviado = corpo();
+    const r = await ctx.como(A.director).put('/horario').send(enviado);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.aulas).toBe(enviado.horarios.flatMap((h) => h.disciplinas).reduce((n, d) => n + d.lugares.length, 0));
+    const lido = (await ctx.como(A.subAdministrativo).get('/horario')).body;
+    const plano = (hs) => hs.flatMap((h) => h.disciplinas.flatMap((d) => d.lugares.map((l) => `${h.turma} ${d.disciplina} ${l}`))).sort();
+    expect(plano(lido.horarios)).toEqual(plano(enviado.horarios));
+    const reg = await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'gravar_horario' ORDER BY criado_em DESC LIMIT 1`);
+    expect(reg.depois.aulas).toBe(r.body.aulas);
+  });
+
+  it('gravar outra vez substitui, e guarda o sábado e os dias dos professores', async () => {
+    const livre = dados.professores.find((p) => !dados.turmas.some((t) => t.disciplinas.some((d) => d.professor === p.id))) ?? null;
+    const envio = corpo({ aulasAoSabado: true, horarios: construir(dados.turmas, true), indisponibilidades: livre ? [{ professor: livre.id, dias: [2, 5] }] : [] });
+    expect((await ctx.como(A.subPedagogico).put('/horario').send(envio)).status).toBe(200);
+    const lido = (await ctx.como(A.director).get('/horario')).body;
+    expect(lido.aulasAoSabado).toBe(true);
+    if (livre) expect(lido.professores.find((p) => p.id === livre.id).indisponivel).toEqual([2, 5]);
+  });
+
+  it('um horário que quebra uma regra é recusado e o gravado fica como estava', async () => {
+    const antes = (await ctx.como(A.director).get('/horario')).body;
+    const mau = corpo();
+    mau.horarios[0].disciplinas[0].lugares.pop();
+    const r = await ctx.como(A.director).put('/horario').send(mau);
+    expect([r.status, r.body.codigo]).toEqual([422, 'REGRA']);
+    expect((await ctx.como(A.director).get('/horario')).body).toEqual(antes);
+  });
+
+  it('o PDF sai do horário gravado, de todas as turmas ou de um professor, e fica na auditoria', async () => {
+    const pdf = (quem, query) => ctx.como(quem).get('/horario/pdf').query(query).buffer(true)
+      .parse((res, cb) => { const p = []; res.on('data', (x) => p.push(x)); res.on('end', () => cb(null, Buffer.concat(p))); });
+    const paginas = (b) => b.toString('latin1').match(/\/Type \/Page\b/g).length;
+    const todas = await pdf(A.director, { vista: 'turmas' });
+    expect([todas.status, todas.headers['content-type']]).toEqual([200, 'application/pdf']);
+    expect(paginas(todas.body)).toBe(dados.turmas.length);
+    const professor = dados.turmas[0].disciplinas.find((d) => d.professor).professor;
+    const um = await pdf(A.subAdministrativo, { vista: 'professores', id: professor });
+    expect([um.status, paginas(um.body)]).toEqual([200, 1]);
+    const reg = await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'exportar_horario' ORDER BY criado_em DESC LIMIT 1`);
+    expect(reg.depois).toEqual({ vista: 'professores', folhas: 1 });
+    expect((await ctx.como(B.director).get('/horario/pdf').query({ vista: 'professores', id: professor })).status).toBe(404);
+    expect((await ctx.como(B.director).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(422);
+    expect((await ctx.como(A.secretaria).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(403);
+  });
+
+  it('aceita pedidos de mais de 100 KB: uma escola com muitas turmas cabe num só', async () => {
+    const r = await ctx.como(A.director).put('/horario').send({ ...corpo(), enchimento: 'x'.repeat(300 * 1024) });
+    expect(r.status).toBe(200);
+  });
+
+  it('só o director e os subdirectores; cada escola vê e grava só o seu', async () => {
+    for (const quem of [A.secretaria, A.adao, B.coordenador]) expect((await ctx.como(quem).get('/horario')).status).toBe(403);
+    const r = await ctx.como(B.director).put('/horario').send(corpo());
+    expect(r.status).toBe(404);
+  });
+
+  it('as horas dos tempos: vêm sugeridas, a escola muda as suas e elas aparecem no horário publicado (RF121)', async () => {
+    const lido = (await ctx.como(A.director).get('/horario')).body;
+    expect([lido.horasSugeridas, lido.horas.manha.inicio]).toEqual([true, '07:30']);
+    const novas = { ...lido.horas, manha: { ...lido.horas.manha, inicio: '07:00' } };
+    await ctx.como(A.director).put('/horario').send(corpo());
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id });
+    const r = await ctx.como(A.subPedagogico).put('/horario/horas').send(novas);
+    expect([r.status, r.body]).toEqual([200, { horas: novas, horasSugeridas: false }]);
+    expect((await ctx.como(A.director).get('/horario')).body).toMatchObject({ horas: novas, horasSugeridas: false });
+    const manha = (await ctx.como(A.adao).get('/professores/eu/horario')).body.horario.blocos.find((b) => b.turno === 'Manhã');
+    expect(manha.horas[0]).toBe('7h00–7h45');
+    expect((await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'gravar_horas_tempos'`)).depois.manha.inicio).toBe('07:00');
+
+    const sobrepostas = { ...novas, tarde: { ...novas.tarde, inicio: '10:00' } };
+    expect((await ctx.como(A.director).put('/horario/horas').send(sobrepostas)).status).toBe(422);
+    expect((await ctx.como(A.director).put('/horario/horas').send({ ...novas, manha: { ...novas.manha, inicio: '7h' } })).status).toBe(400);
+    expect((await ctx.como(A.secretaria).put('/horario/horas').send(novas)).status).toBe(403);
+    expect((await ctx.como(B.director).get('/horario')).body.horasSugeridas).toBe(true);
+    await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${dados.anoLectivo.id}`);
+  });
+
+  it('só se vê o que a escola publica; mudar e gravar depois não altera o publicado', async () => {
+    const anoLectivo = dados.anoLectivo.id;
+    const doAdao = async () => (await ctx.como(A.adao).get('/professores/eu/horario')).body.horario;
+    const publicado = async () => (await ctx.como(A.director).get('/horario')).body.publicado;
+    await ctx.como(A.director).put('/horario').send(corpo());
+    expect([await publicado(), await doAdao()]).toEqual([null, null]);
+    expect((await ctx.como(B.director).post('/horario/publicacao').send({ anoLectivo })).status).toBe(404);
+    const r = await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo });
+    expect([r.status, r.body]).toEqual([200, { em: expect.any(String), actual: true }]);
+    const antes = await doAdao();
+    expect(antes.blocos.length).toBeGreaterThan(0);
+
+    // Outro horário gravado (com sábado): o professor continua a ver o publicado, e a página avisa a direcção
+    await ctx.como(A.director).put('/horario').send(corpo({ aulasAoSabado: true, horarios: construir(dados.turmas, true) }));
+    expect((await publicado()).actual).toBe(false);
+    expect(await doAdao()).toEqual(antes);
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo });
+    expect(await doAdao()).not.toEqual(antes);
+
+    expect((await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${anoLectivo}`)).status).toBe(204);
+    expect([await publicado(), await doAdao()]).toEqual([null, null]);
+    expect((await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${anoLectivo}`)).status).toBe(404);
+  });
+
+  it('cada professor vê o seu horário, e o aluno e o encarregado o da turma (RF120)', async () => {
+    await ctx.como(A.director).put('/horario').send(corpo());
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id });
+    const conta = (h) => h.blocos.flatMap((b) => b.linhas.flat()).filter(Boolean).length;
+    const eu = (await ctx.como(A.adao).get('/professores/eu/horario')).body;
+    const { n } = await ctx.um(`SELECT count(*)::int AS n FROM aulas a JOIN professores p ON p.id = a.professor_id
+      JOIN utilizadores u ON u.id = p.utilizador_id WHERE u.email = $1`, [A.adao]);
+    expect([eu.anoLectivo, conta(eu.horario)]).toEqual([dados.anoLectivo.designacao, n]);
+
+    // Um encarregado com um educando numa turma com horário
+    const m = await ctx.um(`SELECT m.aluno_id, m.turma_id, ae.encarregado_id FROM matriculas m JOIN aluno_encarregados ae ON ae.aluno_id = m.aluno_id
+      WHERE m.estado = 'activa' AND m.turma_id = ANY($1::uuid[]) LIMIT 1`, [dados.turmas.map((t) => t.id)]);
+    const email = 'encarregado.horario@lda101.test';
+    const acesso = await ctx.como(A.secretaria).post(`/encarregados/${m.encarregado_id}/acesso-portal`).send({ email });
+    expect(acesso.status, JSON.stringify(acesso.body)).toBe(201);
+    const token = await ctx.token(email, acesso.body.palavraPasseProvisoria);
+    const troca = await ctx.anonimo().post('/api/v1/auth/palavra-passe').set('Authorization', `Bearer ${token}`)
+      .send({ actual: acesso.body.palavraPasseProvisoria, nova: 'PortalNovo#1' });
+    ctx.guardarToken(email, troca.body.token);
+    const r = await ctx.como(email).get(`/portal/alunos/${m.aluno_id}/horario`);
+    expect(r.status).toBe(200);
+    const turma = dados.turmas.find((t) => t.id === m.turma_id);
+    expect(conta(r.body.horario)).toBe(turma.disciplinas.reduce((s, d) => s + (d.professor ? d.carga : 0), 0));
+    expect(r.body.horario.blocos[0].linhas[0][0]).toEqual({ linha1: expect.any(String), linha2: expect.any(String), curto: expect.any(String) });
+    const outro = await ctx.um(`SELECT id FROM alunos WHERE id NOT IN (SELECT aluno_id FROM aluno_encarregados WHERE encarregado_id = $1) LIMIT 1`, [m.encarregado_id]);
+    expect((await ctx.como(email).get(`/portal/alunos/${outro.id}/horario`)).status).toBe(404);
+    expect((await ctx.como(A.adao).get(`/portal/alunos/${m.aluno_id}/horario`)).status).toBe(403);
+    expect((await ctx.como(B.rui).get('/professores/eu/horario')).body.horario).toBeNull();
+  });
+
+  it('trocar o professor de uma disciplina não falha quando ele já tem aula a essa hora: a aula sai do horário', async () => {
+    await ctx.como(A.director).put('/horario').send(corpo());
+    const [aula] = await ctx.todos(`SELECT a.turma_id, a.disciplina_id, o.professor_id AS outro FROM aulas a JOIN aulas o
+      ON o.turma_id <> a.turma_id AND o.professor_id <> a.professor_id AND o.ano_lectivo_id = a.ano_lectivo_id
+      AND o.periodo = a.periodo AND o.dia = a.dia AND o.tempo = a.tempo LIMIT 1`);
+    expect(aula, 'o seed precisa de duas turmas no mesmo turno').toBeDefined();
+    const t = dados.turmas.find((x) => x.id === aula.turma_id);
+    const lista = t.disciplinas.filter((d) => d.professor).map((d) => ({ disciplina: d.id, professor: d.id === aula.disciplina_id ? aula.outro : d.professor }));
+    expect((await ctx.como(A.director).put(`/turmas/${t.id}/atribuicoes`).send(lista)).status).toBe(200);
+    const n = await ctx.um('SELECT count(*)::int AS n FROM aulas WHERE turma_id = $1 AND disciplina_id = $2', [t.id, aula.disciplina_id]);
+    expect(n.n).toBeLessThan(t.disciplinas.find((d) => d.id === aula.disciplina_id).carga);
+    // Com aulas em falta, não se publica
+    expect((await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id })).status).toBe(422);
+  });
+
+  it('mudar o turno da turma apaga-lhe as aulas', async () => {
+    const t = dados.turmas.find((x) => x.disciplinas.some((d) => d.professor && d.carga));
+    const r = await ctx.como(A.director).patch(`/turmas/${t.id}`).send({ turno: t.turno === 'tarde' ? 'manha' : 'tarde' });
+    expect(r.status).toBe(200);
+    expect((await ctx.um('SELECT count(*)::int AS n FROM aulas WHERE turma_id = $1', [t.id])).n).toBe(0);
+  });
+
+  it('uma disciplina que saiu do plano continua no PDF até se gerar de novo', async () => {
+    const { disciplina_id: id } = await ctx.um('SELECT disciplina_id FROM aulas LIMIT 1');
+    await ctx.todos('DELETE FROM plano_disciplinas WHERE disciplina_id = $1 RETURNING plano_id', [id]);
+    expect((await ctx.como(A.director).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(200);
+  });
+});

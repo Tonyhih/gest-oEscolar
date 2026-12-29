@@ -1,0 +1,204 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
+
+const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn(), gravarHoras: vi.fn() }));
+const actualizarTurma = vi.hoisted(() => vi.fn());
+vi.mock('@/api/recursos/turmas.js', () => ({ turmas: { actualizar: actualizarTurma } }));
+vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
+vi.mock('@/api/recursos/academico.js', () => ({ horario: falsos }));
+vi.mock('vue-router', async (original) => ({ ...(await original()), onBeforeRouteLeave: (fn) => { sair = fn; } }));
+
+const notificar = vi.hoisted(() => vi.fn());
+vi.mock('@/util/notificacoes.js', async (original) => ({ ...(await original()), notificar }));
+
+let sair;
+
+// O gerador corre num Web Worker; no teste, corre logo, com o mesmo código
+const pedidos = [];
+vi.stubGlobal('Worker', class {
+  terminate() {}
+  async postMessage(p) {
+    pedidos.push(p);
+    const { resolver } = await import('@/dominio/horario/resolver.js');
+    this.onmessage({ data: resolver({ ...p, passos: 60000, semente: pedidos.length }) });
+  }
+});
+const { default: HorarioView } = await import('@/views/HorarioView.vue');
+const { useAutenticacao } = await import('@/stores/autenticacao.js');
+
+const disciplina = (id, nome, professor, carga = 4) => ({ id, nome, sigla: id.toUpperCase(), carga, professor, ...RegrasHorario.daDisciplina(nome) });
+const turno = (inicio, duracao = 45) => ({ inicio, duracao, pausa: 5, intervalo: 20, intervaloDepois: 3 });
+const dados = (extra = {}) => ({
+  horas: { manha: turno('07:30'), tarde: turno('13:00'), noite: turno('18:30', 40) }, horasSugeridas: true,
+  anoLectivo: { id: 'ano', designacao: '2026/2027' }, aulasAoSabado: false, horarios: [],
+  professores: [{ id: 'a', nome: 'Ana', indisponivel: [] }, { id: 'b', nome: 'Beto', indisponivel: [] }, { id: 'c', nome: 'Carla', indisponivel: [] }],
+  turmas: [{ id: 't1', designacao: '7.ª A – Manhã', turno: 'manha', disciplinas: [
+    disciplina('mat', 'Matemática', 'a'), disciplina('lp', 'Língua Portuguesa', 'b'), disciplina('his', 'História', 'b'), disciplina('geo', 'Geografia', 'c'), disciplina('ing', 'Inglês', null)] }],
+  ...extra,
+});
+async function assentar() { for (let i = 0; i < 12; i += 1) { await flushPromises(); await new Promise((r) => setTimeout(r)); } }
+async function abrir(d = dados()) {
+  falsos.obter.mockResolvedValue(d);
+  const w = mount(HorarioView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+  await assentar();
+  return w;
+}
+const gravado = () => falsos.gravar.mock.calls.at(-1)[0];
+
+describe('página Horário (RF119)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useAutenticacao().$patch({ token: 't', utilizador: { perfil: 'director' } });
+    pedidos.length = 0;
+    falsos.gravar.mockReset().mockResolvedValue({ turmas: 1, aulas: 16 });
+  });
+
+  it('sem horário gravado, gera sozinha, avisa do que ficou de fora e grava o que a API aceita', async () => {
+    const w = await abrir();
+    expect(pedidos.length).toBeGreaterThanOrEqual(3);
+    expect(w.findAll('[data-proposta]')).toHaveLength(3);
+    expect(w.findAll('button.aula')).toHaveLength(16);
+    expect(w.text()).toContain('1 disciplina ficou fora do horário');
+    expect(w.text()).toContain('Inglês (sem professor)');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    const c = gravado();
+    expect(falsos.gravar.mock.calls[0][2]).toEqual({ fila: false });
+    expect(RegrasHorario.exigirValido({ turmas: dados().turmas, horarios: c.horarios, indisponiveis: new Map(), aulasAoSabado: c.aulasAoSabado })).toHaveLength(16);
+    expect(notificar).toHaveBeenCalledWith('Horário gravado.');
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeDefined();
+  });
+
+  it('ao sair sem gravar, só pergunta a quem mexeu no horário', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const w = await abrir();
+    expect(sair()).toBe(true);
+    expect(confirmar).not.toHaveBeenCalled();
+    await w.findAll('[data-proposta]')[1].trigger('click');
+    expect(sair()).toBe(false);
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    expect(sair()).toBe(true);
+    confirmar.mockRestore();
+  });
+
+  it('publicar é um passo à parte: só com o horário gravado, e avisa quando há mudanças por publicar', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    falsos.publicar.mockResolvedValue({ em: '2027-01-20T10:00:00Z', actual: true });
+    const w = await abrir();
+    const estado = () => w.find('[data-publicacao]').text();
+    expect(estado()).toContain('Só a direcção vê este horário.');
+    expect(w.find('[data-publicar]').attributes('disabled')).toBeDefined();
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    await w.find('[data-publicar]').trigger('click');
+    await assentar();
+    expect(confirmar.mock.calls.at(-1)[0]).toContain('Manhã: 7h30–12h40');
+    expect(falsos.publicar).toHaveBeenCalledWith({ anoLectivo: 'ano' }, { fila: false });
+    expect(estado()).toContain('Publicado');
+    expect(w.find('[data-publicar]').exists()).toBe(false);
+    await w.findAll('[data-proposta]')[1].trigger('click');
+    expect(estado()).toContain('Há mudanças por publicar.');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    expect(w.find('[data-publicar]').attributes('disabled')).toBeUndefined();
+    await w.find('[data-retirar]').trigger('click');
+    await assentar();
+    expect(falsos.retirar).toHaveBeenCalledWith('ano');
+    expect(estado()).toContain('Rascunho.');
+    confirmar.mockRestore();
+  });
+
+  it('as horas vêm sugeridas, vêem-se na grelha e mudam sem mexer no horário por gravar', async () => {
+    const w = await abrir();
+    expect(w.find('[data-horas]').text()).toContain('sugeridas');
+    expect(w.find('.grelha-horario tbody th').text()).toContain('7h30');
+    await w.find('#ht-manha-inicio').setValue('07:00');
+    expect(w.find('[data-resultado="manha"] li').text()).toBe('7h00–7h45');
+    falsos.gravarHoras.mockImplementation(async (horas) => ({ horas, horasSugeridas: false }));
+    const aulas = w.findAll('button.aula').map((b) => b.attributes('title'));
+    await w.find('[data-horas] form').trigger('submit');
+    await assentar();
+    expect(falsos.gravarHoras.mock.calls[0][0].manha.inicio).toBe('07:00');
+    expect(w.find('.grelha-horario tbody th').text()).toContain('7h00');
+    expect(w.findAll('button.aula').map((b) => b.attributes('title'))).toEqual(aulas);
+    expect(w.find('[data-horas]').text()).not.toContain('sugeridas');
+  });
+
+  it('duas turmas na mesma sala ao sábado: avisa, sugere uma livre e muda-a', async () => {
+    actualizarTurma.mockResolvedValue({ id: 'n' });
+    const t = (id, nome, turnoT, sala, prof) => ({ id, designacao: nome, turno: turnoT, sala, disciplinas: ['x', 'y', 'z', 'k', 'l', 'm'].map((d, i) => disciplina(d, `Disciplina ${d}`, prof[i % prof.length])) });
+    const p = (id) => ({ id, nome: id, indisponivel: [] });
+    const w = await abrir(dados({ aulasAoSabado: true, professores: ['a', 'b', 'c', 'd', 'e', 'f'].map(p),
+      turmas: [t('m', '7.ª A – Manhã', 'manha', '3', ['a', 'b']), t('v', '8.ª A – Tarde', 'tarde', '9', ['e', 'f']), t('n', '10.ª A – Noite', 'noite', '3', ['c', 'd'])] }));
+    const aviso = w.find('[data-choques-sala]');
+    expect(aviso.text()).toContain('Sala 3 (sábado): 7.ª A – Manhã e 10.ª A – Noite.');
+    await w.find('#sala-n').setValue('12');
+    await aviso.find('form').trigger('submit');
+    await assentar();
+    expect(actualizarTurma).toHaveBeenCalledWith('n', { sala: '12' });
+    expect(w.find('[data-choques-sala]').exists()).toBe(false);
+  });
+
+  it('uma aula fixa fica no lugar ao gerar de novo', async () => {
+    const w = await abrir();
+    const aula = w.find('button.aula');
+    const { lugar } = aula.element.dataset;
+    const texto = aula.text();
+    await aula.trigger('click');
+    expect(w.find(`[data-lugar="${lugar}"]`).attributes('aria-pressed')).toBe('true');
+    await w.find('[data-gerar]').trigger('click');
+    await assentar();
+    expect(w.find(`[data-lugar="${lugar}"]`).text()).toBe(texto);
+  });
+
+  it('desmarcar um dia de um professor refaz o horário e grava esse dia; se não couber, diz porquê e não deixa gravar', async () => {
+    const w = await abrir();
+    await w.find('#h-vista').setValue('p0');
+    await w.find('#h-dia-0').setValue(false);
+    await assentar();
+    expect(pedidos.at(-1).ajustar).toBe(true);
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    expect(gravado().indisponibilidades).toEqual([{ professor: 'a', dias: [1] }]);
+    for (const d of [1, 2, 3]) { await w.find(`#h-dia-${d}`).setValue(false); await assentar(); }
+    expect(w.find('[data-causas]').text()).toMatch(/Ana tem de dar 4 tempos de Matemática.*precisa de 2 dias e tem 1/);
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeDefined();
+  });
+
+  it('com horário gravado, mostra-o sem gerar; se a distribuição mudou, avisa', async () => {
+    const primeira = await abrir();
+    await primeira.find('[data-gravar]').trigger('click');
+    await assentar();
+    const { horarios } = gravado();
+    pedidos.length = 0;
+    const igual = await abrir(dados({ horarios }));
+    expect(pedidos).toHaveLength(0);
+    expect(igual.find('[data-desactualizado]').exists()).toBe(false);
+    const mudou = dados({ horarios });
+    mudou.turmas[0].disciplinas[4].professor = 'c';
+    expect((await abrir(mudou)).find('[data-desactualizado]').exists()).toBe(true);
+  });
+
+  it('o PDF só aparece com o horário gravado: uma folha ou todas, por turma ou por professor', async () => {
+    const w = await abrir();
+    expect(w.find('[data-pdf]').text()).toBe('Grave o horário para o imprimir.');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    await w.findAll('[data-pdf] button')[0].trigger('click');
+    await assentar();
+    expect(falsos.pdf).toHaveBeenLastCalledWith('horario-7-A-Manha.pdf', { anoLectivo: 'ano', vista: 'turmas', id: 't1' });
+    await w.find('#h-vista').setValue('p1');
+    await w.findAll('[data-pdf] button')[1].trigger('click');
+    await assentar();
+    expect(falsos.pdf).toHaveBeenLastCalledWith('horario-professores.pdf', { anoLectivo: 'ano', vista: 'professores' });
+  });
+
+  it('sem nada para pôr no horário, leva à Distribuição', async () => {
+    const d = dados();
+    d.turmas[0].disciplinas = [disciplina('ing', 'Inglês', null)];
+    expect((await abrir(d)).text()).toContain('Ainda não há disciplinas com professor e carga horária');
+  });
+});

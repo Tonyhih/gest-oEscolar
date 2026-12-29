@@ -85,8 +85,17 @@ Os cálculos são feitos na base de dados com números exactos, o que evita o er
   - **Retirar** tira a disciplina do plano. **Juntar disciplina**, por baixo da lista, volta a pôr uma retirada ou junta outra da escola, uma do catálogo nacional ou uma **nova disciplina** (nome e sigla, criada logo na escola).
   - As mudanças só ficam com **Gravar plano**; até lá aparece «Há alterações por gravar».
   - Se sair do plano gravado alguma disciplina, o sistema pede confirmação: nas turmas da classe, ela deixa de aparecer nas pautas e no lançamento de notas, mas as notas já lançadas não se apagam.
-- **Carga horária** (Configuração › Carga horária): as horas por semana de cada disciplina do plano curricular, por classe (e curso no II Ciclo), com o total semanal. Substitui os tempos lectivos: o sistema já não faz horários.
+- **Carga horária** (Configuração › Carga horária): as horas por semana de cada disciplina do plano curricular, por classe (e curso no II Ciclo), com o total semanal. Substitui os tempos lectivos e é a base do horário automático.
 - **Distribuição** (menu, para o director, o subdirector pedagógico e o coordenador): todas as turmas do ano com as disciplinas, a carga horária e o professor de cada uma; os professores que leccionam a disciplina aparecem primeiro. Grava-se turma a turma. Ao lado, a carga de cada professor (horas por semana, turmas e disciplinas) e quem ainda não tem disciplinas. Filtros: uma turma, ou só as disciplinas sem professor.
+- **Horário** (menu, para o director e os dois subdirectores): ao abrir, o horário de todas as turmas aparece feito, a partir da distribuição e da carga horária. É o browser que o gera, em segundo plano; só fica gravado com **Gravar horário**.
+  - Compara três propostas, vê-se por turma ou por professor, e tocar numa aula fixa-a.
+  - Na vista de um professor, desmarcar um dia refaz o horário a mexer em poucas aulas.
+  - Se não couber, a página diz a causa (por exemplo, um professor com mais tempos do que os dias permitem).
+  - Gravar guarda um rascunho, que só a direcção vê. Com **Publicar**, cada professor vê o seu em **O meu horário**, e os alunos e encarregados vêem o da turma em **Horário**, no portal. No telemóvel abre no dia de hoje; também se vê sem internet, depois de aberto uma vez. Mudar e gravar depois não altera o que eles vêem até se publicar de novo; **Retirar** esconde o horário.
+  - **Horas dos tempos**: cada turno tem a hora de início, a duração, a pausa e o intervalo grande. Vêm sugeridas; a escola confirma-as ou muda-as, e elas aparecem na grelha, no portal e no PDF.
+  - **Salas**: avisa quando duas turmas ficam na mesma sala à mesma hora, por exemplo ao sábado, sugere uma livre e muda-a ali mesmo.
+  - **PDF** do horário gravado, para afixar: uma turma ou um professor, ou todos num só ficheiro (uma folha cada).
+  - Se a distribuição ou a carga mudarem depois de gravar, avisa que é preciso gerar de novo. Mudar o turno de uma turma apaga as aulas dela.
 - **Quem cria turmas:** o director autoriza (ou não) cada subdirector a criar turmas, em Turmas. Ligado por omissão.
 
 ### Pagamentos e propinas

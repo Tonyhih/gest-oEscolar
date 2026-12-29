@@ -299,6 +299,14 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | Método | Caminho | Perfis | RF | Respostas |
 |---|---|---|---|---|
 | GET | `/distribuicao?anoLectivo=` | DE, SP, CO¹ | RF103 | 200 |
+| GET | `/horario?anoLectivo=` | DE, SP, SA | RF119 | 200 |
+| GET | `/horario/pdf?anoLectivo=&vista=turmas\|professores&id=` | DE, SP, SA | RF119 | 200 (PDF) |
+| PUT | `/horario/horas` | DE, SP, SA | RF121 | 200 |
+| POST | `/horario/publicacao` | DE, SP, SA | RF120 | 200 |
+| DELETE | `/horario/publicacao?anoLectivo=` | DE, SP, SA | RF120 | 204 |
+| GET | `/professores/eu/horario` | PR | RF120 | 200 |
+| GET | `/portal/alunos/:id/horario` | EE, AL | RF120 | 200 |
+| PUT | `/horario` | DE, SP, SA | RF119 | 200 |
 | PUT | `/escola/autorizacao-turmas` | DE | RF102 | 200, 400 |
 | POST | `/utilizadores/importar` | DE | RF101 | 201 (criados e recusadas), 400 |
 

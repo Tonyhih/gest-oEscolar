@@ -30,11 +30,11 @@ export function criarApp({ bd, config }) {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
   }));
-  // JSON até 100 KB; só o pedido de redefinição da palavra-passe do director, que leva o pedido assinado
-  // (PDF ou fotografia até 800 KB, em base64), aceita mais
+  // JSON até 100 KB. Aceitam mais só o pedido de redefinição da palavra-passe do director, que leva o pedido assinado
+  // (PDF ou fotografia até 800 KB, em base64), e o horário, que leva as aulas de todas as turmas do ano
   const jsonPequeno = express.json({ limit: '100kb' });
   const jsonComAnexo = express.json({ limit: '1200kb' });
-  const ROTA_COM_ANEXO = /^\/api\/v1\/plataforma\/escolas\/[^/]+\/director\/palavra-passe\/?$/;
+  const ROTA_COM_ANEXO = /^\/api\/v1\/(plataforma\/escolas\/[^/]+\/director\/palavra-passe|horario)\/?$/;
   app.use((req, res, next) => (ROTA_COM_ANEXO.test(req.path) ? jsonComAnexo : jsonPequeno)(req, res, next));
   // Chave dos códigos de activação e de recuperação (HMAC), derivada do segredo da API
   const chaveCodigos = createHmac('sha256', config.jwt.segredo).update('pjschool:codigos-acesso').digest();

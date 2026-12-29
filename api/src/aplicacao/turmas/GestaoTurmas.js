@@ -52,6 +52,7 @@ export class ActualizarTurma extends CasoDeUsoTurmas {
       if (!antes) throw naoEncontrado('Turma');
       RegrasTurma.exigirCapacidade(d.capacidade, antes.total_alunos);
       await this.validarDirectorTurma(uow, u, d.directorTurma);
+      if (d.turno && d.turno !== antes.turno) await uow.apagarAulas(id);
       const depois = await uow.actualizarTurma(id, u.escolaId, colunas({
         nome: d.nome, turno: d.turno, sala: d.sala, capacidade: d.capacidade, directorTurmaId: d.directorTurma, estado: d.estado,
       }));

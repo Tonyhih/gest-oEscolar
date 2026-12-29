@@ -13,6 +13,23 @@ export const professores = {
   distribuicao: (...resto) => api.get('/distribuicao', ...resto),
   /** O que mudou nas mini-pautas do professor, por quem e porquê (query: turma, disciplina, pagina, limite). */
   auditoria: (...resto) => api.get('/professores/eu/auditoria', ...resto),
+  /** O horário do próprio professor. */
+  horario: (...resto) => api.get('/professores/eu/horario', ...resto),
+};
+
+export const horario = {
+  /** As turmas, os professores e o horário gravado (query: anoLectivo). */
+  obter: (...resto) => api.get('/horario', ...resto),
+  /** Grava o horário do ano inteiro. */
+  gravar: (...resto) => api.put('/horario', ...resto),
+  /** Grava as horas dos tempos de cada turno. */
+  gravarHoras: (...resto) => api.put('/horario/horas', ...resto),
+  /** Publica o horário gravado: os professores, os alunos e os encarregados passam a vê-lo. */
+  publicar: (...resto) => api.post('/horario/publicacao', ...resto),
+  /** Retira o horário publicado. */
+  retirar: (anoLectivoId, ...resto) => api.delete(`/horario/publicacao?anoLectivo=${anoLectivoId}`, ...resto),
+  /** O horário gravado em PDF (nome do ficheiro, query: anoLectivo, vista, id). */
+  pdf: (...resto) => descarregar('/horario/pdf', ...resto),
 };
 
 export const acompanhamento = {
@@ -75,6 +92,13 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/professores/eu"],
   ["get", "/distribuicao"],
   ["get", "/professores/eu/auditoria"],
+  ["get", "/professores/eu/horario"],
+  ["get", "/horario"],
+  ["put", "/horario"],
+  ["put", "/horario/horas"],
+  ["post", "/horario/publicacao"],
+  ["delete", "/horario/publicacao?anoLectivo=:"],
+  ["ficheiro", "/horario/pdf"],
   ["get", "/acompanhamento"],
   ["post", "/acompanhamento/lembretes"],
   ["ficheiro", "/acompanhamento/aproveitamento/pdf"],

@@ -6,12 +6,12 @@ const nomes = (perfil, opcoes) => itensMenu(perfil, opcoes).map((i) => i.texto);
 // O menu é definido num só sítio: os mesmos itens e nomes em todas as páginas, por grupos
 describe('menu lateral', () => {
   it('professor: turmas, notas e mapa geral, e o perfil em «Conta»', () => {
-    expect(nomes('professor')).toEqual(['As minhas turmas', 'Lançar notas', 'Mapa geral', 'Auditoria', 'Perfil']);
+    expect(nomes('professor')).toEqual(['As minhas turmas', 'O meu horário', 'Lançar notas', 'Mapa geral', 'Auditoria', 'Perfil']);
     expect(gruposMenu('professor').map((g) => g.titulo)).toEqual(['Turmas e avaliação', 'Conta']);
   });
 
   it('professor director de turma: «Direcção de turma» e «Conselho de notas» logo a seguir às turmas', () => {
-    expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'Direcção de turma', 'Conselho de notas', 'Lançar notas', 'Mapa geral', 'Auditoria', 'Perfil']);
+    expect(nomes('professor', { ehDirectorTurma: true })).toEqual(['As minhas turmas', 'O meu horário', 'Direcção de turma', 'Conselho de notas', 'Lançar notas', 'Mapa geral', 'Auditoria', 'Perfil']);
   });
 
   it('director: o Início no topo, o Perfil em «Conta» e, por baixo, «Escola» com contas e auditoria', () => {
@@ -19,7 +19,7 @@ describe('menu lateral', () => {
     expect(grupos.map((g) => g.titulo)).toEqual([null, 'Criar uma turma', 'Avaliação', 'Secretaria', 'Conta', 'Escola']);
     expect(grupos[0].itens.map((i) => i.texto)).toEqual(['Início']);
     // Distribuição e Matrículas passaram para «Criar uma turma»
-    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Conselho de notas', 'Acesso mestre']);
+    expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Conselho de notas', 'Horário', 'Acesso mestre']);
     expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Pagamentos', 'Documentos', 'Estágios']);
     expect(grupos[4].itens.map((i) => i.texto)).toEqual(['Perfil']);
     expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
@@ -45,7 +45,7 @@ describe('menu lateral', () => {
   it('família: o Início (dashboard) e uma página para cada parte da informação do aluno', () => {
     expect(gruposMenu('encarregado').map((g) => g.titulo)).toEqual([null, 'O educando', 'Escola']);
     expect(gruposMenu('aluno').map((g) => g.titulo)).toEqual([null, 'O meu percurso', 'Escola']);
-    expect(nomes('aluno')).toEqual(['Início', 'Notas', 'Faltas', 'Propinas', 'Provas', 'Quadro de honra', 'Avisos', 'Contactos']);
+    expect(nomes('aluno')).toEqual(['Início', 'Notas', 'Horário', 'Faltas', 'Propinas', 'Provas', 'Quadro de honra', 'Avisos', 'Contactos']);
     expect(itensMenu('encarregado')[0]).toEqual({ nome: 'portal', texto: 'Início' });
   });
 

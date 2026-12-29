@@ -17,6 +17,8 @@ const PAGINAS = [
   ['acessos-portal', ['director', 'secretaria', 'subdirector_administrativo']],
   ['matriculas', ['director', 'secretaria', 'subdirector_administrativo']],
   ['distribuicao', ['coordenador', 'director', 'subdirector_pedagogico']],
+  // Horário automático (RF119): o director e os dois subdirectores
+  ['horario', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['turmas', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['turma', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['notas', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
@@ -43,6 +45,9 @@ const PAGINAS = [
   ['conselhos', ['director', 'professor', 'subdirector_pedagogico']],
   // As alterações nas mini-pautas do próprio professor (dez 2026)
   ['auditoria-notas', ['professor']],
+  // O horário de cada um (RF120)
+  ['meu-horario', ['professor']],
+  ['portal-horario', ['aluno', 'encarregado']],
   ['portal', ['aluno', 'encarregado']],
   ['portal-notas', ['aluno', 'encarregado']],
   ['portal-faltas', ['aluno', 'encarregado']],

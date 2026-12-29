@@ -5,22 +5,22 @@
 
 const DA_TURMA = ['aluno', 'turmas', 'turma', 'notas', 'conselho', 'ranking', 'pautas', 'mapa-turma', 'perfil'];
 const PORTAL = ['portal', 'portal-notas', 'portal-faltas', 'portal-propinas', 'portal-provas', 'portal-quadro-honra',
-  'portal-avisos', 'portal-escola'];
+  'portal-avisos', 'portal-escola', 'portal-horario'];
 
 export const PAINEIS_ANTIGOS = Object.freeze({
   admin_plataforma: { vista: 'plataforma', paginas: ['escolas', 'cobranca', 'acesso-restrito', 'perfil'] },
   director: { vista: 'escola', paginas: [...DA_TURMA, 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal',
-    'matriculas', 'distribuicao', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
+    'matriculas', 'distribuicao', 'horario', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
     'acompanhamento', 'pedidos-documentos', 'credenciais', 'conselhos'] },
-  subdirector_pedagogico: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'distribuicao', 'faltas',
+  subdirector_pedagogico: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'distribuicao', 'horario', 'faltas',
     'quadro-honra-especial', 'estagios', 'acompanhamento', 'conselhos'] },
   subdirector_administrativo: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'acessos-portal', 'matriculas',
-    'pagamentos', 'estagios', 'pedidos-documentos'] },
+    'pagamentos', 'estagios', 'pedidos-documentos', 'horario'] },
   secretaria: { vista: 'escola', paginas: [...DA_TURMA, 'alunos', 'acessos-portal', 'matriculas', 'quadro-honra-especial',
     'pagamentos', 'estagios', 'pedidos-documentos'] },
   coordenador: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'distribuicao', 'estagios'] },
   professor: { vista: 'professor', paginas: [...DA_TURMA, 'descritiva', 'faltas', 'lancar-notas', 'mapa-geral', 'direccao-turma',
-    'conselhos', 'auditoria-notas'] },
+    'conselhos', 'auditoria-notas', 'meu-horario'] },
   encarregado: { vista: 'portal', paginas: PORTAL },
   aluno: { vista: 'portal', paginas: PORTAL },
 });
