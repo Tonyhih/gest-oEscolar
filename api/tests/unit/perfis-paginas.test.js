@@ -39,6 +39,10 @@ const PAGINAS = [
   ['pedidos-documentos', ['director', 'secretaria', 'subdirector_administrativo']],
   ['mapa-turma', ['coordenador', 'director', 'professor', 'secretaria', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['auditoria', ['director']],
+  // Comunicados livres (jan 2027): a lista/gestão, o editor e a página de um comunicado
+  ['comunicados', ['director']],
+  ['comunicado-novo', ['director']],
+  ['comunicado', ['director']],
   // Passo 6 de «Criar uma turma» (dez 2026): as folhas de acesso ao portal de uma turma
   ['credenciais', ['director']],
   // Conselho de notas no menu (dez 2026): a direcção pedagógica liberta, o director de turma realiza

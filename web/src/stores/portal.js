@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { api } from '@/api/cliente.js';
+import { comunicados as recursoComunicados } from '@/api/recursos/comunicados.js';
 
 // Portal do encarregado e do aluno: os educandos, o educando escolhido, o resumo de cada um e os avisos.
 // Fica num só sítio para todas as páginas do portal (Início, Notas, Faltas...) e para o menu,
@@ -11,12 +12,18 @@ export const usePortal = defineStore('portal', {
     escolhido: '',
     resumos: {}, carregandoResumo: false, erroResumo: null,
     avisos: { naoLidos: 0, avisos: [] }, carregandoAvisos: false,
+    // Comunicados livres da direcção (toda a conta; não dependem do educando escolhido)
+    comunicados: { naoLidos: 0, comunicados: [] }, carregandoComunicados: false,
   }),
   getters: {
     resumo: (s) => s.resumos[s.escolhido] ?? null,
     /** Avisos do educando escolhido (todos, se ainda não há escolha). */
     avisosDoAluno: (s) => (s.avisos?.avisos ?? []).filter((a) => !s.escolhido || a.alunoId === s.escolhido),
-    naoLidos() { return this.avisosDoAluno.filter((a) => !a.lido).length; },
+    avisosNaoLidos() { return this.avisosDoAluno.filter((a) => !a.lido).length; },
+    /** Comunicados por ler da conta. */
+    comunicadosNaoLidos: (s) => (s.comunicados?.comunicados ?? []).filter((c) => !c.lido).length,
+    /** Total por ler (avisos + comunicados): o número ao lado de «Avisos» no menu. */
+    naoLidos() { return this.avisosNaoLidos + this.comunicadosNaoLidos; },
   },
   actions: {
     /** Outra conta no mesmo aparelho: esquece o que era da anterior. */
@@ -68,6 +75,16 @@ export const usePortal = defineStore('portal', {
     async marcarLidos(ids) {
       if (!ids.length) return;
       try { this.avisos = await api.post('/portal/avisos/lidos', { avisos: ids }); } catch { /* volta a tentar na próxima abertura */ }
+    },
+    async carregarComunicados() {
+      this.carregandoComunicados = true;
+      try { this.comunicados = await recursoComunicados.doPortal(); } catch { /* sem rede: ficam os anteriores */ } finally { this.carregandoComunicados = false; }
+    },
+    /** Marca comunicados como lidos (ou todos, com []); «confirmar» para os que o exigem. */
+    async marcarComunicadosLidos(ids = [], confirmar = false) {
+      try {
+        this.comunicados = await recursoComunicados.marcarLidos({ ...(ids.length ? { comunicados: ids } : {}), confirmar });
+      } catch { /* volta a tentar na próxima abertura */ }
     },
   },
 });

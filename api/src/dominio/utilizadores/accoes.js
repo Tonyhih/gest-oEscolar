@@ -32,6 +32,8 @@ export const ACCOES = Object.freeze({
   'professores.gerir': 'Registar e alterar professores',
   'areaProfessor.ver': 'Ver a área do próprio professor',
   'avisosEquipa.ver': 'Ver e marcar como lidos os avisos da direcção',
+  'comunicados.gerir': 'Escrever, publicar e arquivar comunicados e ver os recibos de leitura',
+  'comunicados.ver': 'Ver os comunicados dirigidos à conta e marcá-los como lidos',
   // Turmas e matrículas
   'direccaoTurma.ver': 'Ver o painel do director de turma',
   'encarregadosTurma.ver': 'Ver os contactos dos encarregados de uma turma',

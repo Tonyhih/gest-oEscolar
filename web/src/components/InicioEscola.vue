@@ -10,6 +10,7 @@ import IconeMenu from '@/components/IconeMenu.vue';
 import InicioPedagogico from '@/components/InicioPedagogico.vue';
 import InicioAdministrativo from '@/components/InicioAdministrativo.vue';
 import TransicaoClasses from '@/components/TransicaoClasses.vue';
+import ComunicadosEquipa from '@/components/ComunicadosEquipa.vue';
 import QuadroHonra from '@/components/QuadroHonra.vue';
 import { PERFIS_QUADRO_ESPECIAL } from '@/util/quadroHonra.js';
 import { vOnda } from '@/directivas/onda.js';
@@ -187,6 +188,9 @@ const lotacao = (t) => Math.min(100, Math.round((100 * t.totalAlunos) / Math.max
           </div>
         </section>
       </div>
+
+      <!-- Comunicados livres da direcção (escola inteira) -->
+      <ComunicadosEquipa />
 
       <!-- Quadro de honra: os melhores alunos da escola inteira (médias de 15 ou mais, por trimestre ou no ano), ou de uma turma -->
       <QuadroHonra v-if="e.anoLectivo" url="/quadro-honra" ambito="Os melhores alunos da escola"

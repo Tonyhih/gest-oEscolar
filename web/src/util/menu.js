@@ -95,7 +95,8 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
     { titulo: 'Conta', itens: item('perfil', 'Perfil') },
     {
       titulo: 'Escola',
-      itens: [...item('configuracao', 'Configuração'), ...item('utilizadores', 'Utilizadores'), ...item('auditoria', 'Auditoria')],
+      itens: [...item('configuracao', 'Configuração'), ...item('utilizadores', 'Utilizadores'),
+        ...item('comunicados', 'Comunicados'), ...item('auditoria', 'Auditoria')],
     },
   ];
   return grupos.filter((g) => g.itens.length);

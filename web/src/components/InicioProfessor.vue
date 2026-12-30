@@ -8,6 +8,7 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import CartaoDireccaoTurma from '@/components/CartaoDireccaoTurma.vue';
+import ComunicadosEquipa from '@/components/ComunicadosEquipa.vue';
 import QuadroHonra from '@/components/QuadroHonra.vue';
 import { vOnda } from '@/directivas/onda.js';
 import { useLogotipo } from '@/composables/useLogotipo.js';
@@ -112,6 +113,9 @@ const linkNotas = (x) => (x.turma.avaliacao === 'descritiva'
           </div>
         </div>
       </section>
+
+      <!-- Comunicados livres da direcção (escola inteira) -->
+      <ComunicadosEquipa />
 
       <div v-if="!a.temFicha" class="alert alert-warning">
         A sua ficha de professor ainda não foi criada. Peça à direcção da escola para a registar e atribuir as disciplinas.

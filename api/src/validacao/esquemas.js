@@ -373,6 +373,35 @@ export const lerAvisos = z.object({ avisos: z.array(uuid).max(100).optional() })
 export const faltasLote = z.array(uuid).max(100);
 export const filtroFaltas = z.object({ aluno: uuid.optional(), trimestre: trimestre.optional() });
 
+// ---------------------------------------------------------------- Comunicados livres
+// Os perfis do portal que um comunicado pode ter como destino (o portal resolve o feed por estes).
+export const PERFIS_COMUNICADO = ['aluno', 'encarregado'];
+// Um destino do comunicado. «escola» não leva alvo; «perfil» leva o código do perfil; «turma» e «nivel»
+// levam o id da turma ou da classe (nível).
+const destinoComunicado = z.object({
+  tipo: z.enum(['escola', 'nivel', 'turma', 'perfil']),
+  ref: z.string().trim().min(1).max(60).optional(),
+}).superRefine((d, ctx) => {
+  if (d.tipo === 'escola') return;
+  if (!d.ref) { ctx.addIssue({ code: 'custom', path: ['ref'], message: 'Indique o alvo do destino.' }); return; }
+  if (d.tipo === 'perfil' && !PERFIS_COMUNICADO.includes(d.ref)) ctx.addIssue({ code: 'custom', path: ['ref'], message: 'Perfil inválido.' });
+  if ((d.tipo === 'turma' || d.tipo === 'nivel') && !uuid.safeParse(d.ref).success) {
+    ctx.addIssue({ code: 'custom', path: ['ref'], message: 'Identificador inválido.' });
+  }
+});
+const destinosComunicado = z.array(destinoComunicado).min(1, 'Escolha pelo menos um destino.').max(50);
+const publicarEm = z.iso.datetime({ offset: true });
+export const comunicado = z.object({
+  titulo: texto(3, 120), mensagem: texto(1, 4000), destinos: destinosComunicado,
+  fixado: z.boolean().optional(), requerConfirmacao: z.boolean().optional(), publicarEm: publicarEm.nullable().optional(),
+});
+export const comunicadoEdicao = z.object({
+  titulo: texto(3, 120).optional(), mensagem: texto(1, 4000).optional(), destinos: destinosComunicado.optional(),
+  fixado: z.boolean().optional(), requerConfirmacao: z.boolean().optional(), publicarEm: publicarEm.nullable().optional(),
+});
+// Marcar comunicados como lidos (ou todos); «confirmar» para os que pedem confirmação de leitura.
+export const lerComunicados = z.object({ comunicados: z.array(uuid).max(100).optional(), confirmar: z.boolean().optional() });
+
 // ---------------------------------------------------------------- Estágio e TFC (RF40–RF43) e painel (RF38)
 export const estagio = z.object({
   matricula: uuid, entidade: texto(2, 200), orientadorEntidade: texto(2, 120).optional(),

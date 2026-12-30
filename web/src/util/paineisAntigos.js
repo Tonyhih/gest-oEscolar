@@ -11,7 +11,7 @@ export const PAINEIS_ANTIGOS = Object.freeze({
   admin_plataforma: { vista: 'plataforma', paginas: ['escolas', 'cobranca', 'acesso-restrito', 'perfil'] },
   director: { vista: 'escola', paginas: [...DA_TURMA, 'utilizadores', 'auditoria', 'configuracao', 'alunos', 'acessos-portal',
     'matriculas', 'distribuicao', 'horario', 'descritiva', 'mestre', 'faltas', 'quadro-honra-especial', 'pagamentos', 'estagios',
-    'acompanhamento', 'pedidos-documentos', 'credenciais', 'conselhos'] },
+    'acompanhamento', 'pedidos-documentos', 'credenciais', 'conselhos', 'comunicados', 'comunicado-novo', 'comunicado'] },
   subdirector_pedagogico: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'distribuicao', 'horario', 'faltas',
     'quadro-honra-especial', 'estagios', 'acompanhamento', 'conselhos'] },
   subdirector_administrativo: { vista: 'escola', paginas: [...DA_TURMA, 'configuracao', 'alunos', 'acessos-portal', 'matriculas',
