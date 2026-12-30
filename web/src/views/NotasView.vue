@@ -160,8 +160,9 @@ const dadosModelo = () => ({
   escola: auth.utilizador?.escola?.nome, turma: t.value?.designacao, disciplina: nomeDisciplina.value || sigla.value,
   trimestre: trimestre.value, anoLectivo: anoLectivo.value,
   professor: atribuicao.value?.professorNome ?? (auth.perfil === 'professor' ? auth.utilizador?.nome : ''),
-  colunas: colunasExcel.value, linhas: linhas.value.map((l) => ({ aluno: l.aluno, ed: colunasExcel.value.map((c) => celula(l, c.campo)) })),
+  colunas: colunasExcel.value, linhas: linhas.value.map((l) => ({ ...l, ed: colunasExcel.value.map((c) => celula(l, c.campo)) })),
   escala: escala.value, minima: minima.value, pesos: pesos.value, soMac: semProvas.value, tecnico: tecnico.value,
+  classeDeExame: classeDeExame.value,
 });
 const aplicarExcel = (dados) => aplicarMiniPauta(dados, linhas.value, colunasExcel.value, editavelExcel, {
   ler: (l, k) => celula(l, colunasExcel.value[k].campo),

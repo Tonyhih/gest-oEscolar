@@ -91,6 +91,12 @@ describe('Notas da turma', () => {
     expect(celulas.slice(2)).toEqual(['12,0', '14']);
   });
 
+  it('o Excel leva as MT dos três trimestres, a prova final e os votos, para a CF', async () => {
+    const m = (await abrir()).findComponent({ name: 'MiniPautaExcel' }).props('modelo')();
+    expect(m).toMatchObject({ trimestre: 3, classeDeExame: false, linhas: [{ mts: [12, 14, 15], exame: null, votos: 0, notaFinal: 14 }] });
+    expect(m.linhas[0].ed).toEqual(['15', '', '', '', '', '15', '15']);
+  });
+
   it('descarrega a mini-pauta final', async () => {
     const w = await abrir();
     await w.findAll('button').find((b) => b.text() === 'Mini-pauta final (PDF)').trigger('click');

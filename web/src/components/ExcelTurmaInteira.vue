@@ -38,7 +38,7 @@ async function descarregar() {
         sigla: d.sigla, disciplina: d.nome, turma: props.turma.designacao, trimestre: trimestre.value,
         escola: auth.utilizador?.escola?.nome, colunas, linhas: linhasComTexto(await grelhaDe(d), colunas),
         escala: av.value.escalaMaxima ?? 20, minima: av.value.notaMinimaAprovacao ?? 10, pesos: av.value.pesosAc ?? PESOS_AC,
-        soMac: semProvas, tecnico: Boolean(av.value.tecnico),
+        soMac: semProvas, tecnico: Boolean(av.value.tecnico), classeDeExame: Boolean(av.value.classeDeExame),
         depois: 'Depois, no «Acesso mestre», ligue-o, abra a turma e use «Carregar o Excel da turma».',
       });
     }

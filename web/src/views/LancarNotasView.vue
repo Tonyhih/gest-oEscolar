@@ -290,7 +290,7 @@ const dadosModelo = () => ({
   escola: area.dados.value?.escola?.nome, turma: turma.value?.designacao, disciplina: disciplina.value?.nome,
   trimestre: sel.value.trimestre, anoLectivo: anoLectivo.value, professor: area.dados.value?.nome,
   colunas: COLUNAS.value, linhas: linhas.value, escala: escala.value, minima: minima.value, pesos: pesos.value,
-  soMac: soMac.value, tecnico: Boolean(av.value?.tecnico),
+  soMac: soMac.value, tecnico: Boolean(av.value?.tecnico), classeDeExame: Boolean(av.value?.classeDeExame),
 });
 const aplicarExcel = (dados) => aplicarMiniPauta(dados, linhas.value, COLUNAS.value, editavel);
 

@@ -1,12 +1,13 @@
 // Mini-pauta em Excel, na página «Lançar notas»: o modelo (.xlsx) para preencher fora da aplicação e a leitura
 // desse ficheiro de volta para a grelha. Tudo no browser: o ficheiro não vai ao servidor, só as notas gravadas.
 // O modelo tem o cabeçalho da mini-pauta, um aluno por linha (n.º e nome), as colunas do trimestre
-// (AV1–AV5, NPP e NPT ou CP1 e CP2, PF) e as fórmulas de MAC e MT. Ao carregar, cada linha encontra o aluno pelo
+// (AV1–AV5, NPP e NPT ou CP1 e CP2, PF) e as fórmulas de MAC e MT; no 3.º trimestre, também a classificação final
+// (CF; MF no técnico), com as MT do 1.º e do 2.º trimestre. Ao carregar, cada linha encontra o aluno pelo
 // nome (com dois alunos com o mesmo nome, desempata o n.º da linha; um ficheiro antigo com o n.º de processo
 // também serve) e as notas vão para a grelha, por gravar: o professor revê e grava.
 import { strToU8, zipSync } from 'fflate';
 import { ErroFicheiro, TAMANHO_MAXIMO, descodificar, lerCsv, lerXlsx, lerXlsxFolhas } from './ficheiroLista.js';
-import { macPonderada, mtDe } from './avaliacao.js';
+import { classificacaoFinal, macPonderada, mediaAnual, mtDe } from './avaliacao.js';
 
 export { ErroFicheiro };
 export const ACEITES_MINI_PAUTA = ['.xlsx', '.csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'].join(',');
@@ -30,7 +31,7 @@ export function letra(i) {
 }
 
 // Estilos (índices de cellXfs em ESTILOS)
-const S = { titulo: 1, tituloGrande: 2, rotulo: 3, cabecalho: 4, texto: 5, nota: 6, calc: 7, nota_rodape: 8, numero: 9, valor: 10 };
+const S = { titulo: 1, tituloGrande: 2, rotulo: 3, cabecalho: 4, texto: 5, nota: 6, calc: 7, nota_rodape: 8, numero: 9, valor: 10, final: 11 };
 const ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>
@@ -52,7 +53,7 @@ const ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <border><left style="thin"><color rgb="FF9AA8BC"/></left><right style="thin"><color rgb="FF9AA8BC"/></right><top style="thin"><color rgb="FF9AA8BC"/></top><bottom style="thin"><color rgb="FF9AA8BC"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="11">
+<cellXfs count="12">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
@@ -64,6 +65,7 @@ const ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="1" fontId="1" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 <dxfs count="1"><dxf><font><color rgb="FFC0392B"/></font></dxf></dxfs>
@@ -93,30 +95,43 @@ const arred = (v) => (v === null || v === undefined || Number.isNaN(v) ? null : 
  * @param {string} d.escola, d.turma, d.classe, d.disciplina, d.anoLectivo, d.professor
  * @param {number} d.trimestre
  * @param {{nome: string, campo: string, titulo: string}[]} d.colunas  as colunas da grelha (AV1…, provas, PF)
- * @param {{aluno: {nome: string}, ed: string[]}[]} d.linhas
+ * @param {{aluno: {nome: string}, ed: string[], mts?: (number|null)[], exame?: number|null, votos?: number, notaFinal?: number|null}[]} d.linhas
+ *   no 3.º trimestre, com as MT gravadas dos três trimestres, a prova final e os votos do conselho, para a classificação final
  * @param {number} d.escala, d.minima
  * @param {number[]} d.pesos  pesos das AC (%)
  * @param {boolean} d.soMac   MT = MAC (3.º trimestre da classe de exame, ensino geral)
  * @param {boolean} d.tecnico
+ * @param {boolean} [d.classeDeExame]  a classificação final é CAP × 0,4 + PF × 0,6
  * @returns {Uint8Array} o ficheiro .xlsx
  */
 /** A folha (XML) da mini-pauta de uma disciplina; modeloMiniPauta e modeloTurmaInteira juntam-nas num livro. */
 function folhaMiniPauta(d) {
   const notas = d.colunas.filter((c) => c.campo !== 'exame');
   const pf = d.colunas.find((c) => c.campo === 'exame');
-  // Colunas da folha: N.º, Nome, AV1–AV5, MAC, [provas], MT, [PF]
+  // No 3.º trimestre, a classificação final: a média das três MT ou, nas classes de exame, CAP × 0,4 + PF × 0,6
+  const comFinal = d.trimestre === 3;
+  const exame = Boolean(pf || d.classeDeExame);
+  const nomeFinal = d.tecnico && !exame ? 'MF' : 'CF';
+  // Colunas da folha: N.º, Nome, AV1–AV5, MAC, [provas], MT, [MT I, MT II, CAP], [PF], [CF]
   const folha = [
     { titulo: 'N.º', largura: 5 }, { titulo: 'Nome do aluno', largura: 34 },
     ...notas.slice(0, 5).map((c) => ({ titulo: c.nome, campo: c.campo, largura: 7 })),
     { titulo: 'MAC', calc: 'mac', largura: 8 },
     ...notas.slice(5).map((c) => ({ titulo: c.nome, campo: c.campo, largura: 7 })),
     { titulo: 'MT', calc: 'mt', largura: 8 },
+    ...(comFinal ? [{ titulo: 'MT I', calc: 'mt1', largura: 7 }, { titulo: 'MT II', calc: 'mt2', largura: 7 }] : []),
+    ...(comFinal && exame ? [{ titulo: 'CAP', calc: 'cap', largura: 7 }] : []),
     ...(pf ? [{ titulo: pf.nome, campo: 'exame', largura: 7 }] : []),
+    // Quando a PF não se lança neste ficheiro, vai só para consulta, com um título que a leitura não reconhece
+    ...(comFinal && exame && !pf ? [{ titulo: 'PF gravada', calc: 'pf', largura: 9 }] : []),
+    ...(comFinal ? [{ titulo: nomeFinal, calc: 'final', largura: 7 }] : []),
   ];
   const ultima = letra(folha.length - 1);
   const iCol = (pred) => folha.findIndex(pred);
   const acs = [0, 1, 2, 3, 4].map((k) => letra(iCol((c) => c.campo === `ac${k + 1}`)));
   const lMac = letra(iCol((c) => c.calc === 'mac'));
+  const lDe = (calc) => letra(iCol((c) => c.calc === calc));
+  const lPf = letra(iCol((c) => c.campo === 'exame' || c.calc === 'pf'));
   const provas = notas.slice(5).map((c) => letra(iCol((x) => x.campo === c.campo)));
   const pesos = d.pesos?.length === 5 ? d.pesos : [20, 20, 20, 20, 20];
   const iguais = pesos.every((p) => p === pesos[0]);
@@ -136,19 +151,32 @@ function folhaMiniPauta(d) {
   d.linhas.forEach((l, i) => {
     const n = LINHA_TITULOS + 1 + i;
     const valores = Object.fromEntries(d.colunas.map((c, k) => [c.campo, numero(l.ed?.[k])]));
-    const macV = arred(macPonderada([1, 2, 3, 4, 5].map((k) => valores[`ac${k}`]), pesos));
-    const mtV = arred(d.soMac ? macV : mtDe(macV, valores.npp, valores.npt));
+    const mac = macPonderada([1, 2, 3, 4, 5].map((k) => valores[`ac${k}`]), pesos);
+    const mt = d.soMac ? mac : mtDe(mac, valores.npp, valores.npt);
     const faixa = `${acs[0]}${n}:${acs[4]}${n}`;
     const fMac = iguais ? `IF(COUNT(${faixa})=0,"",AVERAGE(${faixa}))`
       : `IF(COUNT(${faixa})=0,"",SUMPRODUCT(${faixa},{${pesos.join(',')}})/SUMPRODUCT(--ISNUMBER(${faixa}),{${pesos.join(',')}}))`;
     const fMt = d.soMac || !provas.length ? `IF(${lMac}${n}="","",${lMac}${n})`
       : `IF(COUNT(${lMac}${n},${provas.map((p) => `${p}${n}`).join(',')})<3,"",(${lMac}${n}+${provas.map((p) => `${p}${n}`).join('+')})/3)`;
+    // Classificação final: as MT gravadas dos outros trimestres vão por inteiro, para a conta arredondar como o servidor
+    const [mt1, mt2] = [l.mts?.[0] ?? null, l.mts?.[1] ?? null];
+    const media = mediaAnual([mt1, mt2, mt]);
+    const pfV = pf ? valores.exame : l.exame ?? null;
+    const tresMt = [lDe('mt1'), lDe('mt2'), lDe('mt')].map((c) => `${c}${n}`);
+    const fCap = `IF(COUNT(${tresMt.join(',')})<3,"",(${tresMt.join('+')})/3)`;
+    const fFinal = exame ? `IF(COUNT(${lDe('cap')}${n},${lPf}${n})<2,"",ROUND(ROUND(${lDe('cap')}${n}*0.4+${lPf}${n}*0.6,9),0))`
+      : `IF(COUNT(${tresMt.join(',')})<3,"",ROUND(ROUND((${tresMt.join('+')})/3,9),0))`;
+    // Com voto do conselho, a nota final é a votada (a conta com as notas do professor daria outra)
+    const final = l.votos > 0 ? l.notaFinal : { f: fFinal, v: classificacaoFinal(media, { classeDeExame: exame, pf: pfV }) };
+    const calculadas = { mt1, mt2, pf: pfV, cap: { f: fCap, v: arred(media) }, final };
     linha(n, folha.map((c, k) => {
       const ref = `${letra(k)}${n}`;
       if (k === 0) return celula(ref, i + 1, S.numero);
       if (k === 1) return celula(ref, l.aluno?.nome ?? '', S.texto);
-      if (c.calc === 'mac') return celula(ref, { f: fMac, v: macV }, S.calc);
-      if (c.calc === 'mt') return celula(ref, { f: fMt, v: mtV }, S.calc);
+      if (c.calc === 'mac') return celula(ref, { f: fMac, v: arred(mac) }, S.calc);
+      if (c.calc === 'mt') return celula(ref, { f: fMt, v: arred(mt) }, S.calc);
+      if (c.calc === 'final') return celula(ref, calculadas.final, S.final);
+      if (c.calc) return celula(ref, calculadas[c.calc], S.calc);
       const v = valores[c.campo];
       // Um valor inválido na grelha vai como texto (fica à vista para corrigir)
       const bruto = l.ed?.[d.colunas.findIndex((x) => x.campo === c.campo)];
@@ -163,10 +191,13 @@ function folhaMiniPauta(d) {
   const regra = [
     d.soMac ? 'MT = MAC.' : `MT = (MAC + ${nomesProvas.join(' + ')}) / 3.`,
     iguais ? 'MAC = média das avaliações contínuas lançadas.' : `MAC = média ponderada das avaliações contínuas (pesos ${pesos.join(', ')}%).`,
+    ...(comFinal ? [exame ? 'CAP = (MT I + MT II + MT) / 3. CF = CAP × 0,4 + PF × 0,6, arredondada à unidade.'
+      : `${nomeFinal} = (MT I + MT II + MT) / 3, arredondada à unidade.`] : []),
+    ...(comFinal && d.linhas.some((l) => l.votos > 0) ? [`Nos alunos com voto do conselho de notas, a ${nomeFinal} é a nota votada.`] : []),
   ].join(' ');
   const depois = d.depois ?? 'Depois, em «Lançar notas», escolha a mesma turma, disciplina e trimestre e use «Carregar do Excel».';
   linha(nRegra, [celula(`A${nRegra}`, `Preencha só as colunas das notas (0 a ${d.escala}; com vírgula ou ponto). ${regra} `
-    + `MAC e MT são calculadas. Não altere o N.º nem o nome do aluno. As células vazias não apagam notas. ${depois}`, S.nota_rodape)], 48);
+    + `${comFinal ? `MAC, MT e ${nomeFinal}` : 'MAC e MT'} são calculadas. Não altere o N.º nem o nome do aluno. As células vazias não apagam notas. ${depois}`, S.nota_rodape)], 48);
 
   const entradas = folha.map((c, k) => (c.campo ? `${letra(k)}${primeira}:${letra(k)}${fimDados}` : null)).filter(Boolean).join(' ');
   const comNotas = `${letra(COL_NOTAS)}${primeira}:${ultima}${fimDados}`;
