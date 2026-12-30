@@ -101,6 +101,34 @@ describe('Comunicados: escrever, publicar e ler', () => {
   });
 });
 
+describe('Comunicados: a equipa vê os de escola inteira (v1)', () => {
+  // A equipa tem «comunicados.ver»; GET /portal/comunicados está protegido por essa permissão (não por «portal.ver»).
+  // Uma conta de equipa não tem educandos, por isso o contexto do portal fica vazio e só apanha os destinos «escola».
+  it('uma conta de equipa (secretaria) lê /portal/comunicados sem erro e vê os de escola inteira, não os de turma', async () => {
+    const escola = await ctx.como(A.director).post('/comunicados').send({
+      titulo: 'Aviso geral à escola', mensagem: 'Para toda a comunidade escolar.', destinos: [{ tipo: 'escola' }],
+    });
+    await ctx.como(A.director).post(`/comunicados/${escola.body.id}/publicar`);
+    const soTurma = await ctx.como(A.director).post('/comunicados').send({
+      titulo: 'Apenas a 7.ª A', mensagem: 'Mensagem só de turma.', destinos: [{ tipo: 'turma', ref: turmaA7 }],
+    });
+    await ctx.como(A.director).post(`/comunicados/${soTurma.body.id}/publicar`);
+
+    const r = await ctx.como(A.secretaria).get('/portal/comunicados');
+    expect(r.status).toBe(200);
+    expect(r.body).toHaveProperty('naoLidos');
+    const ids = r.body.comunicados.map((c) => c.id);
+    expect(ids).toContain(escola.body.id); // vê os de escola inteira
+    expect(ids).not.toContain(soTurma.body.id); // não vê os dirigidos a uma turma onde não tem educandos
+  });
+
+  it('a conta de equipa marca como lido sem erro', async () => {
+    const r = await ctx.como(A.secretaria).post('/portal/comunicados/lidos').send({});
+    expect(r.status).toBe(200);
+    expect(r.body.naoLidos).toBe(0);
+  });
+});
+
 describe('Comunicados: destinos inválidos', () => {
   it('recusa uma turma que não é da escola (422)', async () => {
     const outra = await turmaDe(ctx, 'HBO-201', '7').catch(() => null);
