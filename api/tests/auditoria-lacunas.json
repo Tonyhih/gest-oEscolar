@@ -10,6 +10,7 @@
   "POST /plataforma/acesso-restrito/sair": "esperado: fechar o acesso restrito não altera dados",
   "POST /avisos-equipa/lidos": "esperado: marcar avisos como lidos",
   "POST /portal/avisos/lidos": "esperado: marcar avisos como lidos",
+  "POST /portal/comunicados/lidos": "esperado: marcar comunicados como lidos (a confirmação de leitura fica em comunicados_lidos, não na auditoria)",
   "POST /acompanhamento/lembretes": "por decidir: os lembretes aos professores só ficam na auditoria nalguns casos",
   "POST /trimestres/:id/publicar": "por decidir: a publicação em lote só audita quando publica alguma turma (verificar se as recusadas deviam ficar registadas)",
   "POST /cursos": "possível falha: services/estrutura.js criarCurso não chama registar()",
