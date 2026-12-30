@@ -87,7 +87,7 @@ describe('Polimorfismo: quem chama pergunta ao perfil', () => {
       const p = Perfil.de(c);
       expect(p).toBeInstanceOf(PerfilPortal);
       expect(p.daEquipa).toBe(false);
-      expect(p.permissoes()).toEqual(['escola.verLogotipo', 'portal.ver']);
+      expect(p.permissoes()).toEqual(['comunicados.ver', 'escola.verLogotipo', 'portal.ver']);
     }
     expect(Perfil.de('admin_plataforma').permissoes()).toEqual(['plataforma.gerir']);
   });

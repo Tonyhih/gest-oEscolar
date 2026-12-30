@@ -18,9 +18,10 @@ const { portal, r, ehAluno } = useDadosPortal();
 portal.preparar(auth.utilizador?.id ?? null);
 portal.carregarEducandos(typeof route.query.aluno === 'string' ? route.query.aluno : undefined);
 portal.carregarAvisos();
+portal.carregarComunicados();
 watch(() => auth.utilizador?.id, (id) => {
   portal.preparar(id ?? null);
-  if (id) { portal.carregarEducandos(); portal.carregarAvisos(); }
+  if (id) { portal.carregarEducandos(); portal.carregarAvisos(); portal.carregarComunicados(); }
 });
 
 const titulo = computed(() => {

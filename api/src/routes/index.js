@@ -19,6 +19,7 @@ import { HistoricoController } from '../controladores/HistoricoController.js';
 import { PedidosDocumentosController } from '../controladores/PedidosDocumentosController.js';
 import { ProvasController } from '../controladores/ProvasController.js';
 import { AvisosController } from '../controladores/AvisosController.js';
+import { ComunicadosController } from '../controladores/ComunicadosController.js';
 import { EstagiosController } from '../controladores/EstagiosController.js';
 import { rotasAcessos } from './acessos.js';
 import { rotasAutenticacao } from './autenticacao.js';
@@ -59,6 +60,8 @@ export function criarRotas(config) {
   const AC = new ApagarController();
   // Avisos do portal, da direcção à equipa e o lembrete aos professores
   const AV = new AvisosController();
+  // Comunicados livres da direcção (gestão e feed do portal)
+  const CM = new ComunicadosController();
 
   // Limites (revisão de segurança, etapa 12): geral por sessão ou IP; PDFs e importações por utilizador
   r.use(limitarGeral(config.limiteGeral ?? { limite: 600, janelaMs: 5 * 60 * 1000 }));
@@ -175,6 +178,14 @@ export function criarRotas(config) {
   // Avisos da direcção para a equipa (lembrete de notas em falta), vistos no Início de cada um
   r.get('/avisos-equipa', auth, pode('avisosEquipa.ver'), AV.equipa);
   r.post('/avisos-equipa/lidos', auth, pode('avisosEquipa.ver'), v({ body: E.lerAvisos }), AV.lerEquipa);
+  // Comunicados livres: a direcção escreve, publica e arquiva, e vê os recibos de leitura (comunicados.gerir)
+  r.get('/comunicados', auth, pode('comunicados.gerir'), CM.listar);
+  r.post('/comunicados', auth, pode('comunicados.gerir'), v({ body: E.comunicado }), CM.criar);
+  r.get('/comunicados/:id', auth, pode('comunicados.gerir'), v({ params: paramsId }), CM.obter);
+  r.patch('/comunicados/:id', auth, pode('comunicados.gerir'), v({ params: paramsId, body: E.comunicadoEdicao }), CM.editar);
+  r.post('/comunicados/:id/publicar', auth, pode('comunicados.gerir'), v({ params: paramsId }), CM.publicar);
+  r.post('/comunicados/:id/arquivar', auth, pode('comunicados.gerir'), v({ params: paramsId }), CM.arquivar);
+  r.get('/comunicados/:id/leituras', auth, pode('comunicados.gerir'), v({ params: paramsId }), CM.leituras);
   r.get('/acompanhamento/aproveitamento/pdf', auth, pode('acompanhamento.ver'), v({ query: E.queryTrimestreOpcional }), caro, AQ.aproveitamentoPdf);
   const INI = new InicioController();
   r.get('/inicio/escola', auth, pode('inicioEscola.ver'), INI.daEscola);
@@ -219,6 +230,9 @@ export function criarRotas(config) {
   r.get('/portal/alunos/:id/quadro-honra-especial/fotografias/:aluno', auth, pode('portal.ver'), v({ params: E.paramsAlunoFotografia }), QH.fotografiaDoPortal);
   r.get('/portal/avisos', auth, pode('portal.ver'), AV.portal);
   r.post('/portal/avisos/lidos', auth, pode('portal.ver'), v({ body: E.lerAvisos }), AV.lerPortal);
+  // Comunicados livres dirigidos à conta do portal
+  r.get('/portal/comunicados', auth, pode('comunicados.ver'), CM.doPortal);
+  r.post('/portal/comunicados/lidos', auth, pode('comunicados.ver'), v({ body: E.lerComunicados }), CM.marcarLidos);
   r.get('/portal/pagamentos/:id/recibo', auth, pode('portal.ver'), v({ params: paramsId }), caro, FC.reciboPortal);
   rotaReimpressao(r, { auth, caro, controller: D });
 

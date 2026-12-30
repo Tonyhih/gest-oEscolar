@@ -21,7 +21,7 @@ export class PerfilAdminPlataforma extends Perfil {
 /** Membro da equipa de uma escola: o que todos vêem. */
 export class PerfilEquipa extends Perfil {
   get daEquipa() { return true; }
-  accoes() { return ['escola.consultar', 'escola.verLogotipo', 'alunos.ver', 'avisosEquipa.ver']; }
+  accoes() { return ['escola.consultar', 'escola.verLogotipo', 'alunos.ver', 'avisosEquipa.ver', 'comunicados.ver']; }
   get vista() { return 'escola'; }
   paginas() { return ['aluno', 'turmas', 'turma', 'notas', 'conselho', 'ranking', 'pautas', 'mapa-turma', 'perfil']; }
 }
@@ -33,7 +33,7 @@ export class PerfilDirector extends PerfilEquipa {
     return [
       ...super.accoes(),
       // Só o director
-      'utilizadores.gerir', 'auditoria.ver', 'anosLectivos.activar', 'escola.autorizarTurmas',
+      'utilizadores.gerir', 'auditoria.ver', 'anosLectivos.activar', 'escola.autorizarTurmas', 'comunicados.gerir',
       // Direcção pedagógica
       'anosLectivos.gerir', 'cursos.gerir', 'distribuicao.gerir', 'horario.gerir', 'turmas.gerir', 'professores.ver',
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
@@ -54,6 +54,8 @@ export class PerfilDirector extends PerfilEquipa {
       'acompanhamento', 'pedidos-documentos', 'conselhos',
       // Passo 6 de «Criar uma turma»: as folhas de acesso ao portal de uma turma (mesmas acções da página da turma)
       'credenciais',
+      // Comunicados livres: a lista/gestão, o editor e a página de um comunicado (as três são rotas do front-end)
+      'comunicados', 'comunicado-novo', 'comunicado',
     ];
   }
 }
@@ -69,7 +71,7 @@ export class PerfilSubdirectorPedagogico extends PerfilEquipa {
       'direccaoTurma.ver', 'encarregadosTurma.ver', 'quadroHonraEspecial.gerir', 'matriculas.ver',
       'notas.publicarTrimestre', 'notas.publicarVarias', 'notas.corrigir', 'conselho.gerir', 'conselho.reabrir', 'conselho.libertar',
       'faltas.verTurma', 'faltas.anular', 'estagios.gerir', 'estagios.tfc', 'painel.ver', 'acompanhamento.ver',
-      'inicioEscola.ver',
+      'inicioEscola.ver', 'comunicados.gerir',
     ];
   }
   paginas() {
@@ -165,7 +167,7 @@ export class PerfilProfessor extends PerfilEquipa {
 
 /** Quem entra no portal: vê o próprio percurso (aluno) ou o dos educandos (encarregado). */
 export class PerfilPortal extends Perfil {
-  accoes() { return ['escola.verLogotipo', 'portal.ver']; }
+  accoes() { return ['escola.verLogotipo', 'portal.ver', 'comunicados.ver']; }
   get vista() { return 'portal'; }
   paginas() {
     return ['portal', 'portal-notas', 'portal-faltas', 'portal-propinas', 'portal-provas', 'portal-quadro-honra',

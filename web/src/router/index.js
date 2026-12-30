@@ -111,6 +111,13 @@ export const rotas = [
     meta: { restrita: true, titulo: 'Acompanhamento pedagógico' } },
   { path: '/pedidos-documentos', name: 'pedidos-documentos', component: () => import('@/views/PedidosDocumentosView.vue'),
     meta: { restrita: true, titulo: 'Pedidos de documentos' } },
+  // Comunicados livres da direcção: lista/gestão, editor (novo e editar) e página de um comunicado
+  { path: '/comunicados', name: 'comunicados', component: () => import('@/views/comunicados/ComunicadosView.vue'),
+    meta: { restrita: true, titulo: 'Comunicados' } },
+  { path: '/comunicados/novo', name: 'comunicado-novo', component: () => import('@/views/comunicados/ComunicadoEditarView.vue'),
+    meta: { restrita: true, titulo: 'Novo comunicado' } },
+  { path: '/comunicados/:id', name: 'comunicado', component: () => import('@/views/comunicados/ComunicadoView.vue'), props: true,
+    meta: { restrita: true, titulo: 'Comunicado' } },
   { path: '/turmas/:id/mapa-geral', name: 'mapa-turma', component: () => import('@/views/MapaTurmaView.vue'), props: true,
     meta: { restrita: true, titulo: 'Mapa geral da turma' } },
   // O Painel passou para o Início (transição por classe e alunos por turno)

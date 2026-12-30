@@ -22,7 +22,7 @@ describe('menu lateral', () => {
     expect(grupos[2].itens.map((i) => i.texto)).toEqual(['Acompanhamento', 'Conselho de notas', 'Horário', 'Acesso mestre']);
     expect(grupos[3].itens.map((i) => i.texto)).toEqual(['Alunos', 'Pedidos de acesso', 'Pagamentos', 'Documentos', 'Estágios']);
     expect(grupos[4].itens.map((i) => i.texto)).toEqual(['Perfil']);
-    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Auditoria']);
+    expect(grupos.at(-1).itens.map((i) => i.texto)).toEqual(['Configuração', 'Utilizadores', 'Comunicados', 'Auditoria']);
     expect(nomes('director')).not.toContain('Painel');
   });
 
