@@ -46,6 +46,52 @@ describe('Modelo da mini-pauta em Excel', () => {
     expect(folha).toContain('IF(H12="","",H12)');
   });
 
+  // Classificação final no 3.º trimestre: a fórmula e o valor já calculado
+  const folhaDe = (bytes) => strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']).replace(/&quot;/g, '"').replace(/&lt;/g, '<');
+  const cheia = (mais) => ({ aluno: { nome: 'Ana Fictícia Lopes' }, ed: ['15', '', '', '', '', '15', '15'], mts: [12, 14, 15], ...mais });
+  const tabela = (bytes) => { const ls = lerXlsx(bytes); return ls.slice(ls.findIndex((l) => l[0] === 'N.º')); };
+
+  it('no 3.º trimestre traz a CF, com as MT dos outros dois trimestres', () => {
+    const bytes = modelo({ trimestre: 3, linhas: [cheia(), cheia({ mts: [12, null, 15] }), cheia({ mts: [28 / 3, 28 / 3, null], ed: ['9,5', '', '', '', '', '10', '10'] })] });
+    const [titulos, a, b, c] = tabela(bytes);
+    expect(titulos.slice(7)).toEqual(['MAC', 'NPP', 'NPT', 'MT', 'MT I', 'MT II', 'CF']);
+    expect(a.slice(10)).toEqual(['15', '12', '14', '14']); // 41 / 3 = 13,67
+    expect(b[13] ?? '').toBe(''); // sem o 2.º trimestre não há CF
+    expect(c[13]).toBe('10'); // (9,33 + 9,33 + 9,83) / 3 = 9,5 → 10
+    expect(folhaDe(bytes)).toContain('IF(COUNT(L12,M12,K12)<3,"",ROUND(ROUND((L12+M12+K12)/3,9),0))');
+    expect(folhaDe(bytes)).toContain('CF = (MT I + MT II + MT) / 3, arredondada à unidade.');
+  });
+
+  it('no 1.º e no 2.º trimestre não há CF', () => {
+    expect(tabela(modelo({ trimestre: 2, linhas: [cheia()] }))[0].slice(-1)).toEqual(['MT']);
+  });
+
+  it('no técnico chama-se MF; na classe de exame é CAP × 0,4 + PF × 0,6', () => {
+    expect(tabela(modelo({ trimestre: 3, tecnico: true, linhas: [cheia()] }))[0].slice(-1)).toEqual(['MF']);
+    const colunas = [...COLUNAS_GERAL.slice(0, 5), { nome: 'PF', campo: 'exame' }];
+    const exame = modelo({ trimestre: 3, soMac: true, classeDeExame: true, colunas, linhas: [cheia({ ed: ['12', '', '', '', '', '15'], mts: [12, 12, 12] })] });
+    const [titulos, a] = tabela(exame);
+    expect(titulos.slice(7)).toEqual(['MAC', 'MT', 'MT I', 'MT II', 'CAP', 'PF', 'CF']);
+    expect(a.slice(8)).toEqual(['12', '12', '12', '12', '15', '14']); // 12 × 0,4 + 15 × 0,6 = 13,8
+    // Sem a coluna da PF para lançar (Excel da turma inteira), a gravada vai só para consulta
+    const turma = tabela(modelo({ trimestre: 3, soMac: true, classeDeExame: true, colunas: COLUNAS_GERAL.slice(0, 5),
+      linhas: [cheia({ ed: ['12', '', '', '', ''], mts: [12, 12, 12], exame: 15 })] }));
+    expect(turma[0].slice(-2)).toEqual(['PF gravada', 'CF']);
+    expect(turma[1].slice(-2)).toEqual(['15', '14']);
+  });
+
+  it('com voto do conselho, a CF é a nota votada', () => {
+    const bytes = modelo({ trimestre: 3, linhas: [cheia({ ed: ['8', '', '', '', '', '8', '8'], mts: [8, 8, 8], votos: 2, notaFinal: 10 })] });
+    expect(tabela(bytes)[1][13]).toBe('10');
+    expect(folhaDe(bytes)).toContain('a CF é a nota votada');
+  });
+
+  it('ao carregar, só entram as notas: MT I, MT II, CAP, PF gravada e CF ficam de fora', async () => {
+    expect(['MT I', 'MT II', 'CAP', 'PF gravada', 'CF', 'MF'].map(campoDoTitulo)).toEqual([null, null, null, null, null, null]);
+    const dados = await lerFicheiroMiniPauta(ficheiro(modelo({ trimestre: 3, linhas: [cheia()] })));
+    expect(dados.alunos).toEqual([expect.objectContaining({ nome: 'Ana Fictícia Lopes', notas: { ac1: '15', npp: '15', npt: '15' } })]);
+  });
+
   it('nomes de ficheiro e colunas', () => {
     expect(nomeModelo('MAT', '7.ª A – Manhã', 2)).toBe('mini-pauta-MAT-7A-2T.xlsx');
     expect([letra(0), letra(25), letra(26), letra(27)]).toEqual(['A', 'Z', 'AA', 'AB']);
