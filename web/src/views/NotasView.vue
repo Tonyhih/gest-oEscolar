@@ -7,7 +7,9 @@ import { notas, pautas } from '@/api/recursos/notas.js';
 import { usePedido, useAccao } from '@/composables/usePedido.js';
 import { useGrelhaNotas, textoDaNota as txt } from '@/composables/useGrelhaNotas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
-import { lerNota, nota1 } from '@/util/formatar.js';
+import { lerNota, nota1, notaInteira } from '@/util/formatar.js';
+import { classificacaoFinal, mediaAnual as mediaDoAno } from '@/util/avaliacao.js';
+import { nomeClassificacao } from '@/util/mapaGeral.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
 import RegistosPorEnviar from '@/components/RegistosPorEnviar.vue';
@@ -39,10 +41,15 @@ const grelhaDoTrimestre = computed(() => t.value?.avaliacao.grelhas?.find((g) =>
 const PROVAS = computed(() => (grelhaDoTrimestre.value?.colunas ?? []).filter((c) => c.campo === 'npp' || c.campo === 'npt'));
 const semProvas = computed(() => Boolean(grelhaDoTrimestre.value?.soMac));
 const mediaAnual = computed(() => t.value?.avaliacao.nomeMedia ?? 'MFD');
+const classeDeExame = computed(() => Boolean(t.value?.avaliacao.classeDeExame));
+/** Nome da classificação final, só no 3.º trimestre: CF (MF no técnico sem exame). */
+const nomeFinal = computed(() => (trimestre.value !== 3 ? '' : classeDeExame.value ? 'CF' : nomeClassificacao(mediaAnual.value)));
 
 // O trimestre vem do endereço ao mudar de disciplina, para continuar no mesmo
 const trimestre = ref([1, 2, 3].includes(Number(route.query.trimestre)) ? Number(route.query.trimestre) : 1);
 const linhas = ref([]);
+/** A média do ano e a CF devolvidas ao gravar a prova final, por matrícula. */
+const resultadosExame = ref({});
 /** A última alteração da grelha que esta página conhece (conflito de versão, F0.10). */
 const versao = ref(null);
 const grelha = usePedido(async () => {
@@ -53,6 +60,7 @@ const grelha = usePedido(async () => {
   linhas.value = r.map((l) => ({ ...l, ed: { ac: l.ac.map(txt), npp: txt(l.npp), npt: txt(l.npt), exame: txt(l.exame) } }));
   // A versão que esta grelha conhece: se outra pessoa gravar depois, o servidor recusa e a pessoa escolhe (F0.10)
   versao.value = versaoDaGrelha(servidor);
+  resultadosExame.value = {}; // a grelha já traz a média do ano e a CF gravadas
   return r;
 }, { inicial: [] });
 watch(trimestre, () => grelha.executar());
@@ -72,6 +80,15 @@ const { escala, minima, pesos, publicada, abertoNaTurma, erroCelula, negativa, m
   soMac: semProvas,
   campos: { acs: (l) => l.ed.ac, npp: (l) => l.ed.npp, npt: (l) => l.ed.npt },
 });
+/**
+ * A classificação final de um aluno no 3.º trimestre: a gravada (com os votos do conselho) ou, com uma MT por gravar,
+ * a prevista com as notas que estão na grelha.
+ */
+function finalPrevista(l) {
+  const mt = mtPrevista(l);
+  if (mt === l.mt || (mt !== null && l.mt !== null && Math.abs(mt - l.mt) < 1e-6)) return resultadosExame.value[l.matricula]?.notaFinal ?? l.notaFinal ?? null;
+  return classificacaoFinal(mediaDoAno([l.mts?.[0], l.mts?.[1], mt]), { classeDeExame: classeDeExame.value, pf: l.exame });
+}
 const ehProfessorDaDisciplina = computed(() => auth.perfil === 'professor' && atribuicao.value?.professor === auth.utilizador.professorId);
 // Acesso mestre: o director altera qualquer grelha; com o trimestre fechado ou publicado, com justificação.
 // O director de turma tem-no só nesta turma e no dia do conselho de notas, se a direcção pedagógica o libertou (diz a API)
@@ -117,7 +134,6 @@ async function gravar({ porCima = false } = {}) {
 
 // ---------------------------------------------------------------- Exame (classes de exame)
 const podeExame = computed(() => t.value?.avaliacao.classeDeExame && (ehProfessorDaDisciplina.value || auth.perfil === 'secretaria' || mestre.value));
-const resultadosExame = ref({});
 async function gravarExames() {
   const corpo = linhas.value.filter((l) => l.ed.exame !== '').map((l) => ({ matricula: l.matricula, exame: lerNota(l.ed.exame) }));
   const r = await accao.correr(() => notas.gravarExames(props.id, props.disciplina, corpo, query()), 'Notas de exame gravadas.');
@@ -126,6 +142,7 @@ async function gravarExames() {
 
 const miniPauta = () => accao.correr(() => notas.miniPautaPdf(props.id, props.disciplina,
   `mini-pauta-${sigla.value}-${trimestre.value}-trimestre.pdf`, trimestre.value));
+const miniPautaFinal = () => accao.correr(() => notas.miniPautaFinalPdf(props.id, props.disciplina, `mini-pauta-final-${sigla.value}.pdf`));
 
 // ---------------------------------------------------------------- Mini-pauta em Excel
 // A mesma de «Lançar notas»: também para o director no acesso mestre. As notas carregadas ficam na grelha por gravar.
@@ -218,6 +235,8 @@ async function corrigir() {
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
         <button type="button" class="btn btn-outline-secondary" :disabled="accao.ocupado.value" @click="miniPauta">Mini-pauta (PDF)</button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="accao.ocupado.value" title="Os três trimestres e a classificação final"
+                @click="miniPautaFinal">Mini-pauta final (PDF)</button>
         <div class="btn-group" role="group" aria-label="Trimestre">
           <template v-for="n in [1, 2, 3]" :key="n">
             <input :id="`tri-${n}`" v-model="trimestre" type="radio" class="btn-check" name="trimestre" :value="n" />
@@ -278,6 +297,7 @@ async function corrigir() {
                   <th scope="colgroup" colspan="6" class="grupo">Avaliação contínua</th>
                   <th v-if="!semProvas" scope="colgroup" colspan="2" class="grupo">Provas</th>
                   <th scope="col" rowspan="2" class="mt" title="Média trimestral">MT</th>
+                  <th v-if="nomeFinal" scope="col" rowspan="2" class="mt" title="Classificação final, arredondada à unidade">{{ nomeFinal }}</th>
                   <th v-if="podeCorrigir" scope="col" rowspan="2"><span class="visually-hidden">Corrigir</span></th>
                 </tr>
                 <tr>
@@ -308,6 +328,7 @@ async function corrigir() {
                     </td>
                   </template>
                   <td class="mt"><strong :class="{ negativa: negativa(mtPrevista(l)) }">{{ nota1(mtPrevista(l)) }}</strong></td>
+                  <td v-if="nomeFinal" class="mt" data-coluna="cf"><strong :class="{ negativa: negativa(finalPrevista(l)) }">{{ notaInteira(finalPrevista(l)) }}</strong></td>
                   <td v-if="podeCorrigir">
                     <button v-if="l.id" type="button" class="btn btn-sm btn-outline-secondary" @click="abrirCorrecao(l)">Corrigir</button>
                   </td>
@@ -353,9 +374,9 @@ async function corrigir() {
                   <td class="nome">{{ l.aluno.nome }}</td>
                   <td><input v-model="l.ed.exame" class="form-control form-control-sm" :class="{ 'is-invalid': erroCelula(l.ed.exame) }"
                              inputmode="decimal" :aria-label="`Prova final de ${l.aluno.nome}`" /></td>
-                  <td>{{ nota1(resultadosExame[l.matricula]?.mfd) }}</td>
+                  <td>{{ nota1(resultadosExame[l.matricula]?.mfd ?? l.cap) }}</td>
                   <!-- CF arredondada à unidade (é a nota final da disciplina) -->
-                  <td><strong :class="{ negativa: resultadosExame[l.matricula]?.aprovado === false }">{{ resultadosExame[l.matricula]?.notaFinal ?? '—' }}</strong></td>
+                  <td><strong :class="{ negativa: negativa(resultadosExame[l.matricula]?.notaFinal ?? l.notaFinal) }">{{ notaInteira(resultadosExame[l.matricula]?.notaFinal ?? l.notaFinal) }}</strong></td>
                 </tr>
               </tbody>
             </table>

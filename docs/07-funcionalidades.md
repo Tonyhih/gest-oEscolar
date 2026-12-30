@@ -67,7 +67,7 @@ Oito páginas em HTML simples, uma por funcionalidade, para o Google mostrar o P
 - **MAC** = média ponderada das até 5 avaliações contínuas (AV1–AV5) lançadas; os pesos são definidos pela direcção para cada classe (por omissão 20% cada) e reajustados se faltar alguma AC.
 - **Média trimestral (MT)** = (MAC + NPP + NPT) / 3. No 3.º trimestre das classes de exame do ensino geral só há avaliação contínua: MT = MAC.
 - **Ensino técnico (II Ciclo):** duas provas do professor, CP1 e CP2, em todos os trimestres: MT = (MAC + CP1 + CP2) / 3. Nas classes normais, MF = média das 3 MT.
-- **Média final da disciplina (MFD)** = média das 3 MT, arredondada só no fim (9,5 passa a 10).
+- **Média final da disciplina (MFD)** = média das 3 MT, arredondada só no fim (9,5 passa a 10). Na mini-pauta chama-se CF (MF no técnico) e aparece no 3.º trimestre, no ecrã e no PDF, e na mini-pauta final; nos PDF do 1.º e do 2.º trimestre a coluna fica por preencher.
 - **Classes de exame:** CAP = média das 3 MT; PF = prova final (exame); CF = CAP × 0,4 + PF × 0,6, **arredondada à unidade** (11,9 → 12). Na página «Lançar notas», o 3.º trimestre mostra a CAP, a PF (que se lança aí, mesmo com o trimestre fechado) e a CF. A CF já é a nota final da disciplina (com os votos do conselho, marcados com «v»): não há coluna «Final» à parte, nem no ecrã nem no PDF.
 - **Transição nas classes normais:** até 2 negativas, cada uma superior a 7 (ou a 3,5 na escala 0–10), e nenhuma numa disciplina-chave.
 - **Transição nas classes de exame:** todas as disciplinas com positiva.
@@ -268,7 +268,7 @@ O encarregado entra com o **número de telemóvel** e a palavra-passe que a esco
 
 | Documento | Modelo |
 |---|---|
-| **Mini-pauta** (do trimestre e final) | Modelo da escola: N.º, nome e sexo; MAC, provas e MT dos três trimestres; MFD (ou CAP, PF e CF); e o Perfil de Aproveitamento de cada trimestre, com as assinaturas do professor e do director de turma. Capturas: `docs/capturas/mini-pauta/` |
+| **Mini-pauta** (do trimestre e final) | Modelo da escola: N.º, nome e sexo; MAC, provas e MT dos três trimestres; CF (MF no técnico; CAP, PF e CF nas classes de exame), preenchida no 3.º trimestre e na final; e o Perfil de Aproveitamento de cada trimestre, com as assinaturas do professor e do director de turma. Capturas: `docs/capturas/mini-pauta/` |
 | **Pautas** trimestral e final | A4 paisagem, com assinaturas do director de turma e do director |
 | **Lista da reunião de pais** | Turma, director de turma e data; cada aluno com o encarregado, o telefone e o espaço para a assinatura |
 | **Termo de frequência e aproveitamento** | Modelo da escola: dois anos lado a lado, Ct/F por trimestre, CAP, CPE, CF, OBS |

@@ -4,7 +4,8 @@ import { emitidoEm, VERMELHO } from './comum.js';
 
 // ======================================================================
 // Mini-pauta (modelo da escola): uma disciplina, uma turma, os três trimestres e o Perfil de Aproveitamento.
-// A do trimestre vem preenchida até esse trimestre; a final traz também a MFD (CAP, PF e CF nas classes de exame).
+// A do trimestre vem preenchida até esse trimestre; a do 3.º e a final trazem também a classificação final
+// (CF; MF no técnico; CAP, PF e CF nas classes de exame).
 // ======================================================================
 const TITULOS_MINI_PAUTA = {
   primario: 'MINI-PAUTA PARA O ENSINO PRIMÁRIO',
@@ -127,7 +128,8 @@ export function miniPautaModelo(d) {
     x: margem, y: yTabela, tamanho: 8, alturaLinha: 13, fonte: 'Helvetica',
     cabecalhoExtra: [[{ texto: '', colunas: 3 },
       ...d.colunasTrimestre.map((g, k) => ({ texto: `${ROMANOS[k]} Trimestre`, colunas: g.length })),
-      { texto: d.final ? 'Classificação' : '', colunas: fim.length }]],
+      // Com uma só coluna, «Classificação» não cabe
+      { texto: !d.comClassificacao ? '' : fim.length > 1 ? 'Classificação' : 'Final', colunas: fim.length }]],
     colunas,
     linhas: d.linhas.map((l, i) => [i + 1, l.nome, l.sexo ?? '', ...texto(l)]),
     cor: (li, ci) => {
@@ -160,7 +162,8 @@ export function miniPautaModelo(d) {
   doc.font('Helvetica').fontSize(7).text(
     `MAC – média das avaliações contínuas · ${d.tecnico ? `${p1} e ${p2} – provas do professor`
       : cpp ? 'CPP – classificação da prova do professor' : `${p1} – prova do professor · ${p2} – prova trimestral`}${d.exame ? ' · PF – prova final (exame)' : ''} · `
-    + `escala 0–${d.escala} · as negativas estão a vermelho${d.linhas.some((l) => l.votos) ? ' · (v) nota com valores votados no conselho de notas' : ''}.`,
+    + `escala 0–${d.escala} · as negativas estão a vermelho${d.linhas.some((l) => l.votos) ? ' · (v) nota com valores votados no conselho de notas' : ''}${
+      d.comClassificacao ? '' : ` · ${d.exame ? 'CF' : media}: calcula-se no fim do III Trimestre`}.`,
     margem, doc.y + 2, { width: larg });
 
   perfilAproveitamento(doc, d, margem, larg);

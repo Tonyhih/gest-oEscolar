@@ -42,7 +42,9 @@ export class MiniPautaAnual extends CasoDeUsoConselho {
  * Mini-pauta em PDF no modelo da escola (o mesmo para o trimestre e para o fim do ano): N.º, nome e sexo;
  * MAC, provas e MT de cada trimestre; MFD (CAP, PF e CF nas classes de exame); e o Perfil de Aproveitamento
  * de cada trimestre (matriculados, sem avaliação, anulações, transferidos, avaliados, positivas e negativas, por sexo).
- * `ate` = último trimestre preenchido (1 a 3); sem `ate`, é a mini-pauta final, com a classificação final.
+ * `ate` = último trimestre preenchido (1 a 3); sem `ate`, é a mini-pauta final.
+ * A classificação final sai na do 3.º trimestre e na final (com os votos do conselho, marcada com (v)); nas do 1.º e
+ * do 2.º a coluna fica por preencher, como os trimestres seguintes.
  * A mini-pauta final leva as avaliações com o voto do conselho (marcadas com (v)); a do trimestre, as do professor.
  * Mesmas permissões que a grelha de notas.
  */
@@ -51,6 +53,7 @@ export class MiniPautaModeloPdf extends MiniPautaAnual {
     const anual = await super.executar(u, turmaId, disciplinaId); // verifica o acesso
     const turma = await this.turmaAcessivel(u, turmaId);
     const final = !ate;
+    const comClassificacao = final || ate === 3;
     const [ctx, professor, estados, ciclo] = await Promise.all([
       this.documentos.contexto(this.ligacao, u, turma),
       this.consultas.professorDaDisciplina(turmaId, disciplinaId),
@@ -73,10 +76,10 @@ export class MiniPautaModeloPdf extends MiniPautaAnual {
     const linhas = anual.linhas.map((l) => ({
       nome: l.aluno.nome, sexo: l.aluno.sexo,
       trimestres: [0, 1, 2].map((k) => (k < (ate ?? 3) ? (final && l.ajuste ? l.ajuste.trimestres : l.trimestres)?.[k] ?? null : null)),
-      media: final ? (exame ? l.ajuste?.mfd ?? l.mfd : l.notaFinal) : null,
-      pf: final && exame ? l.exame : null,
-      cf: final && exame ? l.notaFinal : null,
-      votos: final && l.votos > 0,
+      media: comClassificacao ? (exame ? (final ? l.ajuste?.mfd : null) ?? l.mfd : l.notaFinal) : null,
+      pf: comClassificacao && exame ? l.exame : null,
+      cf: comClassificacao && exame ? l.notaFinal : null,
+      votos: comClassificacao && l.votos > 0,
     }));
 
     // Perfil de Aproveitamento: MF = todos (masculino e feminino), F = só o feminino
@@ -87,13 +90,13 @@ export class MiniPautaModeloPdf extends MiniPautaAnual {
       trimestre: k,
       linhas: [
         ...colunasTrimestre[k - 1].map(([campo, rotulo]) => linhaPerfil(rotulo, (l) => l.trimestres[k - 1]?.[campo] ?? null)),
-        ...(final && k === 3 ? [linhaPerfil(media, (l) => l.media),
+        ...(comClassificacao && k === 3 ? [linhaPerfil(media, (l) => l.media),
           ...(exame ? [linhaPerfil('PF', (l) => l.pf), linhaPerfil('CF', (l) => l.cf)] : [])] : []),
       ],
     }));
 
     return this.documentos.miniPautaModelo({
-      ...ctx, final, ate: ate ?? 3, disciplina: anual.disciplina, professor,
+      ...ctx, final, comClassificacao, ate: ate ?? 3, disciplina: anual.disciplina, professor,
       classe: turma.classe_codigo, turmaNome: turma.nome + (turma.curso_sigla ? ` – ${turma.curso_sigla}` : ''),
       ciclo, tecnico, exame, escala: turma.escala_maxima, notaMinima: minimo, nomeMedia: media,
       provas: [p1, p2], colunasTrimestre: colunasTrimestre.map((g) => g.map(([campo, titulo]) => ({ campo, titulo }))),

@@ -12,7 +12,8 @@ import { useAutenticacao } from '@/stores/autenticacao.js';
 import { aplicarRascunho, apagarRascunho, chaveRascunho, guardarRascunho, lerColagem, lerRascunho } from '@/util/rascunhoNotas.js';
 import { lerNota, nota1, notaInteira } from '@/util/formatar.js';
 import { primeiroEUltimoNome } from '@/util/disciplinas.js';
-import { arredondar } from '@/util/avaliacao.js';
+import { classificacaoFinal, mediaAnual } from '@/util/avaliacao.js';
+import { nomeClassificacao } from '@/util/mapaGeral.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import MensagemAccao from '@/components/MensagemAccao.vue';
@@ -71,10 +72,13 @@ const COLUNAS = ref([]);
 const versao = ref(null);
 const fimDoAno = ref(false);
 const soMac = ref(false);
+/** 3.º trimestre das classes sem exame: a classificação final (CF; MF no técnico) sai logo a seguir à MT. */
+const finalSemExame = ref(false);
 function colunasDe(a, trimestre) {
   const g = a?.grelhas?.find((x) => x.trimestre === Number(trimestre));
   soMac.value = Boolean(g?.soMac);
   fimDoAno.value = Boolean(g?.fimDoAno);
+  finalSemExame.value = Number(trimestre) === 3 && Boolean(g) && !fimDoAno.value;
   return g?.colunas ?? [];
 }
 /** Índice da coluna da PF (ou -1) e das colunas das notas do trimestre (AC e provas). */
@@ -185,20 +189,20 @@ const aviso = computed(() => {
 /** CAP = (MT1 + MT2 + MT3) / 3, com a MT deste trimestre a ser escrita. */
 function cap(l) {
   if (!podeEditar.value) return l.cap ?? null;
-  const mts = [l.mts?.[0], l.mts?.[1], mt(l)];
-  return mts.some((v) => v === null || v === undefined) ? null : (mts[0] + mts[1] + mts[2]) / 3;
+  return mediaAnual([l.mts?.[0], l.mts?.[1], mt(l)]);
 }
 const pf = (l) => (podePF.value ? lerNota(l.ed[iPF.value]) : l.exame ?? null);
 /**
- * CF = CAP × 0,4 + PF × 0,6, arredondada à unidade (9,5 → 10). Sem nada alterado na linha, mostra a nota
- * final do servidor (que já inclui os votos do conselho de notas, se os houver).
+ * CF, arredondada à unidade (9,5 → 10): CAP × 0,4 + PF × 0,6 nas classes de exame; nas outras, a média das três MT.
+ * Sem nada alterado na linha, mostra a nota final do servidor (que já inclui os votos do conselho de notas, se os houver).
  */
 function cf(l) {
   if (l.ed.join('|') === l.original && l.notaFinal !== null && l.notaFinal !== undefined) return l.notaFinal;
-  const [c, p] = [cap(l), pf(l)];
-  if (c === null || p === null || Number.isNaN(p)) return null;
-  return arredondar(c * 0.4 + p * 0.6);
+  return classificacaoFinal(cap(l), { classeDeExame: fimDoAno.value, pf: fimDoAno.value ? pf(l) : null });
 }
+const nomeFinal = computed(() => (fimDoAno.value ? 'CF' : nomeClassificacao(av.value?.nomeMedia)));
+/** A nota final gravada inclui votos do conselho de notas? */
+const comVotos = (l) => Boolean(l.votos) && l.ed.join('|') === l.original;
 /** Nota gravada na coluna k, para a consulta. */
 const lida = (l, k) => valorDe(l, COLUNAS.value[k].campo);
 
@@ -411,6 +415,7 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                   <th scope="col" class="prova" title="Prova final (exame)">PF</th>
                   <th scope="col" class="calc" title="Classificação final: CAP × 0,4 + PF × 0,6, arredondada à unidade">CF</th>
                 </template>
+                <th v-else-if="finalSemExame" scope="col" class="calc fim" title="Classificação final: (MT1 + MT2 + MT3) / 3, arredondada à unidade">{{ nomeFinal }}</th>
               </tr>
             </thead>
             <tbody>
@@ -437,8 +442,9 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
                            @focus="$event.target.select()" @keydown="tecla($event, i, iPF)" @paste="colar($event, i, iPF)" />
                     <span v-else :class="{ negativa: negativa(l.exame), vazio: l.exame === null }">{{ nota1(l.exame) }}</span>
                   </td>
-                  <td class="calc" :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ notaInteira(cf(l)) }}<sup v-if="l.votos && l.ed.join('|') === l.original" class="ms-1" title="Inclui votos do conselho de notas">v</sup></td>
+                  <td class="calc" :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ notaInteira(cf(l)) }}<sup v-if="comVotos(l)" class="ms-1" title="Inclui votos do conselho de notas">v</sup></td>
                 </template>
+                <td v-else-if="finalSemExame" class="calc fim" :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ notaInteira(cf(l)) }}<sup v-if="comVotos(l)" class="ms-1" title="Inclui votos do conselho de notas">v</sup></td>
               </tr>
             </tbody>
           </table>
@@ -462,10 +468,8 @@ onBeforeRouteLeave(() => !porGravar.value || confirm('As notas por gravar ficam 
             <dl class="cartao-medias">
               <div><dt>MAC</dt><dd :class="{ negativa: negativa(mac(l)), vazio: mac(l) === null }">{{ nota1(mac(l)) }}</dd></div>
               <div><dt>MT</dt><dd :class="{ negativa: negativa(mt(l)), vazio: mt(l) === null }">{{ nota1(mt(l)) }}</dd></div>
-              <template v-if="fimDoAno">
-                <div><dt>CAP</dt><dd :class="{ negativa: negativa(cap(l)), vazio: cap(l) === null }">{{ nota1(cap(l)) }}</dd></div>
-                <div><dt>CF</dt><dd :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }">{{ notaInteira(cf(l)) }}</dd></div>
-              </template>
+              <div v-if="fimDoAno"><dt>CAP</dt><dd :class="{ negativa: negativa(cap(l)), vazio: cap(l) === null }">{{ nota1(cap(l)) }}</dd></div>
+              <div v-if="fimDoAno || finalSemExame"><dt>{{ nomeFinal }}</dt><dd :class="{ negativa: negativa(cf(l)), vazio: cf(l) === null }" data-coluna="cf">{{ notaInteira(cf(l)) }}</dd></div>
             </dl>
           </li>
         </ol>
