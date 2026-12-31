@@ -1,0 +1,18 @@
+name: Imagens (temporário)
+on: { push: { branches: [claude/temp-imagens-horario] } }
+jobs:
+  imagens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: |
+          cd api && npm ci --silent && (nohup npm run dev:memoria > /tmp/api.log 2>&1 &) ; cd ..
+          cd web && npm ci --silent && npm run build > /tmp/build.log && (nohup npm run preview -- --port 4173 --strictPort > /tmp/web.log 2>&1 &)
+          npm install --no-save --silent playwright@1.66.1 && npx playwright install --with-deps chromium > /tmp/pw.log
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude && curl -sf http://localhost:4173/ > /dev/null && break; sleep 2; done
+      - working-directory: web
+        run: |
+          node e2e/capturas-temp.cjs
