@@ -304,12 +304,13 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
 td > .aula { position: absolute; inset: 0; transform: scale(var(--escala, 1)); transition: transform 0.12s ease-out, box-shadow 0.12s ease-out; }
 button.aula { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .aula strong, .aula small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* A que está debaixo do cursor (ou na mão) cresce por cima das outras e mostra o nome inteiro */
+/* A que está debaixo do cursor cresce por cima das outras e mostra o nome inteiro. A que está na mão só cresce um pouco: o
+   nome já está no cabeçalho, e mais alta tapava o lugar de baixo, que também pode ser o destino */
 td.perto { z-index: 2; }
-td.perto > .aula, td > .aula.pegada { height: auto; min-height: 100%; bottom: auto; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
-td.perto > .aula strong, td.perto > .aula small, td > .aula.pegada strong, td > .aula.pegada small { white-space: normal; overflow-wrap: anywhere; }
+td.perto > .aula:not(.pegada) { height: auto; min-height: 100%; bottom: auto; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
+td.perto > .aula:not(.pegada) strong, td.perto > .aula:not(.pegada) small { white-space: normal; overflow-wrap: anywhere; }
 td:has(> .aula.pegada) { z-index: 3; }
-td > .aula.pegada { transform: scale(1.12); }
+td > .aula.pegada { transform: scale(1.12); box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
 .arrasta td > .aula.pegada { transform: none; }
 td > .aula.vazia { transform: none; }
 .aula.vazia { background: none; border: 1px dashed var(--bs-border-color); color: var(--bs-secondary-color); }
