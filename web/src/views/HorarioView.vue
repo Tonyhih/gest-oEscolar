@@ -152,8 +152,8 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
     <div v-else-if="desactualizado" class="alert alert-warning py-2" role="alert" data-desactualizado>
       A distribuição, a carga horária ou as regras mudaram depois de gravar este horário. Carregue em «Gerar de novo».
     </div>
-    <div v-if="h.antiga.value && h.grelha.value" class="alert alert-info py-2 d-flex flex-wrap gap-2 align-items-center" role="status" data-antiga>
-      <span class="me-auto"><strong>Este horário é novo.</strong> O que estava gravado tinha os tempos separados. Carregue em «Gravar horário» para ficar com este.</span>
+    <div v-if="h.antiga.value && h.grelha.value" class="alert alert-info py-2 small d-flex flex-wrap gap-2 align-items-center" role="status" data-antiga>
+      <span class="me-auto"><strong>Este horário é novo.</strong> O gravado tinha os tempos separados. Grave este para ficar com ele.</span>
       <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" @click="h.verGravado()">Ver o gravado</button>
     </div>
     <div v-for="p in h.problema.value.homonimos" :key="p.nome" class="alert alert-warning py-2 small" data-homonimos>
@@ -171,7 +171,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
           <button type="button" class="btn btn-sm btn-light" data-anular @click="h.anular()">Anular</button>
         </template>
       </GrelhaHorario>
-      <p v-if="impares" class="small text-body-secondary mt-2 mb-0" data-impares>Com número ímpar de tempos, um fica sozinho: {{ impares }}.</p>
+      <p v-if="impares && !h.avaliacao.value.isolados" class="small text-body-secondary mt-2 mb-0" data-impares>Com número ímpar de tempos, um fica sozinho: {{ impares }}.</p>
       <div v-if="h.acertar.value.length" class="alert alert-warning py-2 mt-2" role="alert" data-acertar>
         <strong>Antes de gravar, falta acertar:</strong>
         <ul class="mb-0"><li v-for="c in h.acertar.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
