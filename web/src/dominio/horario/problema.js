@@ -246,12 +246,12 @@ export function grelhaDosHorarios({ turmas }, horarios) {
 }
 
 /**
- * O horário foi feito com as regras de antes, que separavam os tempos de cada disciplina? É quando um quarto ou mais das
+ * O horário foi feito com as regras de antes, que separavam os tempos de cada disciplina? É quando metade ou mais das
  * aulas estão sozinhas sem precisarem. Umas poucas são de quem as mudou à mão, e essas respeitam-se.
  */
 export function feitoComRegrasAntigas(problema, grelha) {
   const aulas = grelha.reduce((n, g) => n + g.filter((k) => k >= 0).length, 0);
-  return aulas > 0 && avaliar(problema, grelha).isolados >= aulas / 4;
+  return aulas > 0 && avaliar(problema, grelha).isolados >= aulas / 2;
 }
 
 /** As disciplinas da turma com carga ímpar: um dos tempos não tem par e fica sozinho. */
