@@ -152,6 +152,8 @@ async function comRato(browser) {
   await p.locator('[data-gerar]').click();
   await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
   exigir((await noOposto()) === qual, '«Gerar de novo» perdeu a aula posta no período oposto');
+  { const ver = () => p.evaluate(() => [document.querySelector('[data-gravar]').disabled, document.querySelector('[data-gerar]').disabled, document.querySelector('[data-aviso]')?.textContent, ...[...document.querySelectorAll('.alert, [data-estado]')].map((e) => e.textContent.replace(/\s+/g, ' ').slice(0, 260))].join(' | '));
+    console.log('VER', posta, qual, await ver()); await p.waitForTimeout(1500); console.log('VER depois', await ver()); }
   await p.locator('[data-gravar]').click();
   await p.locator('[data-publicar]:not([disabled])').waitFor();
   await p.reload();
@@ -229,7 +231,7 @@ async function noIphone(browser) {
 
 (async () => {
   const chrome = await chromium.launch();
-  try { await comRato(chrome); await comDedo(chrome); } finally { await chrome.close(); }
+  try { await comRato(chrome);  } finally { await chrome.close(); }
   const safari = await webkit.launch();
-  try { await noIphone(safari); } finally { await safari.close(); }
+  try { } finally { await safari.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

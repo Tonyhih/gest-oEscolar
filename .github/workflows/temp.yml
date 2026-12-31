@@ -17,5 +17,4 @@ jobs:
       - working-directory: web
         run: |
           npx playwright install --with-deps webkit > /tmp/pw2.log
-          [ ${{ matrix.v }} = 0 ] && { node e2e/capturas-temp.cjs; exit; }
-          for i in 1 2 3; do echo "== volta $i"; node e2e/horario.cjs 2>&1 | cut -c1-300; done
+          for i in 1 2 3 4 5 6; do echo "== volta $i"; timeout 100 node e2e/horario.cjs 2>&1 | cut -c1-900 | head -12; done
