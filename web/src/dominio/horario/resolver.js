@@ -2,17 +2,19 @@
 //
 // Cada turma tem 36 lugares no seu turno: seis dias (segunda a sábado) de seis tempos; -1 é um lugar vazio. Mais 30, de
 // segunda a sexta, no período oposto: para as disciplinas com «oposto» e para as aulas fixas que lá estiverem. Começa-se com as aulas ao
-// acaso e troca-se de cada vez, numa turma, um tempo por outro, dois tempos seguidos por outros dois ou um dia por outro.
+// acaso e troca-se de cada vez, numa turma, um tempo por outro, dois ou três tempos seguidos por outros
+// tantos ou um dia por outro, ou vira-se ao contrário um pedaço de um dia.
 // Uma troca que piora o horário ainda se aceita no princípio e cada vez menos até ao fim (recozimento simulado), para não
 // ficar preso na primeira solução razoável.
-// As regras obrigatórias custam DURO; as preferências custam menos, pela ordem dos pesos: dois tempos seguidos da mesma
-// disciplina, poucos dias de cada professor, esses dias seguidos, e sem esperas. Quem confirma é avaliar() (problema.js).
+// As regras obrigatórias custam DURO; as preferências custam menos, pela ordem dos pesos: os tempos seguidos da mesma
+// disciplina (dois; com carga ímpar, uma vez três), poucos dias de cada professor, esses dias seguidos, e sem esperas. Quem confirma é avaliar() (problema.js).
 
 const LUGARES = 36;
 const TODOS = 66;
 const DIAS = 6;
 const TEMPOS = 6;
 const TURNOS = 3;
+const MAX_POR_DIA = 3; // de uma disciplina, em cada turma
 
 /** Gerador de números ao acaso com semente (mulberry32), para os testes darem sempre o mesmo. */
 function aleatorio(semente) {
@@ -27,8 +29,9 @@ function aleatorio(semente) {
 
 /**
  * @param {{ nProfessores: number,
- *   turmas: { turno: number, sabado: boolean, porDia: number[], disciplinas: { carga: number, professor: number, fimDoDia: string, extremos: boolean, oposto?: boolean }[] }[],
+ *   turmas: { turno: number, sabado: boolean, intervalo: number, porDia: number[], disciplinas: { carga: number, professor: number, fimDoDia: string, extremos: boolean, oposto?: boolean }[] }[],
  *                              // porDia: quantos tempos convém ter em cada dia (temposPorDia, em problema.js)
+ *                              // intervalo: depois de que tempo é o intervalo grande
  *   livre: number[][],        // livre[professor][dia] (0 a 5)
  *   fixas: number[][],        // fixas[turma][lugar]: a aula não sai dali
  *   base: number[][] | null,  // horário de partida (obrigatório com aulas fixas ou ao ajustar)
@@ -39,13 +42,15 @@ function aleatorio(semente) {
 export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pesos: pedidos, passos, semente }) {
   const acaso = aleatorio(semente);
   const inteiro = (n) => Math.floor(acaso() * n);
-  const DURO = ajustar ? 1000 : 400; // ao ajustar, tem de valer mais do que muitas mudanças juntas
+  const DURO = ajustar ? 1000 : 800; // ao ajustar, tem de valer mais do que muitas mudanças juntas
   // Ao ajustar, mudar uma aula de lugar custa mais do que as preferências: só se mexe no que a regra nova obriga
   const MUDANCA = 60, FORCA = ajustar ? 0.25 : 1;
   const { par, dia, quebra, furo, aluno } = pedidos;
   // Um tempo a mais ou a menos do que convém ao dia: os tempos vazios ficam no fim de sexta-feira, depois no de quinta. Vale
   // mais do que os dias dos professores, e o dobro de segunda a quarta e ao sábado
   const BORLA = 40 * FORCA;
+  // Três tempos seguidos com o intervalo grande no meio: evita-se, mas não à custa dos dias dos professores
+  const CORTE = 40 * FORCA;
   const pesos = { par: par * FORCA, dia: dia * FORCA, quebra: quebra * FORCA, furo: furo * FORCA, aluno: aluno * FORCA };
   const nT = turmas.length;
   const nDias = turmas.map((t) => (t.sabado ? DIAS : DIAS - 1));
@@ -110,14 +115,14 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
   }
 
   const nMax = Math.max(1, ...turmas.map((t) => t.disciplinas.length));
-  const sos = new Int8Array(nMax), dia1 = new Int8Array(nMax);
+  const sos = new Int8Array(nMax), tres = new Int8Array(nMax), dia1 = new Int8Array(nMax);
   function custoTurma(t) {
     const g = grelha[t];
-    const { disciplinas, porDia } = turmas[t];
+    const { disciplinas, porDia, intervalo } = turmas[t];
     let z = 0;
     // No período oposto: qualquer tempo serve, de preferência perto do turno da turma, para não vir à escola duas vezes
     const fora = (d, m) => { let n = 0; if (d < 5) for (let h = 0; h < TEMPOS; h += 1) if (g[LUGARES + d * TEMPOS + h] === m) n += 1; return n; };
-    sos.fill(0); dia1.fill(-9);
+    sos.fill(0); tres.fill(0); dia1.fill(-9);
     for (let d = 0; d < DIAS; d += 1) {
       const o = d * TEMPOS;
       let ultima = -1, n = 0, pesadas = 0;
@@ -139,10 +144,15 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
         } else pesadas = 0;
         const seguida = h > 0 && g[o + h - 1] === m;
         if (extremos && h > 0 && h < ultima && !seguida && g[o + h + 1] !== m) z += pesos.aluno;
-        if (!seguida && (h === TEMPOS - 1 || g[o + h + 1] !== m)) sos[m] += 1;
+        if (!seguida) {
+          let bloco = 1;
+          while (h + bloco < TEMPOS && g[o + h + bloco] === m) bloco += 1;
+          if (bloco === 1) sos[m] += 1;
+          else if (bloco === 3) { tres[m] += 1; if (h < intervalo && intervalo < h + 3) z += CORTE; }
+        }
         let antes = 0;
         for (let j = 0; j < h; j += 1) if (g[o + j] === m) antes += 1;
-        if (antes > 1) z += DURO;
+        if (antes >= MAX_POR_DIA) z += DURO;
         else if (!antes) { if (d - dia1[m] === 1) z += 2 * pesos.aluno; dia1[m] = d; } // a mesma disciplina em dias seguidos
       }
     }
@@ -150,14 +160,21 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
       const m = g[l];
       if (m < 0) continue;
       const h = l % TEMPOS;
-      if (!((h > 0 && g[l - 1] === m) || (h < TEMPOS - 1 && g[l + 1] === m))) sos[m] += 1;
+      if (!(h > 0 && g[l - 1] === m)) {
+        let bloco = 1;
+        while (h + bloco < TEMPOS && g[l + bloco] === m) bloco += 1;
+        if (bloco === 1) sos[m] += 1; else if (bloco === 3) tres[m] += 1;
+      }
       z += 2 * (turmas[t].turno === 1 ? TEMPOS - 1 - h : h);
       const d = Math.floor((l - LUGARES) / TEMPOS);
       let noTurno = 0;
       for (let j = 0; j < TEMPOS; j += 1) if (g[d * TEMPOS + j] === m) noTurno += 1;
-      if (noTurno + fora(d, m) > 2) z += DURO;
+      if (noTurno + fora(d, m) > MAX_POR_DIA) z += DURO;
     }
-    for (let m = 0; m < disciplinas.length; m += 1) z += pesos.par * Math.max(0, sos[m] - disciplinas[m].carga % 2);
+    for (let m = 0; m < disciplinas.length; m += 1) {
+      const { carga } = disciplinas[m];
+      z += pesos.par * Math.max(0, sos[m] - (carga === 1 ? 1 : 0)) + 0.5 * pesos.par * Math.max(0, tres[m] - (carga > 1 ? carga % 2 : 0));
+    }
     if (ajustar) for (let l = 0; l < TODOS; l += 1) if (g[l] !== (base[t][l] ?? -1)) z += MUDANCA;
     return z;
   }
@@ -190,7 +207,7 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
     }
   }
 
-  const T0 = 30, T1 = ajustar ? 1 : 2;
+  const T0 = ajustar ? 30 : 60, T1 = ajustar ? 1 : 2;
   for (let i = 0; i < passos; i += 1) {
     const T = T0 * Math.pow(T1 / T0, i / passos);
     const t = inteiro(nT);
@@ -201,11 +218,17 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
     const da = la0 + inteiro(quantos) * TEMPOS, db = la0 + inteiro(quantos) * TEMPOS;
     const sorte = acaso();
     let pode = true;
-    if (sorte < 0.45) {
+    if (sorte < 0.25) {
       pode = juntar(t, da + inteiro(TEMPOS), db + inteiro(TEMPOS));
+    } else if (sorte < 0.4) {
+      // Vira ao contrário um pedaço do dia: um bloco de três troca com um de dois sem se partir nenhum
+      const i = inteiro(TEMPOS - 1), j = i + 1 + inteiro(TEMPOS - 1 - i);
+      for (let a = i, b = j; pode && a < b; a += 1, b -= 1) pode = juntar(t, da + a, da + b);
     } else if (sorte < 0.92) {
-      const a = da + inteiro(TEMPOS - 1), b = db + inteiro(TEMPOS - 1);
-      pode = Math.abs(a - b) > 1 && juntar(t, a, b) && juntar(t, a + 1, b + 1);
+      const n = sorte < 0.65 ? 2 : 3;
+      const a = da + inteiro(TEMPOS - n + 1), b = db + inteiro(TEMPOS - n + 1);
+      pode = Math.abs(a - b) >= n;
+      for (let h = 0; pode && h < n; h += 1) pode = juntar(t, a + h, b + h);
     } else if (da !== db) {
       for (let h = 0; pode && h < TEMPOS; h += 1) pode = juntar(t, da + h, db + h);
     }
