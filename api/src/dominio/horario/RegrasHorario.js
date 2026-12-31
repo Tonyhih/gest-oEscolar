@@ -1,7 +1,7 @@
 import { regra } from '../partilhado/erros.js';
 
 export const TEMPOS_POR_DIA = 6;
-export const MAX_POR_DIA = 3;
+export const MAX_POR_DIA = 2;
 export const SABADO = 6;
 const LUGARES = 36;
 const DIAS = ['', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -120,7 +120,7 @@ export class RegrasHorario {
     });
   }
 
-  /** Em cada dia: uma aula por tempo, sem furos, no máximo três tempos por disciplina e a Matemática nunca no fim. No período
+  /** Em cada dia: uma aula por tempo, sem furos, no máximo dois tempos por disciplina e a Matemática nunca no fim. No período
    *  oposto, as aulas podem estar em qualquer tempo: a turma vem só para elas. */
   static #exigirDiasValidos(t, aulas) {
     for (let dia = 1; dia <= SABADO; dia += 1) {

@@ -20,9 +20,9 @@ export const turnoOposto = (turno) => (turno === 0 ? 1 : 0);
 export const diaDe = (lugar) => Math.floor((lugar % LUGARES) / TEMPOS);
 
 /**
- * As três propostas: o que cada uma prefere. A primeira é a recomendada. Em todas, os tempos seguidos da mesma disciplina
- * (dois a dois e, com carga ímpar, uma vez três) valem mais do que tudo o resto (par); depois, cada professor vem em poucos
- * dias (dia), sem dias vazios pelo meio (quebra) e sem esperas entre aulas (furo).
+ * As três propostas: o que cada uma prefere. A primeira é a recomendada. Em todas, dois tempos seguidos da mesma
+ * disciplina valem mais do que tudo o resto (par); depois, cada professor vem em poucos dias (dia), sem dias vazios pelo
+ * meio (quebra) e sem esperas entre aulas (furo).
  */
 export const PROPOSTAS = Object.freeze([
   { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 120, dia: 26, quebra: 26, furo: 16, aluno: 0.5 } },
@@ -63,7 +63,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
  * @param {{ turmas: object[], professores: object[] }} dados  de GET /horario
  * @param {{ aulasAoSabado: boolean, indisponivel: Record<string, number[]> }} opcoes  dias de 1 (segunda) a 6 (sábado)
  */
-export function montarProblema({ turmas, professores, horas }, { aulasAoSabado, indisponivel }) {
+export function montarProblema({ turmas, professores }, { aulasAoSabado, indisponivel }) {
   const pessoas = [];                    // [{ id, nome, fichas: [ids] }]
   const indice = new Map();              // da ficha para a pessoa
   const porNome = new Map();
@@ -86,7 +86,6 @@ export function montarProblema({ turmas, professores, horas }, { aulasAoSabado, 
       });
     const sabado = aulasAoSabado || t.turno === 'noite';
     return { id: t.id, designacao: t.designacao, sala: t.sala, turno: TURNOS.indexOf(t.turno), sabado,
-      intervalo: horas?.[t.turno]?.intervaloDepois ?? 3, // depois de que tempo é o intervalo grande
       porDia: temposPorDia(disciplinas.reduce((n, d) => n + (d.oposto ? 0 : d.carga), 0), sabado), disciplinas };
   }).filter((t) => t.disciplinas.length);
   return {
@@ -166,44 +165,29 @@ export function horaDe(turma, lugar) {
   return lugar < 30 ? lugar + LUGARES * turma.turno : lugar;
 }
 
-/** Os blocos de uma disciplina: quantos tempos seguidos tem cada um. */
-function blocosDe(g, k) {
-  const blocos = [];
-  g.forEach((x, l) => {
-    if (x !== k) return;
-    if (l % TEMPOS > 0 && g[l - 1] === k) blocos[blocos.length - 1] += 1; else blocos.push(1);
-  });
-  return blocos;
+/** A aula deste lugar tem outra da mesma disciplina no tempo antes ou no tempo depois? */
+function aoLado(g, l) {
+  const h = l % TEMPOS;
+  return (h > 0 && g[l - 1] === g[l]) || (h < TEMPOS - 1 && g[l + 1] === g[l]);
 }
-
-/** Com carga ímpar, três tempos seguidos uma vez por semana (3; 5 em 3 + 2), para nenhum ficar sozinho. */
-export const precisaDeTres = (carga) => carga > 1 && carga % 2 === 1;
 
 /**
  * Conta o que a grelha cumpre, sem usar o gerador, para o confirmar.
- * isolados: tempos sozinhos que se podiam juntar a outros (uma disciplina de um tempo por semana não conta).
- * tresAMais: blocos de três tempos que podiam ser de dois (só faz falta um, e só com carga ímpar).
- * cortados: blocos de três tempos com o intervalo grande no meio.
+ * isolados: tempos sozinhos que se podiam juntar a outro (com carga ímpar, um fica sempre sozinho e não conta).
  * diasVazios: dias sem aulas entre o primeiro e o último dia de um professor.
  * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira).
  * foraDoPeriodo: aulas de Educação Física no turno da turma, quando são no período oposto.
- * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeTres, furosTurma, porCumprir, isolados, tresAMais, cortados, furos, dias, diasVazios, vaziosCedo, comAulas }}
+ * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
  */
 export function avaliar({ turmas, professores, livre }, grelha) {
-  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeTres: 0, furosTurma: 0, porCumprir: 0, isolados: 0, tresAMais: 0, cortados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
+  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
   const ocupadas = professores.map(() => new Map());
   turmas.forEach((t, i) => {
     const g = grelha[i];
     t.disciplinas.forEach((d, k) => {
       r.porCumprir += Math.abs(d.carga - g.filter((x) => x === k).length);
-      const blocos = blocosDe(g, k);
-      r.isolados += Math.max(0, blocos.filter((n) => n === 1).length - (d.carga === 1 ? 1 : 0));
-      r.tresAMais += Math.max(0, blocos.filter((n) => n === 3).length - (precisaDeTres(d.carga) ? 1 : 0));
+      r.isolados += Math.max(0, g.filter((x, l) => x === k && !aoLado(g, l)).length - (d.carga % 2));
     });
-    // O tempo antes e o tempo depois do intervalo, com outro da mesma disciplina de um dos lados
-    for (let l = t.intervalo; l < LUGARES; l += TEMPOS) {
-      if (g[l] >= 0 && g[l - 1] === g[l] && ((l % TEMPOS > 1 && g[l - 2] === g[l]) || (l % TEMPOS < TEMPOS - 1 && g[l + 1] === g[l]))) r.cortados += 1;
-    }
     for (let dia = 0; dia < 6; dia += 1) {
       const doDia = g.slice(dia * TEMPOS, (dia + 1) * TEMPOS);
       const doOposto = dia < SABADO ? g.slice(LUGARES + dia * TEMPOS, LUGARES + (dia + 1) * TEMPOS) : [];
@@ -243,7 +227,7 @@ export function avaliar({ turmas, professores, livre }, grelha) {
     r.diasVazios += Math.max(...dias) - Math.min(...dias) + 1 - dias.size;
     for (const hs of blocos.values()) r.furos += Math.max(...hs) - Math.min(...hs) + 1 - hs.length;
   }
-  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.matematicaNoFim || r.maisDeTres || r.furosTurma || r.porCumprir);
+  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.matematicaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
   return r;
 }
 

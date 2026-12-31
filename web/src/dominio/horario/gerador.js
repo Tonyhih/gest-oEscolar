@@ -41,7 +41,7 @@ export function criarGerador({ criar = novoTrabalhador } = {}) {
       for (let n = 0; n < TENTATIVAS && validos <= REPETICOES; n += 1) {
         const grelha = await correr({
           nProfessores: professores.length, livre, fixas, base, ajustar, pesos,
-          turmas: turmas.map(({ turno, sabado, intervalo, disciplinas }, i) => ({ turno, sabado, intervalo, porDia: porDia[i],
+          turmas: turmas.map(({ turno, sabado, disciplinas }, i) => ({ turno, sabado, porDia: porDia[i],
             disciplinas: disciplinas.map(({ carga, professor, fimDoDia, extremos, oposto }) => ({ carga, professor, fimDoDia, extremos, oposto })) })),
           passos: Math.round(passosPara(turmas.length) * (1 + n / 2)), semente: Math.floor(Math.random() * 2 ** 32),
         });
