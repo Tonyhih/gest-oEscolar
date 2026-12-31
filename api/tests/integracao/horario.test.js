@@ -221,6 +221,12 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     const nomes = await Promise.all(contas.map((e) => ctx.um('SELECT nome FROM utilizadores WHERE lower(email) = $1', [e])));
     const aulas = () => ctx.um('SELECT md5(string_agg(a::text, chr(10) ORDER BY a::text)) AS m FROM aulas a');
 
+    // As turmas, as disciplinas e o que cada conta pode fazer: não mudam por haver outra ficha com o mesmo nome
+    const resto = () => Promise.all([A.adao, A.lurdes].map(async (e) => {
+      const { turmas, totais } = (await ctx.como(e).get('/professores/eu')).body;
+      return { totais, turmas: turmas.map((t) => [t.id, t.ehDirectorTurma, t.disciplinas.map((d) => d.id).sort()]).sort() };
+    }));
+
     // Duas fichas que nunca dão aulas à mesma hora, como a API exige: uma nos dois primeiros dias, a outra nos seguintes
     await ctx.como(A.director).put('/horario').send(corpo());
     expect((await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id })).status).toBe(200);
@@ -233,11 +239,6 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(contasAntes[0]).not.toEqual(contasAntes[1]);
     const [adao, lurdes] = [celulas(await ver(A.adao)), celulas(await ver(A.lurdes))];
     expect(Math.min(adao.length, lurdes.length)).toBeGreaterThan(0);
-    // As turmas, as disciplinas e o que cada conta pode fazer: não mudam por haver outra ficha com o mesmo nome
-    const resto = () => Promise.all([A.adao, A.lurdes].map(async (e) => {
-      const { turmas, totais } = (await ctx.como(e).get('/professores/eu')).body;
-      return { totais, turmas: turmas.map((t) => [t.id, t.ehDirectorTurma, t.disciplinas.map((d) => d.id).sort()]).sort() };
-    }));
     try {
       await mudarNome(A.lurdes, 'Ana  REPETIDA');
       await mudarNome(A.adao, 'ána repetida');
