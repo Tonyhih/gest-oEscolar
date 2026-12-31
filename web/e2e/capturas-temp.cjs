@@ -25,7 +25,7 @@ async function entrar(p, perfil, conta) {
     await p.goto('about:blank'); await p.goto(`${URL}#/horario`); await p.locator('[data-antiga]').waitFor({ timeout: 60000 }); await p.locator('[data-gerar]:not([disabled])').waitFor(); await p.waitForTimeout(500);
     const vistas = async (n) => { for (const t of ['t0', 't1']) { await p.locator('#h-vista').selectOption(t); await p.waitForTimeout(250); await p.mouse.move(2, 2); await foto(p, `${quem}-${n}-${t}`, p.locator('.quadro')); } await p.locator('#h-vista').selectOption('t0'); };
     await foto(p, `${quem}-pagina`, { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) });
-    console.log('PROPOSTAS', await p.locator('[data-proposta]').count(), await p.locator('[data-impares]').textContent());
+    console.log('PROPOSTAS', await p.locator('[data-proposta]').count(), await p.locator('[data-um-tempo]').textContent());
     await vistas('novo');
     await p.locator('[data-antiga] button').click(); await p.waitForTimeout(300); await foto(p, `${quem}-gravado`, { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) }); await vistas('gravado');
     await ctx.close();
