@@ -90,6 +90,7 @@ describe('página Horário (RF119)', () => {
     const w = await abrir();
     const estado = () => w.find('[data-publicacao]').text();
     expect(estado()).toContain('Por gravar');
+    expect(w.find('[data-grave-primeiro]').exists()).toBe(true);
     expect(w.find('[data-publicar]').attributes('disabled')).toBeDefined();
     await w.find('[data-gravar]').trigger('click');
     await assentar();

@@ -202,7 +202,8 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       </div>
     </details>
     <HorasTempos :horas="h.dados.value.horas" :sugeridas="h.dados.value.horasSugeridas" :ocupado="accao.ocupado.value" @gravar="gravarHoras" />
-    <SubstituicoesHorario v-if="h.grelha.value && !h.porGravar.value" :problema="h.problema.value" :grelha="h.grelha.value" :horas="horasPorTurno" />
+    <!-- Fica sempre na página: se saísse ao mudar uma aula, a página encolhia e a tabela saltava no fim do ecrã -->
+    <SubstituicoesHorario v-if="h.grelha.value" :por-gravar="h.porGravar.value" :problema="h.problema.value" :grelha="h.grelha.value" :horas="horasPorTurno" />
     <details class="card mb-3" data-opcoes>
       <summary class="card-body py-2 small"><strong>Mais opções.</strong></summary>
       <div class="card-body pt-0 d-flex flex-wrap gap-3 align-items-center">
