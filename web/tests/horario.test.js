@@ -149,8 +149,8 @@ describe('Educação Física no período oposto (RF126)', { timeout: 60000 }, ()
 describe('duas fichas com o mesmo nome', { timeout: 60000 }, () => {
   it('nunca dão aulas à mesma hora, mesmo em turmas diferentes', () => {
     const d = escola(['manha', 'manha'], 1); // cada turma com os seus professores
-    d.professores.find((p) => p.id === 'p3-0').nome = 'Ana Tavares';
-    d.professores.find((p) => p.id === 'p0-1').nome = ' ana  TAVARES';
+    d.professores.find((p) => p.id === 'p0-1').nome = 'Ana Tavares';
+    d.professores.find((p) => p.id === 'p3-0').nome = ' ana  TAVARES';
     const p = montarProblema(d, { aulasAoSabado: false, indisponivel: { 'p0-1': [1] } });
     expect(p.homonimos).toEqual([{ nome: 'Ana Tavares', fichas: 2 }]);
     const g = correr(p);

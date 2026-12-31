@@ -26,7 +26,8 @@ export function useLupa(raiz, parada = () => false) {
   function limpar() {
     cancelAnimationFrame(pedido);
     pedido = 0;
-    raiz.value?.querySelectorAll('[data-lupa]').forEach((c) => c.style.removeProperty('--escala'));
+    // Todas: uma aula que saiu do lugar deixa a célula vazia, já sem data-lupa
+    raiz.value?.querySelectorAll('td').forEach((c) => c.style.removeProperty('--escala'));
     perto?.classList.remove('perto');
     cabeca?.classList.remove('perto');
     perto = null;

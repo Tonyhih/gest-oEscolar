@@ -9,7 +9,7 @@ beforeAll(async () => {
   ctx = await criarContexto();
   const antes = (await ctx.como(A.director).get('/horario')).body;
   // O seed não tem Educação Física: uma disciplina com professor passa a chamar-se assim
-  efId = antes.turmas.flatMap((t) => t.disciplinas).find((d) => d.professor && d.carga && d.nome !== 'Matemática').id;
+  efId = antes.turmas.filter((t) => t.ciclo !== 'primario').flatMap((t) => t.disciplinas).find((d) => d.professor && d.carga && d.nome !== 'Matemática').id;
   await ctx.todos(`UPDATE disciplinas SET nome = 'Educação Física' WHERE id = $1 RETURNING id`, [efId]);
   dados = (await ctx.como(A.director).get('/horario')).body;
 }, 60000);
@@ -26,7 +26,7 @@ const corpo = (horarios) => ({ anoLectivo: dados.anoLectivo.id, aulasAoSabado: f
 describe('Educação Física no período oposto (RF126)', { timeout: 60000 }, () => {
   it('a página recebe quais as turmas em que é no período oposto: I e II Ciclo', () => {
     const casos = dados.turmas.flatMap((t) => t.disciplinas.filter((d) => d.id === efId).map((d) => [t.ciclo !== 'primario', d.oposto]));
-    expect(casos.length).toBeGreaterThan(0);
+    expect(casos.some(([secundario]) => secundario)).toBe(true);
     for (const [secundario, oposto] of casos) expect(oposto).toBe(secundario);
   });
 

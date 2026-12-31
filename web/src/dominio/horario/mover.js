@@ -153,7 +153,7 @@ function melhorDe(problema, grelha, turma, maneiras) {
     nova[turma] = grelha[turma].slice();
     for (const [lugar, k] of passos) nova[turma][lugar] = k;
     const porque = passos.map(([lugar]) => motivoEm(problema, nova, turma, lugar)).find(Boolean);
-    if (porque) { motivo ||= porque; continue; }
+    if (porque) { motivo = motivo || porque; continue; }
     const pontos = 100 * porAcertar(problema, nova, turma).length
       + 10 * problema.turmas[turma].disciplinas.reduce((n, _, k) => n + sozinhos(nova[turma], k), 0) + custo;
     if (!melhor || pontos < melhor.pontos) melhor = { pontos, grelha: nova, mexidos: passos.map(([lugar]) => lugar) };
