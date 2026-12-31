@@ -7,7 +7,7 @@ import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useHorario } from '@/composables/useHorario.js';
-import { DIAS, NOMES_TURNOS, TURNOS, comCargaImpar, noOposto, turnoOposto } from '@/dominio/horario/problema.js';
+import { DIAS, NOMES_TURNOS, TURNOS, comUmTempo, noOposto, turnoOposto } from '@/dominio/horario/problema.js';
 import { horasDoDia, horasDoTurno } from '@/dominio/horario/horas.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -57,9 +57,9 @@ const estado = computed(() => {
   return h.publicado.value.actual ? { texto: 'Publicado', classe: 'text-bg-success', dica: `Publicado em ${em}. Os professores, os alunos e os encarregados vêem este horário.` }
     : { texto: 'Por publicar', classe: 'text-bg-warning', dica: `Os professores, os alunos e os encarregados ainda vêem o horário de ${em}.` };
 });
-/** «Física, História e Inglês»: porque é que esta turma tem tempos sozinhos, mesmo num horário bem feito. */
-const impares = computed(() => {
-  const nomes = ehProfessor.value ? [] : comCargaImpar(h.problema.value.turmas[indice.value] ?? { disciplinas: [] }).map((d) => d.nome);
+/** «Educação Moral e Inglês»: as únicas disciplinas com um tempo sozinho num horário bem feito, por só terem esse na semana. */
+const umTempo = computed(() => {
+  const nomes = ehProfessor.value ? [] : comUmTempo(h.problema.value.turmas[indice.value] ?? { disciplinas: [] }).map((d) => d.nome);
   return nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0] ?? '';
 });
 const podeDistribuir = computed(() => auth.podeVer('distribuicao'));
@@ -152,8 +152,8 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
     <div v-else-if="desactualizado" class="alert alert-warning py-2" role="alert" data-desactualizado>
       A distribuição, a carga horária ou as regras mudaram depois de gravar este horário. Carregue em «Gerar de novo».
     </div>
-    <div v-if="h.antiga.value && h.grelha.value" class="alert alert-info py-2 d-flex flex-wrap gap-2 align-items-center" role="status" data-antiga>
-      <span class="me-auto"><strong>Este horário é novo.</strong> O que estava gravado tinha os tempos separados. Carregue em «Gravar horário» para ficar com este.</span>
+    <div v-if="h.antiga.value && h.grelha.value" class="alert alert-info py-2 small d-flex flex-wrap gap-2 align-items-center" role="status" data-antiga>
+      <span class="me-auto"><strong>Este horário é novo.</strong> O gravado tinha os tempos separados. Grave este para ficar com ele.</span>
       <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" @click="h.verGravado()">Ver o gravado</button>
     </div>
     <div v-for="p in h.problema.value.homonimos" :key="p.nome" class="alert alert-warning py-2 small" data-homonimos>
@@ -171,7 +171,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
           <button type="button" class="btn btn-sm btn-light" data-anular @click="h.anular()">Anular</button>
         </template>
       </GrelhaHorario>
-      <p v-if="impares" class="small text-body-secondary mt-2 mb-0" data-impares>Com número ímpar de tempos, um fica sozinho: {{ impares }}.</p>
+      <p v-if="umTempo && !h.avaliacao.value.isolados" class="small text-body-secondary mt-2 mb-0" data-um-tempo>Só com um tempo por semana: {{ umTempo }}.</p>
       <div v-if="h.acertar.value.length" class="alert alert-warning py-2 mt-2" role="alert" data-acertar>
         <strong>Antes de gravar, falta acertar:</strong>
         <ul class="mb-0"><li v-for="c in h.acertar.value.slice(0, 6)" :key="c">{{ c }}</li></ul>

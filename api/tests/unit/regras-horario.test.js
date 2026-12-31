@@ -52,12 +52,12 @@ describe('RegrasHorario', () => {
       expect(validar([mais([O(3, 1), O(3, 2)]), { ...BOM, turma: 't2' }], { turmas })).not.toThrow();
     });
 
-    it('outra disciplina também lá pode estar, mas conta para os dois tempos por dia', () => {
-      const t = turma({ disciplinas: [{ id: 'lp', nome: 'Língua Portuguesa', carga: 3, professor: 'p2' }] });
+    it('outra disciplina também lá pode estar, mas conta para os três tempos por dia', () => {
+      const t = turma({ disciplinas: [{ id: 'lp', nome: 'Língua Portuguesa', carga: 4, professor: 'p2' }] });
       const h = (lugares) => ({ turma: 't1', disciplinas: [{ disciplina: 'lp', lugares }] });
-      expect(validar([h([L(1, 1), L(1, 2), O(2, 1)])], { turmas: [t] })).not.toThrow();
-      expect(validar([h([L(1, 1), L(1, 2), O(1, 1)])], { turmas: [t] })).toThrow(/mais de 2 tempos/);
-      expect(validar([h([L(1, 1), O(2, 1), O(2, 1)])], { turmas: [t] })).toThrow(/duas aulas no mesmo tempo/);
+      expect(validar([h([L(1, 1), L(1, 2), O(1, 1), O(2, 1)])], { turmas: [t] })).not.toThrow();
+      expect(validar([h([L(1, 1), L(1, 2), O(1, 1), O(1, 2)])], { turmas: [t] })).toThrow(/mais de 3 tempos/);
+      expect(validar([h([L(1, 1), L(1, 2), O(2, 1), O(2, 1)])], { turmas: [t] })).toThrow(/duas aulas no mesmo tempo/);
     });
   });
 
@@ -72,10 +72,11 @@ describe('RegrasHorario', () => {
     expect(validar([BOM, outroDia], { turmas, professores, indisponiveis: new Map([['p1', new Set([3])]]) })).toThrow(/não pode vir/);
   });
 
-  it('recusa mais de dois tempos da mesma disciplina num dia', () => {
-    const t = turma({ disciplinas: [{ id: 'lp', nome: 'Língua Portuguesa', carga: 3, professor: 'p2' }] });
-    const h = { turma: 't1', disciplinas: [{ disciplina: 'lp', lugares: [0, 1, 2] }] };
-    expect(validar([h], { turmas: [t] })).toThrow(/mais de 2 tempos/);
+  it('aceita três tempos seguidos da mesma disciplina num dia e recusa quatro', () => {
+    const com = (carga) => ({ turmas: [turma({ disciplinas: [{ id: 'lp', nome: 'Língua Portuguesa', carga, professor: 'p2' }] })] });
+    const h = (lugares) => ({ turma: 't1', disciplinas: [{ disciplina: 'lp', lugares }] });
+    expect(validar([h([0, 1, 2])], com(3))).not.toThrow();
+    expect(validar([h([0, 1, 2, 3])], com(4))).toThrow(/mais de 3 tempos/);
   });
 
   it('recusa o dia em que o professor não pode, e turmas ou disciplinas que não conhece', () => {

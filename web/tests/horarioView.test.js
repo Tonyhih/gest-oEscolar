@@ -176,12 +176,13 @@ describe('página Horário (RF119)', () => {
     for (const { lugares } of c.horarios[0].disciplinas) expect(lugares.filter((l) => lugares.includes(l + 1) || lugares.includes(l - 1))).toHaveLength(4);
   });
 
-  it('diz que disciplinas ficam com um tempo sozinho por a carga ser ímpar', async () => {
+  it('diz que disciplinas ficam com um tempo sozinho, por só terem um por semana; com três, ficam seguidos', async () => {
     const d = dados();
-    d.turmas[0].disciplinas[2].carga = 3;
+    d.turmas[0].disciplinas[1].carga = 3;
+    d.turmas[0].disciplinas[2].carga = 1;
     const w = await abrir(d);
-    expect(w.find('[data-impares]').text()).toBe('Com número ímpar de tempos, um fica sozinho: História.');
-    expect((await abrir()).find('[data-impares]').exists()).toBe(false);
+    expect(w.find('[data-um-tempo]').text()).toBe('Só com um tempo por semana: História.');
+    expect((await abrir()).find('[data-um-tempo]').exists()).toBe(false);
   });
 
   it('uma aula fixa fica no lugar ao gerar de novo', async () => {
