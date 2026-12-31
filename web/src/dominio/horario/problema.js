@@ -5,8 +5,17 @@ export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'
 export const TURNOS = ['manha', 'tarde', 'noite'];
 export const NOMES_TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 export const TEMPOS = 6;
-const LUGARES = 36;
 const SABADO = 5;
+/**
+ * Os lugares de uma turma: de 0 a 35, os do seu turno (seis dias de seis tempos); de 36 a 65, os de segunda a sexta no
+ * período oposto (RF126, RF127).
+ */
+export const LUGARES = 36;
+export const LUGARES_TODOS = 66;
+export const noOposto = (lugar) => lugar >= LUGARES;
+/** O período oposto ao do turno (índices de TURNOS): manhã → tarde, tarde → manhã, noite → manhã. */
+export const turnoOposto = (turno) => (turno === 0 ? 1 : 0);
+export const diaDe = (lugar) => Math.floor((lugar % LUGARES) / TEMPOS);
 
 /**
  * As três propostas: o que cada uma prefere. A primeira é a recomendada. Em todas, dois tempos seguidos da mesma
@@ -19,62 +28,117 @@ export const PROPOSTAS = Object.freeze([
   { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 80, dia: 18, quebra: 18, furo: 14, aluno: 5 } },
 ]);
 
+/**
+ * A pessoa por trás de um nome: sem acentos, maiúsculas nem espaços a mais. Duas fichas de professor com o mesmo nome
+ * contam como uma pessoa só, para nunca darem aulas à mesma hora. A API faz o mesmo (RegrasHorario.pessoa).
+ */
+export const pessoa = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+
+/**
+ * Quantos tempos convém a turma ter em cada dia (segunda a sábado). Os tempos que sobram («borlas») ficam no fim de
+ * sexta-feira; com aulas ao sábado, também no fim de sábado. Só depois se encurta a quinta, a quarta, a terça e, por
+ * fim, a segunda. Um dia com aulas tem pelo menos três tempos: com muito poucas aulas, a turma vem em menos dias.
+ */
+export function temposPorDia(total, sabado) {
+  let dias = sabado ? 6 : 5;
+  while (dias > 1 && total < 3 * dias) dias -= 1;
+  const porDia = DIAS.map((_, d) => (d < dias ? TEMPOS : 0));
+  let sobram = dias * TEMPOS - total;
+  const encurtar = (d, minimo) => {
+    const n = Math.min(sobram, Math.max(0, porDia[d] - minimo));
+    porDia[d] -= n;
+    sobram -= n;
+  };
+  if (dias > 4) encurtar(4, 3);
+  if (dias > 5) encurtar(5, 3);
+  for (const minimo of [4, 3, 0]) for (let d = Math.min(dias, 5) - 1; d >= 0; d -= 1) encurtar(d, minimo);
+  return porDia;
+}
+
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /**
- * Prepara o problema. Uma disciplina sem professor ou sem carga horária fica de fora (deFora).
+ * Prepara o problema. Uma disciplina sem professor ou sem carga horária fica de fora (deFora). As fichas de professor com
+ * o mesmo nome juntam-se numa pessoa, com o id da primeira; homonimos diz quais, quando mais de uma tem aulas.
  * @param {{ turmas: object[], professores: object[] }} dados  de GET /horario
  * @param {{ aulasAoSabado: boolean, indisponivel: Record<string, number[]> }} opcoes  dias de 1 (segunda) a 6 (sábado)
  */
 export function montarProblema({ turmas, professores }, { aulasAoSabado, indisponivel }) {
-  const indice = new Map(professores.map((p, i) => [p.id, i]));
+  const pessoas = [];                    // [{ id, nome, fichas: [ids] }]
+  const indice = new Map();              // da ficha para a pessoa
+  const porNome = new Map();
+  for (const { id, nome } of professores) {
+    const chave = pessoa(nome);
+    if (!porNome.has(chave)) { porNome.set(chave, pessoas.length); pessoas.push({ id, nome, fichas: [] }); }
+    indice.set(id, porNome.get(chave));
+    pessoas[porNome.get(chave)].fichas.push(id);
+  }
   const deFora = [];
-  return {
-    turmas: turmas.map((t) => ({
-      id: t.id, designacao: t.designacao, sala: t.sala, turno: TURNOS.indexOf(t.turno), sabado: aulasAoSabado || t.turno === 'noite',
-      disciplinas: t.disciplinas.filter((d) => {
+  const comAulas = new Set();            // as fichas que entram no horário
+  const doProblema = turmas.map((t) => {
+    const disciplinas = t.disciplinas.filter((d) => {
         const entra = Boolean(d.professor && d.carga);
         if (!entra) deFora.push({ turma: t.designacao, disciplina: d.nome, motivo: d.professor ? 'sem carga horária' : 'sem professor' });
         return entra;
-      }).map((d) => ({ id: d.id, nome: d.nome, sigla: d.sigla, carga: d.carga, cor: d.cor, fimDoDia: d.fimDoDia, extremos: d.extremos, professor: indice.get(d.professor) })),
-    })).filter((t) => t.disciplinas.length),
-    professores: professores.map((p) => ({ id: p.id, nome: p.nome })),
-    livre: professores.map((p) => DIAS.map((_, d) => (indisponivel[p.id]?.includes(d + 1) ? 0 : 1))),
+      }).map((d) => {
+        comAulas.add(d.professor);
+        return { id: d.id, nome: d.nome, sigla: d.sigla, carga: d.carga, cor: d.cor, fimDoDia: d.fimDoDia, extremos: d.extremos, oposto: Boolean(d.oposto), professor: indice.get(d.professor) };
+      });
+    const sabado = aulasAoSabado || t.turno === 'noite';
+    return { id: t.id, designacao: t.designacao, sala: t.sala, turno: TURNOS.indexOf(t.turno), sabado,
+      porDia: temposPorDia(disciplinas.reduce((n, d) => n + (d.oposto ? 0 : d.carga), 0), sabado), disciplinas };
+  }).filter((t) => t.disciplinas.length);
+  return {
+    turmas: doProblema,
+    professores: pessoas.map(({ id, nome }) => ({ id, nome })),
+    livre: pessoas.map(({ fichas }) => DIAS.map((_, d) => (fichas.some((id) => indisponivel[id]?.includes(d + 1)) ? 0 : 1))),
     deFora,
+    homonimos: pessoas.map(({ nome, fichas }) => ({ nome, fichas: fichas.filter((id) => comAulas.has(id)).length })).filter((p) => p.fichas > 1),
   };
 }
 
-/** As causas que tornam o horário impossível, em português, para dizer antes de tentar. Vazio: vale a pena tentar. */
-export function diagnosticar({ turmas, professores, livre }) {
+/**
+ * As causas que tornam o horário impossível, em português, para dizer antes de tentar. Vazio: vale a pena tentar.
+ * @param {number[][]} [grelha]  a actual: as aulas postas à mão no período oposto não saem de lá
+ */
+export function diagnosticar({ turmas, professores, livre }, grelha = null) {
   const causas = [];
-  for (const t of turmas) {
-    const total = t.disciplinas.reduce((n, d) => n + d.carga, 0);
+  const fora = (t, k) => (grelha ? grelha[t].filter((x, l) => x === k && noOposto(l)).length : 0);
+  turmas.forEach((t, i) => t.disciplinas.forEach((d, k) => grelha?.[i].forEach((x, l) => {
+    if (x === k && postaAMao(t, k, l) && !livre[d.professor][diaDe(l)]) {
+      causas.push(`${t.designacao} tem ${d.nome} no período oposto, na ${DIAS[diaDe(l)].toLowerCase()}, e ${professores[d.professor].nome} não pode vir nesse dia. Tire essa aula ou mude-a de dia.`);
+    }
+  })));
+  for (const [i, t] of turmas.entries()) {
+    const total = t.disciplinas.reduce((n, d, k) => n + (d.oposto ? 0 : d.carga - fora(i, k)), 0);
     const dias = t.sabado ? 6 : 5;
     if (total > dias * TEMPOS) {
       // O sábado só se sugere quando chega para resolver
       const conselho = !t.sabado && total <= LUGARES ? ' Pode ligar as aulas ao sábado.' : ` Reduza a carga horária: o máximo é de ${LUGARES} tempos, com sábado.`;
       causas.push(`${t.designacao} tem ${total} tempos por semana e em ${dias} dias só cabem ${dias * TEMPOS}.${conselho}`);
     }
-    if (t.disciplinas.every((d) => d.fimDoDia === 'nunca')) {
+    if (total && t.disciplinas.every((d) => d.oposto || d.fimDoDia === 'nunca')) {
       causas.push(`${t.designacao} só tem Matemática para pôr no horário, e a Matemática não pode ficar no último tempo. Atribua professor às outras disciplinas.`);
     }
     for (const d of t.disciplinas) {
-      const nDias = livre[d.professor].slice(0, dias).filter(Boolean).length;
+      const nDias = livre[d.professor].slice(0, d.oposto ? 5 : dias).filter(Boolean).length;
       if (d.carga > 2 * nDias) {
         causas.push(`${professores[d.professor].nome} tem de dar ${plural(d.carga, 'tempo', 'tempos')} de ${d.nome} a ${t.designacao}: com o máximo de 2 por dia precisa de ${plural(Math.ceil(d.carga / 2), 'dia', 'dias')} e tem ${nDias}.`);
       }
     }
   }
-  if (causas.length) return causas;
+  if (causas.length) return [...new Set(causas)];
   professores.forEach((prof, p) => {
     const turnos = [0, 0, 0], comSabado = [false, false, false];
     let soMatematica = true;
-    for (const t of turmas) {
-      for (const d of t.disciplinas) {
+    for (const [i, t] of turmas.entries()) {
+      for (const [k, d] of t.disciplinas.entries()) {
         if (d.professor !== p) continue;
-        turnos[t.turno] += d.carga;
-        if (t.sabado) comSabado[t.turno] = true;
-        if (d.fimDoDia !== 'nunca') soMatematica = false;
+        const doOposto = d.oposto ? d.carga : fora(i, k);
+        turnos[t.turno] += d.carga - doOposto;
+        turnos[turnoOposto(t.turno)] += doOposto;
+        if (t.sabado && !d.oposto) comSabado[t.turno] = true;
+        if (d.fimDoDia !== 'nunca' || doOposto) soMatematica = false;
       }
     }
     const porDia = soMatematica ? TEMPOS - 1 : TEMPOS; // o 6.º tempo é sempre o último da turma
@@ -92,8 +156,14 @@ export function diagnosticar({ turmas, professores, livre }) {
   return causas;
 }
 
+/** A aula foi posta à mão no período oposto? Só a Educação Física do I e do II Ciclo lá vai sozinha. */
+export const postaAMao = (turma, k, lugar) => k >= 0 && noOposto(lugar) && !turma.disciplinas[k].oposto;
+
 /** A hora verdadeira de um lugar: ao sábado todos os turnos têm aulas de manhã. */
-export const horaDe = (turma, lugar) => (lugar < 30 ? lugar + LUGARES * turma.turno : lugar);
+export function horaDe(turma, lugar) {
+  if (noOposto(lugar)) return LUGARES * turnoOposto(turma.turno) + lugar - LUGARES;
+  return lugar < 30 ? lugar + LUGARES * turma.turno : lugar;
+}
 
 /** A aula deste lugar tem outra da mesma disciplina no tempo antes ou no tempo depois? */
 function aoLado(g, l) {
@@ -105,10 +175,12 @@ function aoLado(g, l) {
  * Conta o que a grelha cumpre, sem usar o gerador, para o confirmar.
  * isolados: tempos sozinhos que se podiam juntar a outro (com carga ímpar, um fica sempre sozinho e não conta).
  * diasVazios: dias sem aulas entre o primeiro e o último dia de um professor.
- * @returns {{ valido: boolean, choques, indisponiveis, matematicaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, comAulas }}
+ * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira ou sábado).
+ * foraDoPeriodo: aulas de Educação Física no turno da turma, quando são no período oposto.
+ * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
  */
 export function avaliar({ turmas, professores, livre }, grelha) {
-  const r = { choques: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, comAulas: 0 };
+  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
   const ocupadas = professores.map(() => new Map());
   turmas.forEach((t, i) => {
     const g = grelha[i];
@@ -118,20 +190,27 @@ export function avaliar({ turmas, professores, livre }, grelha) {
     });
     for (let dia = 0; dia < 6; dia += 1) {
       const doDia = g.slice(dia * TEMPOS, (dia + 1) * TEMPOS);
+      const doOposto = dia < SABADO ? g.slice(LUGARES + dia * TEMPOS, LUGARES + (dia + 1) * TEMPOS) : [];
       const n = doDia.filter((x) => x >= 0).length;
+      const aula = (k, lugar) => {
+        const p = t.disciplinas[k].professor;
+        const hora = horaDe(t, lugar);
+        if (ocupadas[p].has(hora)) r.choques += 1;
+        ocupadas[p].set(hora, true);
+        if (!livre[p][dia]) r.indisponiveis += 1;
+      };
+      t.disciplinas.forEach((_, k) => { if ([...doDia, ...doOposto].filter((x) => x === k).length > 2) r.maisDeDois += 1; });
+      doOposto.forEach((k, h) => { if (k >= 0) aula(k, LUGARES + dia * TEMPOS + h); });
+      if (dia < 4) r.vaziosCedo += TEMPOS - n;
       if (!n) continue;
       if (doDia.slice(0, n).includes(-1) || (dia === SABADO && !t.sabado)) r.furosTurma += 1;
       const ultima = t.disciplinas[doDia[n - 1]]?.fimDoDia;
       if (ultima === 'nunca') r.matematicaNoFim += 1;
       if (ultima === 'evitar') r.evitarNoFim += 1;
-      t.disciplinas.forEach((_, k) => { if (doDia.filter((x) => x === k).length > 2) r.maisDeDois += 1; });
       doDia.forEach((k, h) => {
         if (k < 0) return;
-        const p = t.disciplinas[k].professor;
-        const hora = horaDe(t, dia * TEMPOS + h);
-        if (ocupadas[p].has(hora)) r.choques += 1;
-        ocupadas[p].set(hora, true);
-        if (!livre[p][dia]) r.indisponiveis += 1;
+        if (t.disciplinas[k].oposto) r.foraDoPeriodo += 1;
+        aula(k, dia * TEMPOS + h);
       });
     }
   });
@@ -148,18 +227,21 @@ export function avaliar({ turmas, professores, livre }, grelha) {
     r.diasVazios += Math.max(...dias) - Math.min(...dias) + 1 - dias.size;
     for (const hs of blocos.values()) r.furos += Math.max(...hs) - Math.min(...hs) + 1 - hs.length;
   }
-  r.valido = !(r.choques || r.indisponiveis || r.matematicaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
+  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.matematicaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
   return r;
 }
 
-/** O horário gravado (GET /horario) em grelha. Disciplinas que já não estão no problema ficam de fora. */
+/**
+ * O horário gravado (GET /horario) em grelha. Ficam de fora as disciplinas que já não estão no problema e a Educação Física
+ * gravada no turno da turma, quando passou a ser no período oposto: faltam aulas, e a página pede para gerar de novo.
+ */
 export function grelhaDosHorarios({ turmas }, horarios) {
   const porTurma = new Map(horarios.map((h) => [h.turma, h.disciplinas]));
   return turmas.map((t) => {
-    const g = Array(LUGARES).fill(-1);
+    const g = Array(LUGARES_TODOS).fill(-1);
     for (const { disciplina, lugares } of porTurma.get(t.id) ?? []) {
       const k = t.disciplinas.findIndex((d) => d.id === disciplina);
-      if (k >= 0) for (const l of lugares) g[l] = k;
+      if (k >= 0) for (const l of lugares) if (noOposto(l) || !t.disciplinas[k].oposto) g[l] = k;
     }
     return g;
   });
@@ -176,11 +258,17 @@ export function horariosDaGrelha({ turmas }, grelha) {
 /** Quantas aulas mudaram de lugar entre duas grelhas. */
 export const aulasMudadas = (antes, depois) => depois.reduce((n, g, t) => n + g.filter((d, l) => d >= 0 && d !== antes[t][l]).length, 0);
 
-/** As linhas da tabela de um professor: um bloco por turno em que dá aulas (o sábado aparece no bloco da manhã). */
+/**
+ * As linhas da tabela de um professor: um bloco por turno em que dá aulas (o sábado aparece no bloco da manhã, e uma aula
+ * no período oposto no bloco da hora a que é).
+ * @returns {{ turno: number, lugares: ({ indice, lugar, turma, disciplina } | null)[] }[]}  lugar: o da aula na turma
+ */
 export function semanaDoProfessor({ turmas }, grelha, p) {
   const blocos = TURNOS.map(() => Array(LUGARES).fill(null));
   turmas.forEach((t, i) => grelha[i].forEach((k, l) => {
-    if (k >= 0 && t.disciplinas[k].professor === p) blocos[l >= 30 ? 0 : t.turno][l] = { indice: i, turma: t.designacao, disciplina: t.disciplinas[k] };
+    if (k < 0 || t.disciplinas[k].professor !== p) return;
+    const hora = horaDe(t, l);
+    blocos[Math.floor(hora / LUGARES)][hora % LUGARES] = { indice: i, lugar: l, turma: t.designacao, disciplina: t.disciplinas[k] };
   }));
   return blocos.map((lugares, turno) => ({ turno, lugares })).filter((b) => b.lugares.some(Boolean));
 }

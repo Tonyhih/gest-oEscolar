@@ -7,7 +7,7 @@ import { SQL_DESIGNACAO_TURMA } from './sqlPartilhado.js';
 export const SQL_TURMA = `
   SELECT t.*, ${SQL_DESIGNACAO_TURMA} AS designacao_curta, cu.sigla AS curso_sigla,
          c.codigo AS classe_codigo, c.escala_maxima, c.nota_minima_aprovacao, c.minimo_negativa, c.max_negativas,
-         c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, c.pesos_ac, c.ramo, cc.ordem AS classe_ordem,
+         c.classe_de_exame, c.avaliacao_qualitativa, c.apenas_estagio, c.pesos_ac, c.ramo, cc.ordem AS classe_ordem, cc.ciclo AS classe_ciclo,
          (SELECT count(*)::int FROM matriculas m WHERE m.turma_id = t.id AND m.estado = 'activa') AS total_alunos,
          (SELECT us.nome FROM professores p JOIN utilizadores us ON us.id = p.utilizador_id
           WHERE p.id = t.director_turma_id) AS director_turma_nome

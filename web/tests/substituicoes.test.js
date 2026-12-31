@@ -37,6 +37,13 @@ describe('substituicoes (RF123)', () => {
     expect(substituicoes(problema, g, { dia: 0, ausentes: [ANA, CARLA, EVA] }).map((a) => [a.turno, a.sugestao])).toEqual([[0, BETO], [0, -1], [2, BETO]]);
   });
 
+  it('conta com as aulas no período oposto: quem lá está não substitui, e quem falta lá também se substitui (RF126)', () => {
+    const tarde = [...g[0]];
+    tarde[36] = 0; // 7.ª A, segunda à tarde, 1.º tempo: Ana
+    const r = substituicoes(problema, [Object.assign(Array(66).fill(-1), tarde), g[1], g[2]], { dia: 0, ausentes: [ANA] });
+    expect(r.map((a) => [a.turno, a.tempo, a.chave])).toEqual([[0, 1, 'a:0:0'], [1, 1, 'a:1:0']]);
+  });
+
   it('ao sábado, quem dá aula à turma da noite está ocupado de manhã', () => {
     const [aula] = substituicoes(problema, g, { dia: 5, ausentes: [ANA] });
     expect(quem(aula)).not.toContain(EVA);

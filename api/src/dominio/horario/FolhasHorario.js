@@ -1,6 +1,6 @@
 import { HorasTempos } from './HorasTempos.js';
 import { CoresDisciplinas } from './CoresDisciplinas.js';
-import { SABADO, TEMPOS_POR_DIA } from './RegrasHorario.js';
+import { RegrasHorario, SABADO, TEMPOS_POR_DIA } from './RegrasHorario.js';
 
 const TURNOS = ['manha', 'tarde', 'noite'];
 const NOMES = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
@@ -11,7 +11,8 @@ const NOMES = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
  *
  * Uma folha tem um bloco por turno. Cada bloco tem as horas e as linhas dos tempos; cada linha, uma célula por dia
  * ({ linha1, linha2, curto, cor? } ou null; cor: { fundo, texto } da disciplina). Ao sábado as aulas são de manhã: na folha de um professor ficam no bloco da manhã;
- * na de uma turma da tarde ou da noite, a célula leva a sua própria hora, diferente da hora da linha.
+ * na de uma turma da tarde ou da noite, a célula leva a sua própria hora, diferente da hora da linha. As aulas no
+ * período oposto (RF126, RF127) ficam, na folha da turma, num segundo bloco só com os tempos usados (tempos: os seus números).
  */
 export class FolhasHorario {
   #turmas;
@@ -22,7 +23,7 @@ export class FolhasHorario {
   /**
    * As aulas trazem os nomes: uma disciplina que saiu do plano continua no horário gravado até se gerar de novo.
    * @param {{ turmas: { id, designacao, turno, sala?, directorTurma? }[],
-   *   aulas: { turma, dia, tempo, disciplina: { nome, sigla }, professor: { id, nome } }[],
+   *   aulas: { turma, dia, tempo, oposto?, disciplina: { nome, sigla }, professor: { id, nome } }[],
    *   horas?: HorasTempos, cores?: CoresDisciplinas }} dados
    */
   constructor({ turmas, aulas, horas = new HorasTempos(), cores = new CoresDisciplinas([]) }) {
@@ -37,31 +38,39 @@ export class FolhasHorario {
     return [...this.#turmas.values()].filter((t) => !id || t.id === id).flatMap((t) => {
       const aulas = this.#aulas.filter((a) => a.turma === t.id);
       if (!aulas.length) return [];
-      const celulas = aulas.map((a) => ({ ...a, bloco: t.turno, linha1: a.disciplina.nome, linha2: a.professor.nome, curto: a.disciplina.sigla }));
-      return [{ titulo: t.designacao, info: [['Turma', t.designacao], ['Sala', t.sala], ['Director(a) de turma', t.directorTurma]], ...this.#semana(celulas) }];
+      const celulas = aulas.map((a) => ({ ...a, bloco: RegrasHorario.periodo(t.turno, 0, a.oposto), linha1: a.disciplina.nome, linha2: a.professor.nome, curto: a.disciplina.sigla }));
+      return [{ titulo: t.designacao, info: [['Turma', t.designacao], ['Sala', t.sala], ['Director(a) de turma', t.directorTurma]], ...this.#semana(celulas, t.turno) }];
     });
   }
 
-  /** As folhas dos professores com aulas, por ordem alfabética (ou só a de um). */
+  /** As folhas dos professores com aulas, por ordem alfabética (ou só a de um). Fichas com o mesmo nome: uma folha só. */
   porProfessor(id) {
-    const professores = [...new Map(this.#aulas.map((a) => [a.professor.id, a.professor])).values()]
-      .filter((p) => !id || p.id === id).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
-    return professores.map((p) => {
-      const aulas = this.#aulas.filter((a) => a.professor.id === p.id);
+    const pessoas = new Map();
+    for (const a of this.#aulas) {
+      const chave = RegrasHorario.pessoa(a.professor.nome);
+      if (!pessoas.has(chave)) pessoas.set(chave, { nome: a.professor.nome, aulas: [] });
+      pessoas.get(chave).aulas.push(a);
+    }
+    const escolhidas = [...pessoas.values()].filter(({ aulas }) => !id || aulas.some((a) => a.professor.id === id));
+    return escolhidas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(({ nome, aulas }) => {
       const celulas = aulas.map((a) => {
         const t = this.#turmas.get(a.turma);
-        return { ...a, bloco: a.dia === SABADO ? 'manha' : t.turno, linha1: t.designacao, linha2: a.disciplina.nome, curto: a.disciplina.sigla };
+        return { ...a, bloco: RegrasHorario.periodo(t.turno, a.dia, a.oposto), linha1: t.designacao, linha2: a.disciplina.nome, curto: a.disciplina.sigla };
       });
-      return { titulo: p.nome, info: [['Professor(a)', p.nome], ['Tempos por semana', String(aulas.length)], ['Turmas', String(new Set(aulas.map((a) => a.turma)).size)]],
+      return { titulo: nome, info: [['Professor(a)', nome], ['Tempos por semana', String(aulas.length)], ['Turmas', String(new Set(aulas.map((a) => a.turma)).size)]],
         ...this.#semana(celulas) };
     });
   }
 
-  /** Os dias da folha (o sábado só quando tem aulas) e os blocos com as células no lugar. */
-  #semana(celulas) {
+  /**
+   * Os dias da folha (o sábado só quando tem aulas) e os blocos com as células no lugar.
+   * @param {string} [doTurno]  na folha de uma turma, o turno dela: fica primeiro, e o outro bloco só com os tempos usados
+   */
+  #semana(celulas, doTurno) {
     const doSabado = this.#horas.textos('manha');
     const dias = celulas.some((c) => c.dia === SABADO) ? SABADO : SABADO - 1;
-    const blocos = TURNOS.filter((t) => celulas.some((c) => c.bloco === t)).map((turno) => {
+    const ordem = doTurno ? [doTurno, ...TURNOS.filter((t) => t !== doTurno)] : TURNOS;
+    const blocos = ordem.filter((t) => celulas.some((c) => c.bloco === t)).map((turno) => {
       // Um bloco da tarde ou da noite só tem a coluna do sábado quando lá há aulas (a folha de uma turma da noite)
       const colunas = celulas.some((c) => c.bloco === turno && c.dia === SABADO) ? SABADO : SABADO - 1;
       const linhas = Array.from({ length: TEMPOS_POR_DIA }, () => Array(colunas).fill(null));
@@ -71,7 +80,10 @@ export class FolhasHorario {
         const cor = this.#cores.de(c.disciplina.nome);
         linhas[c.tempo - 1][c.dia - 1] = { linha1: c.linha1, linha2: c.linha2, curto: c.curto, ...outraHora, ...(cor && { cor }) };
       }
-      return { turno: NOMES[turno], horas: this.#horas.textos(turno), linhas };
+      const horas = this.#horas.textos(turno);
+      if (!doTurno || turno === doTurno) return { turno: NOMES[turno], horas, linhas };
+      const usados = linhas.flatMap((l, i) => (l.some(Boolean) ? [i] : []));
+      return { turno: NOMES[turno], horas: usados.map((i) => horas[i]), linhas: usados.map((i) => linhas[i]), tempos: usados.map((i) => i + 1) };
     });
     return { dias, blocos };
   }

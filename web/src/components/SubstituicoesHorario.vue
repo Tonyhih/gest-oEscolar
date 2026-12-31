@@ -8,6 +8,7 @@ const props = defineProps({
   problema: { type: Object, required: true },
   grelha: { type: Array, required: true },
   horas: { type: Array, required: true }, // por turno, as horas dos seis tempos
+  porGravar: { type: Boolean, default: false }, // só servem com o horário gravado
 });
 
 const hoje = new Date().getDay() - 1; // -1 ao domingo
@@ -34,7 +35,8 @@ function juntar(e) {
 <template>
   <details class="card mb-3" data-substituicoes>
     <summary class="card-body py-2 small"><strong>Substituições.</strong> Um professor faltou? Veja quem está livre.</summary>
-    <div class="card-body pt-0">
+    <div v-if="porGravar" class="card-body pt-0 small" data-grave-primeiro>Grave o horário para ver quem pode substituir.</div>
+    <div v-else class="card-body pt-0">
       <div class="row g-2 mb-2">
         <div class="col-md-4">
           <label class="form-label small mb-0" for="sub-dia">Dia</label>
@@ -64,7 +66,6 @@ function juntar(e) {
             <ul class="mb-0"><li v-for="l in outros(a)" :key="l.professor">{{ nome(l.professor) }} ({{ razoes(l) }})</li></ul></details>
         </li>
       </ul>
-      <p class="small text-body-secondary mt-2 mb-0">É só uma sugestão, a partir do horário gravado: não avisa ninguém nem muda o horário.</p>
     </div>
   </details>
 </template>

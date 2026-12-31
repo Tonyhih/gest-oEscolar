@@ -49,6 +49,17 @@ describe('SemanaHorario (RF120)', () => {
     expect(w.findAll('[data-dia] li .colorida')).toHaveLength(1);
   });
 
+  it('na semana de uma turma, o período oposto só mostra os tempos com aulas, com os seus números (RF126)', () => {
+    vi.setSystemTime(new Date('2027-02-01T10:00:00')); // segunda
+    const manha = vazias(5);
+    manha[0][0] = aula('Matemática', 'Ana');
+    const oposto = { turno: 'Tarde', horas: ['13h50–14h35'], tempos: [2], linhas: [[aula('Educação Física', 'Rui'), null, null, null, null]] };
+    const w = mount(SemanaHorario, { props: { horario: { dias: 5, blocos: [{ turno: 'Manhã', horas: Array(6).fill('7h30–8h15'), linhas: manha }, oposto] } } });
+    expect(w.findAll('[data-dia] li')[1].text()).toBe('2.º tempo13h50–14h35Educação FísicaRui');
+    expect(w.findAll('caption').map((c) => c.text())).toEqual(['Manhã', 'Período oposto: tarde']);
+    expect(w.findAll('[data-semana] table')[1].findAll('tbody tr').map((t) => t.find('th').text())).toEqual(['2.º tempo13h50–14h35']);
+  });
+
   it('ao domingo começa na segunda; a tabela só tem o sábado no bloco que lá tem aulas', () => {
     const w = abrir('2027-02-07');
     expect(w.find('[data-dia] h2').text()).toBe('Segunda');

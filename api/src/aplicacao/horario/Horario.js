@@ -13,8 +13,10 @@ class CasoDeUsoHorario {
 
   /** As turmas do ano que podem ter horário. */
   async turmas(consultas, escolaId, anoId) {
-    return (await consultas.turmas(escolaId, anoId)).map(ApresentadorTurma.json)
-      .map((t) => ({ id: t.id, designacao: t.designacao, turno: t.turno, sala: t.sala, directorTurma: t.directorTurmaNome }));
+    return (await consultas.turmas(escolaId, anoId)).map((linha) => {
+      const t = ApresentadorTurma.json(linha);
+      return { id: t.id, designacao: t.designacao, turno: t.turno, ciclo: linha.classe_ciclo, sala: t.sala, directorTurma: t.directorTurmaNome };
+    });
   }
 
   /** As turmas do ano com as disciplinas do plano, a carga, o professor e o que a disciplina pede ao horário. */
@@ -22,7 +24,8 @@ class CasoDeUsoHorario {
     const turmas = await this.turmas(consultas, escolaId, anoId);
     const plano = turmas.length ? await consultas.plano(turmas.map((t) => t.id)) : [];
     const porTurma = new Map(turmas.map((t) => [t.id, []]));
-    for (const { turma, ...d } of plano) porTurma.get(turma).push({ ...d, ...RegrasHorario.daDisciplina(d.nome) });
+    const ciclos = new Map(turmas.map((t) => [t.id, t.ciclo]));
+    for (const { turma, ...d } of plano) porTurma.get(turma).push({ ...d, ...RegrasHorario.daDisciplina(d.nome, ciclos.get(turma)) });
     return turmas.map((t) => ({ ...t, disciplinas: porTurma.get(t.id) }));
   }
 
@@ -42,7 +45,7 @@ class CasoDeUsoHorario {
       if (a.tempo > TEMPOS_POR_DIA) continue; // aulas do horário antigo, que tinha até dez tempos
       if (!horarios.has(a.turma_id)) horarios.set(a.turma_id, new Map());
       const disciplinas = horarios.get(a.turma_id);
-      disciplinas.set(a.disciplina_id, [...(disciplinas.get(a.disciplina_id) ?? []), RegrasHorario.lugar(a.dia, a.tempo)]);
+      disciplinas.set(a.disciplina_id, [...(disciplinas.get(a.disciplina_id) ?? []), RegrasHorario.lugar(a.dia, a.tempo, a.oposto)]);
     }
     return [...horarios].map(([turma, d]) => ({ turma, disciplinas: [...d].map(([disciplina, lugares]) => ({ disciplina, lugares })) }));
   }
@@ -79,13 +82,14 @@ export class GravarHorario extends CasoDeUsoHorario {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       const ano = await uow.ano(u.escolaId, anoLectivo);
       if (!ano) throw naoEncontrado('Ano lectivo');
-      const daEscola = new Set((await uow.professores(u.escolaId)).map((p) => p.id));
+      const professores = await uow.professores(u.escolaId);
+      const daEscola = new Set(professores.map((p) => p.id));
       const indisponiveis = new Map(indisponibilidades.map((i) => [i.professor, new Set(i.dias)]));
       if (indisponiveis.size !== indisponibilidades.length) throw regra('Há professores repetidos nos dias em que não podem vir.');
       if ([...indisponiveis.keys()].some((id) => !daEscola.has(id))) throw naoEncontrado('Professor');
 
       const turmas = await this.turmasComPlano(uow, u.escolaId, ano.id);
-      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado });
+      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores });
       if (!aulas.length) throw regra('O horário não tem aulas para gravar.');
 
       const dias = [...indisponiveis].flatMap(([professor, d]) => [...d].map((dia) => ({ professor, dia })));
@@ -126,8 +130,9 @@ export class PublicarHorario extends CasoDeUsoHorario {
       const turmas = await this.turmasComPlano(uow, u.escolaId, ano.id);
       const horarios = await this.gravado(uow, turmas);
       if (!horarios.length) throw regra('Ainda não há aulas gravadas para publicar. Grave primeiro o horário.');
-      const indisponiveis = new Map((await uow.professores(u.escolaId)).map((p) => [p.id, new Set(p.indisponivel)]));
-      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado: await uow.aulasAoSabado(u.escolaId) });
+      const professores = await uow.professores(u.escolaId);
+      const indisponiveis = new Map(professores.map((p) => [p.id, new Set(p.indisponivel)]));
+      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, professores, aulasAoSabado: await uow.aulasAoSabado(u.escolaId) });
       await uow.publicar(u.escolaId, ano.id, u.id);
       eventos.registar(new DadosAlterados(u, { entidade: 'ano_lectivo', entidadeId: ano.id, accao: 'publicar_horario', depois: { aulas: aulas.length } }));
       return uow.publicacao(u.escolaId, ano.id);
@@ -154,7 +159,7 @@ export class HorarioPdf extends CasoDeUsoHorario {
     const turmas = await this.turmas(c, u.escolaId, ano.id);
     const deProfessor = vista === 'professores';
     if (id && !(deProfessor ? await c.professores(u.escolaId) : turmas).some((x) => x.id === id)) throw naoEncontrado(deProfessor ? 'Professor' : 'Turma');
-    const todas = await this.folhas(c, u.escolaId, ano.id, turmas, id ? { [deProfessor ? 'professor' : 'turma']: id } : {});
+    const todas = await this.folhas(c, u.escolaId, ano.id, turmas, id && !deProfessor ? { turma: id } : {}); // de um professor, todas: pode ter mais de uma ficha
     const folhas = deProfessor ? todas.porProfessor(id) : todas.porTurma(id);
     if (!folhas.length) throw regra('Ainda não há aulas gravadas para imprimir. Grave primeiro o horário.');
     await this.repositorio.publicar(new DadosAlterados(u, {

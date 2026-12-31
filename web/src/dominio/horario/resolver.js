@@ -1,6 +1,7 @@
 // Gerador do horário (RF119). Sem importações nem DOM: corre num Web Worker (trabalhador.js), para não prender a página.
 //
-// Cada turma tem 36 lugares: seis dias (segunda a sábado) de seis tempos; -1 é um lugar vazio. Começa-se com as aulas ao
+// Cada turma tem 36 lugares no seu turno: seis dias (segunda a sábado) de seis tempos; -1 é um lugar vazio. Mais 30, de
+// segunda a sexta, no período oposto: para as disciplinas com «oposto» e para as aulas fixas que lá estiverem. Começa-se com as aulas ao
 // acaso e troca-se de cada vez, numa turma, um tempo por outro, dois tempos seguidos por outros dois ou um dia por outro.
 // Uma troca que piora o horário ainda se aceita no princípio e cada vez menos até ao fim (recozimento simulado), para não
 // ficar preso na primeira solução razoável.
@@ -8,6 +9,7 @@
 // disciplina, poucos dias de cada professor, esses dias seguidos, e sem esperas. Quem confirma é avaliar() (problema.js).
 
 const LUGARES = 36;
+const TODOS = 66;
 const DIAS = 6;
 const TEMPOS = 6;
 const TURNOS = 3;
@@ -25,13 +27,14 @@ function aleatorio(semente) {
 
 /**
  * @param {{ nProfessores: number,
- *   turmas: { turno: number, sabado: boolean, disciplinas: { carga: number, professor: number, fimDoDia: string, extremos: boolean }[] }[],
+ *   turmas: { turno: number, sabado: boolean, porDia: number[], disciplinas: { carga: number, professor: number, fimDoDia: string, extremos: boolean, oposto?: boolean }[] }[],
+ *                              // porDia: quantos tempos convém ter em cada dia (temposPorDia, em problema.js)
  *   livre: number[][],        // livre[professor][dia] (0 a 5)
  *   fixas: number[][],        // fixas[turma][lugar]: a aula não sai dali
  *   base: number[][] | null,  // horário de partida (obrigatório com aulas fixas ou ao ajustar)
  *   ajustar: boolean,         // mexer no menor número de aulas possível, a partir da base
  *   pesos: { par: number, dia: number, quebra: number, furo: number, aluno: number }, passos: number, semente: number }} p
- * @returns {number[][]}  grelha[turma][lugar] = índice da disciplina na turma, ou -1
+ * @returns {number[][]}  grelha[turma][lugar] = índice da disciplina na turma, ou -1 (66 lugares)
  */
 export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pesos: pedidos, passos, semente }) {
   const acaso = aleatorio(semente);
@@ -40,30 +43,38 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
   // Ao ajustar, mudar uma aula de lugar custa mais do que as preferências: só se mexe no que a regra nova obriga
   const MUDANCA = 60, FORCA = ajustar ? 0.25 : 1;
   const { par, dia, quebra, furo, aluno } = pedidos;
+  // Um tempo a mais ou a menos do que convém ao dia: os tempos vazios ficam no fim de sexta-feira
+  const BORLA = 40 * FORCA;
   const pesos = { par: par * FORCA, dia: dia * FORCA, quebra: quebra * FORCA, furo: furo * FORCA, aluno: aluno * FORCA };
   const nT = turmas.length;
   const nDias = turmas.map((t) => (t.sabado ? DIAS : DIAS - 1));
   // Ao sábado todos os turnos têm aulas de manhã: a mesma hora para todos
-  const hora = (t, l) => (l < 30 ? l + LUGARES * turmas[t].turno : l);
+  const opostos = turmas.map((t) => (t.turno === 0 ? 1 : 0));
+  const hora = (t, l) => (l < 30 ? l + LUGARES * turmas[t].turno : l < LUGARES ? l : l - LUGARES + LUGARES * opostos[t]);
+  const temOposto = turmas.map((t) => t.disciplinas.some((d) => d.oposto));
   const professor = (t, d) => (d < 0 ? -1 : turmas[t].disciplinas[d].professor);
   const ocupacao = Array.from({ length: nProfessores }, () => new Int8Array(LUGARES * TURNOS));
 
   const grelha = turmas.map((turma, t) => {
-    if (ajustar) return base[t].slice();
-    const g = Array(LUGARES).fill(-1);
-    const porColocar = [];
-    turma.disciplinas.forEach(({ carga }, d) => {
+    if (ajustar) return Array.from({ length: TODOS }, (_, l) => base[t][l] ?? -1);
+    const g = Array(TODOS).fill(-1);
+    const porColocar = [], porColocarFora = [];
+    turma.disciplinas.forEach(({ carga, oposto }, d) => {
       let falta = carga;
-      for (let l = 0; l < LUGARES; l += 1) if (fixas[t][l] && base[t][l] === d) { g[l] = d; falta -= 1; }
-      while (falta-- > 0) porColocar.push(d);
+      for (let l = 0; l < TODOS; l += 1) if (fixas[t][l] && base[t][l] === d) { g[l] = d; falta -= 1; }
+      while (falta-- > 0) (oposto ? porColocarFora : porColocar).push(d);
     });
-    const vagos = [];
-    for (let l = 0; l < nDias[t] * TEMPOS; l += 1) if (g[l] < 0 && !fixas[t][l]) vagos.push(l);
-    for (let i = vagos.length - 1; i > 0; i -= 1) {
-      const j = inteiro(i + 1);
-      const x = vagos[i]; vagos[i] = vagos[j]; vagos[j] = x;
-    }
-    porColocar.forEach((d, i) => { g[vagos[i]] = d; });
+    const colocar = (aulas, de, ate) => {
+      const vagos = [];
+      for (let l = de; l < ate; l += 1) if (g[l] < 0 && !fixas[t][l]) vagos.push(l);
+      for (let i = vagos.length - 1; i > 0; i -= 1) {
+        const j = inteiro(i + 1);
+        const x = vagos[i]; vagos[i] = vagos[j]; vagos[j] = x;
+      }
+      aulas.forEach((d, i) => { g[vagos[i]] = d; });
+    };
+    colocar(porColocar, 0, nDias[t] * TEMPOS);
+    if (porColocarFora.length) colocar(porColocarFora, LUGARES, TODOS);
     return g;
   });
   grelha.forEach((g, t) => g.forEach((d, l) => { if (d >= 0) ocupacao[professor(t, d)][hora(t, l)] += 1; }));
@@ -101,17 +112,20 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
   const sos = new Int8Array(nMax), dia1 = new Int8Array(nMax);
   function custoTurma(t) {
     const g = grelha[t];
-    const { disciplinas, sabado } = turmas[t];
+    const { disciplinas, porDia } = turmas[t];
     let z = 0;
+    // No período oposto: qualquer tempo serve, de preferência perto do turno da turma, para não vir à escola duas vezes
+    const fora = (d, m) => { let n = 0; if (d < 5) for (let h = 0; h < TEMPOS; h += 1) if (g[LUGARES + d * TEMPOS + h] === m) n += 1; return n; };
     sos.fill(0); dia1.fill(-9);
     for (let d = 0; d < DIAS; d += 1) {
       const o = d * TEMPOS;
       let ultima = -1, n = 0, pesadas = 0;
       for (let h = 0; h < TEMPOS; h += 1) if (g[o + h] >= 0) { ultima = h; n += 1; }
-      if (!n) { if (d < 5 || sabado) z += 60; continue; }
+      z += BORLA * Math.abs(n - porDia[d]);
+      // Quando não dá para ser como convém, antes na quinta do que na segunda
+      if (d < 4) z += 0.1 * BORLA * (4 - d) * (TEMPOS - n);
+      if (!n) continue;
       z += DURO * (ultima + 1 - n);             // furos dos alunos
-      if (n < 4) z += 12 * (4 - n);             // dias muito curtos
-      if (n === TEMPOS && sabado) z += 6;       // com sábado, dias mais leves
       for (let h = 0; h <= ultima; h += 1) {
         const m = g[o + h];
         if (m < 0) { pesadas = 0; continue; }
@@ -131,8 +145,19 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
         else if (!antes) { if (d - dia1[m] === 1) z += 2 * pesos.aluno; dia1[m] = d; } // a mesma disciplina em dias seguidos
       }
     }
+    for (let l = LUGARES; l < TODOS; l += 1) {
+      const m = g[l];
+      if (m < 0) continue;
+      const h = l % TEMPOS;
+      if (!((h > 0 && g[l - 1] === m) || (h < TEMPOS - 1 && g[l + 1] === m))) sos[m] += 1;
+      z += 2 * (turmas[t].turno === 1 ? TEMPOS - 1 - h : h);
+      const d = Math.floor((l - LUGARES) / TEMPOS);
+      let noTurno = 0;
+      for (let j = 0; j < TEMPOS; j += 1) if (g[d * TEMPOS + j] === m) noTurno += 1;
+      if (noTurno + fora(d, m) > 2) z += DURO;
+    }
     for (let m = 0; m < disciplinas.length; m += 1) z += pesos.par * Math.max(0, sos[m] - disciplinas[m].carga % 2);
-    if (ajustar) for (let l = 0; l < LUGARES; l += 1) if (g[l] !== base[t][l]) z += MUDANCA;
+    if (ajustar) for (let l = 0; l < TODOS; l += 1) if (g[l] !== (base[t][l] ?? -1)) z += MUDANCA;
     return z;
   }
 
@@ -169,7 +194,10 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
     const T = T0 * Math.pow(T1 / T0, i / passos);
     const t = inteiro(nT);
     nTroca = 0; nMexidos = 0; volta += 1;
-    const da = inteiro(nDias[t]) * TEMPOS, db = inteiro(nDias[t]) * TEMPOS;
+    // Uma em cada oito trocas é no período oposto, se a turma lá tiver aulas; nunca se troca de um período para o outro
+    const la0 = temOposto[t] && acaso() < 0.125 ? LUGARES : 0;
+    const quantos = la0 ? 5 : nDias[t];
+    const da = la0 + inteiro(quantos) * TEMPOS, db = la0 + inteiro(quantos) * TEMPOS;
     const sorte = acaso();
     let pode = true;
     if (sorte < 0.45) {

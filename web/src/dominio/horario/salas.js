@@ -1,10 +1,11 @@
 // Duas turmas na mesma sala à mesma hora (RF122). Acontece sobretudo ao sábado: as turmas da noite vêm de manhã, para
-// salas que outras turmas também usam. Só avisa: o horário grava-se na mesma.
-import { TEMPOS } from './problema.js';
+// salas que outras turmas também usam. Também com as aulas no período oposto (a Educação Física não conta: não é na sala).
+// Só avisa: o horário grava-se na mesma.
+import { diaDe, horaDe } from './problema.js';
 
 const chave = (sala) => (sala ?? '').trim().toLowerCase();
-/** Os momentos em que a turma tem aulas: ao sábado, todos os turnos são de manhã. */
-const momentos = (turma, lugares) => lugares.flatMap((d, l) => (d < 0 ? [] : [`${l < 30 ? turma.turno : 0}:${l}`]));
+/** As horas em que a turma tem aulas na sala. */
+const momentos = (turma, lugares) => lugares.flatMap((d, l) => (d < 0 || turma.disciplinas?.[d]?.oposto ? [] : [horaDe(turma, l)]));
 
 /**
  * @param {{ turmas: { designacao: string, turno: number, sala?: string }[] }} problema
@@ -22,7 +23,7 @@ export function choquesDeSala({ turmas }, grelha) {
   const choques = new Map();
   for (const [k, quem] of ocupacao) {
     if (quem.length < 2) continue;
-    const dia = Math.floor(Number(k.split(':').at(-1)) / TEMPOS);
+    const dia = diaDe(Number(k.split('|').at(-1)));
     // Uma linha por par de turmas: com três na mesma sala, cada par resolve-se à parte
     quem.forEach((a, n) => quem.slice(n + 1).forEach((b) => {
       const par = [a, b].sort((x, y) => turmas[x].turno - turmas[y].turno || x - y);
@@ -46,4 +47,4 @@ export function salasLivres({ turmas }, grelha, indice) {
 }
 
 /** As turmas com aulas ao sábado sem sala indicada: não se pode saber se chocam. */
-export const semSalaAoSabado = ({ turmas }, grelha) => turmas.flatMap((t, i) => (!chave(t.sala) && grelha[i].slice(30).some((d) => d >= 0) ? [i] : []));
+export const semSalaAoSabado = ({ turmas }, grelha) => turmas.flatMap((t, i) => (!chave(t.sala) && grelha[i].slice(30, 36).some((d) => d >= 0) ? [i] : []));

@@ -1,5 +1,5 @@
 // Quem pode substituir um professor que falta (RF123). Sai só do horário: não grava nada.
-import { TEMPOS } from './problema.js';
+import { LUGARES, TEMPOS, turnoOposto } from './problema.js';
 
 const SABADO = 5;
 
@@ -20,14 +20,17 @@ export function substituicoes({ turmas, professores, livre }, grelha, { dia, aus
   const ensina = professores.map(() => new Set());
   const aulas = [];
   turmas.forEach((t, i) => {
-    const turno = dia === SABADO ? 0 : t.turno;                // ao sábado todos têm aulas de manhã
     t.disciplinas.forEach((d) => ensina[d.professor].add(d.nome));
-    for (let h = 0; h < TEMPOS; h += 1) {
-      const d = t.disciplinas[grelha[i][dia * TEMPOS + h]];
-      if (!d) continue;
-      ocupados.add(`${d.professor}:${turno}:${h}`);
-      presentes.add(`${d.professor}:${turno}`);
-      if (faltam.has(d.professor)) aulas.push({ turno, h, t, d });
+    // Ao sábado todos têm aulas de manhã; nos outros dias, a turma também pode ter aulas no período oposto
+    const periodos = dia === SABADO ? [[0, 0]] : [[t.turno, 0], [turnoOposto(t.turno), LUGARES]];
+    for (const [turno, desde] of periodos) {
+      for (let h = 0; h < TEMPOS; h += 1) {
+        const d = t.disciplinas[grelha[i][desde + dia * TEMPOS + h]];
+        if (!d) continue;
+        ocupados.add(`${d.professor}:${turno}:${h}`);
+        presentes.add(`${d.professor}:${turno}`);
+        if (faltam.has(d.professor)) aulas.push({ turno, h, t, d });
+      }
     }
   });
   const pontos = (l) => (l.naEscola ? 4 : 0) + (l.mesmaDisciplina ? 2 : 0) + (l.daTurma ? 1 : 0);
@@ -39,6 +42,6 @@ export function substituicoes({ turmas, professores, livre }, grelha, { dia, aus
     }])).sort((a, b) => pontos(b) - pontos(a) || vezes[a.professor] - vezes[b.professor] || professores[a.professor].nome.localeCompare(professores[b.professor].nome, 'pt'));
     const sugestao = livres.find((l) => !sugeridos.has(`${l.professor}:${turno}:${h}`))?.professor ?? -1;
     if (sugestao >= 0) { sugeridos.add(`${sugestao}:${turno}:${h}`); vezes[sugestao] += 1; }
-    return { chave: `${t.id}:${h}`, turno, tempo: h + 1, turma: t.designacao, disciplina: d.nome, ausente: d.professor, livres, sugestao };
+    return { chave: `${t.id}:${turno}:${h}`, turno, tempo: h + 1, turma: t.designacao, disciplina: d.nome, ausente: d.professor, livres, sugestao };
   });
 }

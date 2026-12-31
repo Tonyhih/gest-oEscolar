@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolver } from '@/dominio/horario/resolver.js';
 import { criarGerador, passosPara } from '@/dominio/horario/gerador.js';
-import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor } from '@/dominio/horario/problema.js';
+import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
 // Horário automático (RF119): o gerador, a verificação e o formato que a API aceita (as regras são as da própria API)
@@ -13,7 +13,7 @@ function escola(turnos, grupos = 4) {
     disciplinas: DISC.map(([nome, carga], d) => ({ id: `d${d}`, nome, sigla: nome.slice(0, 3), carga, professor: `p${d}-${Math.floor(t / grupos)}`, ...RegrasHorario.daDisciplina(nome) })) }));
   return { turmas, professores };
 }
-const vazio = (n) => Array.from({ length: n }, () => Array(36).fill(0));
+const vazio = (n) => Array.from({ length: n }, () => Array(66).fill(0));
 const correr = (p, extra = {}) => resolver({ nProfessores: p.professores.length, turmas: p.turmas, livre: p.livre, fixas: vazio(p.turmas.length),
   base: null, ajustar: false, pesos: PROPOSTAS[0].pesos, passos: passosPara(p.turmas.length), semente: 7, ...extra });
 /** Passa pelas regras da API, com o mesmo formato do PUT. */
@@ -83,6 +83,80 @@ describe('gerador do horário', { timeout: 60000 }, () => {
     expect(aulasMudadas(base, g)).toBeLessThan(60);
     // Gerar de novo também respeita as fixas
     expect(correr(p, { base, fixas, semente: 99 })[5][0]).toBe(base[5][0]);
+  });
+});
+
+describe('borlas no fim de sexta-feira', { timeout: 60000 }, () => {
+  it('os tempos que sobram ficam na sexta; com sábado, também no sábado; só depois se encurtam os outros dias', () => {
+    expect(temposPorDia(30, false)).toEqual([6, 6, 6, 6, 6, 0]);
+    expect(temposPorDia(28, false)).toEqual([6, 6, 6, 6, 4, 0]);
+    expect(temposPorDia(24, false)).toEqual([6, 6, 5, 4, 3, 0]);
+    expect(temposPorDia(32, true)).toEqual([6, 6, 6, 6, 3, 5]);
+    expect(temposPorDia(30, true)).toEqual([6, 6, 6, 6, 3, 3]);
+    expect(temposPorDia(7, false)).toEqual([4, 3, 0, 0, 0, 0]); // poucas aulas: a turma vem em menos dias
+    expect(temposPorDia(0, true)).toEqual([0, 0, 0, 0, 0, 0]);
+    for (const sabado of [false, true]) for (let n = 0; n <= (sabado ? 36 : 30); n += 1) expect(temposPorDia(n, sabado).reduce((a, b) => a + b, 0)).toBe(n);
+  });
+
+  it('com 28 tempos, todas as propostas deixam segunda a quinta cheias', () => {
+    const d = escola(['manha', 'manha']);
+    for (const t of d.turmas) t.disciplinas = t.disciplinas.filter((x) => x.nome !== 'Educação Física');
+    const p = montarProblema(d, { aulasAoSabado: false, indisponivel: {} });
+    for (const { nome, pesos } of PROPOSTAS) expect([nome, avaliar(p, correr(p, { pesos })).vaziosCedo]).toEqual([nome, 0]);
+  });
+});
+
+describe('Educação Física no período oposto (RF126)', { timeout: 60000 }, () => {
+  const comEF = (turnos) => {
+    const d = escola(turnos);
+    for (const t of d.turmas) t.disciplinas = t.disciplinas.map((x) => ({ ...x, ...RegrasHorario.daDisciplina(x.nome, 'i_ciclo') }));
+    return d;
+  };
+
+  it('manhã vai para a tarde, tarde e noite vão para a manhã; dois tempos seguidos, sem choques entre turnos', () => {
+    const d = comEF(['manha', 'tarde', 'noite']);
+    const p = montarProblema(d, { aulasAoSabado: false, indisponivel: {} });
+    const g = correr(p);
+    expect(avaliar(p, g)).toMatchObject({ valido: true, choques: 0, foraDoPeriodo: 0, isolados: 0 });
+    const ef = p.turmas[0].disciplinas.findIndex((x) => x.oposto);
+    expect(g.map((x) => x.flatMap((k, l) => (k === ef ? [l >= 36] : [])))).toEqual([[true, true], [true, true], [true, true]]);
+    expect(g.map((x) => x.slice(36).filter((k) => k >= 0).length)).toEqual([2, 2, 2]); // mais nenhuma lá vai sozinha
+    expect(() => aceitePelaApi(d, p, g)).not.toThrow();
+    // O mesmo professor dá as três: na semana dele, uma aula à tarde e duas de manhã
+    expect(semanaDoProfessor(p, g, p.turmas[0].disciplinas[ef].professor).map((b) => [b.turno, b.lugares.filter(Boolean).length])).toEqual([[0, 4], [1, 2]]);
+  });
+
+  it('uma aula posta à mão no período oposto não sai de lá ao gerar de novo, e o resto da semana encolhe na sexta', async () => {
+    const d = comEF(['manha']);
+    const p = montarProblema(d, { aulasAoSabado: false, indisponivel: {} });
+    const base = correr(p);
+    const lp = p.turmas[0].disciplinas.findIndex((x) => x.nome === 'Língua Portuguesa');
+    const de = base[0].indexOf(lp);
+    base[0][de] = -1;
+    base[0][64] = lp;
+    const fixas = vazio(1);
+    fixas[0][64] = 1;
+    const gerador = criarGerador({ criar: () => ({ terminate() {}, postMessage(x) { setTimeout(() => this.onmessage({ data: resolver(x) })); } }) });
+    const g = await gerador.gerar(p, { pesos: PROPOSTAS[0].pesos, fixas, base });
+    expect(g[0][64]).toBe(lp);
+    expect(avaliar(p, g)).toMatchObject({ valido: true, porCumprir: 0 });
+    expect(g[0].slice(0, 36).filter((k) => k >= 0)).toHaveLength(27);
+    // O professor deixa de poder nesse dia: diz qual é a aula
+    expect(diagnosticar(montarProblema(d, { aulasAoSabado: false, indisponivel: { 'p3-0': [5] } }), g)[0]).toMatch(/Língua Portuguesa no período oposto, na sexta/);
+  });
+});
+
+describe('duas fichas com o mesmo nome', { timeout: 60000 }, () => {
+  it('nunca dão aulas à mesma hora, mesmo em turmas diferentes', () => {
+    const d = escola(['manha', 'manha'], 1); // cada turma com os seus professores
+    d.professores.find((p) => p.id === 'p0-1').nome = 'Ana Tavares';
+    d.professores.find((p) => p.id === 'p3-0').nome = ' ana  TAVARES';
+    const p = montarProblema(d, { aulasAoSabado: false, indisponivel: { 'p0-1': [1] } });
+    expect(p.homonimos).toEqual([{ nome: 'Ana Tavares', fichas: 2 }]);
+    const g = correr(p);
+    expect(avaliar(p, g).valido).toBe(true);
+    expect(() => RegrasHorario.exigirValido({ turmas: d.turmas, professores: d.professores, horarios: horariosDaGrelha(p, g), aulasAoSabado: false,
+      indisponiveis: new Map([['p3-0', new Set([1])]]) })).not.toThrow();
   });
 });
 

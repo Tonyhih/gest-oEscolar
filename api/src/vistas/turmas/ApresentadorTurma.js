@@ -13,7 +13,7 @@ export const ApresentadorTurma = {
     const regime = regimeDaTurma(t);
     const {
       designacaoCurta, cursoSigla, escalaMaxima, notaMinimaAprovacao, minimoNegativa, maxNegativas,
-      classeDeExame, avaliacaoQualitativa, apenasEstagio, pesosAc, ramo, classeOrdem, classeCodigo, escolaId, ...turma
+      classeDeExame, avaliacaoQualitativa, apenasEstagio, pesosAc, ramo, classeOrdem, classeCiclo, classeCodigo, escolaId, ...turma
     } = camel(t);
     return {
       ...turma,
