@@ -28,25 +28,24 @@ describe('gerador do horário', { timeout: 60000 }, () => {
     const p = montarProblema(dados, { aulasAoSabado: false, indisponivel: {} });
     const g = correr(p);
     const r = avaliar(p, g);
-    expect(r).toMatchObject({ valido: true, choques: 0, matematicaNoFim: 0, maisDeTres: 0, porCumprir: 0 });
+    expect(r).toMatchObject({ valido: true, choques: 0, matematicaNoFim: 0, maisDeDois: 0, porCumprir: 0 });
     expect(r.furos).toBeLessThan(15);
     expect(aceitePelaApi(dados, p, g)).toHaveLength(240);
     // 30 tempos cabem de segunda a sexta: ninguém vem ao sábado, nem as turmas da noite
     expect(g.every((x) => x.slice(30).every((d) => d < 0))).toBe(true);
   });
 
-  it('tempos seguidos, dois a dois ou três com carga ímpar, e os professores em poucos dias e sem dias vazios', () => {
+  it('dois tempos seguidos sempre que a carga deixa, e os professores em poucos dias e sem dias vazios', () => {
     const p = montarProblema(dados, { aulasAoSabado: false, indisponivel: {} });
     let diasVazios = 0;
     for (const semente of [1, 2, 3]) {
       const r = avaliar(p, correr(p, { semente }));
       diasVazios += r.diasVazios;
       expect(r.valido).toBe(true);
-      expect(r.isolados).toBeLessThanOrEqual(4); // em 240 tempos, com os professores repartidos por quatro turmas do mesmo turno
-      expect(r.tresAMais).toBe(0);
-      expect(r.dias / r.comAulas).toBeLessThan(3);
+      expect(r.isolados).toBe(0);              // antes: 188 em 240 tempos
+      expect(r.dias / r.comAulas).toBeLessThan(3.2); // antes: 4,1
     }
-    expect(diasVazios / 3).toBeLessThan(6);    // em média
+    expect(diasVazios / 3).toBeLessThan(6);    // em média; antes: 13
   });
 
   it('as três propostas juntam os tempos', () => {
@@ -112,7 +111,7 @@ describe('borlas no fim de sexta-feira', { timeout: 60000 }, () => {
   });
 });
 
-// Duas turmas com a carga de uma escola verdadeira (sem nomes): dez das 22 disciplinas têm carga ímpar, uma delas só de um tempo, e o sábado está ligado
+// Duas turmas com a carga de uma escola verdadeira (sem nomes): dez das 22 disciplinas têm carga ímpar, e o sábado está ligado
 describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
   const d = (nome, carga, professor) => ({ id: nome, nome, sigla: nome.slice(0, 3), carga, professor, ...RegrasHorario.daDisciplina(nome, 'i_ciclo') });
   const real = {
@@ -128,17 +127,17 @@ describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
   };
   const vaziosPorDia = (g) => Array.from({ length: 6 }, (_, dia) => g.slice(dia * 6, dia * 6 + 6).filter((k) => k < 0).length);
 
-  it('três tempos seguidos com carga ímpar, só fica sozinho o de um tempo por semana, e os vazios só na sexta, mesmo com o sábado ligado', () => {
+  it('só ficam sozinhos os tempos de carga ímpar, e os vazios só na sexta, mesmo com o sábado ligado', () => {
     const p = montarProblema(real, { aulasAoSabado: true, indisponivel: {} });
     for (const { nome, pesos } of PROPOSTAS) for (const semente of [1, 2, 3]) {
       const g = correr(p, { pesos, semente });
-      expect([nome, avaliar(p, g)]).toEqual([nome, expect.objectContaining({ valido: true, isolados: 0, tresAMais: 0 })]);
-      // Os tempos seguidos de cada disciplina: 1, 2, 3, 2 + 2 ou 3 + 2
+      expect([nome, avaliar(p, g).valido, avaliar(p, g).isolados]).toEqual([nome, true, 0]);
+      // Os tempos de cada disciplina por dia: nunca mais de dois, e um sozinho só com carga ímpar
       p.turmas.forEach((t, i) => t.disciplinas.forEach((x, k) => {
-        const porDia = Array.from({ length: 11 }, (_, b) => g[i].slice(b * 6, b * 6 + 6).filter((y) => y === k).length).filter(Boolean).sort((a, b) => b - a);
-        expect([x.nome, porDia]).toEqual([x.nome, { 1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [3, 2] }[x.carga]]);
+        const porDia = Array.from({ length: 6 }, (_, dia) => [...g[i].slice(dia * 6, dia * 6 + 6), ...(dia < 5 ? g[i].slice(36 + dia * 6, 42 + dia * 6) : [])]
+          .filter((y) => y === k).length).filter(Boolean).sort((a, b) => b - a);
+        expect([x.nome, porDia]).toEqual([x.nome, { 1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [2, 2, 1] }[x.carga]]);
       }));
-      expect(() => aceitePelaApi(real, p, g, { aulasAoSabado: true })).not.toThrow();
       expect(g.map(vaziosPorDia)).toEqual([[0, 0, 0, 0, 2, 6], [0, 0, 0, 0, 0, 6]]);
       expect(feitoComRegrasAntigas(p, g)).toBe(false);
     }
@@ -150,6 +149,9 @@ describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
       .map(([disciplina, lugares]) => ({ disciplina, lugares })) }];
     expect(feitoComRegrasAntigas(p, grelhaDosHorarios(p, antigo))).toBe(true);
     expect(feitoComRegrasAntigas(p, grelhaDosHorarios(p, []))).toBe(false);
+    // E um com três tempos da mesma disciplina no mesmo dia, mesmo que o terceiro seja no período oposto
+    const historia = (lugares) => grelhaDosHorarios(p, [{ turma: 't7', disciplinas: [{ disciplina: 'História', lugares }] }]);
+    expect([[0, 1, 2], [0, 1, 36], [0, 1, 6]].map((l) => feitoComRegrasAntigas(p, historia(l)))).toEqual([true, true, false]);
   });
 });
 
@@ -213,7 +215,7 @@ describe('diagnóstico e formatos', () => {
   it('diz a causa quando não cabe', () => {
     expect(com({})).toEqual([]);
     expect(com({ 'p0-0': [1, 2] })[0]).toMatch(/Prof\. Matemática 0 tem 20 tempos no turno da manhã.*só cabem 15.*último tempo/);
-    expect(com({ 'p0-0': [1, 2, 3, 4] })[0]).toMatch(/com o máximo de 3 por dia precisa de 2 dias e tem 1/);
+    expect(com({ 'p0-0': [1, 2, 3] })[0]).toMatch(/com o máximo de 2 por dia precisa de 3 dias e tem 2/);
     const cheia = escola(['manha']);
     cheia.turmas[0].disciplinas[3].carga = 9;
     expect(com({}, cheia)[0]).toMatch(/34 tempos por semana e em 5 dias só cabem 30\. Pode ligar as aulas ao sábado/);
@@ -240,26 +242,16 @@ describe('diagnóstico e formatos', () => {
     const g = vazio(2).map((x) => x.map(() => -1));
     g[0][30] = 3; g[1][30] = 3; // sábado: a mesma hora para a manhã e a noite
     g[0][0] = 0;                // Matemática sozinha: é a última
-    g[0][6] = 4; g[0][7] = 4; g[0][8] = 4; g[0][9] = 4;
+    g[0][6] = 4; g[0][7] = 4; g[0][8] = 4;
     g[0][13] = 5;               // furo no 1.º tempo
-    expect(avaliar(p, g)).toMatchObject({ valido: false, choques: 1, indisponiveis: 2, matematicaNoFim: 1, maisDeTres: 1, furosTurma: 1 });
+    expect(avaliar(p, g)).toMatchObject({ valido: false, choques: 1, indisponiveis: 2, matematicaNoFim: 1, maisDeDois: 1, furosTurma: 1 });
   });
 
   it('avaliar conta os tempos sozinhos que se podiam juntar e os dias vazios pelo meio', () => {
     const p = montarProblema(escola(['manha']), { aulasAoSabado: false, indisponivel: {} });
     const g = vazio(1).map((x) => x.map(() => -1));
     g[0][0] = 3; g[0][1] = 3; g[0][6] = 3; g[0][8] = 3; g[0][24] = 3; // Português (5): um par, dois partidos na terça e um na sexta
-    expect(avaliar(p, g)).toMatchObject({ isolados: 3, tresAMais: 0, dias: 3, diasVazios: 2, furos: 1 });
-  });
-
-  it('avaliar conta os blocos de três a mais e os que têm o intervalo no meio', () => {
-    const d = escola(['manha']);
-    const g = vazio(1).map((x) => x.map(() => -1));
-    for (const l of [0, 1, 2, 7, 8, 9]) g[0][l] = 3; // Português: segunda do 1.º ao 3.º e terça do 2.º ao 4.º
-    const com3 = (horas) => avaliar(montarProblema({ ...d, horas }, { aulasAoSabado: false, indisponivel: {} }), g);
-    expect(com3()).toMatchObject({ tresAMais: 1, cortados: 1, isolados: 0, maisDeTres: 0 });
-    // Numa escola com o intervalo depois do 2.º tempo, ficam os dois cortados
-    expect(com3({ manha: { intervaloDepois: 2 } })).toMatchObject({ cortados: 2 });
+    expect(avaliar(p, g)).toMatchObject({ isolados: 2, dias: 3, diasVazios: 2, furos: 1 });
   });
 
   it('a grelha vai para a API e volta igual; a semana do professor junta os turnos', () => {

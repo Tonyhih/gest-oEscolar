@@ -41,6 +41,8 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   let ronda = 0;
 
   const problema = computed(() => (dados.value ? montarProblema(dados.value, { aulasAoSabado: aulasAoSabado.value, indisponivel: indisponivel.value }) : null));
+  /** O que o horário gravado tinha de errado, para dizer porque é que a página mostra outro. */
+  const defeito = computed(() => (antiga.value && avaliar(problema.value, antiga.value).maisDeDois ? 'mais de 2 tempos da mesma disciplina no mesmo dia' : 'os tempos separados'));
   const avaliacao = computed(() => (grelha.value ? avaliar(problema.value, grelha.value) : null));
   const nFixas = computed(() => fixas.value.reduce((n, l) => n + l.filter(Boolean).length, 0));
   /** O que falta acertar depois de mudar aulas à mão, para se poder gravar. */
@@ -284,6 +286,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque,
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, defeito, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque,
     carregar, verGravado, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, corpo };
 }
