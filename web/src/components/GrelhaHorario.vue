@@ -198,7 +198,7 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
 
 <template>
   <section ref="raiz" class="quadro" aria-label="Horários">
-    <header class="mao" role="status" aria-live="polite" data-mao>
+    <header class="mao" :class="{ activa: pegada || escolha }" role="status" aria-live="polite" data-mao>
       <template v-if="pegada">
         <span class="texto"><strong>{{ pegada.nome }}.</strong> {{ dica || 'Escolha o lugar novo.' }}</span>
         <span class="botoes">
@@ -275,6 +275,8 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
   display: flex; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; height: 4rem; padding: 0.5rem 1rem; overflow-y: auto;
   border-radius: 0.7rem 0.7rem 0 0; background: var(--ge-azul-profundo, #0b2d5b); color: #fff; font-size: 0.875rem;
 }
+/* Com uma aula na mão ou a escolher uma disciplina, fica à vista mesmo com a tabela a meio do ecrã */
+.mao.activa { position: sticky; top: 0; z-index: 4; }
 .mao h2 { margin: 0; font-size: 1.5rem; font-weight: 700; color: inherit; }
 .mao h2 small { margin-left: 0.5rem; font-size: 1rem; font-weight: 400; color: inherit; opacity: 0.9; }
 .botoes { display: flex; align-items: center; gap: 0.5rem; }
@@ -309,6 +311,7 @@ td.perto > .aula strong, td.perto > .aula small, td > .aula.pegada strong, td > 
 td:has(> .aula.pegada) { z-index: 3; }
 td > .aula.pegada { transform: scale(1.12); }
 .arrasta td > .aula.pegada { transform: none; }
+td > .aula.vazia { transform: none; }
 .aula.vazia { background: none; border: 1px dashed var(--bs-border-color); color: var(--bs-secondary-color); }
 .aula.mais { cursor: pointer; padding: 0; text-align: center; font-size: 1rem; }
 .aula.mais:hover, .aula.mais.escolhida { border-style: solid; border-color: var(--bs-primary); color: var(--bs-primary); background: var(--bs-primary-bg-subtle); }
@@ -326,6 +329,7 @@ td > .aula.pegada { transform: scale(1.12); }
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.35);
 }
 @media (max-width: 767.98px) {
+  .mao.activa { top: 5.1rem; } /* por baixo da barra da aplicação */
   .mao { height: 6.75rem; padding: 0.5rem 0.75rem; flex-direction: column; justify-content: center; align-items: flex-start; }
   .escolha { flex-direction: column; align-items: flex-start; justify-content: center; }
   .mao h2 { font-size: 1.25rem; }
