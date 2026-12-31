@@ -49,7 +49,7 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
   // Um tempo a mais ou a menos do que convém ao dia: os tempos vazios ficam no fim de sexta-feira, depois no de quinta. Vale
   // mais do que os dias dos professores, e o dobro de segunda a quarta e ao sábado
   const BORLA = 40 * FORCA;
-  // Três tempos seguidos com o intervalo grande no meio: evita-se, mas não à custa dos dias dos professores
+  // Três tempos seguidos com o intervalo grande no meio: evita-se, mas partir o bloco é pior
   const CORTE = 40 * FORCA;
   const pesos = { par: par * FORCA, dia: dia * FORCA, quebra: quebra * FORCA, furo: furo * FORCA, aluno: aluno * FORCA };
   const nT = turmas.length;
