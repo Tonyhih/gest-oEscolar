@@ -166,7 +166,27 @@ function mexer(e) {
   }
   gesto.mexeu = true;
   fantasma.value = { x: e.clientX, y: e.clientY };
-  alvo.value = document.elementFromPoint?.(e.clientX, e.clientY)?.closest('[data-chave]')?.dataset.chave ?? '';
+  procurarAlvo();
+  if (!rolar) rolar = requestAnimationFrame(deslizar);
+}
+function procurarAlvo() {
+  alvo.value = document.elementFromPoint?.(fantasma.value.x, fantasma.value.y)?.closest('[data-chave]')?.dataset.chave ?? '';
+}
+// Com a aula junto à borda do ecrã, a página desliza até ao fim da tabela: o lugar novo pode estar fora do ecrã ou por baixo do cabeçalho
+const BORDA = 48, PASSO = 12;
+let rolar = 0;
+function deslizar() {
+  rolar = 0;
+  if (!fantasma.value || !raiz.value) return;
+  const { y } = fantasma.value;
+  const quadro = raiz.value.getBoundingClientRect(), mao = raiz.value.firstElementChild.getBoundingClientRect();
+  let passo = 0;
+  if (mao.top > quadro.top + 2 && y < mao.bottom + BORDA) passo = -Math.min(PASSO, mao.top - quadro.top);
+  else if (quadro.bottom > window.innerHeight && y > window.innerHeight - BORDA) passo = Math.min(PASSO, quadro.bottom - window.innerHeight);
+  if (!passo) return;
+  window.scrollBy({ top: passo, behavior: 'instant' });
+  procurarAlvo();
+  rolar = requestAnimationFrame(deslizar);
 }
 function soltar(e) {
   if (!gesto || e.pointerId !== gesto.id) return;
@@ -185,6 +205,8 @@ function soltar(e) {
 function desistir() { fim(); largar(); }
 function fim() {
   clearTimeout(gesto?.espera);
+  cancelAnimationFrame(rolar);
+  rolar = 0;
   gesto = null;
   window.removeEventListener('pointermove', mexer);
   window.removeEventListener('pointerup', soltar);

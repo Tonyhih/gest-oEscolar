@@ -40,6 +40,9 @@ async function abrir(p) {
   await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
 }
 
+/** Põe a aula a meio do ecrã, sem o deslizar suave do Bootstrap. */
+const aMeio = (p, chave) => aula(p, chave).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
 /** Procura uma aula e um lugar ocupado do estado pedido («pode» ou «nao»), tocando nas aulas uma a uma. */
 async function procurar(p, estado, exigido = true) {
   const chaves = await p.locator('button.aula:not(.mais)').evaluateAll((l) => l.map((b) => b.dataset.chave));
@@ -49,7 +52,13 @@ async function procurar(p, estado, exigido = true) {
     const para = await p.locator(`button.aula.${estado}:not(.vazia)`).evaluateAll((l, meu) => l
       .filter((b) => b.querySelector('strong').textContent !== document.querySelector(`[data-chave="${meu}"] strong`).textContent).map((b) => b.dataset.chave), de);
     await p.locator('[data-largar]').click();
-    if (para.length) return { de, para: para[0] };
+    if (para.length) {
+      // O lugar mais perto, com os dois à vista: com o período oposto, a tabela pode ser mais alta do que o ecrã
+      const a = await centro(p, de);
+      const longe = [];
+      for (const chave of para) { const b = await centro(p, chave); longe.push([Math.hypot(b.x - a.x, b.y - a.y), chave]); }
+      return { de, para: longe.sort((x, y) => x[0] - y[0])[0][1] };
+    }
   }
   exigir(!exigido, `Nenhuma aula com um lugar «${estado}»`);
   return null;
@@ -61,7 +70,7 @@ async function comRato(browser) {
   await entrar(p);
   await abrir(p);
   const arrastar = async (de, para) => {
-    await aula(p, de).scrollIntoViewIfNeeded();
+    await aMeio(p, de);
     const [a, b] = [await centro(p, de), await centro(p, para)];
     await p.mouse.move(a.x, a.y);
     await p.mouse.down();
@@ -88,6 +97,21 @@ async function comRato(browser) {
   }
   const { de, para } = await procurar(p, 'pode');
   const [a, b] = [await nome(p, de), await nome(p, para)];
+
+  // Num ecrã baixo, levar a aula à borda de baixo desliza a página até ao resto da tabela
+  await p.setViewportSize({ width: 1280, height: 420 });
+  await p.locator('.mao').evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  {
+    const primeira = await p.locator('button.aula:not(.mais)').first().boundingBox();
+    await p.mouse.move(primeira.x + 20, primeira.y + 20);
+    await p.mouse.down();
+    await p.mouse.move(primeira.x + 40, 410, { steps: 4 });
+    await p.waitForFunction(() => document.querySelector('.quadro').getBoundingClientRect().bottom <= window.innerHeight + 1, null, { timeout: 5000 });
+    exigir(await p.locator('.mao').evaluate((e) => e.getBoundingClientRect().top >= -1), 'O cabeçalho com o motivo saiu do ecrã ao arrastar');
+    await p.keyboard.press('Escape');
+    await p.mouse.up();
+  }
+  await p.setViewportSize({ width: 1280, height: 1100 });
   await arrastar(de, para);
   await p.locator('[data-mudanca]').waitFor();
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'As duas aulas não trocaram');
@@ -147,7 +171,7 @@ async function comDedo(browser) {
   const cdp = await ctx.newCDPSession(p);
   const toque = (type, ponto) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ponto ? [ponto] : [] });
   const { de, para } = await procurar(p, 'pode');
-  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await aMeio(p, de);
   const [a, b] = [await nome(p, de), await nome(p, para)];
 
   // Deslizar logo: a página mexe-se e o horário fica como estava
@@ -160,7 +184,7 @@ async function comDedo(browser) {
   exigir((await p.evaluate(() => window.scrollY)) !== y0, 'Deslizar por cima da tabela deixou de mexer a página');
   exigir((await nome(p, de)) === a, 'Deslizar a página mudou uma aula');
 
-  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await aMeio(p, de);
   await p.waitForTimeout(200);
   c = await centro(p, de);
   const d = await centro(p, para);
@@ -186,10 +210,10 @@ async function noIphone(browser) {
   await abrir(p);
   const { de, para } = await procurar(p, 'pode');
   const [a, b] = [await nome(p, de), await nome(p, para)];
-  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await aMeio(p, de);
   await aula(p, de).tap();
   // O lugar novo fica à vista antes de medir: com o período oposto, a tabela é mais alta do que o ecrã, e o Playwright deslizava
-  await aula(p, para).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await aMeio(p, para);
   const topo = (await p.locator('.grelha-horario').boundingBox()).y;
   await aula(p, para).tap();
   await p.locator('[data-mudanca]').waitFor();
