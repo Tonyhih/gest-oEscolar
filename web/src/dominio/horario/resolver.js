@@ -39,11 +39,12 @@ function aleatorio(semente) {
 export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pesos: pedidos, passos, semente }) {
   const acaso = aleatorio(semente);
   const inteiro = (n) => Math.floor(acaso() * n);
-  const DURO = ajustar ? 1000 : 250; // ao ajustar, tem de valer mais do que muitas mudanças juntas
+  const DURO = ajustar ? 1000 : 400; // ao ajustar, tem de valer mais do que muitas mudanças juntas
   // Ao ajustar, mudar uma aula de lugar custa mais do que as preferências: só se mexe no que a regra nova obriga
   const MUDANCA = 60, FORCA = ajustar ? 0.25 : 1;
   const { par, dia, quebra, furo, aluno } = pedidos;
-  // Um tempo a mais ou a menos do que convém ao dia: os tempos vazios ficam no fim de sexta-feira
+  // Um tempo a mais ou a menos do que convém ao dia: os tempos vazios ficam no fim de sexta-feira, depois no de quinta. Vale
+  // mais do que os dias dos professores, e o dobro de segunda a quarta e ao sábado
   const BORLA = 40 * FORCA;
   const pesos = { par: par * FORCA, dia: dia * FORCA, quebra: quebra * FORCA, furo: furo * FORCA, aluno: aluno * FORCA };
   const nT = turmas.length;
@@ -121,7 +122,7 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
       const o = d * TEMPOS;
       let ultima = -1, n = 0, pesadas = 0;
       for (let h = 0; h < TEMPOS; h += 1) if (g[o + h] >= 0) { ultima = h; n += 1; }
-      z += BORLA * Math.abs(n - porDia[d]);
+      z += (d === 3 || d === 4 ? BORLA : 2 * BORLA) * Math.abs(n - porDia[d]);
       // Quando não dá para ser como convém, antes na quinta do que na segunda
       if (d < 4) z += 0.1 * BORLA * (4 - d) * (TEMPOS - n);
       if (!n) continue;

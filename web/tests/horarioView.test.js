@@ -134,7 +134,12 @@ describe('página Horário (RF119)', () => {
     actualizarTurma.mockResolvedValue({ id: 'n' });
     const t = (id, nome, turnoT, sala, prof) => ({ id, designacao: nome, turno: turnoT, sala, disciplinas: ['x', 'y', 'z', 'k', 'l', 'm'].map((d, i) => disciplina(d, `Disciplina ${d}`, prof[i % prof.length])) });
     const p = (id) => ({ id, nome: id, indisponivel: [] });
-    const w = await abrir(dados({ aulasAoSabado: true, professores: ['a', 'b', 'c', 'd', 'e', 'f'].map(p),
+    // Um horário já gravado, com aulas ao sábado: o gerador só as põe lá quando não cabem de segunda a sexta
+    const horarios = ['m', 'v', 'n'].map((turma) => ({ turma, disciplinas: ['x', 'y', 'z', 'k', 'l', 'm'].map((id, i) => {
+      const par = [6, 7, 8, 15, 16, 17][i];
+      return { disciplina: id, lugares: [2 * i, 2 * i + 1, 2 * par, 2 * par + 1] };
+    }) }));
+    const w = await abrir(dados({ aulasAoSabado: true, horarios, professores: ['a', 'b', 'c', 'd', 'e', 'f'].map(p),
       turmas: [t('m', '7.ª A – Manhã', 'manha', '3', ['a', 'b']), t('v', '8.ª A – Tarde', 'tarde', '9', ['e', 'f']), t('n', '10.ª A – Noite', 'noite', '3', ['c', 'd'])] }));
     const aviso = w.find('[data-choques-sala]');
     expect(aviso.text()).toContain('Sala 3 (sábado): 7.ª A – Manhã e 10.ª A – Noite.');
@@ -143,6 +148,40 @@ describe('página Horário (RF119)', () => {
     await assentar();
     expect(actualizarTurma).toHaveBeenCalledWith('n', { sala: '12' });
     expect(w.find('[data-choques-sala]').exists()).toBe(false);
+  });
+
+  it('um horário gravado com as regras antigas refaz-se ao abrir, sem gravar, e dá para ver o gravado', async () => {
+    // Segunda a quinta: Matemática, Português, História e Geografia, um tempo de cada por dia
+    const horarios = [{ turma: 't1', disciplinas: ['mat', 'lp', 'his', 'geo'].map((disciplina, i) => ({ disciplina, lugares: [0, 6, 12, 18].map((l) => l + i) })) }];
+    const w = await abrir(dados({ horarios }));
+    const nomes = () => w.findAll('button.aula').map((b) => `${b.attributes('data-lugar')} ${b.find('strong').text()}`);
+    expect(w.find('[data-antiga]').text()).toContain('Este horário é novo');
+    expect(w.find('[data-estado]').text()).toBe('Por gravar');
+    expect(falsos.gravar).not.toHaveBeenCalled();
+    const novo = nomes();
+    expect(novo).toHaveLength(16);
+    expect(sair()).toBe(true); // ninguém mexeu em nada: sai sem perguntas
+    await w.find('[data-antiga] button').trigger('click');
+    expect(nomes()).not.toEqual(novo);
+    expect(w.find('[data-antiga]').exists()).toBe(false);
+    expect(w.find('[data-estado]').text()).toBe('Rascunho');
+    // Quem gera de novo e grava fica com o novo
+    await w.find('[data-gerar]').trigger('click');
+    await assentar();
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    const c = gravado();
+    expect(RegrasHorario.exigirValido({ turmas: dados().turmas, horarios: c.horarios, indisponiveis: new Map(), aulasAoSabado: false })).toHaveLength(16);
+    // Dois tempos seguidos em todas: cada disciplina ocupa dois pares
+    for (const { lugares } of c.horarios[0].disciplinas) expect(lugares.filter((l) => lugares.includes(l + 1) || lugares.includes(l - 1))).toHaveLength(4);
+  });
+
+  it('diz que disciplinas ficam com um tempo sozinho por a carga ser ímpar', async () => {
+    const d = dados();
+    d.turmas[0].disciplinas[2].carga = 3;
+    const w = await abrir(d);
+    expect(w.find('[data-impares]').text()).toBe('Com número ímpar de tempos, um fica sozinho: História.');
+    expect((await abrir()).find('[data-impares]').exists()).toBe(false);
   });
 
   it('uma aula fixa fica no lugar ao gerar de novo', async () => {
