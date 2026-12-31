@@ -36,6 +36,13 @@ function motivoEm({ turmas, professores, livre }, grelha, turma, lugar) {
   if (disciplina.oposto && !noOposto(lugar)) return `${disciplina.nome} da ${t.designacao} dá-se no período oposto.`;
   if (diaDe(lugar) === SABADO && !t.sabado) return `${t.designacao} não tem aulas ao sábado.`;
   if (!livre[p][diaDe(lugar)]) return `${professores[p].nome} não pode vir ${noDia(diaDe(lugar))}.`;
+  // As aulas do período oposto não saem do dia ao gerar de novo: três da mesma disciplina no mesmo dia nunca se resolviam
+  if (noOposto(lugar)) {
+    const inicio = lugar - (lugar % TEMPOS);
+    if (grelha[turma].slice(inicio, inicio + TEMPOS).filter((k) => k === grelha[turma][lugar]).length > 2) {
+      return `${disciplina.nome} já tem 2 tempos ${noDia(diaDe(lugar))}, no período oposto. O máximo é de 2 por dia.`;
+    }
+  }
   const hora = horaDe(t, lugar);
   const outra = turmas.findIndex((x, i) => i !== turma && lugarDoProfessor(x, grelha[i], hora, p) >= 0);
   return outra >= 0 ? `${professores[p].nome} já tem aula com ${turmas[outra].designacao} (${nomeDoLugar(lugar)}).` : '';

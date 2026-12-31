@@ -88,6 +88,17 @@ describe('mudar uma aula à mão (RF124)', () => {
     expect(porNoOposto(p, g, { turma: 1, disciplina: 1, lugar: 36 }).motivo).toBe('');
   });
 
+  it('no período oposto, não aceita um terceiro tempo da mesma disciplina no mesmo dia: gerar de novo nunca o resolvia', () => {
+    const p = problema();
+    let g = inicial();
+    for (const lugar of [36, 37]) g = porNoOposto(p, g, { turma: 0, disciplina: 2, lugar }).grelha;
+    expect(porNoOposto(p, g, { turma: 0, disciplina: 2, lugar: 38 }).motivo).toBe('História já tem 2 tempos na segunda, no período oposto. O máximo é de 2 por dia.');
+    const r = porNoOposto(p, g, { turma: 0, disciplina: 2, lugar: 42 });
+    expect(r.motivo).toBe('');
+    // Nem a arrastar, de um dia para o outro
+    expect(destino(p, r.grelha, { turma: 0, de: 42, para: 38 }).estado).toBe('nao');
+  });
+
   it('diz que professor está em duas turmas num horário antigo', () => {
     const g = grelha({ 0: 0, 1: 2 }, { 0: 0, 1: 1 }, {});
     expect(choques(problema(), g)).toEqual(['Ana está em 7.ª A e em 7.ª B à mesma hora (segunda, 1.º tempo).']);
