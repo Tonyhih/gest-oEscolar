@@ -47,6 +47,12 @@ export class ConsultasHorario {
       WHERE t.id = ANY($1::uuid[]) ORDER BY d.nome`, [ids]);
   }
 
+  /** As disciplinas da escola, uma linha por plano em que entram (para as cores). */
+  disciplinas(escolaId) {
+    return this.#q(`SELECT d.nome, pd.plano_id AS plano FROM disciplinas d LEFT JOIN plano_disciplinas pd ON pd.disciplina_id = d.id
+      WHERE d.escola_id = $1`, [escolaId]);
+  }
+
   professores(escolaId) {
     return this.#q(`
       SELECT p.id, us.nome,

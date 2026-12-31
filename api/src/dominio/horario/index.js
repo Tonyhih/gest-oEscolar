@@ -2,3 +2,4 @@
 export { FolhasHorario } from './FolhasHorario.js';
 export { RegrasHorario, TEMPOS_POR_DIA, MAX_POR_DIA, SABADO } from './RegrasHorario.js';
 export { HorasTempos } from './HorasTempos.js';
+export { CoresDisciplinas, PALETA } from './CoresDisciplinas.js';

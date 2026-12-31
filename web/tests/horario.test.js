@@ -35,6 +35,22 @@ describe('gerador do horário', { timeout: 60000 }, () => {
     expect(g.map((x) => x.slice(30).some((d) => d >= 0))).toEqual([false, false, false, false, false, false, true, true]);
   });
 
+  it('dois tempos seguidos sempre que a carga deixa, e os professores em poucos dias e sem dias vazios', () => {
+    const p = montarProblema(dados, { aulasAoSabado: false, indisponivel: {} });
+    for (const semente of [1, 2]) {
+      const r = avaliar(p, correr(p, { semente }));
+      expect(r.valido).toBe(true);
+      expect(r.isolados).toBe(0);              // antes: 188 em 240 tempos
+      expect(r.dias / r.comAulas).toBeLessThan(3.2); // antes: 4,1
+      expect(r.diasVazios).toBeLessThan(6);    // antes: 13
+    }
+  });
+
+  it('as três propostas juntam os tempos', () => {
+    const p = montarProblema(escola(['manha', 'manha', 'tarde']), { aulasAoSabado: false, indisponivel: {} });
+    for (const { nome, pesos } of PROPOSTAS) expect([nome, avaliar(p, correr(p, { pesos })).isolados]).toEqual([nome, 0]);
+  });
+
   it('com sábado para todos, e um professor que não pode à segunda', () => {
     const o = { aulasAoSabado: true, indisponivel: { 'p0-0': [1] } };
     const p = montarProblema(dados, o);
@@ -106,6 +122,13 @@ describe('diagnóstico e formatos', () => {
     g[0][6] = 4; g[0][7] = 4; g[0][8] = 4;
     g[0][13] = 5;               // furo no 1.º tempo
     expect(avaliar(p, g)).toMatchObject({ valido: false, choques: 1, indisponiveis: 2, matematicaNoFim: 1, maisDeDois: 1, furosTurma: 1 });
+  });
+
+  it('avaliar conta os tempos sozinhos que se podiam juntar e os dias vazios pelo meio', () => {
+    const p = montarProblema(escola(['manha']), { aulasAoSabado: false, indisponivel: {} });
+    const g = vazio(1).map((x) => x.map(() => -1));
+    g[0][0] = 3; g[0][1] = 3; g[0][6] = 3; g[0][8] = 3; g[0][24] = 3; // Português (5): um par, dois partidos na terça e um na sexta
+    expect(avaliar(p, g)).toMatchObject({ isolados: 2, dias: 3, diasVazios: 2, furos: 1 });
   });
 
   it('a grelha vai para a API e volta igual; a semana do professor junta os turnos', () => {

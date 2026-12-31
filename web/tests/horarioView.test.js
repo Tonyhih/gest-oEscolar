@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
@@ -148,10 +148,123 @@ describe('página Horário (RF119)', () => {
     const { lugar } = aula.element.dataset;
     const texto = aula.text();
     await aula.trigger('click');
-    expect(w.find(`[data-lugar="${lugar}"]`).attributes('aria-pressed')).toBe('true');
+    await w.find('[data-fixar]').trigger('click');
+    expect(w.find(`[data-lugar="${lugar}"]`).attributes('data-fixa')).toBe('true');
     await w.find('[data-gerar]').trigger('click');
     await assentar();
     expect(w.find(`[data-lugar="${lugar}"]`).text()).toBe(texto);
+  });
+
+  // Duas turmas com horário gravado: a Ana dá Matemática nas duas, em tempos diferentes
+  const lugares = (disciplina, l) => ({ disciplina, lugares: l });
+  const duas = () => dados({
+    turmas: [['t1', '7.ª A – Manhã', 'b'], ['t2', '7.ª B – Manhã', 'c']].map(([id, designacao, p]) => ({ id, designacao, turno: 'manha',
+      disciplinas: [{ ...disciplina('mat', 'Matemática', 'a', 2), cor: { fundo: '#2e7d32', texto: '#ffffff' } }, disciplina('his', 'História', p, 2), disciplina('geo', 'Geografia', p, 2)] })),
+    horarios: [{ turma: 't1', disciplinas: [lugares('mat', [0, 1]), lugares('his', [2, 3]), lugares('geo', [6, 7])] },
+      { turma: 't2', disciplinas: [lugares('mat', [2, 3]), lugares('his', [0, 1]), lugares('geo', [4, 5])] }],
+  });
+  const em = (w, l) => w.find(`[data-lugar="${l}"]`);
+
+  it('mudar uma aula com dois toques: mostra para onde pode ir, troca, fica fixa e grava o que a API aceita (RF124)', async () => {
+    const w = await abrir(duas());
+    expect(pedidos).toHaveLength(0);
+    expect(em(w, 0).attributes('style')).toMatch(/background: (rgb\(46, 125, 50\)|#2e7d32)/);
+    await em(w, 2).trigger('click');
+    expect(w.find('[data-mao]').text()).toContain('História, 7.ª A – Manhã, segunda, 3.º tempo.');
+    // A Matemática da 7.ª A não pode vir para o 3.º tempo: a Ana está na 7.ª B
+    expect(em(w, 0).classes()).toContain('nao');
+    await em(w, 0).trigger('click');
+    expect(w.find('[data-mao]').text()).toContain('Não dá: Ana já tem aula com 7.ª B – Manhã (segunda, 3.º tempo).');
+    expect(em(w, 2).text()).toContain('História');
+    expect(em(w, 6).classes()).toContain('pode');
+    await em(w, 6).trigger('click');
+    expect(em(w, 6).text()).toContain('História');
+    expect(em(w, 2).text()).toContain('Geografia');
+    expect(em(w, 6).attributes('data-fixa')).toBe('true');
+    expect(w.find('[data-mudanca]').text()).toBe('História da 7.ª A – Manhã passou para terça, 1.º tempo, e Geografia para segunda, 3.º tempo.');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    const c = gravado();
+    expect(c.horarios[0].disciplinas).toEqual([lugares('mat', [0, 1]), lugares('his', [3, 6]), lugares('geo', [2, 7])]);
+    expect(RegrasHorario.exigirValido({ turmas: duas().turmas, horarios: c.horarios, indisponiveis: new Map(), aulasAoSabado: false })).toHaveLength(12);
+  });
+
+  it('uma mudança que deixa um furo não se grava até se acertar; «Anular» volta atrás', async () => {
+    const w = await abrir(duas());
+    await em(w, 2).trigger('click');
+    expect(em(w, 12).classes()).toContain('aviso');
+    await em(w, 12).trigger('click');
+    expect(w.find('[data-acertar]').text()).toContain('7.ª A – Manhã, segunda: o 3.º tempo ficou vazio no meio das aulas.');
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeDefined();
+    await w.find('[data-anular]').trigger('click');
+    expect(w.find('[data-acertar]').exists()).toBe(false);
+    expect(em(w, 2).text()).toContain('História');
+    expect(em(w, 12).attributes('data-fixa')).toBeUndefined();
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeUndefined();
+  });
+
+  describe('arrastar', () => {
+    let alvo;
+    beforeEach(() => { document.elementFromPoint = () => alvo; });
+    afterEach(() => { delete document.elementFromPoint; vi.useRealTimers(); });
+    const ponteiro = (onde, tipo, x, toque) => {
+      const e = new MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: x, clientY: 0, button: 0 });
+      Object.assign(e, { pointerId: 1, pointerType: toque ? 'touch' : 'mouse' });
+      onde.dispatchEvent(e);
+      return flushPromises();
+    };
+
+    it('com o rato: larga-se no lugar novo; num lugar que choca, fica como estava e diz porquê', async () => {
+      const w = await abrir(duas());
+      await ponteiro(em(w, 2).element, 'pointerdown', 0);
+      alvo = em(w, 0).element;
+      await ponteiro(window, 'pointermove', 40);
+      expect(w.find('.fantasma').exists()).toBe(true);
+      expect(w.find('[data-mao]').text()).toContain('Não dá: Ana já tem aula');
+      await ponteiro(window, 'pointerup', 40);
+      expect(w.find('.fantasma').exists()).toBe(false);
+      expect(em(w, 2).text()).toContain('História');
+      await w.find('[data-largar]').trigger('click');
+
+      await ponteiro(em(w, 2).element, 'pointerdown', 0);
+      alvo = em(w, 6).element;
+      await ponteiro(window, 'pointermove', 40);
+      await ponteiro(window, 'pointerup', 40);
+      expect(em(w, 6).text()).toContain('História');
+    });
+
+    it('com o dedo: só depois de um toque demorado; mexer logo é deslizar a página', async () => {
+      const w = await abrir(duas());
+      vi.useFakeTimers();
+      alvo = em(w, 6).element;
+      await ponteiro(em(w, 2).element, 'pointerdown', 0, true);
+      await ponteiro(window, 'pointermove', 40, true);
+      await ponteiro(window, 'pointerup', 40, true);
+      expect(em(w, 2).text()).toContain('História');
+
+      await ponteiro(em(w, 2).element, 'pointerdown', 0, true);
+      vi.advanceTimersByTime(350);
+      await flushPromises();
+      expect(w.find('.fantasma').exists()).toBe(true);
+      const deslizar = new Event('touchmove', { bubbles: true, cancelable: true });
+      em(w, 2).element.dispatchEvent(deslizar);
+      expect(deslizar.defaultPrevented).toBe(true);
+      await ponteiro(window, 'pointermove', 40, true);
+      await ponteiro(window, 'pointerup', 40, true);
+      expect(em(w, 6).text()).toContain('História');
+    });
+  });
+
+  it('também se mudam aulas na semana de um professor', async () => {
+    const w = await abrir(duas());
+    await w.find('#h-vista').setValue('p0');
+    await em(w, 0).trigger('click');
+    // No 3.º tempo a Ana tem a 7.ª B: as duas turmas trocam, mas a História da 7.ª B e a da 7.ª A são de outros professores, livres
+    expect(em(w, 2).classes()).toContain('pode');
+    await em(w, 2).trigger('click');
+    expect(em(w, 2).text()).toContain('7.ª A');
+    expect(em(w, 0).text()).toContain('7.ª B');
+    expect(w.find('[data-mudanca]').text()).toContain('A 7.ª B – Manhã trocou também.');
   });
 
   it('desmarcar um dia de um professor refaz o horário e grava esse dia; se não couber, diz porquê e não deixa gravar', async () => {

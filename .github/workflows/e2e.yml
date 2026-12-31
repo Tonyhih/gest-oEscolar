@@ -68,6 +68,11 @@ jobs:
         working-directory: web
         run: node e2e/aparelhos.cjs
 
+      - name: Mudar aulas no horário (rato, dedo e iPhone)
+        if: always()
+        working-directory: web
+        run: node e2e/horario.cjs
+
       - name: Fluxos no browser
         if: always()
         working-directory: web

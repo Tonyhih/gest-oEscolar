@@ -1,0 +1,157 @@
+// Mudar aulas de lugar na página «Horário» (RF124), com a API a sério (dados fictícios em memória).
+//  1. Rato (Chromium): arrastar troca duas aulas; num lugar que choca com outra turma, fica como estava; grava-se e continua lá.
+//  2. Dedo (Chromium, toques verdadeiros pelo protocolo do browser): um toque demorado arrasta; deslizar logo só mexe a página.
+//  3. iPhone (WebKit, 390 px): tocar na aula e depois no lugar novo.
+// Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/horario.cjs
+const { chromium, webkit } = require('playwright');
+
+const URL = process.env.WEB_URL ?? 'http://localhost:4173/';
+const PW = 'Teste#2026';
+const PIN = '470918';
+const ok = (m) => console.log(`OK  ${m}`);
+const exigir = (c, m) => { if (!c) throw new Error(m); };
+
+async function entrar(p) {
+  await p.goto(`${URL}#/entrar?perfil=director`);
+  await p.locator('#email').fill('1011');
+  await p.locator('#palavra-passe').fill(PW);
+  await p.locator('#palavra-passe').press('Enter');
+  const titulo = p.getByRole('heading', { name: 'Proteja a sua conta neste aparelho' });
+  await Promise.race([titulo.waitFor(), p.locator('.disposicao h1').first().waitFor()]);
+  if (await titulo.isVisible().catch(() => false)) {
+    await p.locator('#pin-novo').fill(PIN);
+    await p.locator('#pin-confirmar').fill(PIN);
+    await p.locator('#pin-confirmar').press('Enter');
+    const agoraNao = p.getByRole('button', { name: 'Agora não, só o PIN' });
+    await Promise.race([agoraNao.waitFor(), titulo.waitFor({ state: 'hidden' })]);
+    if (await agoraNao.isVisible().catch(() => false)) await agoraNao.click();
+    await titulo.waitFor({ state: 'hidden' });
+  }
+}
+
+const aula = (p, chave) => p.locator(`[data-chave="${chave}"]`);
+const nome = (p, chave) => aula(p, chave).locator('strong').textContent();
+const centro = async (p, chave) => { const b = await aula(p, chave).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+
+/** Abre o horário (gerado ou gravado) e espera que esteja pronto. */
+async function abrir(p) {
+  await p.goto(`${URL}#/horario`);
+  await p.locator('button.aula').first().waitFor({ timeout: 60000 });
+  await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
+}
+
+/** Procura uma aula e um lugar ocupado do estado pedido («pode» ou «nao»), tocando nas aulas uma a uma. */
+async function procurar(p, estado, exigido = true) {
+  const chaves = await p.locator('button.aula').evaluateAll((l) => l.map((b) => b.dataset.chave));
+  for (const de of chaves) {
+    await aula(p, de).click();
+    // «ficava tudo igual» também conta como «nao», mas aí não há choque para ver
+    const para = await p.locator(`button.aula.${estado}:not(.vazia)`).evaluateAll((l, meu) => l
+      .filter((b) => b.querySelector('strong').textContent !== document.querySelector(`[data-chave="${meu}"] strong`).textContent).map((b) => b.dataset.chave), de);
+    await p.locator('[data-largar]').click();
+    if (para.length) return { de, para: para[0] };
+  }
+  exigir(!exigido, `Nenhuma aula com um lugar «${estado}»`);
+  return null;
+}
+
+async function comRato(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1100 } });
+  const p = await ctx.newPage();
+  await entrar(p);
+  await abrir(p);
+  const arrastar = async (de, para) => {
+    await aula(p, de).scrollIntoViewIfNeeded();
+    const [a, b] = [await centro(p, de), await centro(p, para)];
+    await p.mouse.move(a.x, a.y);
+    await p.mouse.down();
+    await p.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await p.mouse.move(b.x, b.y, { steps: 4 });
+    exigir(await p.locator('.fantasma').isVisible(), 'A aula não segue o rato');
+    await p.mouse.up();
+  };
+
+  const mau = await procurar(p, 'nao', false);
+  if (mau) {
+    const antes = await p.locator('.grelha-horario').textContent();
+    await arrastar(mau.de, mau.para);
+    exigir((await p.locator('[data-mao]').textContent()).includes('Não dá:'), 'Um lugar que choca não diz porquê');
+    await p.locator('[data-largar]').click();
+    exigir((await p.locator('.grelha-horario').textContent()) === antes, 'Um lugar que choca mudou o horário');
+  }
+  const { de, para } = await procurar(p, 'pode');
+  const [a, b] = [await nome(p, de), await nome(p, para)];
+  await arrastar(de, para);
+  await p.locator('[data-mudanca]').waitFor();
+  exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'As duas aulas não trocaram');
+  await p.locator('[data-gravar]').click();
+  await p.locator('[data-publicar]:not([disabled])').waitFor();
+  await p.reload();
+  await abrir(p);
+  exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'A mudança não ficou gravada');
+  await ctx.close();
+  ok(`horário, rato: arrastar troca, grava e continua lá${mau ? '; num lugar que choca, fica como estava e diz porquê' : ''}`);
+}
+
+async function comDedo(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage();
+  await entrar(p);
+  await abrir(p);
+  const cdp = await ctx.newCDPSession(p);
+  const toque = (type, ponto) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ponto ? [ponto] : [] });
+  const { de, para } = await procurar(p, 'pode');
+  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const [a, b] = [await nome(p, de), await nome(p, para)];
+
+  // Deslizar logo: a página mexe-se e o horário fica como estava
+  const y0 = await p.evaluate(() => window.scrollY);
+  let c = await centro(p, de);
+  await toque('touchStart', c);
+  for (let i = 1; i <= 8; i += 1) await toque('touchMove', { x: c.x, y: c.y + i * 15 });
+  await toque('touchEnd');
+  await p.waitForTimeout(400);
+  exigir((await p.evaluate(() => window.scrollY)) !== y0, 'Deslizar por cima da tabela deixou de mexer a página');
+  exigir((await nome(p, de)) === a, 'Deslizar a página mudou uma aula');
+
+  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await p.waitForTimeout(200);
+  c = await centro(p, de);
+  const d = await centro(p, para);
+  const y1 = await p.evaluate(() => window.scrollY);
+  await toque('touchStart', c);
+  await p.waitForTimeout(450);
+  exigir(await p.locator('.fantasma').isVisible(), 'O toque demorado não pega na aula');
+  for (let i = 1; i <= 6; i += 1) await toque('touchMove', { x: c.x + ((d.x - c.x) * i) / 6, y: c.y + ((d.y - c.y) * i) / 6 });
+  await toque('touchEnd');
+  await p.locator('[data-mudanca]').waitFor();
+  exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'Com o dedo, as duas aulas não trocaram');
+  exigir(Math.abs((await p.evaluate(() => window.scrollY)) - y1) < 5, 'A página deslizou enquanto se arrastava');
+  await ctx.close();
+  ok('horário, dedo: um toque demorado arrasta a aula; deslizar logo só mexe a página');
+}
+
+async function noIphone(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  await entrar(p);
+  await abrir(p);
+  const { de, para } = await procurar(p, 'pode');
+  const [a, b] = [await nome(p, de), await nome(p, para)];
+  await aula(p, de).tap();
+  await aula(p, para).tap();
+  await p.locator('[data-mudanca]').waitFor();
+  exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
+  exigir((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'A página ficou mais larga do que o ecrã');
+  await p.locator('[data-anular]').tap();
+  exigir((await nome(p, de)) === a, '«Anular» não voltou atrás');
+  await ctx.close();
+  ok('horário, iPhone (WebKit): tocar na aula e no lugar novo troca as duas; «Anular» volta atrás');
+}
+
+(async () => {
+  const chrome = await chromium.launch();
+  try { await comRato(chrome); await comDedo(chrome); } finally { await chrome.close(); }
+  const safari = await webkit.launch();
+  try { await noIphone(safari); } finally { await safari.close(); }
+})().catch((e) => { console.error(e); process.exit(1); });

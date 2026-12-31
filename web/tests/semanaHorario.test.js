@@ -38,6 +38,17 @@ describe('SemanaHorario (RF120)', () => {
     expect(w.find('td.cheia').text()).toContain('7h30–8h15');
   });
 
+  it('cada aula tem a cor da disciplina; um horário guardado sem cores aparece na mesma', () => {
+    vi.setSystemTime(new Date('2027-02-01T10:00:00')); // segunda
+    const manha = vazias(5);
+    manha[0][0] = { ...aula('Matemática', 'Ana'), cor: { fundo: '#2e7d32', texto: '#ffffff' } };
+    manha[1][0] = aula('Física', 'Ana');
+    const w = mount(SemanaHorario, { props: { horario: { dias: 5, blocos: [{ turno: 'Manhã', horas: Array(6).fill('7h30–8h15'), linhas: manha }] } } });
+    const [com, sem] = w.findAll('td.cheia').map((t) => t.element.style);
+    expect([com.background !== '', com.color !== '', sem.background]).toEqual([true, true, '']);
+    expect(w.findAll('[data-dia] li .colorida')).toHaveLength(1);
+  });
+
   it('ao domingo começa na segunda; a tabela só tem o sábado no bloco que lá tem aulas', () => {
     const w = abrir('2027-02-07');
     expect(w.find('[data-dia] h2').text()).toBe('Segunda');
