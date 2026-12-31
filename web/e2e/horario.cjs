@@ -212,21 +212,12 @@ async function noIphone(browser) {
   const [a, b] = [await nome(p, de), await nome(p, para)];
   await aMeio(p, de);
   await aula(p, de).tap();
-  // O lugar novo fica à vista antes de medir: com o período oposto, a tabela é mais alta do que o ecrã, e o Playwright deslizava
   await aMeio(p, para);
-  const topo = (await p.locator('.grelha-horario').boundingBox()).y;
-  const olhar = () => p.evaluate(() => JSON.stringify({ y: scrollY, doc: document.documentElement.scrollHeight, blocos: [...document.querySelector('.quadro').parentElement.children].map((e) => [e.className.slice(0, 22) || e.tagName, Math.round(e.getBoundingClientRect().height)]).concat([...document.querySelectorAll('.alert')].map((e) => e.textContent.slice(0, 40))) }));
-  const antesT = await olhar();
-  await p.evaluate(() => {
-    const r = window.registo = []; const t0 = performance.now(); const d = (...x) => r.push([Math.round(performance.now() - t0), scrollY, ...x]);
-    const sb = window.scrollBy.bind(window); window.scrollBy = (o) => { d('scrollBy', JSON.stringify(o)); sb(o); };
-    for (const n of ['scrollIntoView', 'scrollIntoViewIfNeeded', 'focus']) { const v = HTMLElement.prototype[n] ?? Element.prototype[n]; if (v) Element.prototype[n] = HTMLElement.prototype[n] = function (...x) { d(n, this.className, JSON.stringify(x)); return v.apply(this, x); }; }
-    for (const n of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'focusin', 'focusout', 'scroll']) window.addEventListener(n, (e) => d(n, e.target.className ?? 'doc', e.clientY ?? ''), true);
-  });
+  // Mede-se no momento em que o dedo toca: enquanto a aula cresce, o Playwright volta a tentar e desliza ele próprio a página
+  await p.evaluate(() => window.addEventListener('pointerdown', () => { window.topoAoTocar = document.querySelector('.grelha-horario').getBoundingClientRect().top; }, { capture: true, once: true }));
   await aula(p, para).tap();
   await p.locator('[data-mudanca]').waitFor();
-  console.log(antesT); await p.waitForTimeout(300); console.log(await olhar(), topo); console.log('{registo', JSON.stringify(await p.evaluate(() => window.registo)));
-  const salto = (await p.locator('.grelha-horario').boundingBox()).y - topo;
+  const salto = (await p.locator('.grelha-horario').boundingBox()).y - (await p.evaluate(() => window.topoAoTocar));
   exigir(Math.abs(salto) < 3, `No iPhone, a tabela saltou ${Math.round(salto)} px`);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
   exigir((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'A página ficou mais larga do que o ecrã');
@@ -238,7 +229,7 @@ async function noIphone(browser) {
 
 (async () => {
   const chrome = await chromium.launch();
-  try {   } finally { await chrome.close(); }
+  try { await comRato(chrome); await comDedo(chrome); } finally { await chrome.close(); }
   const safari = await webkit.launch();
   try { await noIphone(safari); } finally { await safari.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });
