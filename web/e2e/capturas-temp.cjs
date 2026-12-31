@@ -17,36 +17,18 @@ async function entrar(p, perfil, conta) {
 }
 (async () => {
   const b = await chromium.launch();
-  const foto = async (p, nome, alvo) => deitar(nome, await (alvo ?? p).screenshot({ type: 'jpeg', quality: 82 }));
-  let qual = 'antes';
-  const abrir = async (p, q) => { qual = q; await p.goto('about:blank'); await p.goto(`${URL}#/horario`); await p.locator('button.aula').first().waitFor(); await p.waitForTimeout(900); };
-  const preparar = async (ctx) => { const p = await ctx.newPage(); await p.route(/\/api\/v1\/horario(\?|$)/, (r) => r.fulfill({ json: D[qual] })); return p; };
-  const tudo = (p) => p.locator('.semana').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const cel = async (p, l) => { const x = await p.locator(`[data-lugar="${l}"]`).boundingBox(); return [x.x + x.width / 2, x.y + x.height / 2]; };
-  {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
-    const p = await preparar(ctx); await entrar(p, 'director', '1011');
-    await abrir(p, 'antes'); await foto(p, 'antes-pagina'); await foto(p, 'antes-turma', p.locator('.quadro'));
-    await p.locator('#h-vista').selectOption('p1'); await foto(p, 'antes-professor', p.locator('.quadro')); await p.locator('#h-vista').selectOption('t0');
-    await abrir(p, 'depois'); await foto(p, 'depois-pagina', { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) });
-    await p.mouse.move(...await cel(p, 14)); await p.waitForTimeout(400); await foto(p, 'depois-lupa');
-    await p.mouse.move(2, 2); await p.waitForTimeout(300);
-    const mais = p.locator('[data-mais]').nth(11); await mais.click(); await p.locator('#gh-disciplina').selectOption({ label: 'Língua Portuguesa' }); await foto(p, 'depois-escolher');
-    await p.locator('[data-por]').click(); await p.waitForTimeout(400); await p.mouse.move(2, 2); await p.waitForTimeout(300); await foto(p, 'depois-posta', { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) });
-    await p.locator('#h-vista').selectOption('p1'); await p.waitForTimeout(300); await foto(p, 'depois-professor', p.locator('.quadro'));
+  const foto = async (p, nome, alvo) => deitar(nome, await (alvo ?? p).screenshot({ type: 'jpeg', quality: 85 }));
+  for (const [quem, opcoes] of [['pc', { viewport: { width: 1280, height: 900 } }], ['tel', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
+    const ctx = await b.newContext({ ...opcoes, serviceWorkers: 'block' }); const p = await ctx.newPage();
+    p.on('pageerror', (e) => console.log('ERRO NA PÁGINA', e.message));
+    await p.route(/\/api\/v1\/horario(\?|$)/, (r) => r.fulfill({ json: D })); await entrar(p, 'director', '1011');
+    await p.goto('about:blank'); await p.goto(`${URL}#/horario`); await p.locator('[data-antiga]').waitFor({ timeout: 60000 }); await p.locator('[data-gerar]:not([disabled])').waitFor(); await p.waitForTimeout(500);
+    const vistas = async (n) => { for (const t of ['t0', 't1']) { await p.locator('#h-vista').selectOption(t); await p.waitForTimeout(250); await p.mouse.move(2, 2); await foto(p, `${quem}-${n}-${t}`, p.locator('.quadro')); } await p.locator('#h-vista').selectOption('t0'); };
+    await foto(p, `${quem}-pagina`, { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) });
+    console.log('PROPOSTAS', await p.locator('[data-proposta]').count(), await p.locator('[data-impares]').textContent());
+    await vistas('novo');
+    await p.locator('[data-antiga] button').click(); await p.waitForTimeout(300); await foto(p, `${quem}-gravado`, { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) }); await vistas('gravado');
     await ctx.close();
   }
-  {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, serviceWorkers: 'block' });
-    const p = await preparar(ctx); await entrar(p, 'director', '1011'); await abrir(p, 'depois'); await foto(p, 'iphone-pagina', { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) });
-    await p.locator('.quadro').evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' })); await p.locator('[data-lugar="14"]').tap(); await p.waitForTimeout(300); await foto(p, 'iphone-toque'); await p.locator('[data-largar]').tap(); await p.locator('[data-mais]').nth(11).tap(); await p.locator('#gh-disciplina').selectOption({ label: 'Língua Portuguesa' }); await p.waitForTimeout(300); await foto(p, 'iphone-escolher'); await ctx.close();
-  }
-  execFileSync('node', ['../api/temp-pdf.mjs'], { stdio: 'inherit' });
-  deitar('pdf', fs.readFileSync('/tmp/horario.pdf'));
-  const semana = JSON.parse(fs.readFileSync('/tmp/semana.json'));
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
-  const p = await ctx.newPage(); await p.route(/\/professores\/eu\/horario/, (r) => r.fulfill({ json: { anoLectivo: '2026/2027', horario: semana } }));
-  await entrar(p, 'professor', '1016'); await p.goto(`${URL}#/o-meu-horario`); await p.locator('[data-dia] li, [data-dia] p').first().waitFor(); await p.locator('.dias button').first().click(); await foto(p, 'semana-iphone');
-  await p.setViewportSize({ width: 1100, height: 620 }); await foto(p, 'semana-computador');
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
