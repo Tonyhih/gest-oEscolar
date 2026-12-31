@@ -213,6 +213,63 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect((await ctx.como(B.rui).get('/professores/eu/horario')).body.horario).toBeNull();
   });
 
+  it('quem tem duas fichas com o mesmo nome vê as aulas das duas em cada conta, só na sua escola (RF120)', async () => {
+    const ver = async (email) => (await ctx.como(email).get('/professores/eu/horario')).body;
+    const celulas = (r) => (r.horario?.blocos ?? []).flatMap((b) => b.linhas.flatMap((l, t) => l.flatMap((c, d) => (c ? [`${b.turno} ${d} ${t} ${c.linha1} ${c.linha2}`] : [])))).sort();
+    const mudarNome = (email, nome) => ctx.todos('UPDATE utilizadores SET nome = $2 WHERE lower(email) = $1 RETURNING id', [email, nome]);
+    const contas = [A.adao, A.lurdes, B.rui];
+    const nomes = await Promise.all(contas.map((e) => ctx.um('SELECT nome FROM utilizadores WHERE lower(email) = $1', [e])));
+    const aulas = () => ctx.um('SELECT md5(string_agg(a::text, chr(10) ORDER BY a::text)) AS m FROM aulas a');
+
+    // Duas fichas que nunca dão aulas à mesma hora, como a API exige: uma nos dois primeiros dias, a outra nos seguintes
+    await ctx.como(A.director).put('/horario').send(corpo());
+    expect((await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id })).status).toBe(200);
+    const fichas = await Promise.all([A.adao, A.lurdes].map((e) => ctx.um('SELECT p.id FROM professores p JOIN utilizadores u ON u.id = p.utilizador_id WHERE lower(u.email) = $1', [e])));
+    await ctx.todos(`UPDATE horarios_publicados h SET aulas = (SELECT jsonb_agg(x) FROM jsonb_array_elements(h.aulas) x
+      WHERE NOT (x->>'professor_id' = $1 AND (x->>'dia')::int > 2) AND NOT (x->>'professor_id' = $2 AND (x->>'dia')::int <= 2))
+      WHERE ano_lectivo_id = $3 RETURNING ano_lectivo_id`, [fichas[0].id, fichas[1].id, dados.anoLectivo.id]);
+    const antes = await aulas();
+    const contasAntes = await resto();
+    expect(contasAntes[0]).not.toEqual(contasAntes[1]);
+    const [adao, lurdes] = [celulas(await ver(A.adao)), celulas(await ver(A.lurdes))];
+    expect(Math.min(adao.length, lurdes.length)).toBeGreaterThan(0);
+    // As turmas, as disciplinas e o que cada conta pode fazer: não mudam por haver outra ficha com o mesmo nome
+    const resto = () => Promise.all([A.adao, A.lurdes].map(async (e) => {
+      const { turmas, totais } = (await ctx.como(e).get('/professores/eu')).body;
+      return { totais, turmas: turmas.map((t) => [t.id, t.ehDirectorTurma, t.disciplinas.map((d) => d.id).sort()]).sort() };
+    }));
+    try {
+      await mudarNome(A.lurdes, 'Ana  REPETIDA');
+      await mudarNome(A.adao, 'ána repetida');
+      await mudarNome(B.rui, 'Ana Repetida'); // o mesmo nome noutra escola
+      const juntas = [...adao, ...lurdes].sort();
+      const r = await ver(A.adao);
+      expect(celulas(r)).toEqual(juntas);
+      expect(await ver(A.lurdes)).toEqual(r);
+      expect(Object.keys(r).sort()).toEqual(['anoLectivo', 'horario']);
+      expect(Object.keys(r.horario).sort()).toEqual(['blocos', 'dias']);
+      expect((await ver(B.rui)).horario).toBeNull();
+      expect(await resto()).toEqual(contasAntes);
+
+      // Uma ficha sem aulas suas mostra as da outra
+      await ctx.todos(`UPDATE horarios_publicados h SET aulas = (SELECT jsonb_agg(x) FROM jsonb_array_elements(h.aulas) x WHERE x->>'professor_id' <> $1)
+        WHERE ano_lectivo_id = $2 RETURNING ano_lectivo_id`, [fichas[1].id, dados.anoLectivo.id]);
+      expect([celulas(await ver(A.lurdes)), celulas(await ver(A.adao))]).toEqual([adao, adao]);
+
+      // Com nomes diferentes, cada um volta a ver só as suas
+      await mudarNome(A.lurdes, 'Ana Repetida Dias');
+      expect([celulas(await ver(A.lurdes)), celulas(await ver(A.adao))]).toEqual([[], adao]);
+
+      // Sem horário publicado, ninguém vê nada
+      await mudarNome(A.lurdes, 'Ana Repetida');
+      await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${dados.anoLectivo.id}`);
+      expect([(await ver(A.adao)).horario, (await ver(A.lurdes)).horario]).toEqual([null, null]);
+      expect(await aulas()).toEqual(antes);
+    } finally {
+      for (const [i, e] of contas.entries()) await mudarNome(e, nomes[i].nome);
+    }
+  });
+
   it('trocar o professor de uma disciplina não falha quando ele já tem aula a essa hora: a aula sai do horário', async () => {
     await ctx.como(A.director).put('/horario').send(corpo());
     const [aula] = await ctx.todos(`SELECT a.turma_id, a.disciplina_id, o.professor_id AS outro FROM aulas a JOIN aulas o

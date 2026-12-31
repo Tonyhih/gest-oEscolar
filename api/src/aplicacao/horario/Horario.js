@@ -173,14 +173,26 @@ export class HorarioPdf extends CasoDeUsoHorario {
 /** Uma semana para o portal: só o que se mostra, ou null se a escola ainda não publicou o horário. */
 const semana = (folha) => (folha ? { dias: folha.dias, blocos: folha.blocos } : null);
 
-/** O horário do próprio professor no ano activo (RF120): as aulas dele, em todas as turmas. */
+/**
+ * O horário do próprio professor no ano activo (RF120): as aulas dele, em todas as turmas. Quem tem duas fichas na escola
+ * com o mesmo nome (uma por disciplina, por exemplo) vê as aulas das duas em qualquer das contas. Só junta o horário
+ * publicado: as notas, as turmas e as permissões continuam a ser as de cada ficha.
+ */
 export class HorarioDoProfessor extends CasoDeUsoHorario {
   async executar(u) {
     const c = this.repositorio.consultas;
     const ano = await c.ano(u.escolaId);
     if (!ano || !u.professorId) return { anoLectivo: ano?.designacao ?? null, horario: null };
-    const folhas = await this.folhas(c, u.escolaId, ano.id, await this.turmas(c, u.escolaId, ano.id), { professor: u.professorId, publicadas: true });
-    return { anoLectivo: ano.designacao, horario: semana(folhas.porProfessor(u.professorId)[0]) };
+    const folhas = await this.folhas(c, u.escolaId, ano.id, await this.turmas(c, u.escolaId, ano.id), { professores: await this.#fichas(c, u), publicadas: true });
+    return { anoLectivo: ano.designacao, horario: semana(folhas.porProfessor()[0]) }; // as fichas são de uma pessoa: uma folha só
+  }
+
+  /** As fichas da escola que são a mesma pessoa, pela regra do horário (RegrasHorario.pessoa). A dele vem sempre. */
+  async #fichas(consultas, u) {
+    const professores = await consultas.professores(u.escolaId);
+    const eu = professores.find((p) => p.id === u.professorId);
+    if (!eu) return [u.professorId];
+    return professores.filter((p) => RegrasHorario.pessoa(p.nome) === RegrasHorario.pessoa(eu.nome)).map((p) => p.id);
   }
 }
 
