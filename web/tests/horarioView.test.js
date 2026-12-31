@@ -180,6 +180,7 @@ describe('página Horário (RF119)', () => {
     const d = dados();
     d.turmas[0].disciplinas[1].carga = 3;
     d.turmas[0].disciplinas[2].carga = 1;
+    d.turmas[0].disciplinas[3].carga = 2;
     const w = await abrir(d);
     expect(w.find('[data-um-tempo]').text()).toBe('Só com um tempo por semana: História.');
     expect((await abrir()).find('[data-um-tempo]').exists()).toBe(false);
