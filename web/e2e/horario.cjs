@@ -212,12 +212,12 @@ async function noIphone(browser) {
   const [a, b] = [await nome(p, de), await nome(p, para)];
   await aMeio(p, de);
   await aula(p, de).tap();
-  // O lugar novo fica à vista antes de medir: com o período oposto, a tabela é mais alta do que o ecrã, e o Playwright deslizava
   await aMeio(p, para);
-  const topo = (await p.locator('.grelha-horario').boundingBox()).y;
+  // Mede-se no momento em que o dedo toca: enquanto a aula cresce, o Playwright volta a tentar e desliza ele próprio a página
+  await p.evaluate(() => window.addEventListener('pointerdown', () => { window.topoAoTocar = document.querySelector('.grelha-horario').getBoundingClientRect().top; }, { capture: true, once: true }));
   await aula(p, para).tap();
   await p.locator('[data-mudanca]').waitFor();
-  const salto = (await p.locator('.grelha-horario').boundingBox()).y - topo;
+  const salto = (await p.locator('.grelha-horario').boundingBox()).y - (await p.evaluate(() => window.topoAoTocar));
   exigir(Math.abs(salto) < 3, `No iPhone, a tabela saltou ${Math.round(salto)} px`);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
   exigir((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'A página ficou mais larga do que o ecrã');
