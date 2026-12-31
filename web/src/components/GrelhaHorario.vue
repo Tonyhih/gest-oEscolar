@@ -331,7 +331,9 @@ td > .aula.vazia { transform: none; }
 @media (max-width: 767.98px) {
   .mao.activa { top: 5.1rem; } /* por baixo da barra da aplicação */
   .mao { height: 6.75rem; padding: 0.5rem 0.75rem; flex-direction: column; justify-content: center; align-items: flex-start; }
-  .escolha { flex-direction: column; align-items: flex-start; justify-content: center; }
+  .escolha { width: 100%; flex: none; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .escolha .botoes { width: 100%; }
+  .escolha select { flex: 1 1 0; min-width: 0; max-width: none; }
   .mao h2 { font-size: 1.25rem; }
   .semana { padding: 0.25rem 0.25rem 0.75rem; }
   .grelha-horario { border-spacing: 2px; }
