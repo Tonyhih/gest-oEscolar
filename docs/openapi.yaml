@@ -753,6 +753,39 @@ paths:
             application/pdf:
               schema: { type: string, format: binary }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
+  /estatistica/aparelho:
+    post:
+      tags: [Plataforma]
+      security: []
+      summary: 'Estatística anónima: conta este aparelho (browser e sistema, só a versão principal), uma vez por dia. Pública, sem sessão; não guarda utilizador, escola nem IP'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [browser, versao, sistema, versaoSistema, movel, semGapFlex, comPolyfills]
+              properties:
+                browser: { type: string, enum: [Chrome, Edge, Samsung Internet, Opera, Firefox, Safari, Outro] }
+                versao: { type: string, example: '69', description: 'Versão principal (no Safari, também a secundária: 14.0)' }
+                sistema: { type: string, enum: [Android, iOS, Windows, macOS, ChromeOS, Linux, Outro] }
+                versaoSistema: { type: string, example: '8' }
+                movel: { type: boolean }
+                semGapFlex: { type: boolean, description: 'O browser não aplica gap em flex (usa a alternativa)' }
+                comPolyfills: { type: boolean, description: 'O browser precisou dos polyfills' }
+      responses:
+        '204': { description: Contado }
+        '400': { description: Campos ou valores fora do previsto }
+        '429': { description: Demasiados pedidos deste IP }
+  /plataforma/estatistica/aparelhos:
+    get:
+      tags: [Plataforma]
+      summary: 'Resumo da estatística anónima dos aparelhos nos últimos dias (totais, por browser e por versão e sistema) – só AP'
+      parameters:
+        - { name: dias, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 30 } }
+      responses:
+        '200': { description: 'desde, dias, total, moveis, semGapFlex, comPolyfills, browsers [{ browser, aparelhos }], linhas [...]' }
   /plataforma/escolas:
     get:
       tags: [Plataforma]

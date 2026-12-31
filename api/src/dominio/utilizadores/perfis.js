@@ -15,7 +15,7 @@ export class PerfilAdminPlataforma extends Perfil {
   get nome() { return 'Administrador da plataforma'; }
   accoes() { return ['plataforma.gerir']; }
   get vista() { return 'plataforma'; }
-  paginas() { return ['escolas', 'cobranca', 'acesso-restrito', 'perfil']; }
+  paginas() { return ['escolas', 'cobranca', 'acesso-restrito', 'aparelhos', 'perfil']; }
 }
 
 /** Membro da equipa de uma escola: o que todos vêem. */

@@ -1,6 +1,6 @@
 // «Este aparelho»: browser, sistema e o que funciona (util/aparelho.js).
 import { describe, it, expect } from 'vitest';
-import { identificarBrowser, textoAparelho, verificarAparelho } from '@/util/aparelho.js';
+import { contarAparelhoHoje, identificarBrowser, textoAparelho, verificarAparelho } from '@/util/aparelho.js';
 
 const UA = {
   chromeAndroidAntigo: 'Mozilla/5.0 (Linux; Android 8.1.0; Tecno KB7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Mobile Safari/537.36',
@@ -42,5 +42,37 @@ describe('verificarAparelho e o texto para o suporte', () => {
     expect(texto).toContain('Sistema: Android 8');
     expect(texto).toContain('gap em flex): não, com alternativa');
     expect(texto).toContain('(polyfills): array/at');
+  });
+});
+
+describe('estatística anónima: uma vez por dia', () => {
+  const janela = (ua = UA.chromeAndroidAntigo) => {
+    const guardado = new Map();
+    return {
+      navigator: { userAgent: ua, onLine: true },
+      document: { documentElement: { classList: { contains: (c) => c === 'sem-gap-flex' } } },
+      localStorage: { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, v) },
+    };
+  };
+
+  it('envia só o browser, o sistema e as alternativas usadas, e não repete no mesmo dia', async () => {
+    const w = janela();
+    const enviados = [];
+    const enviar = async (d) => { enviados.push(d); };
+    expect(await contarAparelhoHoje({ enviar, w, hoje: '2026-12-23' })).toBe(true);
+    expect(await contarAparelhoHoje({ enviar, w, hoje: '2026-12-23' })).toBe(false);
+    expect(await contarAparelhoHoje({ enviar, w, hoje: '2026-12-24' })).toBe(true);
+    expect(enviados).toHaveLength(2);
+    expect(enviados[0]).toEqual({ browser: 'Chrome', versao: '69', sistema: 'Android', versaoSistema: '8', movel: true, semGapFlex: true, comPolyfills: false });
+  });
+
+  it('sem internet não envia; uma falha de rede tenta outra vez; uma recusa da API não insiste', async () => {
+    const w = janela();
+    w.navigator.onLine = false;
+    expect(await contarAparelhoHoje({ enviar: async () => {}, w, hoje: '2026-12-23' })).toBe(false);
+    w.navigator.onLine = true;
+    expect(await contarAparelhoHoje({ enviar: async () => { throw Object.assign(new Error('rede'), { estado: 0 }); }, w, hoje: '2026-12-23' })).toBe(false);
+    expect(await contarAparelhoHoje({ enviar: async () => { throw Object.assign(new Error('recusado'), { estado: 400 }); }, w, hoje: '2026-12-23' })).toBe(true);
+    expect(await contarAparelhoHoje({ enviar: async () => {}, w, hoje: '2026-12-23' })).toBe(false);
   });
 });

@@ -40,7 +40,7 @@ export function gruposMenu(perfil, { ehDirectorTurma = false, painel, ...opcoesP
   const item = (nome, texto) => (ve(nome) ? [{ nome, texto }] : []);
   if (vista === 'plataforma') {
     // A palavra-passe dos directores: página à parte, que pede outra vez a palavra-passe do administrador
-    return [{ titulo: null, itens: [...item('escolas', 'Escolas'), ...item('cobranca', 'Cobrança'), ...item('acesso-restrito', 'Acesso restrito')] }];
+    return [{ titulo: null, itens: [...item('escolas', 'Escolas'), ...item('cobranca', 'Cobrança'), ...item('acesso-restrito', 'Acesso restrito'), ...item('aparelhos', 'Aparelhos')] }];
   }
   if (vista === 'portal') return gruposPortal(perfil, opcoesPortal);
   if (!vista) return [];

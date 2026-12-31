@@ -16,6 +16,8 @@ import { apagarRespostasAntigasDeTodos } from './offline/armazem.js';
 import { contarFila } from './offline/fila.js';
 import { ouvirEnvioEmSegundoPlano, pedirEnvioEmSegundoPlano } from './offline/segundoPlano.js';
 import { api, BASE_API, enviarSaidasPendentes } from './api/cliente.js';
+import { plataforma } from './api/recursos/plataforma.js';
+import { contarAparelhoHoje } from './util/aparelho.js';
 
 /** Aplicação (Vue): carregada pelo main.js só quando é precisa (ver paginaInicial.js). */
 export function iniciarAplicacao() {
@@ -67,5 +69,7 @@ export function iniciarAplicacao() {
     // Um registo ficou guardado sem rede: é agora que mais importa que o telemóvel não o apague
     window.addEventListener('pjschool:fila', () => { pedirArmazenamentoPersistente().catch(() => {}); emSegundoPlano(); });
     setInterval(comRede, 30 * 60 * 1000);
+    // Estatística anónima dos browsers (uma vez por dia, sem dados da pessoa): depois de a página estar pronta
+    setTimeout(() => contarAparelhoHoje({ enviar: (dados) => plataforma.contarAparelho(dados, { fila: false }) }).catch(() => {}), 5000);
   });
 }

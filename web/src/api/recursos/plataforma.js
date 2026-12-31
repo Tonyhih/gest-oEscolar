@@ -55,6 +55,10 @@ export const plataforma = {
   pagamentoNotaCobranca: (notaId, ...resto) => api.patch(`/plataforma/notas-cobranca/${notaId}/pagamento`, ...resto),
   /** A auditoria da plataforma (query: filtros). */
   auditoria: (...resto) => api.get('/plataforma/auditoria', ...resto),
+  /** A estatística anónima dos aparelhos (query: dias). */
+  estatisticaAparelhos: (...resto) => api.get('/plataforma/estatistica/aparelhos', ...resto),
+  /** Conta este aparelho na estatística anónima (entrada pública, uma vez por dia). */
+  contarAparelho: (...resto) => api.post('/estatistica/aparelho', ...resto),
 };
 
 /** Os pedidos deste módulo (método e caminho, com «:» nos parâmetros), para o teste que confirma que as vistas já não os escrevem. */
@@ -82,4 +86,6 @@ export const CAMINHOS = Object.freeze([["get", "/plataforma/escolas"],
   ["post", "/plataforma/escolas/:/notas-cobranca"],
   ["ficheiro", "/plataforma/notas-cobranca/:/pdf"],
   ["patch", "/plataforma/notas-cobranca/:/pagamento"],
-  ["get", "/plataforma/auditoria"]]);
+  ["get", "/plataforma/auditoria"],
+  ["get", "/plataforma/estatistica/aparelhos"],
+  ["post", "/estatistica/aparelho"]]);

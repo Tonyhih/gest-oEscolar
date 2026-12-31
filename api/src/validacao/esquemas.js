@@ -34,6 +34,19 @@ export const activarContaAluno = z.object({ numeroProcesso, codigo, palavraPasse
 export const recuperarContaAluno = z.object({ numeroProcesso, codigo, palavraPasse: novaPalavraPasse });
 export const filtroTelefone = z.object({ telefone });
 
+// ---------------------------------------------------------------- Estatística anónima dos aparelhos
+// Só o nome e a versão principal do browser e do sistema (web/src/util/aparelho.js); nada que identifique a pessoa
+export const aparelhoAnonimo = z.object({
+  browser: z.enum(['Chrome', 'Edge', 'Samsung Internet', 'Opera', 'Firefox', 'Safari', 'Outro']),
+  versao: z.string().regex(/^(\d{1,3}(\.\d{1,2})?)?$/),
+  sistema: z.enum(['Android', 'iOS', 'Windows', 'macOS', 'ChromeOS', 'Linux', 'Outro']),
+  versaoSistema: z.string().regex(/^\d{0,2}$/),
+  movel: z.boolean(),
+  semGapFlex: z.boolean(),
+  comPolyfills: z.boolean(),
+}).strict();
+export const filtroEstatistica = z.object({ dias: z.coerce.number().int().min(1).max(365).default(30) });
+
 // ---------------------------------------------------------------- Plataforma
 // Província e município da escola: só da lista oficial (Lei n.º 14/24); grava-se sempre o nome oficial,
 // mesmo que chegue escrito de outra maneira («HUILA» → «Huíla»).

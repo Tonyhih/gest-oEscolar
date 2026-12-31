@@ -47,6 +47,8 @@ export const rotas = [
     meta: { restrita: true, titulo: 'Cobrança' } },
   { path: '/plataforma/acesso-restrito', name: 'acesso-restrito', component: () => import('@/views/AcessoRestritoView.vue'),
     meta: { restrita: true, titulo: 'Acesso restrito' } },
+  { path: '/plataforma/aparelhos', name: 'aparelhos', component: () => import('@/views/AparelhosView.vue'),
+    meta: { restrita: true, titulo: 'Aparelhos' } },
 
   { path: '/utilizadores', name: 'utilizadores', component: () => import('@/views/UtilizadoresView.vue'),
     meta: { restrita: true, titulo: 'Utilizadores' } },
