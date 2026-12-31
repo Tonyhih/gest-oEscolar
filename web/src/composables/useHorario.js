@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import { criarGerador } from '@/dominio/horario/gerador.js';
 import {
-  LUGARES, LUGARES_TODOS, PROPOSTAS, aulasMudadas, avaliar, diagnosticar, grelhaDosHorarios, horariosDaGrelha, montarProblema, pessoa, postaAMao,
+  LUGARES, LUGARES_TODOS, PROPOSTAS, aulasMudadas, avaliar, diagnosticar, feitoComRegrasAntigas, grelhaDosHorarios, horariosDaGrelha, montarProblema, pessoa, postaAMao,
 } from '@/dominio/horario/problema.js';
 import { choques, experimentar, nomeDoLugar, porAcertar, porNoOposto, tirarDoOposto } from '@/dominio/horario/mover.js';
 
@@ -36,6 +36,8 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const aviso = ref('');
   const causas = ref([]);
   const mudancas = shallowRef([]);       // para «Anular»: como estava antes de cada aula mudada à mão
+  const antiga = shallowRef(null);       // o horário gravado, quando foi feito com as regras antigas e a página mostra outro no lugar dele
+  let querAntiga = '';                   // o ano em que a pessoa pediu para ver o gravado
   let ronda = 0;
 
   const problema = computed(() => (dados.value ? montarProblema(dados.value, { aulasAoSabado: aulasAoSabado.value, indisponivel: indisponivel.value }) : null));
@@ -50,7 +52,10 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const presas = () => problema.value.turmas.map((t, i) => Array.from({ length: LUGARES_TODOS },
     (_, l) => (fixas.value[i][l] || postaAMao(t, grelha.value[i][l] ?? -1, l) ? 1 : 0)));
 
-  /** Dados novos da API: mostra o horário gravado; se ainda não há nenhum, gera logo. */
+  /**
+   * Dados novos da API: mostra o horário gravado; se ainda não há nenhum, gera logo. Um horário gravado com as regras
+   * antigas também se refaz logo, sem gravar: quem abria a página julgava que o gerador é que o tinha feito assim (RF119).
+   */
   function carregar(novos) {
     parar();
     dados.value = novos;
@@ -64,9 +69,35 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     mexido.value = false;
     mudancas.value = [];
     fixas.value = semFixas();
+    antiga.value = null;
     grelha.value = novos.horarios.length ? grelhaDosHorarios(problema.value, novos.horarios) : null;
-    if (!grelha.value && problema.value.turmas.length) return gerar();
-    return undefined;
+    if (!problema.value.turmas.length) return undefined;
+    if (!grelha.value) return gerar();
+    return querAntiga !== novos.anoLectivo.id && feitoComRegrasAntigas(problema.value, grelha.value) ? renovar() : undefined;
+  }
+
+  async function renovar() {
+    const gravada = grelha.value;
+    antiga.value = gravada;
+    grelha.value = null;
+    await gerar();
+    // Sem um horário novo, fica o gravado, com a causa à vista
+    if (antiga.value === gravada && !grelha.value) { antiga.value = null; grelha.value = gravada; porGravar.value = false; }
+  }
+
+  /** Volta ao horário gravado, sem mudar nada na base de dados. */
+  function verGravado() {
+    parar();
+    querAntiga = dados.value.anoLectivo.id;
+    grelha.value = antiga.value;
+    antiga.value = null;
+    propostas.value = [];
+    mudancas.value = [];
+    fixas.value = semFixas();
+    causas.value = [];
+    aviso.value = '';
+    porGravar.value = false;
+    mexido.value = false;
   }
 
   function parar() { ronda += 1; gerador.parar(); aGerar.value = false; }
@@ -131,6 +162,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     if (publicado.value) publicado.value = { ...publicado.value, actual: false };
     porGravar.value = false;
     mexido.value = false;
+    antiga.value = null;
     aviso.value = '';
   }
 
@@ -252,6 +284,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque,
-    carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, corpo };
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque,
+    carregar, verGravado, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, corpo };
 }

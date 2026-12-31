@@ -23,9 +23,9 @@ export const diaDe = (lugar) => Math.floor((lugar % LUGARES) / TEMPOS);
  * meio (quebra) e sem esperas entre aulas (furo).
  */
 export const PROPOSTAS = Object.freeze([
-  { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 80, dia: 26, quebra: 26, furo: 16, aluno: 0.5 } },
-  { nome: 'Menos dias', texto: 'Professores vêm menos vezes à escola, mesmo com mais esperas', pesos: { par: 80, dia: 40, quebra: 20, furo: 5, aluno: 0.3 } },
-  { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 80, dia: 18, quebra: 18, furo: 14, aluno: 5 } },
+  { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 120, dia: 26, quebra: 26, furo: 16, aluno: 0.5 } },
+  { nome: 'Menos dias', texto: 'Professores vêm menos vezes à escola, mesmo com mais esperas', pesos: { par: 120, dia: 40, quebra: 20, furo: 5, aluno: 0.3 } },
+  { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 120, dia: 18, quebra: 18, furo: 14, aluno: 5 } },
 ]);
 
 /**
@@ -36,22 +36,20 @@ export const pessoa = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g
 
 /**
  * Quantos tempos convém a turma ter em cada dia (segunda a sábado). Os tempos que sobram («borlas») ficam no fim de
- * sexta-feira; com aulas ao sábado, também no fim de sábado. Só depois se encurta a quinta, a quarta, a terça e, por
- * fim, a segunda. Um dia com aulas tem pelo menos três tempos: com muito poucas aulas, a turma vem em menos dias.
+ * sexta-feira e, se forem muitos, no fim de quinta; de segunda a quarta, só quando já não há aulas para esses dias. O
+ * sábado só se usa quando as aulas não cabem de segunda a sexta. Nenhum dia fica com um tempo só, se houver outra maneira.
  */
 export function temposPorDia(total, sabado) {
-  let dias = sabado ? 6 : 5;
-  while (dias > 1 && total < 3 * dias) dias -= 1;
-  const porDia = DIAS.map((_, d) => (d < dias ? TEMPOS : 0));
-  let sobram = dias * TEMPOS - total;
-  const encurtar = (d, minimo) => {
-    const n = Math.min(sobram, Math.max(0, porDia[d] - minimo));
+  const uteis = SABADO * TEMPOS;
+  const porDia = [...Array(SABADO).fill(TEMPOS), sabado && total > uteis ? Math.max(2, total - uteis) : 0];
+  let sobram = Math.max(0, uteis + porDia[SABADO] - total);
+  for (const [d, minimo] of [[4, 2], [3, 2], [4, 0], [3, 0], [2, 0], [1, 0], [0, 0]]) {
+    const n = Math.min(sobram, porDia[d] - minimo);
     porDia[d] -= n;
     sobram -= n;
-  };
-  if (dias > 4) encurtar(4, 3);
-  if (dias > 5) encurtar(5, 3);
-  for (const minimo of [4, 3, 0]) for (let d = Math.min(dias, 5) - 1; d >= 0; d -= 1) encurtar(d, minimo);
+  }
+  const so = porDia.indexOf(1);
+  if (so > 0 && porDia[so - 1] === TEMPOS) { porDia[so - 1] -= 1; porDia[so] += 1; } else if (so > 0) { porDia[so - 1] += 1; porDia[so] = 0; }
   return porDia;
 }
 
@@ -175,7 +173,7 @@ function aoLado(g, l) {
  * Conta o que a grelha cumpre, sem usar o gerador, para o confirmar.
  * isolados: tempos sozinhos que se podiam juntar a outro (com carga ímpar, um fica sempre sozinho e não conta).
  * diasVazios: dias sem aulas entre o primeiro e o último dia de um professor.
- * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira ou sábado).
+ * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira).
  * foraDoPeriodo: aulas de Educação Física no turno da turma, quando são no período oposto.
  * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
  */
@@ -246,6 +244,18 @@ export function grelhaDosHorarios({ turmas }, horarios) {
     return g;
   });
 }
+
+/**
+ * O horário foi feito com as regras de antes, que separavam os tempos de cada disciplina? É quando um quarto ou mais das
+ * aulas estão sozinhas sem precisarem. Umas poucas são de quem as mudou à mão, e essas respeitam-se.
+ */
+export function feitoComRegrasAntigas(problema, grelha) {
+  const aulas = grelha.reduce((n, g) => n + g.filter((k) => k >= 0).length, 0);
+  return aulas > 0 && avaliar(problema, grelha).isolados >= aulas / 4;
+}
+
+/** As disciplinas da turma com carga ímpar: um dos tempos não tem par e fica sozinho. */
+export const comCargaImpar = (turma) => turma.disciplinas.filter((d) => d.carga % 2);
 
 /** A grelha no formato de PUT /horario. */
 export function horariosDaGrelha({ turmas }, grelha) {

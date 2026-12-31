@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolver } from '@/dominio/horario/resolver.js';
 import { criarGerador, passosPara } from '@/dominio/horario/gerador.js';
-import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
+import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, feitoComRegrasAntigas, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
 // Horário automático (RF119): o gerador, a verificação e o formato que a API aceita (as regras são as da própria API)
@@ -31,8 +31,8 @@ describe('gerador do horário', { timeout: 60000 }, () => {
     expect(r).toMatchObject({ valido: true, choques: 0, matematicaNoFim: 0, maisDeDois: 0, porCumprir: 0 });
     expect(r.furos).toBeLessThan(15);
     expect(aceitePelaApi(dados, p, g)).toHaveLength(240);
-    // As turmas da noite têm aulas ao sábado; as de dia não
-    expect(g.map((x) => x.slice(30).some((d) => d >= 0))).toEqual([false, false, false, false, false, false, true, true]);
+    // 30 tempos cabem de segunda a sexta: ninguém vem ao sábado, nem as turmas da noite
+    expect(g.every((x) => x.slice(30).every((d) => d < 0))).toBe(true);
   });
 
   it('dois tempos seguidos sempre que a carga deixa, e os professores em poucos dias e sem dias vazios', () => {
@@ -87,13 +87,16 @@ describe('gerador do horário', { timeout: 60000 }, () => {
 });
 
 describe('borlas no fim de sexta-feira', { timeout: 60000 }, () => {
-  it('os tempos que sobram ficam na sexta; com sábado, também no sábado; só depois se encurtam os outros dias', () => {
+  it('os tempos que sobram ficam na sexta e depois na quinta; o sábado só se usa quando não cabem', () => {
     expect(temposPorDia(30, false)).toEqual([6, 6, 6, 6, 6, 0]);
     expect(temposPorDia(28, false)).toEqual([6, 6, 6, 6, 4, 0]);
-    expect(temposPorDia(24, false)).toEqual([6, 6, 5, 4, 3, 0]);
-    expect(temposPorDia(32, true)).toEqual([6, 6, 6, 6, 3, 5]);
-    expect(temposPorDia(30, true)).toEqual([6, 6, 6, 6, 3, 3]);
-    expect(temposPorDia(7, false)).toEqual([4, 3, 0, 0, 0, 0]); // poucas aulas: a turma vem em menos dias
+    expect(temposPorDia(24, false)).toEqual([6, 6, 6, 4, 2, 0]);
+    expect(temposPorDia(28, true)).toEqual([6, 6, 6, 6, 4, 0]);
+    expect(temposPorDia(30, true)).toEqual([6, 6, 6, 6, 6, 0]);
+    expect(temposPorDia(31, true)).toEqual([6, 6, 6, 6, 5, 2]); // nenhum dia com um tempo só
+    expect(temposPorDia(34, true)).toEqual([6, 6, 6, 6, 6, 4]);
+    expect(temposPorDia(21, false)).toEqual([6, 6, 6, 3, 0, 0]);
+    expect(temposPorDia(7, false)).toEqual([5, 2, 0, 0, 0, 0]); // poucas aulas: a turma vem em menos dias
     expect(temposPorDia(0, true)).toEqual([0, 0, 0, 0, 0, 0]);
     for (const sabado of [false, true]) for (let n = 0; n <= (sabado ? 36 : 30); n += 1) expect(temposPorDia(n, sabado).reduce((a, b) => a + b, 0)).toBe(n);
   });
@@ -103,6 +106,41 @@ describe('borlas no fim de sexta-feira', { timeout: 60000 }, () => {
     for (const t of d.turmas) t.disciplinas = t.disciplinas.filter((x) => x.nome !== 'Educação Física');
     const p = montarProblema(d, { aulasAoSabado: false, indisponivel: {} });
     for (const { nome, pesos } of PROPOSTAS) expect([nome, avaliar(p, correr(p, { pesos })).vaziosCedo]).toEqual([nome, 0]);
+  });
+});
+
+// Duas turmas com a carga de uma escola verdadeira (sem nomes): dez das 22 disciplinas têm carga ímpar, e o sábado está ligado
+describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
+  const d = (nome, carga, professor) => ({ id: nome, nome, sigla: nome.slice(0, 3), carga, professor, ...RegrasHorario.daDisciplina(nome, 'i_ciclo') });
+  const real = {
+    professores: Array.from({ length: 13 }, (_, i) => ({ id: `p${i + 1}`, nome: [2, 11].includes(i + 1) ? 'A mesma pessoa' : `Prof. ${i + 1}` })),
+    turmas: [
+      { id: 't7', designacao: '7.ª A', turno: 'manha', disciplinas: [d('Biologia', 2, 'p11'), d('Educação Física', 2, 'p12'), d('Educação Laboral', 2, 'p12'),
+        d('Educação Moral e Cívica', 1, 'p6'), d('Educação Visual', 2, 'p13'), d('Física', 3, 'p2'), d('Geografia', 2, 'p5'), d('História', 3, 'p10'),
+        d('Língua Estrangeira', 3, 'p1'), d('Língua Portuguesa', 4, 'p8'), d('Matemática', 4, 'p7'), d('Química', 2, 'p4')] },
+      { id: 't10', designacao: '10.ª A', turno: 'manha', disciplinas: [d('Administração', 3, 'p1'), d('Contabilidade', 4, 'p6'), d('Documentação', 3, 'p9'),
+        d('Educação Física', 2, 'p2'), d('Atitudes Integradoras', 2, 'p9'), d('Informática', 4, 'p3'), d('Língua Estrangeira', 3, 'p10'),
+        d('Língua Portuguesa', 3, 'p9'), d('Matemática', 5, 'p2'), d('Sociologia', 3, 'p9')] },
+    ],
+  };
+  const vaziosPorDia = (g) => Array.from({ length: 6 }, (_, dia) => g.slice(dia * 6, dia * 6 + 6).filter((k) => k < 0).length);
+
+  it('só ficam sozinhos os tempos de carga ímpar, e os vazios só na sexta, mesmo com o sábado ligado', () => {
+    const p = montarProblema(real, { aulasAoSabado: true, indisponivel: {} });
+    for (const { nome, pesos } of PROPOSTAS) for (const semente of [1, 2, 3]) {
+      const g = correr(p, { pesos, semente });
+      expect([nome, avaliar(p, g).valido, avaliar(p, g).isolados]).toEqual([nome, true, 0]);
+      expect(g.map(vaziosPorDia)).toEqual([[0, 0, 0, 0, 2, 6], [0, 0, 0, 0, 0, 6]]);
+      expect(feitoComRegrasAntigas(p, g)).toBe(false);
+    }
+  });
+
+  it('reconhece um horário feito com as regras antigas, com os tempos separados', () => {
+    const p = montarProblema(real, { aulasAoSabado: true, indisponivel: {} });
+    const antigo = [{ turma: 't7', disciplinas: [['Língua Portuguesa', [1, 12, 24, 33]], ['Matemática', [0, 6, 13, 20]], ['Biologia', [7, 34]], ['História', [10, 15, 22]]]
+      .map(([disciplina, lugares]) => ({ disciplina, lugares })) }];
+    expect(feitoComRegrasAntigas(p, grelhaDosHorarios(p, antigo))).toBe(true);
+    expect(feitoComRegrasAntigas(p, grelhaDosHorarios(p, []))).toBe(false);
   });
 });
 
