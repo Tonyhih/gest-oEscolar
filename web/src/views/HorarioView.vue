@@ -19,8 +19,8 @@ import SalasHorario from '@/components/SalasHorario.vue';
 import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
 
 // Horário automático (RF119): o director ou um subdirector abre a página e o horário aparece feito, a partir da
-// distribuição dos professores e da carga horária. Pode comparar propostas, fixar aulas e dizer em que dias um
-// professor não pode; o resto refaz-se sozinho. Só fica na base de dados com «Gravar horário».
+// distribuição dos professores e da carga horária. Pode comparar propostas, mudar aulas de lugar (RF124), fixá-las e dizer
+// em que dias um professor não pode; o resto refaz-se sozinho. Só fica na base de dados com «Gravar horário».
 const auth = useAutenticacao();
 const h = useHorario();
 const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
@@ -51,11 +51,14 @@ const desactualizado = computed(() => !h.porGravar.value && h.avaliacao.value &&
 const podeDistribuir = computed(() => auth.podeVer('distribuicao'));
 const decimal = (n) => n.toFixed(1).replace('.', ',');
 const furos = (n) => `${n} ${n === 1 ? 'furo' : 'furos'}`;
+const vazios = (n) => `${n} ${n === 1 ? 'dia vazio' : 'dias vazios'} pelo meio`;
 const resumo = computed(() => {
   const a = h.avaliacao.value;
   return [
-    [a.furos, `${a.furos === 1 ? 'tempo' : 'tempos'} de espera entre aulas, somando todos os professores`],
+    [a.isolados, a.isolados === 1 ? 'tempo sozinho que podia estar junto a outro da mesma disciplina' : 'tempos sozinhos que podiam estar juntos a outros da mesma disciplina'],
     [decimal(a.comAulas ? a.dias / a.comAulas : 0), 'dias de escola por professor, em média'],
+    [a.diasVazios, `${a.diasVazios === 1 ? 'dia' : 'dias'} sem aulas pelo meio da semana, somando todos os professores`],
+    [a.furos, `${a.furos === 1 ? 'tempo' : 'tempos'} de espera entre aulas, somando todos os professores`],
     [a.evitarNoFim, a.evitarNoFim === 1 ? 'dia de uma turma acaba em Física ou Química' : 'dias de turmas acabam em Física ou Química'],
   ];
 });
@@ -146,7 +149,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
     <HorasTempos :horas="h.dados.value.horas" :sugeridas="h.dados.value.horasSugeridas" :ocupado="accao.ocupado.value" @gravar="gravarHoras" />
     <SubstituicoesHorario v-if="h.grelha.value && !h.porGravar.value" :problema="h.problema.value" :grelha="h.grelha.value" :horas="horasPorTurno" />
     <SalasHorario v-if="h.grelha.value" :problema="h.problema.value" :grelha="h.grelha.value" :ocupado="accao.ocupado.value || h.aGerar.value" @mudar="mudarSala" />
-    <p class="small mb-2" role="status" aria-live="polite" data-aviso>{{ h.aviso.value }}</p>
+    <p class="small mb-2" role="status" aria-live="polite" data-aviso>{{ h.mudancas.value.length ? '' : h.aviso.value }}</p>
     <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>
       <strong>Não foi possível fazer o horário com estas condições.</strong>
       <ul class="mb-0"><li v-for="c in h.causas.value" :key="c">{{ c }}</li></ul>
@@ -167,7 +170,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
                   :aria-pressed="i === h.escolhida.value" :disabled="h.aGerar.value" data-proposta @click="h.escolher(i)">
             <strong class="d-block">{{ p.nome }}</strong>
             <span class="d-block small">{{ p.texto }}</span>
-            <span class="d-block small">{{ furos(p.avaliacao.furos) }}, {{ decimal(p.avaliacao.dias / p.avaliacao.comAulas) }} dias por professor</span>
+            <span class="d-block small">{{ decimal(p.avaliacao.dias / p.avaliacao.comAulas) }} dias por professor, {{ vazios(p.avaliacao.diasVazios) }}, {{ furos(p.avaliacao.furos) }}</span>
           </button>
         </div>
       </div>
@@ -200,10 +203,20 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       </fieldset>
 
       <GrelhaHorario v-if="vista" :problema="h.problema.value" :grelha="h.grelha.value" :fixas="h.fixas.value" :horas="horasPorTurno" :bloqueada="h.aGerar.value"
-                     :turma="ehProfessor ? -1 : indice" :professor="ehProfessor ? indice : -1" @fixar="h.fixar(indice, $event)" />
+                     :turma="ehProfessor ? -1 : indice" :professor="ehProfessor ? indice : -1" @fixar="h.fixar" @mover="h.mover">
+        <template v-if="h.mudancas.value.length" #parado>
+          <span data-mudanca>{{ h.aviso.value }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-anular @click="h.anular()">Anular</button>
+        </template>
+      </GrelhaHorario>
+      <div v-if="h.acertar.value.length" class="alert alert-warning py-2 mt-2" role="alert" data-acertar>
+        <strong>Antes de gravar, falta acertar:</strong>
+        <ul class="mb-0"><li v-for="c in h.acertar.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
+        <span v-if="h.acertar.value.length > 6">E mais {{ h.acertar.value.length - 6 }}.</span>
+      </div>
       <p class="small text-body-secondary mt-1">{{ ehProfessor
         ? 'Desmarque um dia e o horário refaz-se sozinho, a mexer em poucas aulas.'
-        : 'Toque numa aula para a fixar: ao gerar de novo, ela não sai do lugar.' }}</p>
+        : 'Uma aula fixa não sai do lugar ao gerar de novo. As aulas que mudar à mão ficam fixas.' }}</p>
 
       <dl class="row g-2 mt-2" aria-label="Resumo do horário">
         <div v-for="[n, texto] in resumo" :key="texto" class="col-md-4"><dt class="h4 mb-0">{{ n }}</dt><dd class="small text-body-secondary mb-0">{{ texto }}</dd></div>

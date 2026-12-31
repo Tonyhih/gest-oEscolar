@@ -5,9 +5,9 @@ const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado (manhã
 const PRIMEIRA = 62; // largura da coluna dos tempos
 
 /** Texto numa só linha: encolhe até caber e, se nem assim, acaba em «…». */
-function linha(doc, texto, x, y, largura, { fonte, tamanho }) {
+function linha(doc, texto, x, y, largura, { fonte, tamanho, cor = '#000' }) {
   let t = tamanho;
-  doc.font(fonte).fontSize(t);
+  doc.font(fonte).fontSize(t).fillColor(cor);
   while (t > 6.5 && doc.widthOfString(texto) > largura) { t -= 0.5; doc.fontSize(t); }
   doc.text(texto, x, y, { width: largura, align: 'center', lineBreak: false, ellipsis: true, height: t + 3 });
 }
@@ -36,15 +36,17 @@ function bloco(doc, { turno, horas, linhas }, dias, { x, y, util, altura }) {
     linha(doc, horas[h], x + 2, meio + t1 + 0.5, PRIMEIRA - 4, { fonte: 'Times-Roman', tamanho: t2 });
     celulas.forEach((c, d) => {
       const cx = x + PRIMEIRA + d * largura;
-      caixa(cx, cy, largura, altura);
+      caixa(cx, cy, largura, altura, c?.cor?.fundo);
       if (!c) return;
+      const cor = c.cor?.texto;
       // Uma turma da tarde ou da noite tem, ao sábado, as horas da manhã (só há um bloco: a terceira linha cabe)
       const topo = meio - (c.hora ? t2 / 2 : 0);
-      linha(doc, c.linha1, cx + 3, topo, largura - 6, { fonte: 'Times-Bold', tamanho: t1 });
-      linha(doc, c.linha2, cx + 3, topo + t1 + 0.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2 });
-      if (c.hora) linha(doc, c.hora, cx + 3, topo + t1 + t2 + 1.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2 });
+      linha(doc, c.linha1, cx + 3, topo, largura - 6, { fonte: 'Times-Bold', tamanho: t1, cor });
+      linha(doc, c.linha2, cx + 3, topo + t1 + 0.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2, cor });
+      if (c.hora) linha(doc, c.hora, cx + 3, topo + t1 + t2 + 1.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2, cor });
     });
   });
+  doc.fillColor('#000');
   return y + titulo + linhas.length * altura;
 }
 

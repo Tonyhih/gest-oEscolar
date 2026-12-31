@@ -3,6 +3,7 @@ import { criarGerador } from '@/dominio/horario/gerador.js';
 import {
   PROPOSTAS, aulasMudadas, avaliar, diagnosticar, grelhaDosHorarios, horariosDaGrelha, montarProblema,
 } from '@/dominio/horario/problema.js';
+import { experimentar, nomeDoLugar, porAcertar } from '@/dominio/horario/mover.js';
 
 /**
  * O estado da página «Horário» (RF119): o horário actual (o gravado ou uma proposta), as aulas fixas, os dias dos
@@ -22,11 +23,14 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const mexido = ref(false);             // a pessoa mudou alguma coisa (o horário que aparece feito ao abrir não conta)
   const aviso = ref('');
   const causas = ref([]);
+  const mudancas = shallowRef([]);       // para «Anular»: como estava antes de cada aula mudada à mão
   let ronda = 0;
 
   const problema = computed(() => (dados.value ? montarProblema(dados.value, { aulasAoSabado: aulasAoSabado.value, indisponivel: indisponivel.value }) : null));
   const avaliacao = computed(() => (grelha.value ? avaliar(problema.value, grelha.value) : null));
   const nFixas = computed(() => fixas.value.reduce((n, l) => n + l.filter(Boolean).length, 0));
+  /** O que falta acertar depois de mudar aulas à mão, para se poder gravar. */
+  const acertar = computed(() => (grelha.value && mudancas.value.length ? problema.value.turmas.flatMap((_, t) => porAcertar(problema.value, grelha.value, t)) : []));
   const semFixas = () => problema.value.turmas.map(() => Array(36).fill(0));
 
   /** Dados novos da API: mostra o horário gravado; se ainda não há nenhum, gera logo. */
@@ -41,6 +45,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     aviso.value = '';
     porGravar.value = false;
     mexido.value = false;
+    mudancas.value = [];
     fixas.value = semFixas();
     grelha.value = novos.horarios.length ? grelhaDosHorarios(problema.value, novos.horarios) : null;
     if (!grelha.value && problema.value.turmas.length) return gerar();
@@ -85,6 +90,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     if (!boas.length) return '';
     propostas.value = boas;
     escolhida.value = 0;
+    mudancas.value = [];
     grelha.value = boas[0].grelha;
     return `Horário pronto. Foi escolhida a proposta «${boas[0].nome}».`;
   });
@@ -96,6 +102,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     const nova = await gerador.gerar(p, { pesos: (propostas.value[escolhida.value] ?? PROPOSTAS[0]).pesos, fixas: JSON.parse(JSON.stringify(fixas.value)), base: antes, ajustar: true });
     if (!nova) return '';
     propostas.value = [];
+    mudancas.value = [];
     grelha.value = nova;
     const n = aulasMudadas(antes, nova);
     return n ? `Horário refeito: ${n === 1 ? 'mudou 1 aula' : `mudaram ${n} aulas`} de lugar.` : 'O horário já servia: não mudou nenhuma aula.';
@@ -134,12 +141,51 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     // Só continuam fixas as aulas que estão no mesmo lugar nesta proposta
     fixas.value = fixas.value.map((l, t) => l.map((f, lugar) => (f && nova[t][lugar] === grelha.value[t][lugar] ? 1 : 0)));
     escolhida.value = i;
+    mudancas.value = [];
     grelha.value = nova;
     porGravar.value = true;
   }
 
   function fixar(turma, lugar) { fixas.value[turma][lugar] = fixas.value[turma][lugar] ? 0 : 1; }
   function soltar() { fixas.value = semFixas(); }
+
+  /**
+   * Muda uma aula de lugar à mão (RF124). A aula mudada fica fixa, para não sair dali ao gerar de novo.
+   * @param {{ turma: number, de: number, para: number, professor?: number }} mudanca
+   * @returns {boolean} falso se não se pode (o aviso diz porquê)
+   */
+  function mover(mudanca) {
+    const { turma, de, para } = mudanca;
+    const { grelha: nova, trocas, motivo } = experimentar(problema.value, grelha.value, mudanca);
+    if (motivo) { aviso.value = `Não dá: ${motivo}`; return false; }
+    const t = problema.value.turmas[turma];
+    const [aula, outra] = [de, para].map((l) => t.disciplinas[grelha.value[turma][l]]?.nome);
+    mudancas.value = [...mudancas.value, { grelha: grelha.value, fixas: fixas.value.map((l) => [...l]), escolhida: escolhida.value }];
+    const novasFixas = fixas.value.map((l) => [...l]);
+    for (const { turma: i, a, b } of trocas) [novasFixas[i][a], novasFixas[i][b]] = [novasFixas[i][b], novasFixas[i][a]];
+    novasFixas[turma][para] = 1;
+    fixas.value = novasFixas;
+    grelha.value = nova;
+    escolhida.value = -1; // já não é nenhuma das propostas, que continuam à mão
+    causas.value = [];
+    porGravar.value = true;
+    mexido.value = true;
+    aviso.value = `${aula} da ${t.designacao} passou para ${nomeDoLugar(para)}${outra ? `, e ${outra} para ${nomeDoLugar(de)}` : ''}.${
+      trocas.length > 1 ? ` A ${problema.value.turmas[trocas[1].turma].designacao} trocou também.` : ''}`;
+    return true;
+  }
+
+  /** Desfaz a última aula mudada à mão. */
+  function anular() {
+    const antes = mudancas.value.at(-1);
+    if (!antes) return;
+    mudancas.value = mudancas.value.slice(0, -1);
+    grelha.value = antes.grelha;
+    fixas.value = antes.fixas;
+    escolhida.value = antes.escolhida;
+    porGravar.value = true;
+    aviso.value = 'Mudança anulada.';
+  }
 
   /** A turma mudou de sala (já gravado na API): as aulas ficam onde estão. */
   function mudarSala(turmaId, sala) {
@@ -157,6 +203,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas,
-    carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, mudarSala, mudarHoras, corpo };
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, avaliacao, propostas, escolhida, fixas, nFixas, aGerar, porGravar, publicado, mexido, aviso, causas, mudancas, acertar,
+    carregar, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, fixar, soltar, mover, anular, mudarSala, mudarHoras, corpo };
 }

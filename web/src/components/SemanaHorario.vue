@@ -9,6 +9,8 @@ const NOMES = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const dias = computed(() => NOMES.slice(0, props.horario.dias));
 const hoje = new Date().getDay() - 1; // -1 ao domingo
 const dia = ref(hoje >= 0 && hoje < props.horario.dias ? hoje : 0);
+// A cor da disciplina (RF125); um horário guardado para ver sem internet pode ainda não a trazer
+const estilo = (c) => (c?.cor ? { background: c.cor.fundo, color: c.cor.texto } : null);
 const doDia = computed(() => props.horario.blocos
   .map((b) => ({ turno: b.turno, aulas: b.linhas.map((l, h) => ({ hora: b.horas?.[h], ...l[dia.value], tempo: h + 1 })).filter((a) => a.linha1) }))
   .filter((b) => b.aulas.length));
@@ -26,7 +28,7 @@ const doDia = computed(() => props.horario.blocos
       <ul class="list-group mb-3">
         <li v-for="a in b.aulas" :key="a.tempo" class="list-group-item d-flex gap-3">
           <span class="tempo">{{ a.tempo }}.º tempo<small v-if="a.hora">{{ a.hora }}</small></span>
-          <span class="min-w-0"><strong class="d-block">{{ a.linha1 }}</strong><span class="small text-body-secondary">{{ a.linha2 }}</span></span>
+          <span class="min-w-0" :class="{ colorida: a.cor }" :style="estilo(a)"><strong class="d-block">{{ a.linha1 }}</strong><span class="small" :class="{ 'text-body-secondary': !a.cor }">{{ a.linha2 }}</span></span>
         </li>
       </ul>
     </template>
@@ -43,7 +45,7 @@ const doDia = computed(() => props.horario.blocos
       <tbody>
         <tr v-for="(linha, h) in b.linhas" :key="h">
           <th scope="row">{{ h + 1 }}.º tempo<small v-if="b.horas">{{ b.horas[h] }}</small></th>
-          <td v-for="(c, d) in linha" :key="d" :class="{ cheia: c }">
+          <td v-for="(c, d) in linha" :key="d" :class="{ cheia: c }" :style="estilo(c)">
             <template v-if="c"><strong>{{ c.linha1 }}</strong><small>{{ c.linha2 }}</small><small v-if="c.hora">{{ c.hora }}</small></template>
           </td>
         </tr>
@@ -56,8 +58,9 @@ const doDia = computed(() => props.horario.blocos
 .dias { display: flex; }
 .dias .btn { flex: 1 1 0; padding-left: 0; padding-right: 0; margin-right: 0.35rem; }
 .dias .btn:last-child { margin-right: 0; }
-.tempo { flex: none; min-width: 4.5rem; white-space: nowrap; font-weight: 600; color: var(--bs-primary); }
+.tempo { flex: none; min-width: 5.5rem; white-space: nowrap; font-weight: 600; color: var(--bs-primary); }
 .min-w-0 { min-width: 0; }
+.colorida { flex: 1 1 auto; padding: 0.35rem 0.6rem; border-radius: 0.375rem; }
 .semana { overflow-x: auto; }
 table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
 caption { caption-side: top; padding: 0 0.25rem; font-weight: 600; color: var(--bs-body-color); }

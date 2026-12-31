@@ -79,6 +79,33 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect((await ctx.como(A.director).get('/horario')).body).toEqual(antes);
   });
 
+  it('uma aula mudada à mão que põe o professor em duas turmas à mesma hora é recusada (RF124)', async () => {
+    const [a, b, professor] = dados.turmas.flatMap((x) => dados.turmas.filter((y) => y.id !== x.id && y.turno === x.turno).flatMap((y) => x.disciplinas
+      .filter((d) => d.professor && d.carga && y.disciplinas.some((e) => e.professor === d.professor && e.carga)).map((d) => [x, y, d.professor])))[0];
+    const envio = corpo();
+    const das = (t) => envio.horarios.find((h) => h.turma === t.id).disciplinas
+      .flatMap((d) => d.lugares.map((l, i) => ({ d, i, l, professor: t.disciplinas.find((x) => x.id === d.disciplina).professor })));
+    const doOutro = das(b).filter((x) => x.professor === professor).map((x) => x.l);
+    // Na primeira turma, troca-se uma aula do professor com a que está a uma hora em que ele tem aula na segunda
+    const minha = das(a).find((x) => x.professor === professor);
+    const outra = das(a).find((x) => x.professor !== professor && doOutro.includes(x.l) && x.l !== minha.l);
+    expect(outra, 'o seed precisa de uma hora em que o professor só está na segunda turma').toBeDefined();
+    [minha.d.lugares[minha.i], outra.d.lugares[outra.i]] = [outra.l, minha.l];
+    const antes = (await ctx.como(A.director).get('/horario')).body.horarios;
+    const r = await ctx.como(A.director).put('/horario').send(envio);
+    expect([r.status, r.body.codigo]).toEqual([422, 'REGRA']);
+    expect((await ctx.como(A.director).get('/horario')).body.horarios).toEqual(antes);
+  });
+
+  it('cada disciplina tem uma cor, a mesma em todas as turmas: azul Português, verde Matemática (RF125)', async () => {
+    const cores = new Map();
+    for (const t of dados.turmas) {
+      expect(new Set(t.disciplinas.map((d) => d.cor.fundo)).size).toBe(t.disciplinas.length);
+      for (const d of t.disciplinas) { expect(cores.get(d.nome) ?? d.cor).toEqual(d.cor); cores.set(d.nome, d.cor); }
+    }
+    expect([cores.get('Língua Portuguesa')?.fundo, cores.get('Matemática')?.fundo]).toEqual(['#1565c0', '#2e7d32']);
+  });
+
   it('o PDF sai do horário gravado, de todas as turmas ou de um professor, e fica na auditoria', async () => {
     const pdf = (quem, query) => ctx.como(quem).get('/horario/pdf').query(query).buffer(true)
       .parse((res, cb) => { const p = []; res.on('data', (x) => p.push(x)); res.on('end', () => cb(null, Buffer.concat(p))); });
@@ -175,7 +202,11 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(r.status).toBe(200);
     const turma = dados.turmas.find((t) => t.id === m.turma_id);
     expect(conta(r.body.horario)).toBe(turma.disciplinas.reduce((s, d) => s + (d.professor ? d.carga : 0), 0));
-    expect(r.body.horario.blocos[0].linhas[0][0]).toEqual({ linha1: expect.any(String), linha2: expect.any(String), curto: expect.any(String) });
+    expect(r.body.horario.blocos[0].linhas[0][0]).toEqual({ linha1: expect.any(String), linha2: expect.any(String), curto: expect.any(String),
+      cor: { fundo: expect.stringMatching(/^#/), texto: expect.stringMatching(/^#/) } });
+    // A cor é a mesma que a direcção vê (RF125)
+    const primeira = r.body.horario.blocos[0].linhas[0][0];
+    expect(primeira.cor).toEqual(turma.disciplinas.find((d) => d.nome === primeira.linha1).cor);
     const outro = await ctx.um(`SELECT id FROM alunos WHERE id NOT IN (SELECT aluno_id FROM aluno_encarregados WHERE encarregado_id = $1) LIMIT 1`, [m.encarregado_id]);
     expect((await ctx.como(email).get(`/portal/alunos/${outro.id}/horario`)).status).toBe(404);
     expect((await ctx.como(A.adao).get(`/portal/alunos/${m.aluno_id}/horario`)).status).toBe(403);

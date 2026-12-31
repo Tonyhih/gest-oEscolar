@@ -5,7 +5,7 @@ const TENTATIVAS = 4;
 const novoTrabalhador = () => new Worker(new URL('./trabalhador.js', import.meta.url), { type: 'module' });
 
 /** Mais turmas pedem mais trocas; o limite segura o tempo de espera nos aparelhos mais lentos. */
-export const passosPara = (nTurmas) => Math.min(10e6, Math.max(1e6, nTurmas * 250000));
+export const passosPara = (nTurmas) => Math.min(8e6, Math.max(1e6, nTurmas * 190000));
 
 /**
  * @param {{ criar?: () => Worker }} [opcoes]

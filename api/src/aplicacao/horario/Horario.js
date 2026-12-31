@@ -1,6 +1,6 @@
 import { naoEncontrado, regra } from '../../dominio/partilhado/erros.js';
 import { DadosAlterados } from '../../dominio/partilhado/eventos.js';
-import { FolhasHorario, HorasTempos, RegrasHorario, SABADO, TEMPOS_POR_DIA } from '../../dominio/horario/index.js';
+import { CoresDisciplinas, FolhasHorario, HorasTempos, RegrasHorario, SABADO, TEMPOS_POR_DIA } from '../../dominio/horario/index.js';
 import { ApresentadorTurma } from '../../vistas/turmas/ApresentadorTurma.js';
 
 /**
@@ -26,10 +26,13 @@ class CasoDeUsoHorario {
     return turmas.map((t) => ({ ...t, disciplinas: porTurma.get(t.id) }));
   }
 
-  /** As folhas com as horas da escola. filtro: as opções de aulasComNomes. */
+  /** A cor de cada disciplina da escola (RF125). */
+  async cores(consultas, escolaId) { return new CoresDisciplinas(await consultas.disciplinas(escolaId)); }
+
+  /** As folhas com as horas da escola e as cores das disciplinas. filtro: as opções de aulasComNomes. */
   async folhas(consultas, escolaId, anoId, turmas, filtro) {
     const horas = new HorasTempos(await consultas.horasTempos(escolaId));
-    return new FolhasHorario({ turmas, horas, aulas: await consultas.aulasComNomes(escolaId, anoId, filtro) });
+    return new FolhasHorario({ turmas, horas, cores: await this.cores(consultas, escolaId), aulas: await consultas.aulasComNomes(escolaId, anoId, filtro) });
   }
 
   /** O horário gravado das turmas, no formato do gerador: os lugares de cada disciplina. */
@@ -57,10 +60,11 @@ export class ObterHorario extends CasoDeUsoHorario {
       return { anoLectivo: null, aulasAoSabado: await c.aulasAoSabado(u.escolaId), turmas: [], professores: [], horarios: [], publicado: null, ...horas };
     }
     const turmas = await this.turmasComPlano(c, u.escolaId, ano.id);
+    const cores = await this.cores(c, u.escolaId);
     return {
       anoLectivo: ano,
       aulasAoSabado: await c.aulasAoSabado(u.escolaId),
-      turmas,
+      turmas: turmas.map((t) => ({ ...t, disciplinas: t.disciplinas.map((d) => ({ ...d, cor: cores.de(d.nome) })) })),
       professores: await c.professores(u.escolaId),
       horarios: await this.gravado(c, turmas),
       publicado: await c.publicacao(u.escolaId, ano.id),

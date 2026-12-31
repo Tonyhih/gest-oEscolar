@@ -1,4 +1,5 @@
 import { HorasTempos } from './HorasTempos.js';
+import { CoresDisciplinas } from './CoresDisciplinas.js';
 import { SABADO, TEMPOS_POR_DIA } from './RegrasHorario.js';
 
 const TURNOS = ['manha', 'tarde', 'noite'];
@@ -9,22 +10,24 @@ const NOMES = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
  * HTTP nem PDF.
  *
  * Uma folha tem um bloco por turno. Cada bloco tem as horas e as linhas dos tempos; cada linha, uma célula por dia
- * ({ linha1, linha2, curto } ou null). Ao sábado as aulas são de manhã: na folha de um professor ficam no bloco da manhã;
+ * ({ linha1, linha2, curto, cor? } ou null; cor: { fundo, texto } da disciplina). Ao sábado as aulas são de manhã: na folha de um professor ficam no bloco da manhã;
  * na de uma turma da tarde ou da noite, a célula leva a sua própria hora, diferente da hora da linha.
  */
 export class FolhasHorario {
   #turmas;
   #aulas;
   #horas;
+  #cores;
 
   /**
    * As aulas trazem os nomes: uma disciplina que saiu do plano continua no horário gravado até se gerar de novo.
    * @param {{ turmas: { id, designacao, turno, sala?, directorTurma? }[],
    *   aulas: { turma, dia, tempo, disciplina: { nome, sigla }, professor: { id, nome } }[],
-   *   horas?: HorasTempos }} dados
+   *   horas?: HorasTempos, cores?: CoresDisciplinas }} dados
    */
-  constructor({ turmas, aulas, horas = new HorasTempos() }) {
+  constructor({ turmas, aulas, horas = new HorasTempos(), cores = new CoresDisciplinas([]) }) {
     this.#horas = horas;
+    this.#cores = cores;
     this.#turmas = new Map(turmas.map((t) => [t.id, t]));
     this.#aulas = aulas.filter((a) => this.#turmas.has(a.turma));
   }
@@ -65,7 +68,8 @@ export class FolhasHorario {
       for (const c of celulas) {
         if (c.bloco !== turno) continue;
         const outraHora = c.dia === SABADO && turno !== 'manha' ? { hora: doSabado[c.tempo - 1] } : {};
-        linhas[c.tempo - 1][c.dia - 1] = { linha1: c.linha1, linha2: c.linha2, curto: c.curto, ...outraHora };
+        const cor = this.#cores.de(c.disciplina.nome);
+        linhas[c.tempo - 1][c.dia - 1] = { linha1: c.linha1, linha2: c.linha2, curto: c.curto, ...outraHora, ...(cor && { cor }) };
       }
       return { turno: NOMES[turno], horas: this.#horas.textos(turno), linhas };
     });

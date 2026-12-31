@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FolhasHorario } from '../../src/dominio/horario/index.js';
+import { CoresDisciplinas, FolhasHorario } from '../../src/dominio/horario/index.js';
 import { horario } from '../../src/pdf/documentos/horario.js';
 import { semEspacos, textoPdf } from './apoio/textoPdf.js';
 
@@ -32,6 +32,13 @@ describe('FolhasHorario', () => {
     expect(ana.blocos.map((b) => b.turno)).toEqual(['Manhã', 'Tarde', 'Noite']);
     expect(ana.blocos.map((b) => b.linhas[0].length)).toEqual([6, 5, 5]);
     expect(ana.blocos[0].linhas[1][5]).toEqual({ linha1: '9.ª A – Noite', linha2: 'Matemática', curto: 'MAT' });
+  });
+
+  it('com as cores da escola, cada célula leva a da sua disciplina', () => {
+    const cores = new CoresDisciplinas([{ nome: 'Matemática', plano: 'x' }, { nome: 'Língua Portuguesa', plano: 'x' }]);
+    const com = new FolhasHorario({ turmas, cores, aulas: [aula('m', 1, 1, 'mat', 'a')] });
+    expect(com.porTurma('m')[0].blocos[0].linhas[0][0].cor).toEqual({ fundo: '#2e7d32', texto: '#ffffff' });
+    expect(com.porProfessor('a')[0].blocos[0].linhas[0][0].cor).toEqual({ fundo: '#2e7d32', texto: '#ffffff' });
   });
 
   it('o PDF tem uma página por folha, mesmo com três turnos', async () => {
