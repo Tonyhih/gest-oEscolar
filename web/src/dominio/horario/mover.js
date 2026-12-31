@@ -27,8 +27,17 @@ function lugarDoProfessor(turma, g, hora, p) {
   return [posicao, LUGARES + posicao].find((l) => professorEm(turma, g, l) === p && horaDe(turma, l) === hora) ?? -1;
 }
 
-/** Porque é que a aula que está neste lugar não pode lá estar, ou vazio. */
-function motivoEm({ turmas, professores, livre }, grelha, turma, lugar) {
+/** Os tempos da turma neste dia: os do seu turno e os do período oposto. */
+function temposDoDia(g, dia) {
+  const de = (inicio) => g.slice(inicio, inicio + TEMPOS);
+  return [...de(dia * TEMPOS), ...(dia < SABADO ? de(LUGARES + dia * TEMPOS) : [])];
+}
+
+/**
+ * Porque é que a aula que está neste lugar não pode lá estar, ou vazio.
+ * @param {{ porTirar?: boolean }} [opcoes]  porTirar: ainda vai sair uma aula do turno da turma, e pode ser deste dia
+ */
+function motivoEm({ turmas, professores, livre }, grelha, turma, lugar, { porTirar = false } = {}) {
   const t = turmas[turma];
   const p = professorEm(t, grelha[turma], lugar);
   if (p < 0) return '';
@@ -36,12 +45,9 @@ function motivoEm({ turmas, professores, livre }, grelha, turma, lugar) {
   if (disciplina.oposto && !noOposto(lugar)) return `${disciplina.nome} da ${t.designacao} dá-se no período oposto.`;
   if (diaDe(lugar) === SABADO && !t.sabado) return `${t.designacao} não tem aulas ao sábado.`;
   if (!livre[p][diaDe(lugar)]) return `${professores[p].nome} não pode vir ${noDia(diaDe(lugar))}.`;
-  // As aulas do período oposto não saem do dia ao gerar de novo: quatro da mesma disciplina no mesmo dia nunca se resolviam
-  if (noOposto(lugar)) {
-    const inicio = lugar - (lugar % TEMPOS);
-    if (grelha[turma].slice(inicio, inicio + TEMPOS).filter((k) => k === grelha[turma][lugar]).length > MAX_POR_DIA) {
-      return `${disciplina.nome} já tem ${MAX_POR_DIA} tempos ${noDia(diaDe(lugar))}, no período oposto. O máximo é de ${MAX_POR_DIA} por dia.`;
-    }
+  const doDia = temposDoDia(grelha[turma], diaDe(lugar)).slice(porTirar ? TEMPOS : 0);
+  if (doDia.filter((k) => k === grelha[turma][lugar]).length > MAX_POR_DIA) {
+    return `${disciplina.nome} já tem ${MAX_POR_DIA} tempos ${noDia(diaDe(lugar))}. O máximo é de ${MAX_POR_DIA} por dia.`;
   }
   const hora = horaDe(t, lugar);
   const outra = turmas.findIndex((x, i) => i !== turma && lugarDoProfessor(x, grelha[i], hora, p) >= 0);
@@ -117,7 +123,6 @@ export function porAcertar({ turmas }, grelha, turma) {
   const { designacao, disciplinas } = turmas[turma];
   return DIAS.flatMap((_, d) => {
     const doDia = grelha[turma].slice(d * TEMPOS, (d + 1) * TEMPOS);
-    const doOposto = d < SABADO ? grelha[turma].slice(LUGARES + d * TEMPOS, LUGARES + (d + 1) * TEMPOS) : [];
     const n = doDia.filter((k) => k >= 0).length;
     const onde = `${designacao}, ${MINUSCULOS[d]}`;
     const ultima = disciplinas[doDia.filter((k) => k >= 0).at(-1)];
@@ -125,7 +130,7 @@ export function porAcertar({ turmas }, grelha, turma) {
     return [
       ...(furo >= 0 ? [`${onde}: o ${furo + 1}.º tempo ficou vazio no meio das aulas.`] : []),
       ...(ultima?.fimDoDia === 'nunca' ? [`${onde}: ${ultima.nome} não pode ser a última aula do dia.`] : []),
-      ...disciplinas.flatMap((x, k) => ([...doDia, ...doOposto].filter((y) => y === k).length > MAX_POR_DIA ? [`${onde}: ${x.nome} tem mais de ${MAX_POR_DIA} tempos no mesmo dia.`] : [])),
+      ...disciplinas.flatMap((x, k) => (temposDoDia(grelha[turma], d).filter((y) => y === k).length > MAX_POR_DIA ? [`${onde}: ${x.nome} tem mais de ${MAX_POR_DIA} tempos no mesmo dia.`] : [])),
     ];
   });
 }
@@ -181,7 +186,7 @@ export function porNoOposto(problema, grelha, { turma, disciplina, lugar }, fixa
   const so = grelha.slice();
   so[turma] = g.slice();
   so[turma][lugar] = disciplina;
-  const motivo = motivoEm(problema, so, turma, lugar);
+  const motivo = motivoEm(problema, so, turma, lugar, { porTirar: true });
   if (motivo) return { grelha, mexidos: [], motivo };
   const maneiras = g.slice(0, LUGARES).flatMap((k, l) => {
     if (k !== disciplina) return [];

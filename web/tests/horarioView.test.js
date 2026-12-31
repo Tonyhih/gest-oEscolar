@@ -176,13 +176,25 @@ describe('página Horário (RF119)', () => {
     for (const { lugares } of c.horarios[0].disciplinas) expect(lugares.filter((l) => lugares.includes(l + 1) || lugares.includes(l - 1))).toHaveLength(4);
   });
 
-  it('diz que disciplinas ficam com um tempo sozinho, por só terem um por semana; com três, ficam seguidos', async () => {
+  it('um horário gravado com três tempos da mesma disciplina no mesmo dia também se refaz, e diz porquê', async () => {
     const d = dados();
-    d.turmas[0].disciplinas[1].carga = 3;
-    d.turmas[0].disciplinas[2].carga = 1;
+    for (const [i, carga] of [[1, 3], [2, 3], [3, 2]]) d.turmas[0].disciplinas[i].carga = carga;
+    d.horarios = [{ turma: 't1', disciplinas: [['lp', [0, 1, 2]], ['his', [3, 4, 5]], ['mat', [6, 7, 12, 13]], ['geo', [8, 9]]].map(([disciplina, lugares]) => ({ disciplina, lugares })) }];
     const w = await abrir(d);
-    expect(w.find('[data-um-tempo]').text()).toBe('Só com um tempo por semana: História.');
-    expect((await abrir()).find('[data-um-tempo]').exists()).toBe(false);
+    expect(w.find('[data-antiga]').text()).toContain('O gravado tinha mais de 2 tempos da mesma disciplina no mesmo dia.');
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    for (const { disciplina: id, lugares } of gravado().horarios[0].disciplinas) {
+      for (let dia = 0; dia < 6; dia += 1) expect([id, lugares.filter((l) => Math.floor(l / 6) === dia).length <= 2]).toEqual([id, true]);
+    }
+  });
+
+  it('diz que disciplinas ficam com um tempo sozinho por a carga ser ímpar', async () => {
+    const d = dados();
+    d.turmas[0].disciplinas[2].carga = 3;
+    const w = await abrir(d);
+    expect(w.find('[data-impares]').text()).toBe('Com número ímpar de tempos, um fica sozinho: História.');
+    expect((await abrir()).find('[data-impares]').exists()).toBe(false);
   });
 
   it('uma aula fixa fica no lugar ao gerar de novo', async () => {

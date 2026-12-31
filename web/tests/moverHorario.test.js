@@ -92,13 +92,23 @@ describe('mudar uma aula à mão (RF124)', () => {
     const mais = { ...dados, turmas: dados.turmas.map((t) => ({ ...t, disciplinas: t.disciplinas.map((x) => (x.id === 'his' ? { ...x, carga: 5 } : x)) })) };
     const p = montarProblema(mais, { aulasAoSabado: false, indisponivel: {} });
     let g = inicial();
-    for (const lugar of [12, 13]) g[0][lugar] = 2;
-    for (const lugar of [36, 37, 38]) g = porNoOposto(p, g, { turma: 0, disciplina: 2, lugar }).grelha;
-    expect(porNoOposto(p, g, { turma: 0, disciplina: 2, lugar: 39 }).motivo).toBe('História já tem 3 tempos na segunda, no período oposto. O máximo é de 3 por dia.');
+    for (const lugar of [36, 37]) g = porNoOposto(p, g, { turma: 0, disciplina: 2, lugar }).grelha;
+    expect(porNoOposto(p, g, { turma: 0, disciplina: 2, lugar: 38 }).motivo).toBe('História já tem 2 tempos na segunda. O máximo é de 2 por dia.');
     const r = porNoOposto(p, g, { turma: 0, disciplina: 2, lugar: 42 });
     expect(r.motivo).toBe('');
     // Nem a arrastar, de um dia para o outro
     expect(destino(p, r.grelha, { turma: 0, de: 42, para: 39 }).estado).toBe('nao');
+  });
+
+  it('a arrastar, não aceita um terceiro tempo da mesma disciplina no mesmo dia, com os dois períodos juntos', () => {
+    const p = problema(), g = inicial(); // História da 7.ª A: segunda 3.º e 4.º, terça 2.º
+    const cheio = 'História já tem 2 tempos na segunda. O máximo é de 2 por dia.';
+    expect(destino(p, g, { turma: 0, de: 7, para: 4 })).toEqual({ estado: 'nao', motivo: cheio });
+    expect(destino(p, g, { turma: 0, de: 7, para: 38 })).toEqual({ estado: 'nao', motivo: cheio });
+    // Também quando é a aula que vem em troca
+    expect(destino(p, g, { turma: 0, de: 0, para: 7 }).motivo).toBe(cheio);
+    // Uma da segunda para a tarde do mesmo dia pode ser: continuam a ser duas
+    expect(destino(p, g, { turma: 0, de: 3, para: 38 }).estado).toBe('pode');
   });
 
   it('diz que professor está em duas turmas num horário antigo', () => {

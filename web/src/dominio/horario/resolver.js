@@ -14,7 +14,7 @@ const TODOS = 66;
 const DIAS = 6;
 const TEMPOS = 6;
 const TURNOS = 3;
-const MAX_POR_DIA = 3; // de uma disciplina, em cada turma
+const MAX_POR_DIA = 2; // de uma disciplina, em cada turma, com os dois períodos juntos
 
 /** Gerador de números ao acaso com semente (mulberry32), para os testes darem sempre o mesmo. */
 function aleatorio(semente) {
@@ -42,7 +42,7 @@ function aleatorio(semente) {
 export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pesos: pedidos, passos, semente }) {
   const acaso = aleatorio(semente);
   const inteiro = (n) => Math.floor(acaso() * n);
-  const DURO = ajustar ? 1000 : 800; // ao ajustar, tem de valer mais do que muitas mudanças juntas
+  const DURO = ajustar ? 1000 : 400; // ao ajustar, tem de valer mais do que muitas mudanças juntas
   // Ao ajustar, mudar uma aula de lugar custa mais do que as preferências: só se mexe no que a regra nova obriga
   const MUDANCA = 60, FORCA = ajustar ? 0.25 : 1;
   const { par, dia, quebra, furo, aluno } = pedidos;
@@ -170,10 +170,6 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
       let noTurno = 0;
       for (let j = 0; j < TEMPOS; j += 1) if (g[d * TEMPOS + j] === m) noTurno += 1;
       if (noTurno + fora(d, m) > MAX_POR_DIA) z += DURO;
-    }
-    for (let m = 0; m < disciplinas.length; m += 1) {
-      const { carga } = disciplinas[m];
-      z += pesos.par * Math.max(0, sos[m] - (carga === 1 ? 1 : 0)) + 0.5 * pesos.par * Math.max(0, tres[m] - (carga > 1 ? carga % 2 : 0));
     }
     if (ajustar) for (let l = 0; l < TODOS; l += 1) if (g[l] !== (base[t][l] ?? -1)) z += MUDANCA;
     return z;

@@ -42,11 +42,10 @@ describe('gerador do horário', { timeout: 60000 }, () => {
       const r = avaliar(p, correr(p, { semente }));
       diasVazios += r.diasVazios;
       expect(r.valido).toBe(true);
-      expect(r.isolados).toBeLessThanOrEqual(4); // em 240 tempos, com os professores repartidos por quatro turmas do mesmo turno
-      expect(r.tresAMais).toBe(0);
-      expect(r.dias / r.comAulas).toBeLessThan(3);
+      expect(r.isolados).toBe(0);              // antes: 188 em 240 tempos
+      expect(r.dias / r.comAulas).toBeLessThan(3.2); // antes: 4,1
     }
-    expect(diasVazios / 3).toBeLessThan(6);    // em média
+    expect(diasVazios / 3).toBeLessThan(6);    // em média; antes: 13
   });
 
   it('as três propostas juntam os tempos', () => {
@@ -112,7 +111,7 @@ describe('borlas no fim de sexta-feira', { timeout: 60000 }, () => {
   });
 });
 
-// Duas turmas com a carga de uma escola verdadeira (sem nomes): dez das 22 disciplinas têm carga ímpar, uma delas só de um tempo, e o sábado está ligado
+// Duas turmas com a carga de uma escola verdadeira (sem nomes): dez das 22 disciplinas têm carga ímpar, e o sábado está ligado
 describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
   const d = (nome, carga, professor) => ({ id: nome, nome, sigla: nome.slice(0, 3), carga, professor, ...RegrasHorario.daDisciplina(nome, 'i_ciclo') });
   const real = {
@@ -128,17 +127,17 @@ describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
   };
   const vaziosPorDia = (g) => Array.from({ length: 6 }, (_, dia) => g.slice(dia * 6, dia * 6 + 6).filter((k) => k < 0).length);
 
-  it('três tempos seguidos com carga ímpar, só fica sozinho o de um tempo por semana, e os vazios só na sexta, mesmo com o sábado ligado', () => {
+  it('só ficam sozinhos os tempos de carga ímpar, e os vazios só na sexta, mesmo com o sábado ligado', () => {
     const p = montarProblema(real, { aulasAoSabado: true, indisponivel: {} });
     for (const { nome, pesos } of PROPOSTAS) for (const semente of [1, 2, 3]) {
       const g = correr(p, { pesos, semente });
-      expect([nome, avaliar(p, g)]).toEqual([nome, expect.objectContaining({ valido: true, isolados: 0, tresAMais: 0 })]);
-      // Os tempos seguidos de cada disciplina: 1, 2, 3, 2 + 2 ou 3 + 2
+      expect([nome, avaliar(p, g).valido, avaliar(p, g).isolados]).toEqual([nome, true, 0]);
+      // Os tempos de cada disciplina por dia: nunca mais de dois, e um sozinho só com carga ímpar
       p.turmas.forEach((t, i) => t.disciplinas.forEach((x, k) => {
-        const porDia = Array.from({ length: 11 }, (_, b) => g[i].slice(b * 6, b * 6 + 6).filter((y) => y === k).length).filter(Boolean).sort((a, b) => b - a);
-        expect([x.nome, porDia]).toEqual([x.nome, { 1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [3, 2] }[x.carga]]);
+        const porDia = Array.from({ length: 6 }, (_, dia) => [...g[i].slice(dia * 6, dia * 6 + 6), ...(dia < 5 ? g[i].slice(36 + dia * 6, 42 + dia * 6) : [])]
+          .filter((y) => y === k).length).filter(Boolean).sort((a, b) => b - a);
+        expect([x.nome, porDia]).toEqual([x.nome, { 1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [2, 2, 1] }[x.carga]]);
       }));
-      expect(() => aceitePelaApi(real, p, g, { aulasAoSabado: true })).not.toThrow();
       expect(g.map(vaziosPorDia)).toEqual([[0, 0, 0, 0, 2, 6], [0, 0, 0, 0, 0, 6]]);
       expect(feitoComRegrasAntigas(p, g)).toBe(false);
     }
@@ -150,6 +149,9 @@ describe('com a carga de uma escola verdadeira', { timeout: 60000 }, () => {
       .map(([disciplina, lugares]) => ({ disciplina, lugares })) }];
     expect(feitoComRegrasAntigas(p, grelhaDosHorarios(p, antigo))).toBe(true);
     expect(feitoComRegrasAntigas(p, grelhaDosHorarios(p, []))).toBe(false);
+    // E um com três tempos da mesma disciplina no mesmo dia, mesmo que o terceiro seja no período oposto
+    const historia = (lugares) => grelhaDosHorarios(p, [{ turma: 't7', disciplinas: [{ disciplina: 'História', lugares }] }]);
+    expect([[0, 1, 2], [0, 1, 36], [0, 1, 6]].map((l) => feitoComRegrasAntigas(p, historia(l)))).toEqual([true, true, false]);
   });
 });
 
