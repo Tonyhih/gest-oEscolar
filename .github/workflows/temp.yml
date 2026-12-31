@@ -3,7 +3,7 @@ on: { push: { branches: [claude/temp-imagens-horario] } }
 jobs:
   imagens:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -17,4 +17,11 @@ jobs:
         run: |
           node e2e/capturas-temp.cjs
           npx playwright install --with-deps webkit > /tmp/pw2.log
-          for i in 1 2 3 4 5 6; do node e2e/horario.cjs 2>&1 | cut -c1-200; done
+          for i in 1 2 3 4 5 6 7 8; do
+            if [ $i -le 5 ]; then
+              fuser -k 3000/tcp || true; sleep 1
+              (cd ../api && nohup npm run dev:memoria > /tmp/api$i.log 2>&1 &)
+              for j in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude > /dev/null && break; sleep 1; done
+            fi
+            echo "== volta $i"; node e2e/horario.cjs 2>&1 | cut -c1-900
+          done

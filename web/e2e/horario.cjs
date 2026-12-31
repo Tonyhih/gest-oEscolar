@@ -215,8 +215,11 @@ async function noIphone(browser) {
   // O lugar novo fica à vista antes de medir: com o período oposto, a tabela é mais alta do que o ecrã, e o Playwright deslizava
   await aMeio(p, para);
   const topo = (await p.locator('.grelha-horario').boundingBox()).y;
+  const olhar = () => p.evaluate(() => JSON.stringify({ y: scrollY, doc: document.documentElement.scrollHeight, blocos: [...document.querySelector('.quadro').parentElement.children].map((e) => [e.className.slice(0, 22) || e.tagName, Math.round(e.getBoundingClientRect().height)]).concat([...document.querySelectorAll('.alert')].map((e) => e.textContent.slice(0, 40))) }));
+  const antesT = await olhar();
   await aula(p, para).tap();
   await p.locator('[data-mudanca]').waitFor();
+  console.log(antesT); console.log(await olhar(), topo);
   const salto = (await p.locator('.grelha-horario').boundingBox()).y - topo;
   exigir(Math.abs(salto) < 3, `No iPhone, a tabela saltou ${Math.round(salto)} px`);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
