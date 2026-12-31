@@ -36,9 +36,9 @@ function aleatorio(semente) {
 export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pesos: pedidos, passos, semente }) {
   const acaso = aleatorio(semente);
   const inteiro = (n) => Math.floor(acaso() * n);
-  const DURO = 250;
+  const DURO = ajustar ? 1000 : 250; // ao ajustar, tem de valer mais do que muitas mudanças juntas
   // Ao ajustar, mudar uma aula de lugar custa mais do que as preferências: só se mexe no que a regra nova obriga
-  const MUDANCA = 60, FORCA = ajustar ? 0.35 : 1;
+  const MUDANCA = 60, FORCA = ajustar ? 0.25 : 1;
   const { par, dia, quebra, furo, aluno } = pedidos;
   const pesos = { par: par * FORCA, dia: dia * FORCA, quebra: quebra * FORCA, furo: furo * FORCA, aluno: aluno * FORCA };
   const nT = turmas.length;
@@ -118,7 +118,7 @@ export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, pe
         const { fimDoDia, extremos } = disciplinas[m];
         if (fimDoDia !== 'livre') {
           const nunca = fimDoDia === 'nunca';
-          if (h === ultima) z += nunca ? DURO : 45;
+          if (h === ultima) z += nunca ? DURO : 60;
           pesadas += 1;
           if (pesadas > 4) z += 3 * pesos.aluno;
         } else pesadas = 0;

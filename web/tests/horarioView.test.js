@@ -199,7 +199,7 @@ describe('página Horário (RF119)', () => {
     await w.find('[data-anular]').trigger('click');
     expect(w.find('[data-acertar]').exists()).toBe(false);
     expect(em(w, 2).text()).toContain('História');
-    expect(em(w, 12).attributes('data-fixa')).toBeUndefined();
+    expect(w.findAll('[data-fixa]')).toHaveLength(0);
     expect(w.find('[data-gravar]').attributes('disabled')).toBeUndefined();
   });
 

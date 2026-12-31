@@ -14,9 +14,9 @@ const SABADO = 5;
  * meio (quebra) e sem esperas entre aulas (furo).
  */
 export const PROPOSTAS = Object.freeze([
-  { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 60, dia: 26, quebra: 26, furo: 9, aluno: 0.5 } },
-  { nome: 'Menos dias', texto: 'Professores vêm menos vezes à escola, mesmo com mais esperas', pesos: { par: 60, dia: 40, quebra: 20, furo: 5, aluno: 0.3 } },
-  { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 60, dia: 18, quebra: 18, furo: 9, aluno: 5 } },
+  { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 80, dia: 26, quebra: 26, furo: 16, aluno: 0.5 } },
+  { nome: 'Menos dias', texto: 'Professores vêm menos vezes à escola, mesmo com mais esperas', pesos: { par: 80, dia: 40, quebra: 20, furo: 5, aluno: 0.3 } },
+  { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 80, dia: 18, quebra: 18, furo: 14, aluno: 5 } },
 ]);
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;

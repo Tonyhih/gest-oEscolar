@@ -10,14 +10,14 @@ const dados = {
   professores: ['Ana', 'Rui', 'Eva'].map((n) => ({ id: n, nome: n })),
   turmas: [
     { id: 'a', designacao: '7.ª A', turno: 'manha', disciplinas: [d('mat', 'Matemática', 'Ana', 2), d('fis', 'Física', 'Ana', 1), d('his', 'História', 'Rui', 3)] },
-    { id: 'b', designacao: '7.ª B', turno: 'manha', disciplinas: [d('mat', 'Matemática', 'Ana', 2), d('geo', 'Geografia', 'Eva', 3)] },
+    { id: 'b', designacao: '7.ª B', turno: 'manha', disciplinas: [d('mat', 'Matemática', 'Ana', 2), d('geo', 'Geografia', 'Eva', 3), d('ing', 'Inglês', 'Eva', 2)] },
     { id: 'n', designacao: '9.ª A', turno: 'noite', disciplinas: [d('geo', 'Geografia', 'Eva', 2)] },
   ],
 };
 const problema = (indisponivel = {}) => montarProblema(dados, { aulasAoSabado: false, indisponivel });
 const grelha = (...turmas) => turmas.map((aulas) => { const g = Array(36).fill(-1); for (const [l, k] of Object.entries(aulas)) g[l] = k; return g; });
-// 7.ª A: segunda M M H H, terça F H · 7.ª B: segunda G G, terça M M G · 9.ª A: segunda G, sábado G
-const inicial = () => grelha({ 0: 0, 1: 0, 2: 2, 3: 2, 6: 1, 7: 2 }, { 0: 1, 1: 1, 8: 0, 9: 0, 10: 1 }, { 0: 0, 30: 0 });
+// 7.ª A: segunda M M H H, terça F H · 7.ª B: segunda G G, terça I I M M G · 9.ª A: segunda G, sábado G
+const inicial = () => grelha({ 0: 0, 1: 0, 2: 2, 3: 2, 6: 1, 7: 2 }, { 0: 1, 1: 1, 6: 2, 7: 2, 8: 0, 9: 0, 10: 1 }, { 0: 0, 30: 0 });
 
 describe('mudar uma aula à mão (RF124)', () => {
   it('troca os dois lugares da turma, e a grelha de antes fica como estava', () => {
@@ -32,7 +32,7 @@ describe('mudar uma aula à mão (RF124)', () => {
   it('recusa quando um dos dois professores já está noutra turma a essa hora, e diz qual', () => {
     // Matemática da 7.ª A para terça, 3.º: a Ana está na 7.ª B
     expect(experimentar(problema(), inicial(), { turma: 0, de: 0, para: 8 }).motivo).toBe('Ana já tem aula com 7.ª B (terça, 3.º tempo).');
-    // É a aula que vem em troca que choca: a Geografia da 7.ª B (Eva) para segunda, 1.º, traz… nada da Eva; a Matemática (Ana) sim
+    // Aqui choca a aula que vem em troca: a Geografia da 7.ª B podia ir, mas a Matemática (Ana) vinha para a hora da 7.ª A
     expect(experimentar(problema(), inicial(), { turma: 1, de: 0, para: 8 }).motivo).toBe('Ana já tem aula com 7.ª A (segunda, 1.º tempo).');
   });
 
