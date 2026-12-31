@@ -188,6 +188,8 @@ async function noIphone(browser) {
   const [a, b] = [await nome(p, de), await nome(p, para)];
   await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await aula(p, de).tap();
+  // O lugar novo fica à vista antes de medir: com o período oposto, a tabela é mais alta do que o ecrã, e o Playwright deslizava
+  await aula(p, para).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const topo = (await p.locator('.grelha-horario').boundingBox()).y;
   await aula(p, para).tap();
   await p.locator('[data-mudanca]').waitFor();
