@@ -5,6 +5,8 @@ export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'
 export const TURNOS = ['manha', 'tarde', 'noite'];
 export const NOMES_TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
 export const TEMPOS = 6;
+/** O máximo de tempos de uma disciplina no mesmo dia, em cada turma. O mesmo da API (MAX_POR_DIA). */
+export const MAX_POR_DIA = 3;
 const SABADO = 5;
 /**
  * Os lugares de uma turma: de 0 a 35, os do seu turno (seis dias de seis tempos); de 36 a 65, os de segunda a sexta no
@@ -18,14 +20,14 @@ export const turnoOposto = (turno) => (turno === 0 ? 1 : 0);
 export const diaDe = (lugar) => Math.floor((lugar % LUGARES) / TEMPOS);
 
 /**
- * As três propostas: o que cada uma prefere. A primeira é a recomendada. Em todas, dois tempos seguidos da mesma
- * disciplina valem mais do que tudo o resto (par); depois, cada professor vem em poucos dias (dia), sem dias vazios pelo
- * meio (quebra) e sem esperas entre aulas (furo).
+ * As três propostas: o que cada uma prefere. A primeira é a recomendada. Em todas, os tempos seguidos da mesma disciplina
+ * (dois a dois e, com carga ímpar, uma vez três) valem mais do que tudo o resto (par); depois, cada professor vem em poucos
+ * dias (dia), sem dias vazios pelo meio (quebra) e sem esperas entre aulas (furo).
  */
 export const PROPOSTAS = Object.freeze([
-  { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 80, dia: 26, quebra: 26, furo: 16, aluno: 0.5 } },
-  { nome: 'Menos dias', texto: 'Professores vêm menos vezes à escola, mesmo com mais esperas', pesos: { par: 80, dia: 40, quebra: 20, furo: 5, aluno: 0.3 } },
-  { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 80, dia: 18, quebra: 18, furo: 14, aluno: 5 } },
+  { nome: 'Equilibrado', texto: 'Professores em poucos dias, seguidos e com poucas esperas', pesos: { par: 240, dia: 26, quebra: 26, furo: 16, aluno: 0.5 } },
+  { nome: 'Menos dias', texto: 'Professores vêm menos vezes à escola, mesmo com mais esperas', pesos: { par: 240, dia: 40, quebra: 20, furo: 5, aluno: 0.3 } },
+  { nome: 'Melhor para os alunos', texto: 'A mesma disciplina em dias separados', pesos: { par: 240, dia: 18, quebra: 18, furo: 14, aluno: 5 } },
 ]);
 
 /**
@@ -36,22 +38,20 @@ export const pessoa = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g
 
 /**
  * Quantos tempos convém a turma ter em cada dia (segunda a sábado). Os tempos que sobram («borlas») ficam no fim de
- * sexta-feira; com aulas ao sábado, também no fim de sábado. Só depois se encurta a quinta, a quarta, a terça e, por
- * fim, a segunda. Um dia com aulas tem pelo menos três tempos: com muito poucas aulas, a turma vem em menos dias.
+ * sexta-feira e, se forem muitos, no fim de quinta; de segunda a quarta, só quando já não há aulas para esses dias. O
+ * sábado só se usa quando as aulas não cabem de segunda a sexta. Nenhum dia fica com um tempo só, se houver outra maneira.
  */
 export function temposPorDia(total, sabado) {
-  let dias = sabado ? 6 : 5;
-  while (dias > 1 && total < 3 * dias) dias -= 1;
-  const porDia = DIAS.map((_, d) => (d < dias ? TEMPOS : 0));
-  let sobram = dias * TEMPOS - total;
-  const encurtar = (d, minimo) => {
-    const n = Math.min(sobram, Math.max(0, porDia[d] - minimo));
+  const uteis = SABADO * TEMPOS;
+  const porDia = [...Array(SABADO).fill(TEMPOS), sabado && total > uteis ? Math.max(2, total - uteis) : 0];
+  let sobram = Math.max(0, uteis + porDia[SABADO] - total);
+  for (const [d, minimo] of [[4, 2], [3, 2], [4, 0], [3, 0], [2, 0], [1, 0], [0, 0]]) {
+    const n = Math.min(sobram, porDia[d] - minimo);
     porDia[d] -= n;
     sobram -= n;
-  };
-  if (dias > 4) encurtar(4, 3);
-  if (dias > 5) encurtar(5, 3);
-  for (const minimo of [4, 3, 0]) for (let d = Math.min(dias, 5) - 1; d >= 0; d -= 1) encurtar(d, minimo);
+  }
+  const so = porDia.indexOf(1);
+  if (so > 0 && porDia[so - 1] === TEMPOS) { porDia[so - 1] -= 1; porDia[so] += 1; } else if (so > 0) { porDia[so - 1] += 1; porDia[so] = 0; }
   return porDia;
 }
 
@@ -63,7 +63,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
  * @param {{ turmas: object[], professores: object[] }} dados  de GET /horario
  * @param {{ aulasAoSabado: boolean, indisponivel: Record<string, number[]> }} opcoes  dias de 1 (segunda) a 6 (sábado)
  */
-export function montarProblema({ turmas, professores }, { aulasAoSabado, indisponivel }) {
+export function montarProblema({ turmas, professores, horas }, { aulasAoSabado, indisponivel }) {
   const pessoas = [];                    // [{ id, nome, fichas: [ids] }]
   const indice = new Map();              // da ficha para a pessoa
   const porNome = new Map();
@@ -86,6 +86,7 @@ export function montarProblema({ turmas, professores }, { aulasAoSabado, indispo
       });
     const sabado = aulasAoSabado || t.turno === 'noite';
     return { id: t.id, designacao: t.designacao, sala: t.sala, turno: TURNOS.indexOf(t.turno), sabado,
+      intervalo: horas?.[t.turno]?.intervaloDepois ?? 3, // depois de que tempo é o intervalo grande
       porDia: temposPorDia(disciplinas.reduce((n, d) => n + (d.oposto ? 0 : d.carga), 0), sabado), disciplinas };
   }).filter((t) => t.disciplinas.length);
   return {
@@ -122,8 +123,8 @@ export function diagnosticar({ turmas, professores, livre }, grelha = null) {
     }
     for (const d of t.disciplinas) {
       const nDias = livre[d.professor].slice(0, d.oposto ? 5 : dias).filter(Boolean).length;
-      if (d.carga > 2 * nDias) {
-        causas.push(`${professores[d.professor].nome} tem de dar ${plural(d.carga, 'tempo', 'tempos')} de ${d.nome} a ${t.designacao}: com o máximo de 2 por dia precisa de ${plural(Math.ceil(d.carga / 2), 'dia', 'dias')} e tem ${nDias}.`);
+      if (d.carga > MAX_POR_DIA * nDias) {
+        causas.push(`${professores[d.professor].nome} tem de dar ${plural(d.carga, 'tempo', 'tempos')} de ${d.nome} a ${t.designacao}: com o máximo de ${MAX_POR_DIA} por dia precisa de ${plural(Math.ceil(d.carga / MAX_POR_DIA), 'dia', 'dias')} e tem ${nDias}.`);
       }
     }
   }
@@ -165,29 +166,44 @@ export function horaDe(turma, lugar) {
   return lugar < 30 ? lugar + LUGARES * turma.turno : lugar;
 }
 
-/** A aula deste lugar tem outra da mesma disciplina no tempo antes ou no tempo depois? */
-function aoLado(g, l) {
-  const h = l % TEMPOS;
-  return (h > 0 && g[l - 1] === g[l]) || (h < TEMPOS - 1 && g[l + 1] === g[l]);
+/** Os blocos de uma disciplina: quantos tempos seguidos tem cada um. */
+function blocosDe(g, k) {
+  const blocos = [];
+  g.forEach((x, l) => {
+    if (x !== k) return;
+    if (l % TEMPOS > 0 && g[l - 1] === k) blocos[blocos.length - 1] += 1; else blocos.push(1);
+  });
+  return blocos;
 }
+
+/** Com carga ímpar, três tempos seguidos uma vez por semana (3; 5 em 3 + 2), para nenhum ficar sozinho. */
+export const precisaDeTres = (carga) => carga > 1 && carga % 2 === 1;
 
 /**
  * Conta o que a grelha cumpre, sem usar o gerador, para o confirmar.
- * isolados: tempos sozinhos que se podiam juntar a outro (com carga ímpar, um fica sempre sozinho e não conta).
+ * isolados: tempos sozinhos que se podiam juntar a outros (uma disciplina de um tempo por semana não conta).
+ * tresAMais: blocos de três tempos que podiam ser de dois (só faz falta um, e só com carga ímpar).
+ * cortados: blocos de três tempos com o intervalo grande no meio.
  * diasVazios: dias sem aulas entre o primeiro e o último dia de um professor.
- * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira ou sábado).
+ * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira).
  * foraDoPeriodo: aulas de Educação Física no turno da turma, quando são no período oposto.
- * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
+ * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeTres, furosTurma, porCumprir, isolados, tresAMais, cortados, furos, dias, diasVazios, vaziosCedo, comAulas }}
  */
 export function avaliar({ turmas, professores, livre }, grelha) {
-  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
+  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeTres: 0, furosTurma: 0, porCumprir: 0, isolados: 0, tresAMais: 0, cortados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
   const ocupadas = professores.map(() => new Map());
   turmas.forEach((t, i) => {
     const g = grelha[i];
     t.disciplinas.forEach((d, k) => {
       r.porCumprir += Math.abs(d.carga - g.filter((x) => x === k).length);
-      r.isolados += Math.max(0, g.filter((x, l) => x === k && !aoLado(g, l)).length - (d.carga % 2));
+      const blocos = blocosDe(g, k);
+      r.isolados += Math.max(0, blocos.filter((n) => n === 1).length - (d.carga === 1 ? 1 : 0));
+      r.tresAMais += Math.max(0, blocos.filter((n) => n === 3).length - (precisaDeTres(d.carga) ? 1 : 0));
     });
+    // O tempo antes e o tempo depois do intervalo, com outro da mesma disciplina de um dos lados
+    for (let l = t.intervalo; l < LUGARES; l += TEMPOS) {
+      if (g[l] >= 0 && g[l - 1] === g[l] && ((l % TEMPOS > 1 && g[l - 2] === g[l]) || (l % TEMPOS < TEMPOS - 1 && g[l + 1] === g[l]))) r.cortados += 1;
+    }
     for (let dia = 0; dia < 6; dia += 1) {
       const doDia = g.slice(dia * TEMPOS, (dia + 1) * TEMPOS);
       const doOposto = dia < SABADO ? g.slice(LUGARES + dia * TEMPOS, LUGARES + (dia + 1) * TEMPOS) : [];
@@ -199,7 +215,7 @@ export function avaliar({ turmas, professores, livre }, grelha) {
         ocupadas[p].set(hora, true);
         if (!livre[p][dia]) r.indisponiveis += 1;
       };
-      t.disciplinas.forEach((_, k) => { if ([...doDia, ...doOposto].filter((x) => x === k).length > 2) r.maisDeDois += 1; });
+      t.disciplinas.forEach((_, k) => { if ([...doDia, ...doOposto].filter((x) => x === k).length > MAX_POR_DIA) r.maisDeTres += 1; });
       doOposto.forEach((k, h) => { if (k >= 0) aula(k, LUGARES + dia * TEMPOS + h); });
       if (dia < 4) r.vaziosCedo += TEMPOS - n;
       if (!n) continue;
@@ -227,7 +243,7 @@ export function avaliar({ turmas, professores, livre }, grelha) {
     r.diasVazios += Math.max(...dias) - Math.min(...dias) + 1 - dias.size;
     for (const hs of blocos.values()) r.furos += Math.max(...hs) - Math.min(...hs) + 1 - hs.length;
   }
-  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.matematicaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
+  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.matematicaNoFim || r.maisDeTres || r.furosTurma || r.porCumprir);
   return r;
 }
 
@@ -246,6 +262,18 @@ export function grelhaDosHorarios({ turmas }, horarios) {
     return g;
   });
 }
+
+/**
+ * O horário foi feito com as regras de antes, que separavam os tempos de cada disciplina? É quando metade ou mais das
+ * aulas estão sozinhas sem precisarem. Umas poucas são de quem as mudou à mão, e essas respeitam-se.
+ */
+export function feitoComRegrasAntigas(problema, grelha) {
+  const aulas = grelha.reduce((n, g) => n + g.filter((k) => k >= 0).length, 0);
+  return aulas > 0 && avaliar(problema, grelha).isolados >= aulas / 2;
+}
+
+/** As disciplinas da turma com um tempo por semana: não há outro a que o juntar, e fica sozinho. */
+export const comUmTempo = (turma) => turma.disciplinas.filter((d) => d.carga === 1);
 
 /** A grelha no formato de PUT /horario. */
 export function horariosDaGrelha({ turmas }, grelha) {

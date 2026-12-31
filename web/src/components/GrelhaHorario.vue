@@ -21,8 +21,10 @@ const emit = defineEmits(['fixar', 'mover', 'por', 'tirar']);
 
 const ehTurma = computed(() => props.turma >= 0);
 const actual = computed(() => props.problema.turmas[props.turma]);
+// O sábado só aparece quando lá há aulas: o gerador só o usa quando não cabem de segunda a sexta
+const temSabado = (i) => props.grelha[i].some((k, l) => k >= 0 && l >= 30 && l < LUGARES);
 const colunas = computed(() => DIAS.map((nome, d) => ({ nome, d })).filter(({ d }) => d < 5
-  || (ehTurma.value ? actual.value.sabado : props.problema.turmas.some((t) => t.sabado))));
+  || (ehTurma.value ? temSabado(props.turma) : props.problema.turmas.some((_, i) => temSabado(i)))));
 
 // O bloco do período oposto aparece quando a turma lá tem aulas ou quando se quer pôr uma
 const aberto = ref(false);

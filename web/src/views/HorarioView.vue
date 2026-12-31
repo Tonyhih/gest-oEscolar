@@ -7,7 +7,7 @@ import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useHorario } from '@/composables/useHorario.js';
-import { DIAS, NOMES_TURNOS, TURNOS, noOposto, turnoOposto } from '@/dominio/horario/problema.js';
+import { DIAS, NOMES_TURNOS, TURNOS, comUmTempo, noOposto, turnoOposto } from '@/dominio/horario/problema.js';
 import { horasDoDia, horasDoTurno } from '@/dominio/horario/horas.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -56,6 +56,11 @@ const estado = computed(() => {
   const em = dataHora(h.publicado.value.em);
   return h.publicado.value.actual ? { texto: 'Publicado', classe: 'text-bg-success', dica: `Publicado em ${em}. Os professores, os alunos e os encarregados vêem este horário.` }
     : { texto: 'Por publicar', classe: 'text-bg-warning', dica: `Os professores, os alunos e os encarregados ainda vêem o horário de ${em}.` };
+});
+/** «Educação Moral e Inglês»: as únicas disciplinas com um tempo sozinho num horário bem feito, por só terem esse na semana. */
+const umTempo = computed(() => {
+  const nomes = ehProfessor.value ? [] : comUmTempo(h.problema.value.turmas[indice.value] ?? { disciplinas: [] }).map((d) => d.nome);
+  return nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0] ?? '';
 });
 const podeDistribuir = computed(() => auth.podeVer('distribuicao'));
 const accao = useAccao();
@@ -147,6 +152,10 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
     <div v-else-if="desactualizado" class="alert alert-warning py-2" role="alert" data-desactualizado>
       A distribuição, a carga horária ou as regras mudaram depois de gravar este horário. Carregue em «Gerar de novo».
     </div>
+    <div v-if="h.antiga.value && h.grelha.value" class="alert alert-info py-2 small d-flex flex-wrap gap-2 align-items-center" role="status" data-antiga>
+      <span class="me-auto"><strong>Este horário é novo.</strong> O gravado tinha os tempos separados. Grave este para ficar com ele.</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" @click="h.verGravado()">Ver o gravado</button>
+    </div>
     <div v-for="p in h.problema.value.homonimos" :key="p.nome" class="alert alert-warning py-2 small" data-homonimos>
       <strong>{{ p.nome }} tem {{ p.fichas }} fichas de professor com aulas.</strong> O horário conta-as como uma pessoa só, para não haver choques.
       Se for a mesma pessoa, passe as aulas para uma só ficha na <RouterLink :to="{ name: 'distribuicao' }">Distribuição</RouterLink>.
@@ -162,6 +171,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
           <button type="button" class="btn btn-sm btn-light" data-anular @click="h.anular()">Anular</button>
         </template>
       </GrelhaHorario>
+      <p v-if="umTempo && !h.avaliacao.value.isolados" class="small text-body-secondary mt-2 mb-0" data-um-tempo>Só com um tempo por semana: {{ umTempo }}.</p>
       <div v-if="h.acertar.value.length" class="alert alert-warning py-2 mt-2" role="alert" data-acertar>
         <strong>Antes de gravar, falta acertar:</strong>
         <ul class="mb-0"><li v-for="c in h.acertar.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
@@ -209,7 +219,7 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       <div class="card-body pt-0 d-flex flex-wrap gap-3 align-items-center">
         <div class="form-check mb-0">
           <input id="h-sabado" class="form-check-input" type="checkbox" :checked="h.aulasAoSabado.value" :disabled="h.aGerar.value" @change="h.mudarSabado($event.target.checked)" />
-          <label class="form-check-label small" for="h-sabado">As turmas de dia também têm aulas ao sábado de manhã</label>
+          <label class="form-check-label small" for="h-sabado">Usar o sábado de manhã quando as aulas não cabem de segunda a sexta</label>
         </div>
         <button v-if="h.publicado.value" type="button" class="btn btn-sm btn-outline-secondary ms-md-auto" data-retirar :disabled="h.aGerar.value || accao.ocupado.value" @click="retirar">Retirar o horário publicado</button>
       </div>

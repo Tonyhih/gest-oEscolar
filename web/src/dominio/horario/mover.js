@@ -1,7 +1,7 @@
 // Mudar uma aula de lugar à mão (RF124): a arrastar ou a tocar na página «Horário». Troca sempre dois lugares da mesma
 // turma, e nunca deixa um professor em duas turmas à mesma hora nem na escola num dia em que não pode. Também põe e tira
 // aulas do período oposto (RF127). A API volta a confirmar tudo ao gravar (RegrasHorario).
-import { DIAS, LUGARES, TEMPOS, diaDe, horaDe, noOposto } from './problema.js';
+import { DIAS, LUGARES, MAX_POR_DIA, TEMPOS, diaDe, horaDe, noOposto } from './problema.js';
 
 const SABADO = 5;
 const MINUSCULOS = DIAS.map((d) => d.toLowerCase());
@@ -36,11 +36,11 @@ function motivoEm({ turmas, professores, livre }, grelha, turma, lugar) {
   if (disciplina.oposto && !noOposto(lugar)) return `${disciplina.nome} da ${t.designacao} dá-se no período oposto.`;
   if (diaDe(lugar) === SABADO && !t.sabado) return `${t.designacao} não tem aulas ao sábado.`;
   if (!livre[p][diaDe(lugar)]) return `${professores[p].nome} não pode vir ${noDia(diaDe(lugar))}.`;
-  // As aulas do período oposto não saem do dia ao gerar de novo: três da mesma disciplina no mesmo dia nunca se resolviam
+  // As aulas do período oposto não saem do dia ao gerar de novo: quatro da mesma disciplina no mesmo dia nunca se resolviam
   if (noOposto(lugar)) {
     const inicio = lugar - (lugar % TEMPOS);
-    if (grelha[turma].slice(inicio, inicio + TEMPOS).filter((k) => k === grelha[turma][lugar]).length > 2) {
-      return `${disciplina.nome} já tem 2 tempos ${noDia(diaDe(lugar))}, no período oposto. O máximo é de 2 por dia.`;
+    if (grelha[turma].slice(inicio, inicio + TEMPOS).filter((k) => k === grelha[turma][lugar]).length > MAX_POR_DIA) {
+      return `${disciplina.nome} já tem ${MAX_POR_DIA} tempos ${noDia(diaDe(lugar))}, no período oposto. O máximo é de ${MAX_POR_DIA} por dia.`;
     }
   }
   const hora = horaDe(t, lugar);
@@ -125,7 +125,7 @@ export function porAcertar({ turmas }, grelha, turma) {
     return [
       ...(furo >= 0 ? [`${onde}: o ${furo + 1}.º tempo ficou vazio no meio das aulas.`] : []),
       ...(ultima?.fimDoDia === 'nunca' ? [`${onde}: ${ultima.nome} não pode ser a última aula do dia.`] : []),
-      ...disciplinas.flatMap((x, k) => ([...doDia, ...doOposto].filter((y) => y === k).length > 2 ? [`${onde}: ${x.nome} tem mais de 2 tempos no mesmo dia.`] : [])),
+      ...disciplinas.flatMap((x, k) => ([...doDia, ...doOposto].filter((y) => y === k).length > MAX_POR_DIA ? [`${onde}: ${x.nome} tem mais de ${MAX_POR_DIA} tempos no mesmo dia.`] : [])),
     ];
   });
 }
