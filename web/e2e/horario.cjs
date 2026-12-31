@@ -110,7 +110,7 @@ async function comDedo(browser) {
   const cdp = await ctx.newCDPSession(p);
   const toque = (type, ponto) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ponto ? [ponto] : [] });
   const { de, para } = await procurar(p, 'pode');
-  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const [a, b] = [await nome(p, de), await nome(p, para)];
 
   // Deslizar logo: a página mexe-se e o horário fica como estava
@@ -123,7 +123,7 @@ async function comDedo(browser) {
   exigir((await p.evaluate(() => window.scrollY)) !== y0, 'Deslizar por cima da tabela deixou de mexer a página');
   exigir((await nome(p, de)) === a, 'Deslizar a página mudou uma aula');
 
-  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await p.waitForTimeout(200);
   c = await centro(p, de);
   const d = await centro(p, para);
@@ -149,7 +149,7 @@ async function noIphone(browser) {
   await abrir(p);
   const { de, para } = await procurar(p, 'pode');
   const [a, b] = [await nome(p, de), await nome(p, para)];
-  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await aula(p, de).tap();
   const topo = (await p.locator('.grelha-horario').boundingBox()).y;
   await aula(p, para).tap();

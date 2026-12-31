@@ -99,7 +99,7 @@ async function pousar(chave) {
   emit('mover', mudanca);
   await nextTick();
   const salto = (raiz.value?.getBoundingClientRect().top ?? topo) - topo;
-  if (salto) window.scrollBy(0, salto);
+  if (salto) window.scrollBy({ top: salto, behavior: 'instant' }); // sem isto, deslizava devagar (Bootstrap)
 }
 function tocar(c) {
   if (ignorarClique) { ignorarClique = false; return; }
