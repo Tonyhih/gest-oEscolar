@@ -160,13 +160,13 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     if (motivo) { aviso.value = `Não dá: ${motivo}`; return false; }
     const t = problema.value.turmas[turma];
     const [aula, outra] = [de, para].map((l) => t.disciplinas[grelha.value[turma][l]]?.nome);
-    mudancas.value = [...mudancas.value, { grelha: grelha.value, fixas: fixas.value.map((l) => [...l]) }];
+    mudancas.value = [...mudancas.value, { grelha: grelha.value, fixas: fixas.value.map((l) => [...l]), escolhida: escolhida.value }];
     const novasFixas = fixas.value.map((l) => [...l]);
     for (const { turma: i, a, b } of trocas) [novasFixas[i][a], novasFixas[i][b]] = [novasFixas[i][b], novasFixas[i][a]];
     novasFixas[turma][para] = 1;
     fixas.value = novasFixas;
     grelha.value = nova;
-    propostas.value = [];
+    escolhida.value = -1; // já não é nenhuma das propostas, que continuam à mão
     causas.value = [];
     porGravar.value = true;
     mexido.value = true;
@@ -182,6 +182,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     mudancas.value = mudancas.value.slice(0, -1);
     grelha.value = antes.grelha;
     fixas.value = antes.fixas;
+    escolhida.value = antes.escolhida;
     porGravar.value = true;
     aviso.value = 'Mudança anulada.';
   }

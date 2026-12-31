@@ -71,8 +71,15 @@ async function comRato(browser) {
     await p.mouse.up();
   };
 
-  const mau = await procurar(p, 'nao', false);
-  if (mau) {
+  // Uma turma em que uma aula choque com outra turma
+  let mau = null;
+  for (const t of await p.locator('#h-vista option[value^="t"]').evaluateAll((l) => l.map((o) => o.value))) {
+    await p.locator('#h-vista').selectOption(t);
+    mau = await procurar(p, 'nao', false);
+    if (mau) break;
+  }
+  exigir(mau, 'Os dados fictícios precisam de um professor com duas turmas no mesmo turno');
+  {
     const antes = await p.locator('.grelha-horario').textContent();
     await arrastar(mau.de, mau.para);
     exigir((await p.locator('[data-mao]').textContent()).includes('Não dá:'), 'Um lugar que choca não diz porquê');
@@ -86,11 +93,13 @@ async function comRato(browser) {
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'As duas aulas não trocaram');
   await p.locator('[data-gravar]').click();
   await p.locator('[data-publicar]:not([disabled])').waitFor();
+  const vista = await p.locator('#h-vista').inputValue();
   await p.reload();
   await abrir(p);
+  await p.locator('#h-vista').selectOption(vista);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'A mudança não ficou gravada');
   await ctx.close();
-  ok(`horário, rato: arrastar troca, grava e continua lá${mau ? '; num lugar que choca, fica como estava e diz porquê' : ''}`);
+  ok(`horário, rato: arrastar troca, grava e continua lá; num lugar que choca, fica como estava e diz porquê`);
 }
 
 async function comDedo(browser) {
@@ -118,15 +127,17 @@ async function comDedo(browser) {
   await p.waitForTimeout(200);
   c = await centro(p, de);
   const d = await centro(p, para);
-  const y1 = await p.evaluate(() => window.scrollY);
+  const topo = async () => (await p.locator('.grelha-horario').boundingBox()).y;
+  const antes = await topo();
   await toque('touchStart', c);
   await p.waitForTimeout(450);
   exigir(await p.locator('.fantasma').isVisible(), 'O toque demorado não pega na aula');
   for (let i = 1; i <= 6; i += 1) await toque('touchMove', { x: c.x + ((d.x - c.x) * i) / 6, y: c.y + ((d.y - c.y) * i) / 6 });
+  exigir(await p.locator('.fantasma').isVisible(), 'A aula não segue o dedo');
   await toque('touchEnd');
   await p.locator('[data-mudanca]').waitFor();
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'Com o dedo, as duas aulas não trocaram');
-  exigir(Math.abs((await p.evaluate(() => window.scrollY)) - y1) < 5, 'A página deslizou enquanto se arrastava');
+  exigir(Math.abs((await topo()) - antes) < 3, `A tabela saltou ${Math.round((await topo()) - antes)} px debaixo do dedo`);
   await ctx.close();
   ok('horário, dedo: um toque demorado arrasta a aula; deslizar logo só mexe a página');
 }
@@ -138,9 +149,13 @@ async function noIphone(browser) {
   await abrir(p);
   const { de, para } = await procurar(p, 'pode');
   const [a, b] = [await nome(p, de), await nome(p, para)];
+  await p.locator('.grelha-horario').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await aula(p, de).tap();
+  const topo = (await p.locator('.grelha-horario').boundingBox()).y;
   await aula(p, para).tap();
   await p.locator('[data-mudanca]').waitFor();
+  const salto = (await p.locator('.grelha-horario').boundingBox()).y - topo;
+  exigir(Math.abs(salto) < 3, `No iPhone, a tabela saltou ${Math.round(salto)} px`);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
   exigir((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'A página ficou mais larga do que o ecrã');
   await p.locator('[data-anular]').tap();

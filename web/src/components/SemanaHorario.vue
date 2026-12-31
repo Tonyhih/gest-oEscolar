@@ -58,7 +58,7 @@ const doDia = computed(() => props.horario.blocos
 .dias { display: flex; }
 .dias .btn { flex: 1 1 0; padding-left: 0; padding-right: 0; margin-right: 0.35rem; }
 .dias .btn:last-child { margin-right: 0; }
-.tempo { flex: none; min-width: 4.5rem; white-space: nowrap; font-weight: 600; color: var(--bs-primary); }
+.tempo { flex: none; min-width: 5.5rem; white-space: nowrap; font-weight: 600; color: var(--bs-primary); }
 .min-w-0 { min-width: 0; }
 .colorida { flex: 1 1 auto; padding: 0.35rem 0.6rem; border-radius: 0.375rem; }
 .semana { overflow-x: auto; }

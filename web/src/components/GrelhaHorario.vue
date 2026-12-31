@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { DIAS, NOMES_TURNOS, TEMPOS, TURNOS, semanaDoProfessor } from '@/dominio/horario/problema.js';
 import { destino, nomeDoLugar } from '@/dominio/horario/mover.js';
 
@@ -88,13 +88,18 @@ function pegar(c) {
     nome: `${c.disciplina.nome}, ${props.problema.turmas[c.turma].designacao}, ${nomeDoLugar(c.lugar)}` };
 }
 function largar() { pegada.value = null; alvo.value = ''; recusa.value = ''; fantasma.value = null; }
-function pousar(chave) {
+async function pousar(chave) {
   const d = destinos.value.get(chave);
-  if (!d) return largar();
-  if (d.estado === 'nao') { recusa.value = `Não dá: ${d.motivo}`; return undefined; }
+  if (!d) { largar(); return; }
+  if (d.estado === 'nao') { recusa.value = `Não dá: ${d.motivo}`; return; }
   const mudanca = mudancaPara(celulas.value.get(chave).lugar);
   largar();
-  return emit('mover', mudanca);
+  // Com uma mudança por gravar, a página por cima da tabela muda de altura: a tabela fica onde estava no ecrã
+  const topo = raiz.value.getBoundingClientRect().top;
+  emit('mover', mudanca);
+  await nextTick();
+  const salto = (raiz.value?.getBoundingClientRect().top ?? topo) - topo;
+  if (salto) window.scrollBy(0, salto);
 }
 function tocar(c) {
   if (ignorarClique) { ignorarClique = false; return; }
@@ -209,7 +214,8 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
 
 <style scoped>
 /* A altura fica reservada: a tabela não salta quando se pega numa aula */
-.mao { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; min-height: 2.75rem; margin-bottom: 0.25rem; }
+.mao { display: flex; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; height: 3.25rem; margin-bottom: 0.25rem; overflow-y: auto; }
+.mao .btn { white-space: nowrap; }
 .semana { overflow-x: auto; }
 .grelha-horario { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
 .grelha-horario th { font-size: 0.8125rem; font-weight: 600; color: var(--bs-secondary-color); padding: 0.25rem; }
@@ -237,7 +243,7 @@ button.aula:focus-visible { outline: 3px solid var(--ge-azul-marca); outline-off
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.35);
 }
 @media (max-width: 767.98px) {
-  .mao { min-height: 5rem; align-content: flex-start; }
+  .mao { height: 7.25rem; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
   .grelha-horario { border-spacing: 2px; }
   .grelha-horario th { padding: 0.25rem 0.1rem; font-size: 0.75rem; }
   .grelha-horario th:first-child { width: 2.6rem; }

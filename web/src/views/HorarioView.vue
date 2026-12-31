@@ -154,11 +154,6 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       <strong>Não foi possível fazer o horário com estas condições.</strong>
       <ul class="mb-0"><li v-for="c in h.causas.value" :key="c">{{ c }}</li></ul>
     </div>
-    <div v-else-if="h.acertar.value.length" class="alert alert-warning py-2" role="alert" data-acertar>
-      <strong>Antes de gravar, falta acertar:</strong>
-      <ul class="mb-0"><li v-for="c in h.acertar.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
-      <span v-if="h.acertar.value.length > 6">E mais {{ h.acertar.value.length - 6 }}.</span>
-    </div>
     <div v-else-if="desactualizado" class="alert alert-warning py-2" role="alert" data-desactualizado>
       A distribuição, a carga horária ou as turmas mudaram depois de gravar este horário. Carregue em «Gerar de novo».
     </div>
@@ -214,6 +209,11 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
           <button type="button" class="btn btn-sm btn-outline-secondary" data-anular @click="h.anular()">Anular</button>
         </template>
       </GrelhaHorario>
+      <div v-if="h.acertar.value.length" class="alert alert-warning py-2 mt-2" role="alert" data-acertar>
+        <strong>Antes de gravar, falta acertar:</strong>
+        <ul class="mb-0"><li v-for="c in h.acertar.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
+        <span v-if="h.acertar.value.length > 6">E mais {{ h.acertar.value.length - 6 }}.</span>
+      </div>
       <p class="small text-body-secondary mt-1">{{ ehProfessor
         ? 'Desmarque um dia e o horário refaz-se sozinho, a mexer em poucas aulas.'
         : 'Uma aula fixa não sai do lugar ao gerar de novo. As aulas que mudar à mão ficam fixas.' }}</p>
