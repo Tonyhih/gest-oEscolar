@@ -2,10 +2,11 @@ import { RepositorioBase } from './RepositorioBase.js';
 import { SQL_TURMA } from './RepositorioTurmas.js';
 
 // As aulas de um ano ($1 escola, $2 ano): as gravadas (o rascunho da direcção) e as da última publicação
-const GRAVADAS = `SELECT turma_id, dia::int, tempo::int, disciplina_id, professor_id FROM aulas
+const GRAVADAS = `SELECT turma_id, dia::int, tempo::int, disciplina_id, professor_id, oposto FROM aulas
   WHERE escola_id = $1 AND ano_lectivo_id = $2 AND tempo <= 6`;
-const PUBLICADAS = `SELECT x.* FROM horarios_publicados h,
-  jsonb_to_recordset(h.aulas) AS x(turma_id uuid, dia int, tempo int, disciplina_id uuid, professor_id uuid)
+// (um horário publicado antes da Educação Física no período oposto não traz «oposto»)
+const PUBLICADAS = `SELECT x.turma_id, x.dia, x.tempo, x.disciplina_id, x.professor_id, coalesce(x.oposto, false) AS oposto FROM horarios_publicados h,
+  jsonb_to_recordset(h.aulas) AS x(turma_id uuid, dia int, tempo int, disciplina_id uuid, professor_id uuid, oposto boolean)
   WHERE h.escola_id = $1 AND h.ano_lectivo_id = $2`;
 
 /**
@@ -62,13 +63,13 @@ export class ConsultasHorario {
   }
 
   aulas(ids) {
-    return this.#q('SELECT turma_id, dia, tempo, disciplina_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, dia, tempo', [ids]);
+    return this.#q('SELECT turma_id, dia, tempo, oposto, disciplina_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, oposto, dia, tempo', [ids]);
   }
 
   /** As aulas do ano com os nomes (as gravadas ou as publicadas): todas, as de uma turma ou as de um professor. */
   aulasComNomes(escolaId, anoId, { turma = null, professor = null, publicadas = false } = {}) {
     return this.#q(`
-      SELECT a.turma_id AS turma, a.dia, a.tempo, json_build_object('nome', d.nome, 'sigla', d.sigla) AS disciplina,
+      SELECT a.turma_id AS turma, a.dia, a.tempo, a.oposto, json_build_object('nome', d.nome, 'sigla', d.sigla) AS disciplina,
              json_build_object('id', p.id, 'nome', us.nome) AS professor
       FROM (${publicadas ? PUBLICADAS : GRAVADAS}) a JOIN disciplinas d ON d.id = a.disciplina_id
       JOIN professores p ON p.id = a.professor_id JOIN utilizadores us ON us.id = p.utilizador_id
@@ -121,9 +122,9 @@ export class ConsultasHorario {
     await this.#q('DELETE FROM aulas WHERE escola_id = $1 AND ano_lectivo_id = $2', [escolaId, anoId]);
     if (!aulas.length) return;
     const coluna = (c) => aulas.map((a) => a[c]);
-    await this.#q(`INSERT INTO aulas (escola_id, ano_lectivo_id, turma_id, turno, dia, tempo, disciplina_id, professor_id)
-                   SELECT $1, $2, * FROM unnest($3::uuid[], $4::text[], $5::smallint[], $6::smallint[], $7::uuid[], $8::uuid[])`,
-    [escolaId, anoId, coluna('turma'), coluna('turno'), coluna('dia'), coluna('tempo'), coluna('disciplina'), coluna('professor')]);
+    await this.#q(`INSERT INTO aulas (escola_id, ano_lectivo_id, turma_id, turno, dia, tempo, oposto, disciplina_id, professor_id)
+                   SELECT $1, $2, * FROM unnest($3::uuid[], $4::text[], $5::smallint[], $6::smallint[], $7::boolean[], $8::uuid[], $9::uuid[])`,
+    [escolaId, anoId, coluna('turma'), coluna('turno'), coluna('dia'), coluna('tempo'), coluna('oposto'), coluna('disciplina'), coluna('professor')]);
   }
 }
 

@@ -72,7 +72,7 @@ erDiagram
 | M8 Auditoria | `auditoria` |
 | M9 Estágio | `estagios` (inclui o TFC) |
 | Documentos | `documentos` (certificados e declarações numerados, com os dados congelados), `historico_escolar` |
-| Horário (RF119) | `aulas` (uma por turma, dia e tempo; `periodo` é a parte do dia em que acontece: ao sábado, sempre a manhã), `professores_indisponiveis` (dias em que o professor não pode) `horarios_publicados` (a cópia publicada de cada ano) e `escolas.aulas_ao_sabado`; a carga horária está em `plano_disciplinas.carga_horaria_semanal`; `tempos` ficou sem uso |
+| Horário (RF119) | `aulas` (uma por turma, dia, tempo e período; `oposto` diz que é no período oposto ao da turma; `periodo` é a parte do dia em que acontece: ao sábado, sempre a manhã), `professores_indisponiveis` (dias em que o professor não pode) `horarios_publicados` (a cópia publicada de cada ano) e `escolas.aulas_ao_sabado`; a carga horária está em `plano_disciplinas.carga_horaria_semanal`; `tempos` ficou sem uso |
 | M10 Pagamentos | `rubricas` (preçário), `cobrancas`, `pagamentos` (recibos numerados por escola e ano), `pagamento_itens` |
 | M11 Portal | `avisos`, `avisos_lidos`; contas ligadas por `encarregados.utilizador_id` e `alunos.utilizador_id` |
 | Secretaria | `pedidos_documentos` (fila pendente → pronto → entregue, com as datas; nunca se apaga) |
@@ -108,6 +108,7 @@ erDiagram
 | `039_telefone_equipa.sql` | O telemóvel passa a entrar também na equipa da escola: `utilizadores_telefone_unico` deixa de ser só por `telefone` e passa a `(telefone, perfil = 'encarregado')`, para o mesmo número poder estar numa conta da equipa e numa de encarregado (um só de cada); `telefones_da_equipa_ocupados(text[], uuid)` (SECURITY DEFINER) diz que números já estão numa conta da equipa de qualquer escola, para a API recusar com uma mensagem clara (sob RLS, a escola só vê os seus). |
 | `060_conselho_acesso_mestre.sql` | `conselhos_notas.mestre_dia/mestre_por/mestre_em` (dia em que o director de turma pode votar e alterar notas, e quem o libertou); `votos_conselho.acrescimo/ajuste_ac/ajuste_mac` (as AV e o MAC com o voto); vista `v_notas_votadas`; `v_resultados_disciplina` calcula a nota final com essas AV e ganha `mfd_votada` e `cf_votada`. As notas em `notas` não mudam (RF70, RF104) |
 | `061_horario_automatico.sql` | Horário automático (RF119): `escolas.aulas_ao_sabado` e `escolas.horas_tempos` (as horas dos tempos, em JSON; vazio: as sugeridas); `aulas.periodo` (calculada) e o índice que impede um professor de ter duas aulas à mesma hora passa a usá-la; `aulas` deixa de depender de `tempos`; tabelas `professores_indisponiveis` e `horarios_publicados` (a cópia das aulas que os professores, alunos e encarregados vêem), com RLS |
+| `063_horario_periodo_oposto.sql` | Aulas no período oposto (RF126, RF127): `aulas.oposto`; `aulas.periodo` passa a contar com ele, e o índice que impede um professor de ter duas aulas à mesma hora também; a turma pode ter, no mesmo dia, o mesmo tempo nos dois períodos. As aulas que já existem não mudam |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

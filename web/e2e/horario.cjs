@@ -36,13 +36,13 @@ const centro = async (p, chave) => { const b = await aula(p, chave).boundingBox(
 /** Abre o horário (gerado ou gravado) e espera que esteja pronto. */
 async function abrir(p) {
   await p.goto(`${URL}#/horario`);
-  await p.locator('button.aula').first().waitFor({ timeout: 60000 });
+  await p.locator('button.aula:not(.mais)').first().waitFor({ timeout: 60000 });
   await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
 }
 
 /** Procura uma aula e um lugar ocupado do estado pedido («pode» ou «nao»), tocando nas aulas uma a uma. */
 async function procurar(p, estado, exigido = true) {
-  const chaves = await p.locator('button.aula').evaluateAll((l) => l.map((b) => b.dataset.chave));
+  const chaves = await p.locator('button.aula:not(.mais)').evaluateAll((l) => l.map((b) => b.dataset.chave));
   for (const de of chaves) {
     await aula(p, de).click();
     // «ficava tudo igual» também conta como «nao», mas aí não há choque para ver
@@ -98,6 +98,43 @@ async function comRato(browser) {
   await abrir(p);
   await p.locator('#h-vista').selectOption(vista);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'A mudança não ficou gravada');
+
+  // As células crescem com o cursor, sem a tabela mudar de tamanho (RF128)
+  await p.mouse.move(2, 2);
+  await aula(p, para).scrollIntoViewIfNeeded();
+  await p.waitForTimeout(250);
+  const tabela = async () => p.locator('.grelha-horario').boundingBox();
+  const [t0, c0] = [await tabela(), await aula(p, para).boundingBox()];
+  await p.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2);
+  await p.waitForTimeout(300);
+  const [t1, c1] = [await tabela(), await aula(p, para).boundingBox()];
+  exigir(c1.width > c0.width * 1.1, `A aula debaixo do cursor não cresceu (${Math.round(c0.width)} → ${Math.round(c1.width)} px)`);
+  exigir(t0.height === t1.height && t0.width === t1.width && t0.y === t1.y, 'A tabela mudou de tamanho com o cursor');
+
+  // Uma aula posta à mão no período oposto grava-se e não se perde ao gerar de novo (RF127)
+  await p.locator('#h-vista').selectOption('t0');
+  if (await p.locator('[data-abrir-oposto]').count()) await p.locator('[data-abrir-oposto]').click();
+  let posta = null;
+  for (const lugar of await p.locator('[data-mais]').evaluateAll((l) => l.map((x) => x.dataset.mais))) {
+    await p.locator(`[data-mais="${lugar}"]`).click();
+    await p.locator('#gh-disciplina').selectOption({ index: 1 });
+    if (await p.locator('[data-por]').isEnabled()) { posta = lugar; break; }
+  }
+  exigir(posta, 'Nenhum quadrado do período oposto aceita uma aula');
+  await p.locator('[data-por]').click();
+  const noOposto = () => p.locator(`[data-lugar="${posta}"] strong`).textContent();
+  await p.locator(`[data-lugar="${posta}"]`).waitFor();
+  const qual = await noOposto();
+  await p.locator('[data-gerar]').click();
+  await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
+  exigir((await noOposto()) === qual, '«Gerar de novo» perdeu a aula posta no período oposto');
+  await p.locator('[data-gravar]').click();
+  await p.locator('[data-publicar]:not([disabled])').waitFor();
+  await p.reload();
+  await abrir(p);
+  await p.locator('#h-vista').selectOption('t0');
+  exigir((await noOposto()) === qual, 'A aula posta no período oposto não ficou gravada');
+  ok('horário: as células crescem com o cursor sem a tabela saltar; uma aula no período oposto grava-se e não se perde');
   await ctx.close();
   ok(`horário, rato: arrastar troca, grava e continua lá; num lugar que choca, fica como estava e diz porquê`);
 }

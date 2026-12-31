@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { destino, experimentar, porAcertar } from '@/dominio/horario/mover.js';
+import { choques, destino, experimentar, porAcertar, porNoOposto, tirarDoOposto } from '@/dominio/horario/mover.js';
 import { avaliar, horariosDaGrelha, montarProblema } from '@/dominio/horario/problema.js';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
@@ -15,7 +15,7 @@ const dados = {
   ],
 };
 const problema = (indisponivel = {}) => montarProblema(dados, { aulasAoSabado: false, indisponivel });
-const grelha = (...turmas) => turmas.map((aulas) => { const g = Array(36).fill(-1); for (const [l, k] of Object.entries(aulas)) g[l] = k; return g; });
+const grelha = (...turmas) => turmas.map((aulas) => { const g = Array(66).fill(-1); for (const [l, k] of Object.entries(aulas)) g[l] = k; return g; });
 // 7.ª A: segunda M M H H, terça F H · 7.ª B: segunda G G, terça I I M M G · 9.ª A: segunda G, sábado G
 const inicial = () => grelha({ 0: 0, 1: 0, 2: 2, 3: 2, 6: 1, 7: 2 }, { 0: 1, 1: 1, 6: 2, 7: 2, 8: 0, 9: 0, 10: 1 }, { 0: 0, 30: 0 });
 
@@ -65,6 +65,32 @@ describe('mudar uma aula à mão (RF124)', () => {
     expect(destino(p, g, { turma: 0, de: 0, para: 8 }).estado).toBe('nao');
     expect(destino(p, g, { turma: 0, de: 2, para: 12 })).toEqual({ estado: 'aviso', motivo: '7.ª A, segunda: o 3.º tempo ficou vazio no meio das aulas.' });
     expect(destino(p, g, { turma: 0, de: 1, para: 3 })).toEqual({ estado: 'aviso', motivo: '7.ª A, segunda: Matemática não pode ser a última aula do dia.' });
+  });
+
+  it('uma aula arrastada para um lugar vazio do período oposto não deixa furo: a última do dia ocupa-lhe o lugar (RF127)', () => {
+    const r = experimentar(problema(), inicial(), { turma: 0, de: 0, para: 42 }); // Matemática para terça à tarde
+    expect(r.motivo).toBe('');
+    expect([r.grelha[0][42], ...r.grelha[0].slice(0, 6)]).toEqual([0, 2, 0, 2, -1, -1, -1]);
+    expect(porAcertar(problema(), r.grelha, 0)).toEqual([]);
+  });
+
+  it('pôr e tirar uma aula do período oposto deixa o horário certo, sem chocar com quem lá dá aulas (RF127)', () => {
+    const p = problema(), g = inicial();
+    const r = porNoOposto(p, g, { turma: 0, disciplina: 2, lugar: 36 });
+    expect(r.motivo).toBe('');
+    expect(avaliar(p, r.grelha)).toMatchObject({ valido: true, choques: 0, porCumprir: 0 });
+    expect(r.grelha[0].filter((k) => k === 2)).toHaveLength(3);
+    const volta = tirarDoOposto(p, r.grelha, { turma: 0, lugar: 36 });
+    expect(volta.grelha[0].slice(36).every((k) => k < 0)).toBe(true);
+    expect(avaliar(p, volta.grelha).valido).toBe(true);
+    // A 9.ª A, da noite, tem o período oposto de manhã, e a Eva está de manhã na 7.ª B (segunda, 1.º)
+    expect(porNoOposto(p, g, { turma: 2, disciplina: 0, lugar: 36 }).motivo).toBe('Eva já tem aula com 7.ª B (segunda, 1.º tempo do período oposto).');
+    expect(porNoOposto(p, g, { turma: 1, disciplina: 1, lugar: 36 }).motivo).toBe('');
+  });
+
+  it('diz que professor está em duas turmas num horário antigo', () => {
+    const g = grelha({ 0: 0, 1: 2 }, { 0: 0, 1: 1 }, {});
+    expect(choques(problema(), g)).toEqual(['Ana está em 7.ª A e em 7.ª B à mesma hora (segunda, 1.º tempo).']);
   });
 
   it('porAcertar vazio quer dizer que a API aceita', () => {

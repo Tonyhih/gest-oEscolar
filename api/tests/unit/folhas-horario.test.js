@@ -34,6 +34,22 @@ describe('FolhasHorario', () => {
     expect(ana.blocos[0].linhas[1][5]).toEqual({ linha1: '9.ª A – Noite', linha2: 'Matemática', curto: 'MAT' });
   });
 
+  it('Educação Física no período oposto: na turma, um segundo bloco só com os tempos usados; no professor, no turno a que é (RF126)', async () => {
+    const f = new FolhasHorario({ turmas, aulas: [aula('n', 1, 1, 'lp', 'b'), { ...aula('n', 2, 3, 'mat', 'a'), oposto: true }, { ...aula('m', 2, 2, 'mat', 'a'), oposto: true }] });
+    const [noite] = f.porTurma('n');
+    expect(noite.blocos.map((b) => [b.turno, b.linhas.length, b.tempos])).toEqual([['Noite', 6, undefined], ['Manhã', 1, [3]]]);
+    expect([noite.blocos[1].horas, noite.blocos[1].linhas[0][1].linha1]).toEqual([['9h10–9h55'], 'Matemática']);
+    expect(f.porProfessor('a')[0].blocos.map((b) => [b.turno, b.linhas.length])).toEqual([['Manhã', 6], ['Tarde', 6]]);
+    const pdf = await horario({ escola: { nome: 'E', director: 'D' }, anoLectivo: '2026/2027', hoje: '2026-12-28', titulo: 'H', folhas: [noite] });
+    expect(semEspacos(textoPdf(pdf))).toContain('3.ºtempo9h10');
+  });
+
+  it('fichas com o mesmo nome ficam na mesma folha', () => {
+    const f = new FolhasHorario({ turmas, aulas: [aula('m', 1, 1, 'mat', 'a'), { ...aula('t', 2, 1, 'mat', 'a'), professor: { id: 'z', nome: 'ANA' } }] });
+    expect(f.porProfessor().map((x) => [x.titulo, x.blocos.length])).toEqual([['Ana', 2]]);
+    expect(f.porProfessor('z')).toHaveLength(1);
+  });
+
   it('com as cores da escola, cada célula leva a da sua disciplina', () => {
     const cores = new CoresDisciplinas([{ nome: 'Matemática', plano: 'x' }, { nome: 'Língua Portuguesa', plano: 'x' }]);
     const com = new FolhasHorario({ turmas, cores, aulas: [aula('m', 1, 1, 'mat', 'a')] });

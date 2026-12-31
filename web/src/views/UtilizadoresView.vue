@@ -56,6 +56,14 @@ async function mudarTelefone(u) {
   executar();
 }
 
+// Dois professores com o mesmo nome contam como uma pessoa só no horário: o nome completo distingue-os
+async function mudarNome(u) {
+  const escrito = prompt('Nome completo', u.nome)?.trim().replace(/\s+/g, ' ');
+  if (!escrito || escrito === u.nome) return;
+  await accao.correr(() => recursoUtilizadores.actualizar(u.id, { nome: escrito }), `${u.nome} passou a chamar-se ${escrito}.`);
+  executar();
+}
+
 async function alternar(u) {
   const estado = u.estado === 'activo' ? 'inactivo' : 'activo';
   await accao.correr(() => recursoUtilizadores.actualizar(u.id, { estado }), `${u.nome}: conta ${estado === 'activo' ? 'activada' : 'desactivada'}.`);
@@ -268,6 +276,7 @@ const imprimirTodas = () => folha.value.imprimir(importados.value.criados.map((c
             <td><span class="badge" :class="u.estado === 'activo' ? 'text-bg-success' : 'text-bg-secondary'">{{ u.estado }}</span></td>
             <td class="text-end text-nowrap">
               <template v-if="u.id !== auth.utilizador.id">
+                <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-mudar-nome @click="mudarNome(u)">Mudar nome</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary me-1" @click="repor(u)">Nova palavra-passe</button>
                 <button type="button" class="btn btn-sm" :class="u.estado === 'activo' ? 'btn-outline-danger' : 'btn-outline-success'"
                         @click="alternar(u)">{{ u.estado === 'activo' ? 'Desactivar' : 'Activar' }}</button>

@@ -64,7 +64,6 @@ function juntar(e) {
             <ul class="mb-0"><li v-for="l in outros(a)" :key="l.professor">{{ nome(l.professor) }} ({{ razoes(l) }})</li></ul></details>
         </li>
       </ul>
-      <p class="small text-body-secondary mt-2 mb-0">É só uma sugestão, a partir do horário gravado: não avisa ninguém nem muda o horário.</p>
     </div>
   </details>
 </template>

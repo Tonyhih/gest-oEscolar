@@ -13,7 +13,7 @@ function linha(doc, texto, x, y, largura, { fonte, tamanho, cor = '#000' }) {
 }
 
 /** A tabela de um turno (as colunas têm a mesma largura em todos os blocos da folha). Devolve onde acaba. */
-function bloco(doc, { turno, horas, linhas }, dias, { x, y, util, altura }) {
+function bloco(doc, { turno, horas, linhas, tempos }, dias, { x, y, util, altura }) {
   const largura = (util - PRIMEIRA) / dias;
   const [t1, t2] = altura < 23 ? [8.5, 7.5] : [10, 8.5];
   const caixa = (cx, cy, w, h, fundo) => {
@@ -32,7 +32,7 @@ function bloco(doc, { turno, horas, linhas }, dias, { x, y, util, altura }) {
     const cy = y + titulo + h * altura;
     caixa(x, cy, PRIMEIRA, altura);
     const meio = cy + (altura - t1 - t2) / 2 + 1;
-    linha(doc, `${h + 1}.º tempo`, x + 2, meio, PRIMEIRA - 4, { fonte: 'Times-Bold', tamanho: t1 });
+    linha(doc, `${tempos?.[h] ?? h + 1}.º tempo`, x + 2, meio, PRIMEIRA - 4, { fonte: 'Times-Bold', tamanho: t1 });
     linha(doc, horas[h], x + 2, meio + t1 + 0.5, PRIMEIRA - 4, { fonte: 'Times-Roman', tamanho: t2 });
     celulas.forEach((c, d) => {
       const cx = x + PRIMEIRA + d * largura;
@@ -53,7 +53,7 @@ function bloco(doc, { turno, horas, linhas }, dias, { x, y, util, altura }) {
 /**
  * Horário semanal (RF119), em A4 deitado: uma página por turma ou por professor.
  * @param {{ escola: object, anoLectivo: string, hoje: string, titulo: string,
- *   folhas: { titulo: string, info: [string, string][], dias: number, blocos: { turno: string, horas: string[], linhas: any[][] }[] }[] }} d
+ *   folhas: { titulo: string, info: [string, string][], dias: number, blocos: { turno: string, horas: string[], linhas: any[][], tempos?: number[] }[] }[] }} d
  */
 export function horario(d) {
   const doc = novoDocumento({ titulo: d.titulo, paisagem: true, margem: 30 });
@@ -66,7 +66,7 @@ export function horario(d) {
     else doc.font('Times-Bold').fontSize(10).text(d.escola.nome.toUpperCase(), x, doc.page.margins.top, { width: util, align: 'center' });
     doc.font('Times-Bold').fontSize(13).text(`HORÁRIO – ${d.anoLectivo}`, x, doc.y, { width: util, align: 'center' });
     linhaInfo(doc, f.info, doc.y + 4);
-    const altura = [46, 23, 20][f.blocos.length - 1];
+    const altura = Math.min(46, Math.floor((f.blocos.length < 3 ? 276 : 360) / f.blocos.reduce((n, b) => n + b.linhas.length, 0)));
     let y = doc.y;
     for (const b of f.blocos) y = bloco(doc, b, f.dias, { x, y, util, altura }) + 6;
     assinaturas(doc, [{ titulo: 'O(A) Director(a)', nome: d.escola.director }], { y: y + 2 });
