@@ -39,7 +39,7 @@ async function entrar(p, perfil, conta) {
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, serviceWorkers: 'block' });
     const p = await preparar(ctx); await entrar(p, 'director', '1011'); await abrir(p, 'depois'); await foto(p, 'iphone-pagina', { screenshot: (o) => p.screenshot({ ...o, fullPage: true }) });
-    await p.locator('.quadro').evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' })); await p.locator('[data-lugar="14"]').tap(); await p.waitForTimeout(300); await foto(p, 'iphone-toque'); await ctx.close();
+    await p.locator('.quadro').evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' })); await p.locator('[data-lugar="14"]').tap(); await p.waitForTimeout(300); await foto(p, 'iphone-toque'); await p.locator('[data-largar]').tap(); await p.locator('[data-mais]').nth(11).tap(); await p.locator('#gh-disciplina').selectOption({ label: 'Língua Portuguesa' }); await p.waitForTimeout(300); await foto(p, 'iphone-escolher'); await ctx.close();
   }
   execFileSync('node', ['../api/temp-pdf.mjs'], { stdio: 'inherit' });
   deitar('pdf', fs.readFileSync('/tmp/horario.pdf'));
