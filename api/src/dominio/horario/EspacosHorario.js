@@ -15,7 +15,7 @@ const diaDe = (lugar) => Math.floor((lugar % LUGARES) / TEMPOS);
 export class EspacosHorario {
   #espacos;
 
-  /** @param {{ id?: string, nome: string, capacidade: number, disciplinas: { id: string, tempos?: number|null }[] }[]} espacos */
+  /** @param {{ id?: string, nome: string, capacidade?: number, disciplinas: { id: string, tempos?: number|null }[] }[]} espacos  capacidade: só para exigirQueCaibam */
   constructor(espacos) { this.#espacos = espacos; }
 
   /**
@@ -37,29 +37,43 @@ export class EspacosHorario {
   }
 
   /**
-   * Nenhum espaço com mais turmas do que as que lá cabem.
-   * @param {{ turma: string, designacao: string, disciplina: string, dia: number, tempo: number, periodo: string, lugar: number }[]} aulas  de toda a escola
+   * As aulas que são em cada espaço. De cada turma têm de vir todas as aulas das suas disciplinas: com menos tempos no
+   * espaço do que a carga, quais são depende da semana inteira.
+   * @template {{ turma: string, disciplina: string, lugar: number }} A
+   * @param {A[]} aulas
+   * @returns {{ espaco: object, aulas: A[] }[]}
    */
-  exigirQueCaibam(aulas) {
-    for (const { nome, capacidade, disciplinas } of this.#espacos) {
-      const tempos = new Map(disciplinas.map((d) => [d.id, d.tempos ?? null]));
+  distribuir(aulas) {
+    return this.#espacos.map((espaco) => {
+      const tempos = new Map(espaco.disciplinas.map((d) => [d.id, d.tempos ?? null]));
       const porDisciplina = new Map(); // as aulas de cada disciplina em cada turma
       for (const a of aulas) {
         if (!tempos.has(a.disciplina)) continue;
         const chave = `${a.turma},${a.disciplina}`;
-        porDisciplina.set(chave, [...(porDisciplina.get(chave) ?? []), a]);
+        if (!porDisciplina.has(chave)) porDisciplina.set(chave, []);
+        porDisciplina.get(chave).push(a);
       }
-      const ocupacao = new Map(); // a hora → as turmas que lá estão
-      for (const lista of porDisciplina.values()) {
+      return { espaco, aulas: [...porDisciplina.values()].flatMap((lista) => {
         const la = new Set(EspacosHorario.lugaresNoEspaco(lista.map((a) => a.lugar), tempos.get(lista[0].disciplina)));
-        for (const a of lista.filter((x) => la.has(x.lugar))) {
-          const hora = `${a.periodo},${a.dia},${a.tempo}`;
-          const turmas = [...(ocupacao.get(hora) ?? []), a.designacao];
-          ocupacao.set(hora, turmas);
-          if (turmas.length > capacidade) {
-            throw regra(`${nome}: ${turmas.join(' e ')} ficam lá ao mesmo tempo (${DIAS[a.dia]}, ${a.tempo}.º tempo ${PERIODOS[a.periodo]}) e só ${
-              capacidade === 1 ? 'cabe 1 turma' : `cabem ${capacidade} turmas`}. Actualize a página e gere o horário de novo.`);
-          }
+        return lista.filter((a) => la.has(a.lugar));
+      }) };
+    });
+  }
+
+  /**
+   * Nenhum espaço com mais turmas do que as que lá cabem.
+   * @param {{ turma: string, designacao: string, disciplina: string, dia: number, tempo: number, periodo: string, lugar: number }[]} aulas  de toda a escola
+   */
+  exigirQueCaibam(aulas) {
+    for (const { espaco: { nome, capacidade }, aulas: la } of this.distribuir(aulas)) {
+      const ocupacao = new Map(); // a hora → as turmas que lá estão
+      for (const a of la) {
+        const hora = `${a.periodo},${a.dia},${a.tempo}`;
+        const turmas = [...(ocupacao.get(hora) ?? []), a.designacao];
+        ocupacao.set(hora, turmas);
+        if (turmas.length > capacidade) {
+          throw regra(`${nome}: ${turmas.join(' e ')} ficam lá ao mesmo tempo (${DIAS[a.dia]}, ${a.tempo}.º tempo ${PERIODOS[a.periodo]}) e só ${
+            capacidade === 1 ? 'cabe 1 turma' : `cabem ${capacidade} turmas`}. Actualize a página e gere o horário de novo.`);
         }
       }
     }

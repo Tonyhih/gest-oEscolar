@@ -49,6 +49,16 @@ describe('SemanaHorario (RF120)', () => {
     expect(w.findAll('[data-dia] li .colorida')).toHaveLength(1);
   });
 
+  it('uma aula num espaço da escola diz onde é, na lista do dia e na semana; as outras não dizem nada (RF132)', () => {
+    vi.setSystemTime(new Date('2027-02-01T10:00:00')); // segunda
+    const manha = vazias(5);
+    manha[0][0] = { ...aula('Educação Física', 'Rui'), espaco: 'Campo' };
+    manha[1][0] = aula('Física', 'Ana');
+    const w = mount(SemanaHorario, { props: { horario: { dias: 5, blocos: [{ turno: 'Manhã', horas: Array(6).fill('7h30–8h15'), linhas: manha }] } } });
+    expect(w.findAll('[data-dia] li').map((l) => l.find('.onde').exists() && l.find('.onde').text())).toEqual(['Campo', false]);
+    expect(w.findAll('td.cheia').map((t) => t.find('.onde').exists() && t.find('.onde').text())).toEqual(['Campo', false]);
+  });
+
   it('na semana de uma turma, o período oposto só mostra os tempos com aulas, com os seus números (RF126)', () => {
     vi.setSystemTime(new Date('2027-02-01T10:00:00')); // segunda
     const manha = vazias(5);

@@ -12,6 +12,15 @@ function linha(doc, texto, x, y, largura, { fonte, tamanho, cor = '#000' }) {
   doc.text(texto, x, y, { width: largura, align: 'center', lineBreak: false, ellipsis: true, height: t + 3 });
 }
 
+/** «Ana · Campo», para quando o espaço não tem uma linha sua. Se não couber, encurta-se o texto: o espaço lê-se sempre. */
+function comEspaco(doc, texto, espaco, largura) {
+  const cabe = (t) => doc.font('Times-Bold').fontSize(6.5).widthOfString(`${t} · ${espaco}`) <= largura;
+  if (cabe(texto)) return `${texto} · ${espaco}`;
+  let n = texto.length - 1;
+  while (n > 5 && !cabe(`${texto.slice(0, n).trim()}…`)) n -= 1;
+  return `${texto.slice(0, n).trim()}… · ${espaco}`;
+}
+
 /** A tabela de um turno (as colunas têm a mesma largura em todos os blocos da folha). Devolve onde acaba. */
 function bloco(doc, { turno, horas, linhas, tempos }, dias, { x, y, util, altura }) {
   const largura = (util - PRIMEIRA) / dias;
@@ -39,11 +48,14 @@ function bloco(doc, { turno, horas, linhas, tempos }, dias, { x, y, util, altura
       caixa(cx, cy, largura, altura, c?.cor?.fundo);
       if (!c) return;
       const cor = c.cor?.texto;
-      // Uma turma da tarde ou da noite tem, ao sábado, as horas da manhã (só há um bloco: a terceira linha cabe)
-      const topo = meio - (c.hora ? t2 / 2 : 0);
-      linha(doc, c.linha1, cx + 3, topo, largura - 6, { fonte: 'Times-Bold', tamanho: t1, cor });
+      // O espaço da aula (RF132) tem a sua linha; numa folha com muitos tempos não há altura para ela, e fica ao lado do nome
+      const aoLado = c.espaco && t1 + (c.hora ? 3 : 2) * (t2 + 1) > altura - 2;
+      // Uma turma da tarde ou da noite tem, ao sábado, as horas da manhã (só há um bloco: mais uma linha cabe)
+      const mais = [aoLado ? null : c.espaco, c.hora].filter(Boolean);
+      const topo = meio - (mais.length * t2) / 2;
+      linha(doc, aoLado ? comEspaco(doc, c.linha1, c.espaco, largura - 6) : c.linha1, cx + 3, topo, largura - 6, { fonte: 'Times-Bold', tamanho: t1, cor });
       linha(doc, c.linha2, cx + 3, topo + t1 + 0.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2, cor });
-      if (c.hora) linha(doc, c.hora, cx + 3, topo + t1 + t2 + 1.5, largura - 6, { fonte: 'Times-Roman', tamanho: t2, cor });
+      mais.forEach((texto, n) => linha(doc, texto, cx + 3, topo + t1 + t2 + 1.5 + n * (t2 + 1), largura - 6, { fonte: texto === c.espaco ? 'Times-Italic' : 'Times-Roman', tamanho: t2, cor }));
     });
   });
   doc.fillColor('#000');
@@ -51,7 +63,7 @@ function bloco(doc, { turno, horas, linhas, tempos }, dias, { x, y, util, altura
 }
 
 /**
- * Horário semanal (RF119), em A4 deitado: uma página por turma ou por professor.
+ * Horário semanal (RF119), em A4 deitado: uma página por turma ou por professor. Cada aula diz em que espaço é (RF132).
  * @param {{ escola: object, anoLectivo: string, hoje: string, titulo: string,
  *   folhas: { titulo: string, info: [string, string][], dias: number, blocos: { turno: string, horas: string[], linhas: any[][], tempos?: number[] }[] }[] }} d
  */

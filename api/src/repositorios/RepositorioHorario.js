@@ -8,6 +8,10 @@ const GRAVADAS = `SELECT turma_id, dia::int, tempo::int, disciplina_id, professo
 const PUBLICADAS = `SELECT x.turma_id, x.dia, x.tempo, x.disciplina_id, x.professor_id, coalesce(x.oposto, false) AS oposto FROM horarios_publicados h,
   jsonb_to_recordset(h.aulas) AS x(turma_id uuid, dia int, tempo int, disciplina_id uuid, professor_id uuid, oposto boolean)
   WHERE h.escola_id = $1 AND h.ano_lectivo_id = $2`;
+// Os espaços da escola como ficam na publicação ($1 escola): só o que diz onde é cada aula, sempre pela mesma ordem
+const ESPACOS_A_PUBLICAR = `SELECT coalesce(jsonb_agg(jsonb_build_object('nome', e.nome, 'disciplinas', x.disciplinas) ORDER BY e.nome, e.id), '[]')
+  FROM espacos e JOIN (SELECT espaco_id, jsonb_agg(jsonb_build_object('id', disciplina_id, 'tempos', tempos) ORDER BY disciplina_id) AS disciplinas
+    FROM espacos_disciplinas WHERE escola_id = $1 GROUP BY espaco_id) x ON x.espaco_id = e.id WHERE e.escola_id = $1`;
 
 /**
  * O SQL do horário automático (RF119): as turmas do ano com o plano e o professor de cada disciplina, os dias em que os
@@ -69,26 +73,32 @@ export class ConsultasHorario {
   /** As aulas do ano com os nomes (as gravadas ou as publicadas): todas, as de uma turma ou as de umas fichas de professor. */
   aulasComNomes(escolaId, anoId, { turma = null, professores = null, publicadas = false } = {}) {
     return this.#q(`
-      SELECT a.turma_id AS turma, a.dia, a.tempo, a.oposto, json_build_object('nome', d.nome, 'sigla', d.sigla) AS disciplina,
+      SELECT a.turma_id AS turma, a.dia, a.tempo, a.oposto, json_build_object('id', d.id, 'nome', d.nome, 'sigla', d.sigla) AS disciplina,
              json_build_object('id', p.id, 'nome', us.nome) AS professor
       FROM (${publicadas ? PUBLICADAS : GRAVADAS}) a JOIN disciplinas d ON d.id = a.disciplina_id
       JOIN professores p ON p.id = a.professor_id JOIN utilizadores us ON us.id = p.utilizador_id
       WHERE ($3::uuid IS NULL OR a.turma_id = $3) AND ($4::uuid[] IS NULL OR a.professor_id = ANY($4::uuid[]))`, [escolaId, anoId, turma, professores]);
   }
 
-  /** A publicação do ano ({ em, actual }: igual ao que está gravado?), ou null se nunca foi publicado. */
+  /** A publicação do ano ({ em, actual }: as aulas e os espaços são os que estão gravados?), ou null se nunca foi publicado. */
   async publicacao(escolaId, anoId) {
     return (await this.#q(`
-      SELECT publicado_em AS em, NOT EXISTS (((${GRAVADAS}) EXCEPT (${PUBLICADAS})) UNION ALL ((${PUBLICADAS}) EXCEPT (${GRAVADAS}))) AS actual
+      SELECT publicado_em AS em, NOT EXISTS (((${GRAVADAS}) EXCEPT (${PUBLICADAS})) UNION ALL ((${PUBLICADAS}) EXCEPT (${GRAVADAS})))
+             AND espacos = (${ESPACOS_A_PUBLICAR}) AS actual
       FROM horarios_publicados WHERE escola_id = $1 AND ano_lectivo_id = $2`, [escolaId, anoId]))[0] ?? null;
   }
 
-  /** Publica as aulas gravadas: fica uma cópia, para o rascunho poder mudar sem ninguém o ver. */
+  /** Os espaços da escola quando se publicou o horário do ano (RF132). */
+  async espacosPublicados(escolaId, anoId) {
+    return (await this.#q('SELECT espacos FROM horarios_publicados WHERE escola_id = $1 AND ano_lectivo_id = $2', [escolaId, anoId]))[0]?.espacos ?? [];
+  }
+
+  /** Publica as aulas gravadas e os espaços: fica uma cópia, para o rascunho poder mudar sem ninguém o ver. */
   publicar(escolaId, anoId, utilizadorId) {
     return this.#q(`
-      INSERT INTO horarios_publicados (escola_id, ano_lectivo_id, publicado_por, aulas)
-      SELECT $1, $2, $3, coalesce(jsonb_agg(to_jsonb(g)), '[]') FROM (${GRAVADAS}) g
-      ON CONFLICT (ano_lectivo_id) DO UPDATE SET aulas = excluded.aulas, publicado_em = now(), publicado_por = excluded.publicado_por`, [escolaId, anoId, utilizadorId]);
+      INSERT INTO horarios_publicados (escola_id, ano_lectivo_id, publicado_por, aulas, espacos)
+      SELECT $1, $2, $3, coalesce(jsonb_agg(to_jsonb(g)), '[]'), (${ESPACOS_A_PUBLICAR}) FROM (${GRAVADAS}) g
+      ON CONFLICT (ano_lectivo_id) DO UPDATE SET aulas = excluded.aulas, espacos = excluded.espacos, publicado_em = now(), publicado_por = excluded.publicado_por`, [escolaId, anoId, utilizadorId]);
   }
 
   /** @returns {Promise<any[]>} a linha retirada, ou nenhuma */

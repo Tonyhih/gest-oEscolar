@@ -1825,7 +1825,7 @@ paths:
       tags: [Turmas e matrículas]
       summary: O horário do próprio professor no ano activo, com as aulas de todas as fichas da escola com o mesmo nome (RF120) – PR
       responses:
-        '200': { description: '{ anoLectivo, horario: { dias, blocos: [{ turno, horas, linhas }] } | null }. Cada bloco é um turno; horas tem as horas dos seis tempos; linhas[tempo][dia] é { linha1, linha2, curto, hora? } ou null (hora: só quando é diferente da da linha). null: ainda não há horário' }
+        '200': { description: '{ anoLectivo, horario: { dias, blocos: [{ turno, horas, linhas }] } | null }. Cada bloco é um turno; horas tem as horas dos seis tempos; linhas[tempo][dia] é { linha1, linha2, curto, espaco?, hora? } ou null (espaco: onde é a aula, quando é num espaço da escola; hora: só quando é diferente da da linha). null: ainda não há horário' }
   /portal/alunos/{id}/horario:
     parameters: [{ $ref: '#/components/parameters/Id' }]
     get:
@@ -1946,7 +1946,7 @@ paths:
   /horario/pdf:
     get:
       tags: [Turmas e matrículas]
-      summary: Horário gravado em PDF A4 deitado, uma folha por turma ou por professor (RF119) – DE, SP, SA
+      summary: Horário gravado em PDF A4 deitado, uma folha por turma ou por professor (RF119), com o espaço de cada aula (RF132) – DE, SP, SA
       parameters:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
         - { name: vista, in: query, required: true, schema: { type: string, enum: [turmas, professores] } }
