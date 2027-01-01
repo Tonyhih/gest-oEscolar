@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
-const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn(), gravarHoras: vi.fn() }));
+const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn(), gravarHoras: vi.fn(), gravarRegras: vi.fn() }));
 const actualizarTurma = vi.hoisted(() => vi.fn());
 vi.mock('@/api/recursos/turmas.js', () => ({ turmas: { actualizar: actualizarTurma } }));
 vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
@@ -128,6 +128,54 @@ describe('página Horário (RF119)', () => {
     expect(w.find('.grelha-horario tbody th').text()).toContain('7h00');
     expect(w.findAll('button.aula').map((b) => b.attributes('title'))).toEqual(aulas);
     expect(w.find('[data-horas]').text()).not.toContain('sugeridas');
+  });
+
+  it('as regras das disciplinas vêm preenchidas; mudá-las só envia o que mudou e pede para gerar de novo (RF131)', async () => {
+    falsos.gravarRegras.mockReset().mockImplementation(async (c) => c);
+    const w = await abrir();
+    const regras = () => w.find('[data-regras]');
+    expect(regras().find('summary').text()).toBe('Regras das disciplinas. Nunca no fim: Matemática.');
+    const campo = (nome) => w.find(`#${regras().findAll('label').find((l) => l.text() === nome).attributes('for')}`);
+    expect(regras().findAll('label').map((l) => l.text())).toEqual(['Geografia', 'História', 'Inglês', 'Língua Portuguesa', 'Matemática']);
+    expect([campo('Matemática').element.value, campo('História').element.value]).toEqual(['nunca', 'livre']);
+    expect(w.find('[data-gravar-regras]').attributes('disabled')).toBeDefined();
+    expect(w.find('[data-repor-regras]').exists()).toBe(false);
+
+    const aulas = () => w.findAll('button.aula').map((b) => b.attributes('title'));
+    const antes = aulas();
+    await campo('Matemática').setValue('livre');
+    await campo('História').setValue('nunca');
+    await regras().find('form').trigger('submit');
+    await assentar();
+    expect(falsos.gravarRegras).toHaveBeenCalledWith({ disciplinas: [{ id: 'his', fimDoDia: 'nunca' }, { id: 'mat', fimDoDia: 'livre' }] }, undefined, { fila: false });
+    expect(aulas()).toEqual(antes); // o horário à vista não muda sozinho
+    expect(w.find('[data-regras-novas]').text()).toMatch(/As regras das disciplinas mudaram\..*Carregue em «Gerar de novo»/);
+    expect(w.findAll('[data-proposta]')).toHaveLength(0);
+    expect(regras().find('summary').text()).toContain('Nunca no fim: História.');
+
+    pedidos.length = 0;
+    await w.find('[data-gerar]').trigger('click');
+    await assentar();
+    expect(pedidos[0].turmas[0].disciplinas.map((d) => d.fimDoDia)).toEqual(['livre', 'livre', 'nunca', 'livre']);
+    expect(w.find('[data-regras-novas]').exists()).toBe(false);
+    expect(w.findAll('[data-proposta]')).toHaveLength(3);
+
+    await w.find('[data-repor-regras]').trigger('click');
+    expect([campo('Matemática').element.value, campo('História').element.value]).toEqual(['nunca', 'livre']);
+  });
+
+  it('se as regras não deixam ninguém acabar o dia, diz porquê e não perde o horário à vista', async () => {
+    falsos.gravarRegras.mockReset().mockImplementation(async (c) => c);
+    const w = await abrir();
+    for (const s of w.findAll('[data-regras] select')) await s.setValue('nunca');
+    await w.find('[data-regras] form').trigger('submit');
+    await assentar();
+    expect(w.find('[data-regras-novas]').text()).toContain('já não se pode gravar');
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeDefined();
+    await w.find('[data-gerar]').trigger('click');
+    await assentar();
+    expect(w.find('[data-causas]').text()).toMatch(/nenhum tempo de disciplinas que podem ficar no último tempo do dia\. Mude as regras/);
+    expect(w.findAll('button.aula')).toHaveLength(16);
   });
 
   it('duas turmas na mesma sala ao sábado: avisa, sugere uma livre e muda-a', async () => {

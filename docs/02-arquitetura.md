@@ -302,6 +302,7 @@ O detalhe dos corpos e das respostas está em [openapi.yaml](openapi.yaml). Toda
 | GET | `/horario?anoLectivo=` | DE, SP, SA | RF119 | 200 |
 | GET | `/horario/pdf?anoLectivo=&vista=turmas\|professores&id=` | DE, SP, SA | RF119 | 200 (PDF) |
 | PUT | `/horario/horas` | DE, SP, SA | RF121 | 200 |
+| PUT | `/horario/regras-disciplinas` | DE, SP, SA | RF131 | 200 |
 | POST | `/horario/publicacao` | DE, SP, SA | RF120 | 200 |
 | DELETE | `/horario/publicacao?anoLectivo=` | DE, SP, SA | RF120 | 204 |
 | GET | `/professores/eu/horario` | PR | RF120 | 200 |

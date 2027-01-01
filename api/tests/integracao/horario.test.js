@@ -152,6 +152,60 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(r.status).toBe(404);
   });
 
+  it('as regras das disciplinas: vêm preenchidas, cada escola muda as suas e a API passa a exigi-las (RF131)', async () => {
+    const pedir = (quem, disciplinas) => ctx.como(quem).put('/horario/regras-disciplinas').send({ disciplinas });
+    const ler = async (quem = A.director) => new Map((await ctx.como(quem).get('/horario')).body.turmas.flatMap((t) => t.disciplinas).map((d) => [d.nome, d]));
+    const antes = await ler();
+    const [mat, lp] = [antes.get('Matemática'), antes.get('Língua Portuguesa')];
+    expect([mat.fimDoDia, mat.fimDeOrigem, lp.fimDoDia, lp.fimDeOrigem]).toEqual(['nunca', 'nunca', 'livre', 'livre']);
+    expect([...antes.values()].every((d) => d.fimDoDia === d.fimDeOrigem && !('horario_fim' in d))).toBe(true);
+    const velho = corpo();
+    await ctx.como(A.director).put('/horario').send(velho);
+    const gravadas = (await ctx.como(A.director).get('/horario')).body.horarios;
+
+    // Uma disciplina que acaba um dia no horário gravado deixa de poder: já não se grava nem se publica, mas não se perde
+    const segunda = gravadas[0].disciplinas.flatMap((d) => d.lugares.filter((l) => l < 6).map((l) => ({ id: d.disciplina, l })));
+    const { id: ultima } = segunda.sort((x, y) => y.l - x.l)[0];
+    expect((await pedir(A.subAdministrativo, [{ id: ultima, fimDoDia: 'nunca' }])).status).toBe(200);
+    for (const r of [await ctx.como(A.director).put('/horario').send(velho), await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id })]) {
+      expect([r.status, r.body.mensagem]).toEqual([422, expect.stringMatching(/não pode ficar no último tempo/)]);
+    }
+    expect((await ctx.como(A.director).get('/horario')).body.horarios).toEqual(gravadas);
+    await pedir(A.director, [{ id: ultima, fimDoDia: antes.values().find((d) => d.id === ultima).fimDeOrigem }]);
+
+    // Trocam-se as duas: a Matemática pode acabar o dia, a Língua Portuguesa nunca
+    const r = await pedir(A.subPedagogico, [{ id: mat.id, fimDoDia: 'livre' }, { id: lp.id, fimDoDia: 'nunca' }]);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(new Map(r.body.disciplinas.map((d) => [d.id, d.fimDoDia]))).toEqual(new Map([[mat.id, 'livre'], [lp.id, 'nunca']]));
+    const lido = (await ctx.como(A.director).get('/horario')).body;
+    expect(lido.horarios).toEqual(gravadas); // as aulas gravadas ficam como estavam
+    const depois = await ler();
+    expect([depois.get('Matemática').fimDoDia, depois.get('Matemática').fimDeOrigem, depois.get('Língua Portuguesa').fimDoDia]).toEqual(['livre', 'nunca', 'nunca']);
+    const reg = await ctx.um(`SELECT antes, depois FROM auditoria WHERE accao = 'gravar_regras_horario' ORDER BY criado_em DESC LIMIT 1`);
+    expect(reg.antes.disciplinas).toEqual([{ disciplina: 'Língua Portuguesa', fimDoDia: 'livre' }, { disciplina: 'Matemática', fimDoDia: 'nunca' }]);
+    expect(reg.depois.disciplinas).toEqual([{ disciplina: 'Língua Portuguesa', fimDoDia: 'nunca' }, { disciplina: 'Matemática', fimDoDia: 'livre' }]);
+
+    // Um horário feito com as regras novas grava-se, com a Língua Portuguesa fora do fim do dia
+    const novo = corpo({ horarios: construir(lido.turmas) });
+    const r2 = await ctx.como(A.director).put('/horario').send(novo);
+    expect(r2.status, JSON.stringify(r2.body)).toBe(200);
+
+    // Repor a regra de origem apaga a escolha; gravar o mesmo não escreve na auditoria
+    const n = async () => Number((await ctx.um(`SELECT count(*) AS n FROM auditoria WHERE accao = 'gravar_regras_horario'`)).n);
+    await pedir(A.director, [{ id: mat.id, fimDoDia: 'nunca' }, { id: lp.id, fimDoDia: 'livre' }]);
+    expect(Number((await ctx.um('SELECT count(*) AS n FROM disciplinas WHERE horario_fim IS NOT NULL')).n)).toBe(0);
+    const quantos = await n();
+    expect((await pedir(A.director, [{ id: mat.id, fimDoDia: 'nunca' }])).status).toBe(200);
+    expect(await n()).toBe(quantos);
+
+    // Só a direcção, só as disciplinas da própria escola, só as três escolhas e sem repetir
+    expect((await pedir(A.secretaria, [{ id: mat.id, fimDoDia: 'livre' }])).status).toBe(403);
+    expect((await pedir(B.director, [{ id: mat.id, fimDoDia: 'livre' }])).status).toBe(404);
+    expect((await pedir(A.director, [{ id: mat.id, fimDoDia: 'sempre' }])).status).toBe(400);
+    expect((await pedir(A.director, [{ id: mat.id, fimDoDia: 'livre' }, { id: mat.id, fimDoDia: 'nunca' }])).status).toBe(422);
+    expect((await ler()).get('Matemática').fimDoDia).toBe('nunca');
+  });
+
   it('as horas dos tempos: vêm sugeridas, a escola muda as suas e elas aparecem no horário publicado (RF121)', async () => {
     const lido = (await ctx.como(A.director).get('/horario')).body;
     expect([lido.horasSugeridas, lido.horas.manha.inicio]).toEqual([true, '07:30']);

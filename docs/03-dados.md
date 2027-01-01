@@ -72,7 +72,7 @@ erDiagram
 | M8 Auditoria | `auditoria` |
 | M9 Estágio | `estagios` (inclui o TFC) |
 | Documentos | `documentos` (certificados e declarações numerados, com os dados congelados), `historico_escolar` |
-| Horário (RF119) | `aulas` (uma por turma, dia, tempo e período; `oposto` diz que é no período oposto ao da turma; `periodo` é a parte do dia em que acontece: ao sábado, sempre a manhã), `professores_indisponiveis` (dias em que o professor não pode) `horarios_publicados` (a cópia publicada de cada ano) e `escolas.aulas_ao_sabado`; a carga horária está em `plano_disciplinas.carga_horaria_semanal`; `tempos` ficou sem uso |
+| Horário (RF119) | `aulas` (uma por turma, dia, tempo e período; `oposto` diz que é no período oposto ao da turma; `periodo` é a parte do dia em que acontece: ao sábado, sempre a manhã), `professores_indisponiveis` (dias em que o professor não pode) `horarios_publicados` (a cópia publicada de cada ano) `escolas.aulas_ao_sabado` e `disciplinas.horario_fim` (o que a escola quer no último tempo do dia); a carga horária está em `plano_disciplinas.carga_horaria_semanal`; `tempos` ficou sem uso |
 | M10 Pagamentos | `rubricas` (preçário), `cobrancas`, `pagamentos` (recibos numerados por escola e ano), `pagamento_itens` |
 | M11 Portal | `avisos`, `avisos_lidos`; contas ligadas por `encarregados.utilizador_id` e `alunos.utilizador_id` |
 | Secretaria | `pedidos_documentos` (fila pendente → pronto → entregue, com as datas; nunca se apaga) |
@@ -110,6 +110,7 @@ erDiagram
 | `061_horario_automatico.sql` | Horário automático (RF119): `escolas.aulas_ao_sabado` e `escolas.horas_tempos` (as horas dos tempos, em JSON; vazio: as sugeridas); `aulas.periodo` (calculada) e o índice que impede um professor de ter duas aulas à mesma hora passa a usá-la; `aulas` deixa de depender de `tempos`; tabelas `professores_indisponiveis` e `horarios_publicados` (a cópia das aulas que os professores, alunos e encarregados vêem), com RLS |
 | `063_horario_periodo_oposto.sql` | Aulas no período oposto (RF126, RF127): `aulas.oposto`; `aulas.periodo` passa a contar com ele, e o índice que impede um professor de ter duas aulas à mesma hora também; a turma pode ter, no mesmo dia, o mesmo tempo nos dois períodos. As aulas que já existem não mudam |
 | `064_horario_turmas_trancadas.sql` | Turmas com o horário trancado (RF130): `turmas.horario_trancado`; só diz ao gerador em que turmas não mexe. As que já existem ficam por trancar |
+| `065_horario_regras_disciplinas.sql` | Regras das disciplinas no horário (RF131): `disciplinas.horario_fim` (`nunca`, `evitar` ou `livre`; vazio: a regra de origem, pelo nome). As que já existem ficam vazias |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

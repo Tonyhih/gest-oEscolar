@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { data, email, estado, nota, notaOuNula, ramo, texto, trimestre, turno, uuid } from './comum.js';
 import { normalizarTelefone as normalizar } from '../util/telefone.js';
 import { municipioOficial, provinciaOficial } from '../dominio/angola.js';
+import { FIM_DO_DIA } from '../dominio/horario/index.js';
 
 // Os esquemas descartam campos desconhecidos (comportamento por omissão do Zod):
 // por exemplo, "perfil" ou "escolaId" enviados pelo cliente nunca chegam aos serviços.
@@ -265,6 +266,7 @@ const horasDoTurno = z.object({
   pausa: z.number().int().min(0).max(30), intervalo: z.number().int().min(0).max(60), intervaloDepois: z.number().int().min(1).max(5),
 });
 export const horasTempos = z.object({ manha: horasDoTurno, tarde: horasDoTurno, noite: horasDoTurno });
+export const regrasDisciplinas = z.object({ disciplinas: z.array(z.object({ id: uuid, fimDoDia: z.enum(FIM_DO_DIA) })).min(1).max(500) });
 export const horarioPdf = z.object({ anoLectivo: uuid.optional(), vista: z.enum(['turmas', 'professores']), id: uuid.optional() });
 export const horario = z.object({
   anoLectivo: uuid,

@@ -4,7 +4,6 @@ jobs:
   imagens:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { v: [grande, grande-2, real] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -12,12 +11,7 @@ jobs:
       - run: |
           cd api && npm ci --silent && (nohup npm run dev:memoria > /tmp/api.log 2>&1 &) ; cd ..
           cd web && npm ci --silent && npm run build > /tmp/build.log && (nohup npm run preview -- --port 4173 --strictPort > /tmp/web.log 2>&1 &)
-          npm install --no-save --silent playwright@1.66.1 && npx playwright install --with-deps chromium > /tmp/pw.log
+          npm install --no-save --silent playwright@1.66.1 && npx playwright install --with-deps chromium webkit > /tmp/pw.log
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude && curl -sf http://localhost:4173/ > /dev/null && break; sleep 2; done
       - working-directory: web
-        run: |
-          case ${{ matrix.v }} in
-            grande) node e2e/capturas-temp.cjs grande ;;
-            grande-2) taskset -c 0,1 node e2e/capturas-temp.cjs grande ;;
-            real) node e2e/capturas-temp.cjs real ;;
-          esac
+        run: node e2e/capturas-regras.cjs
