@@ -63,10 +63,11 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 /**
  * Prepara o problema. Uma disciplina sem professor ou sem carga horária fica de fora (deFora). As fichas de professor com
  * o mesmo nome juntam-se numa pessoa, com o id da primeira; homonimos diz quais, quando mais de uma tem aulas.
- * @param {{ turmas: object[], professores: object[] }} dados  de GET /horario
+ * Cada disciplina leva o índice do espaço da escola que usa (RF132), ou -1, e quantos tempos por semana são lá.
+ * @param {{ turmas: object[], professores: object[], espacos?: object[] }} dados  de GET /horario (uma API de antes não diz os espaços)
  * @param {{ aulasAoSabado: boolean, indisponivel: Record<string, number[]> }} opcoes  dias de 1 (segunda) a 6 (sábado)
  */
-export function montarProblema({ turmas, professores }, { aulasAoSabado, indisponivel }) {
+export function montarProblema({ turmas, professores, espacos = [] }, { aulasAoSabado, indisponivel }) {
   const pessoas = [];                    // [{ id, nome, fichas: [ids] }]
   const indice = new Map();              // da ficha para a pessoa
   const porNome = new Map();
@@ -76,6 +77,7 @@ export function montarProblema({ turmas, professores }, { aulasAoSabado, indispo
     indice.set(id, porNome.get(chave));
     pessoas[porNome.get(chave)].fichas.push(id);
   }
+  const noEspaco = new Map(espacos.flatMap((e, i) => e.disciplinas.map((d) => [d.id, { espaco: i, tempos: d.tempos }])));
   const deFora = [];
   const comAulas = new Set();            // as fichas que entram no horário
   const doProblema = turmas.map((t) => {
@@ -85,7 +87,9 @@ export function montarProblema({ turmas, professores }, { aulasAoSabado, indispo
         return entra;
       }).map((d) => {
         comAulas.add(d.professor);
-        return { id: d.id, nome: d.nome, sigla: d.sigla, carga: d.carga, cor: d.cor, fimDoDia: d.fimDoDia, extremos: d.extremos, oposto: Boolean(d.oposto), professor: indice.get(d.professor) };
+        const { espaco = -1, tempos = null } = noEspaco.get(d.id) ?? {};
+        return { id: d.id, nome: d.nome, sigla: d.sigla, carga: d.carga, cor: d.cor, fimDoDia: d.fimDoDia, extremos: d.extremos, oposto: Boolean(d.oposto), professor: indice.get(d.professor),
+          espaco, noEspaco: espaco < 0 ? 0 : Math.min(tempos ?? d.carga, d.carga) };
       });
     const sabado = aulasAoSabado || t.turno === 'noite';
     return { id: t.id, designacao: t.designacao, sala: t.sala, turno: TURNOS.indexOf(t.turno), sabado,
@@ -94,6 +98,7 @@ export function montarProblema({ turmas, professores }, { aulasAoSabado, indispo
   return {
     turmas: doProblema,
     professores: pessoas.map(({ id, nome }) => ({ id, nome })),
+    espacos: espacos.map(({ id, nome, capacidade }) => ({ id, nome, capacidade })),
     livre: pessoas.map(({ fichas }) => DIAS.map((_, d) => (fichas.some((id) => indisponivel[id]?.includes(d + 1)) ? 0 : 1))),
     deFora,
     homonimos: pessoas.map(({ nome, fichas }) => ({ nome, fichas: fichas.filter((id) => comAulas.has(id)).length })).filter((p) => p.fichas > 1),
@@ -104,7 +109,7 @@ export function montarProblema({ turmas, professores }, { aulasAoSabado, indispo
  * As causas que tornam o horário impossível, em português, para dizer antes de tentar. Vazio: vale a pena tentar.
  * @param {number[][]} [grelha]  a actual: as aulas postas à mão no período oposto não saem de lá
  */
-export function diagnosticar({ turmas, professores, livre }, grelha = null) {
+export function diagnosticar({ turmas, professores, livre, espacos = [] }, grelha = null) {
   const causas = [];
   const fora = (t, k) => (grelha ? grelha[t].filter((x, l) => x === k && noOposto(l)).length : 0);
   turmas.forEach((t, i) => t.disciplinas.forEach((d, k) => grelha?.[i].forEach((x, l) => {
@@ -162,6 +167,28 @@ export function diagnosticar({ turmas, professores, livre }, grelha = null) {
     const causa = naoCabe(nunca, TEMPOS - 1, ` de ${emLista([...quais])}`, ', porque não podem ficar no último tempo do dia') || naoCabe(turnos, TEMPOS, '', '');
     if (causa) causas.push(causa);
   });
+  espacos.forEach(({ nome, capacidade }, e) => {
+    const turnos = [0, 0, 0], comSabado = [false, false, false];
+    for (const [i, t] of turmas.entries()) {
+      for (const [k, d] of t.disciplinas.entries()) {
+        if (d.espaco !== e) continue;
+        const doOposto = d.oposto ? d.noEspaco : Math.min(d.noEspaco, fora(i, k));
+        turnos[t.turno] += d.noEspaco - doOposto;
+        turnos[turnoOposto(t.turno)] += doOposto;
+        if (t.sabado && !d.oposto) comSabado[t.turno] = true;
+      }
+    }
+    const semana = SABADO * TEMPOS * capacidade, sabado = TEMPOS * capacidade;
+    const leva = `${nome} leva ${plural(capacidade, 'turma', 'turmas')} de cada vez`;
+    const conselho = 'Nos «Espaços da escola», ponha mais turmas ao mesmo tempo ou menos tempos por semana.';
+    const cheio = turnos.findIndex((n, k) => n > semana + (comSabado[k] ? sabado : 0));
+    const total = turnos.reduce((a, b) => a + b, 0);
+    if (cheio >= 0) {
+      causas.push(`${leva}: no período da ${NOMES_TURNOS[TURNOS[cheio]].toLowerCase()} cabem lá ${semana + (comSabado[cheio] ? sabado : 0)} tempos por semana e são precisos ${turnos[cheio]}. ${conselho}`);
+    } else if (total > semana * turnos.filter(Boolean).length + (comSabado.some(Boolean) ? sabado : 0)) {
+      causas.push(`${leva} e são precisos lá ${total} tempos por semana, mais do que cabem. ${conselho}`);
+    }
+  });
   return causas;
 }
 
@@ -181,15 +208,56 @@ function aoLado(g, l) {
 }
 
 /**
+ * Dos lugares de uma disciplina na semana de uma turma, os que são no espaço dela (RF132). Com menos tempos no espaço do que
+ * a carga horária, são primeiro os pares de tempos seguidos, pela ordem da semana, e depois os sozinhos. É a regra da API
+ * (EspacosHorario.lugaresNoEspaco); o gerador tem a mesma, mais rápida (resolver.js).
+ */
+export function lugaresNoEspaco(lugares, tempos) {
+  if (tempos >= lugares.length) return lugares;
+  const ordem = [...lugares].sort((a, b) => diaDe(a) - diaDe(b) || a - b);
+  const pares = [], sozinhos = [];
+  for (let i = 0; i < ordem.length; i += 1) {
+    if (ordem[i + 1] === ordem[i] + 1 && diaDe(ordem[i]) === diaDe(ordem[i + 1])) { pares.push([ordem[i], ordem[i + 1]]); i += 1; } else sozinhos.push(ordem[i]);
+  }
+  const quantos = Math.min(pares.length, Math.floor(tempos / 2));
+  return [...pares.slice(0, quantos).flat(), ...sozinhos, ...pares.slice(quantos).flat()].slice(0, tempos);
+}
+
+/** Os lugares da semana de uma turma em que ela está num espaço da escola: [{ espaco, lugar }]. */
+export function lugaresEmEspacos(turma, g) {
+  return turma.disciplinas.flatMap(({ espaco, noEspaco }, k) => (espaco >= 0
+    ? lugaresNoEspaco(g.flatMap((x, l) => (x === k ? [l] : [])), noEspaco).map((lugar) => ({ espaco, lugar })) : []));
+}
+
+/**
+ * Os espaços com mais turmas do que as que lá cabem, pela ordem dos espaços e da semana.
+ * @returns {{ espaco: number, hora: number, turmas: number[] }[]}
+ */
+export function espacosCheios({ turmas, espacos = [] }, grelha) {
+  if (!espacos.length) return [];
+  const ocupacao = new Map();
+  turmas.forEach((t, i) => {
+    for (const { espaco, lugar } of lugaresEmEspacos(t, grelha[i])) {
+      const chave = espaco * LUGARES * TURNOS.length + horaDe(t, lugar);
+      ocupacao.set(chave, [...(ocupacao.get(chave) ?? []), i]);
+    }
+  });
+  const horas = LUGARES * TURNOS.length;
+  return [...ocupacao].map(([chave, quem]) => ({ espaco: Math.floor(chave / horas), hora: chave % horas, turmas: quem }))
+    .filter((x) => x.turmas.length > espacos[x.espaco].capacidade).sort((a, b) => a.espaco - b.espaco || a.hora - b.hora);
+}
+
+/**
  * Conta o que a grelha cumpre, sem usar o gerador, para o confirmar.
  * isolados: tempos sozinhos que se podiam juntar a outro (com carga ímpar, um fica sempre sozinho e não conta).
  * diasVazios: dias sem aulas entre o primeiro e o último dia de um professor.
  * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira).
  * foraDoPeriodo: aulas de Educação Física no turno da turma, quando são no período oposto.
- * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, nuncaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
+ * espacosCheios: horas em que um espaço da escola tem mais turmas do que as que lá cabem.
+ * @returns {{ valido: boolean, choques, espacosCheios, foraDoPeriodo, indisponiveis, nuncaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
  */
-export function avaliar({ turmas, professores, livre }, grelha) {
-  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, nuncaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
+export function avaliar({ turmas, professores, livre, espacos }, grelha) {
+  const r = { choques: 0, espacosCheios: espacosCheios({ turmas, espacos }, grelha).length, foraDoPeriodo: 0, indisponiveis: 0, nuncaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
   const ocupadas = professores.map(() => new Map());
   turmas.forEach((t, i) => {
     const g = grelha[i];
@@ -236,7 +304,7 @@ export function avaliar({ turmas, professores, livre }, grelha) {
     r.diasVazios += Math.max(...dias) - Math.min(...dias) + 1 - dias.size;
     for (const hs of blocos.values()) r.furos += Math.max(...hs) - Math.min(...hs) + 1 - hs.length;
   }
-  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.nuncaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
+  r.valido = !(r.choques || r.espacosCheios || r.foraDoPeriodo || r.indisponiveis || r.nuncaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
   return r;
 }
 

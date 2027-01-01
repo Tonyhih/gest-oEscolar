@@ -3,6 +3,7 @@
 //  2. Dedo (Chromium, toques verdadeiros pelo protocolo do browser): um toque demorado arrasta; deslizar logo só mexe a página.
 //  3. iPhone (WebKit, 390 px): tocar na aula e depois no lugar novo.
 //  4. As regras das disciplinas (RF131): mudar uma, gerar de novo, gravar, e continuar lá depois de reabrir.
+//  5. Os espaços da escola (RF132): registar um, gerar de novo, gravar, e continuar lá depois de reabrir.
 // Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/horario.cjs
 const { chromium, webkit } = require('playwright');
 
@@ -212,6 +213,32 @@ async function comRato(browser) {
   await p.locator('[data-gravar-regras]').click(); // como estava, para os testes seguintes
   await p.locator('[data-regras-novas]').waitFor();
   ok('horário: uma regra de uma disciplina muda, o gerador cumpre-a, grava-se e continua lá');
+  // Os espaços da escola (RF132): um espaço para uma turma de cada vez, com uma disciplina que várias turmas têm
+  await p.locator('[data-espacos] summary').click();
+  await p.locator('[data-juntar-espaco]').click();
+  await p.locator('#espaco-nome-0').fill('Sala de Informática');
+  await p.locator('[data-juntar-disciplina]').selectOption({ label: disciplina });
+  await p.locator('[data-gravar-espacos]').click();
+  await p.locator('[data-espacos] summary').getByText('Sala de Informática (1 turma)').waitFor();
+  await p.locator('[data-gerar]').click();
+  await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
+  exigir(!(await p.locator('[data-causas]').count()) && !(await p.locator('[data-espacos-cheios]').count()), 'Com o espaço registado não há horário');
+  const horas = new Map();
+  for (const t of await p.locator('#h-vista option[value^="t"]').evaluateAll((l) => l.map((o) => o.value))) {
+    await p.locator('#h-vista').selectOption(t);
+    for (const chave of await p.locator('button.aula[title*="Sala de Informática"]').evaluateAll((l) => l.map((b) => b.dataset.chave))) horas.set(chave, (horas.get(chave) ?? 0) + 1);
+  }
+  exigir(horas.size > 0 && [...horas.values()].every((n) => n === 1), 'Duas turmas ficaram no mesmo espaço à mesma hora');
+  await p.locator('[data-gravar]').click();
+  await p.locator('[data-publicar]:not([disabled])').waitFor();
+  await p.reload();
+  await abrir(p);
+  await p.locator('[data-espacos] summary').click();
+  exigir((await p.locator('#espaco-nome-0').inputValue()) === 'Sala de Informática', 'O espaço não ficou gravado');
+  await p.locator('[data-tirar-espaco]').click();
+  await p.locator('[data-gravar-espacos]').click(); // como estava, para os testes seguintes
+  await p.locator('[data-espacos] summary').getByText('Nenhum registado').waitFor();
+  ok('horário: um espaço para uma turma nunca tem duas, grava-se e continua lá');
   await ctx.close();
   ok(`horário, rato: arrastar troca, grava e continua lá; num lugar que choca, fica como estava e diz porquê`);
 }
@@ -275,6 +302,9 @@ async function noIphone(browser) {
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
   await p.locator('[data-regras] summary').tap();
   await p.locator('[data-regras] select').first().waitFor();
+  await p.locator('[data-espacos] summary').tap();
+  await p.locator('[data-juntar-espaco]').tap();
+  await p.locator('#espaco-nome-0').waitFor();
   exigir((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'A página ficou mais larga do que o ecrã');
   await p.locator('[data-anular]').tap();
   exigir((await nome(p, de)) === a, '«Anular» não voltou atrás');
