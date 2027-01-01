@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
 
 const INSIGNIA = fileURLToPath(new URL('../../assets/insignia.png', import.meta.url));
+const INSIGNIA_CINZENTA = fileURLToPath(new URL('../../assets/insignia-cinzenta.png', import.meta.url)); // para os documentos a preto e branco
 
 export const A4 = { largura: 595.28, altura: 841.89 };
 
@@ -29,11 +30,11 @@ export function paraBuffer(doc) {
  * Cabeçalho oficial: insígnia centrada e linhas de texto centradas.
  * @param {Array<{ texto: string, tamanho?: number, negrito?: boolean }>} linhas
  */
-export function cabecalho(doc, linhas, { insignia = true, tamanhoInsignia = 46 } = {}) {
+export function cabecalho(doc, linhas, { insignia = true, tamanhoInsignia = 46, cinzenta = false } = {}) {
   const largura = doc.page.width;
   let y = doc.page.margins.top;
   if (insignia) {
-    doc.image(INSIGNIA, (largura - tamanhoInsignia * 1.15) / 2, y, { width: tamanhoInsignia * 1.15 });
+    doc.image(cinzenta ? INSIGNIA_CINZENTA : INSIGNIA, (largura - tamanhoInsignia * 1.15) / 2, y, { width: tamanhoInsignia * 1.15 });
     y += tamanhoInsignia + 4;
   }
   for (const l of linhas) {

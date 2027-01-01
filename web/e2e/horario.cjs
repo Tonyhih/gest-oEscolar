@@ -66,6 +66,15 @@ async function procurar(p, estado, exigido = true) {
   return null;
 }
 
+/** As aulas que se tapam umas às outras ou que saem da tabela (lista vazia: está bem). */
+const tapadas = (p) => p.evaluate(() => {
+  const q = document.querySelector('.grelha-horario').getBoundingClientRect();
+  const caixas = [...document.querySelectorAll('.grelha-horario td > .aula')].map((e) => [e.title || e.dataset.chave || 'vazia', e.getBoundingClientRect()]);
+  return caixas.flatMap(([nome, a], i) => [
+    ...(a.left < q.left - 1 || a.right > q.right + 1 || a.top < q.top - 1 || a.bottom > q.bottom + 1 ? [`${nome} sai da tabela`] : []),
+    ...caixas.slice(i + 1).filter(([, b]) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5).map(([outra]) => `${nome} e ${outra}`)]);
+});
+
 async function comRato(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1100 } });
   const p = await ctx.newPage();
@@ -135,6 +144,7 @@ async function comRato(browser) {
   await p.waitForTimeout(300);
   const [t1, c1] = [await tabela(), await aula(p, para).boundingBox()];
   exigir(c1.width > c0.width * 1.1, `A aula debaixo do cursor não cresceu (${Math.round(c0.width)} → ${Math.round(c1.width)} px)`);
+  exigir(!(await tapadas(p)).length, `A aula que cresce tapa outra: ${(await tapadas(p))[0]}`);
   exigir(t0.height === t1.height && t0.width === t1.width && t0.y === t1.y, 'A tabela mudou de tamanho com o cursor');
 
   // Uma aula posta à mão no período oposto grava-se e não se perde ao gerar de novo (RF127)

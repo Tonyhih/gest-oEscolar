@@ -45,7 +45,7 @@ describe('SemanaHorario (RF120)', () => {
     manha[1][0] = aula('Física', 'Ana');
     const w = mount(SemanaHorario, { props: { horario: { dias: 5, blocos: [{ turno: 'Manhã', horas: Array(6).fill('7h30–8h15'), linhas: manha }] } } });
     const [com, sem] = w.findAll('td.cheia').map((t) => t.element.style);
-    expect([com.background !== '', com.color !== '', sem.background]).toEqual([true, true, '']);
+    expect([com.getPropertyValue('--fundo'), com.color !== '', sem.getPropertyValue('--fundo')]).toEqual(['#2e7d32', true, '']);
     expect(w.findAll('[data-dia] li .colorida')).toHaveLength(1);
   });
 

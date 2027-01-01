@@ -8,11 +8,11 @@ export const SITUACOES = { transita: 'Transita', nao_transita: 'Não transita', 
 export const emitidoEm = (d) => `Emitido pelo sistema PJschool em ${dataCurta(d.hoje)}.`;
 
 /** Cabeçalho das escolas: República, Governo da Província e nome da escola (como no termo). */
-export const cabecalhoEscola = (doc, escola) => cabecalho(doc, [
+export const cabecalhoEscola = (doc, escola, { cinzenta = false } = {}) => cabecalho(doc, [
   { texto: 'REPÚBLICA DE ANGOLA', negrito: true, tamanho: 10 },
   { texto: `GOVERNO DA PROVÍNCIA ${escola.provincia ? `DE ${escola.provincia.toUpperCase()}` : ''}`.trim(), negrito: true, tamanho: 10 },
   { texto: escola.nome.toUpperCase(), negrito: true, tamanho: 10 },
-], { tamanhoInsignia: 34 });
+], { tamanhoInsignia: 34, cinzenta });
 
 export function linhaInfo(doc, pares, y) {
   const util = doc.page.width - doc.page.margins.left - doc.page.margins.right;

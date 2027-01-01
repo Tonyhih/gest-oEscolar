@@ -78,7 +78,9 @@ const fantasma = ref(null);  // { x, y } enquanto se arrasta
 const escolha = ref(null);   // { lugar, disciplina: índice ou '' }: a pôr uma aula no período oposto
 watch(() => [props.turma, props.professor, props.grelha, parada.value], () => { largar(); escolha.value = null; });
 watch(() => [props.turma, props.professor], () => { aberto.value = false; });
-useLupa(raiz, () => Boolean(fantasma.value));
+const { crescer } = useLupa(raiz, () => Boolean(fantasma.value));
+// A aula em que se tocou fica grande enquanto está na mão: no telemóvel não há cursor
+watch(() => (fantasma.value ? '' : pegada.value?.chave ?? ''), (chave) => crescer(chave ? raiz.value?.querySelector(`[data-chave="${chave}"]`)?.closest('td') ?? null : null), { flush: 'post' });
 
 const celulas = computed(() => new Map(blocos.value.flatMap((b) => b.linhas.flat().map((c) => [c.chave, c]))));
 // Na semana de um professor, uma aula do período oposto da turma continua no período oposto
@@ -275,7 +277,7 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
               <th scope="row">{{ h + 1 }}.º <span class="d-none d-md-inline">tempo</span>
                 <small v-if="b.horas[h]" class="hora">{{ b.horas[h][0] }}<span class="d-none d-md-inline">–{{ b.horas[h][1] }}</span></small></th>
               <td v-for="c in linha" :key="c.lugar" :data-lupa="c.disciplina ? '' : null">
-                <button v-if="!c.vazio && !c.nada" type="button" class="aula" :style="cor(c)" :disabled="parada"
+                <button v-if="!c.vazio && !c.nada" type="button" class="aula celula" :style="cor(c)" :disabled="parada"
                         :class="[estado(c), { fixa: c.fixa, pegada: pegada?.chave === c.chave, alvo: alvo === c.chave }]"
                         :aria-pressed="pegada?.chave === c.chave" :data-chave="c.chave" :data-lugar="c.lugar" :data-fixa="c.fixa || null"
                         :title="`${c.linha1}, ${c.linha2}${c.hora ? `, ${c.hora}` : ''}${c.espaco ? `, ${c.espaco}` : ''}${c.fixa ? ' (fixa)' : ''}`"
@@ -284,11 +286,11 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
                   <small>{{ c.hora || c.linha2 }}</small>
                   <small v-if="c.espaco" class="onde">{{ c.espaco }}</small>
                 </button>
-                <button v-else-if="c.vazio && pegada" type="button" class="aula vazia" :class="[estado(c), { alvo: alvo === c.chave }]"
+                <button v-else-if="c.vazio && pegada" type="button" class="aula celula vazia" :class="[estado(c), { alvo: alvo === c.chave }]"
                         :data-chave="c.chave" :data-lugar="c.lugar" :aria-label="`Lugar vazio, ${nomeDoLugar(c.lugar)}`" @click="tocar(c)"><small>{{ c.texto }}</small></button>
-                <button v-else-if="c.mais" type="button" class="aula vazia mais" :class="{ escolhida: escolha?.lugar === c.lugar }" :disabled="parada" :data-mais="c.lugar"
+                <button v-else-if="c.mais" type="button" class="aula celula vazia mais" :class="{ escolhida: escolha?.lugar === c.lugar }" :disabled="parada" :data-mais="c.lugar"
                         :aria-label="`Pôr uma aula: ${nomeDoLugar(c.lugar)}`" @click="abrirEscolha(c)">+</button>
-                <div v-else-if="c.vazio" class="aula vazia" :class="{ furo: c.furo }"><small>{{ c.texto }}</small></div>
+                <div v-else-if="c.vazio" class="aula celula vazia" :class="{ furo: c.furo }"><small>{{ c.texto }}</small></div>
               </td>
             </tr>
           </tbody>
@@ -317,15 +319,14 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
 .escolha { display: flex; flex: 1 1 auto; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; }
 .escolha select { width: auto; max-width: 14rem; }
 .texto::first-letter { text-transform: uppercase; }
-/* A folga à volta deixa crescer as células da ponta sem as cortar */
 .semana { overflow-x: auto; padding: 0.5rem 0.75rem 1rem; }
 .grelha-horario { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
-.grelha-horario th { font-size: 0.8125rem; font-weight: 600; color: var(--bs-secondary-color); padding: 0.25rem; transition: color 0.15s; }
+.grelha-horario th { font-size: 0.8125rem; font-weight: 600; color: var(--bs-secondary-color); padding: 0.25rem; }
 .grelha-horario thead th { font-size: 0.9375rem; text-align: center; }
 .grelha-horario th:first-child { width: 5.5rem; text-align: left; }
 .grelha-horario .separa th { padding-top: 1rem; text-align: left; color: var(--bs-body-color); border-bottom: 2px dashed var(--bs-border-color); }
 .grelha-horario th.perto, .grelha-horario tbody tr:hover th { color: var(--bs-body-color); }
-/* A aula sai da conta da altura da célula: pode crescer sem empurrar a tabela */
+/* A aula sai da conta da altura da célula: pode crescer sem empurrar a tabela. Quanto cresce, ou cede à que cresceu, vem do useLupa */
 .grelha-horario td { position: relative; height: 3.75rem; padding: 0; }
 .grelha-horario .baixa td { height: 1.75rem; }
 .hora { display: block; font-weight: 400; white-space: nowrap; }
@@ -334,33 +335,33 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
   display: block; width: 100%; height: 100%; padding: 0.4rem 0.55rem; overflow: hidden; text-align: left; line-height: 1.25;
   border: 0; border-radius: 0.5rem; background: var(--bs-primary-bg-subtle); color: var(--bs-body-color); font-size: 0.875rem;
 }
-td > .aula { position: absolute; inset: 0; transform: scale(var(--escala, 1)); transition: transform 0.12s ease-out, box-shadow 0.12s ease-out; }
+td > .aula {
+  position: absolute; top: var(--cima, 0px); left: var(--esquerda, 0px);
+  width: calc(100% - var(--esquerda, 0px) - var(--direita, 0px)); height: calc(100% - var(--cima, 0px) - var(--baixo, 0px));
+  padding-inline: calc(0.55rem - var(--aperta, 0px) / 2);
+  transition: top 0.12s ease-out, left 0.12s ease-out, width 0.12s ease-out, height 0.12s ease-out, padding 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+.grelha-horario th { transition: transform 0.12s ease-out, color 0.15s; }
 button.aula { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .aula strong, .aula small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* A que está debaixo do cursor cresce por cima das outras e mostra o nome inteiro. A que está na mão só cresce um pouco: o
-   nome já está no cabeçalho, e mais alta tapava o lugar de baixo, que também pode ser o destino */
-td.perto { z-index: 2; }
-td.perto > .aula:not(.pegada) { height: auto; min-height: 100%; bottom: auto; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
-td.perto > .aula:not(.pegada) strong, td.perto > .aula:not(.pegada) small { white-space: normal; overflow-wrap: anywhere; }
+/* A que está debaixo do cursor, ou na mão, cresce e mostra o nome inteiro; as outras dão-lhe lugar e nenhuma fica tapada */
+td.perto > .aula { box-shadow: 0 0.1rem 0.35rem rgba(0, 0, 0, 0.35); font-size: 0.9375rem; }
+td.perto > .aula strong, td.perto > .aula small { white-space: normal; overflow-wrap: anywhere; }
 /* O espaço da escola (RF132) só se lê na aula que cresceu: a tabela fica com a informação de sempre */
 .aula .onde { display: none; }
-td.perto > .aula:not(.pegada) .onde { display: block; font-style: italic; }
-td:has(> .aula.pegada) { z-index: 3; }
-td > .aula.pegada { transform: scale(1.12); box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
-.arrasta td > .aula.pegada { transform: none; }
-td > .aula.vazia { transform: none; }
+td.perto > .aula .onde { display: block; font-style: italic; }
 .aula.vazia { background: none; border: 1px dashed var(--bs-border-color); color: var(--bs-secondary-color); }
 .aula.mais { cursor: pointer; padding: 0; text-align: center; font-size: 1rem; }
 .aula.mais:hover, .aula.mais.escolhida { border-style: solid; border-color: var(--bs-primary); color: var(--bs-primary); background: var(--bs-primary-bg-subtle); }
 .aula.furo { border-color: var(--bs-danger); color: var(--bs-danger); }
-.aula.fixa { box-shadow: inset 0 0 0 3px currentColor; }
+td > .aula.fixa { box-shadow: inset 0 0 0 3px currentColor; }
 .aula:focus-visible { outline: 3px solid var(--ge-azul-marca); outline-offset: 1px; }
 .arrasta, .arrasta button.aula { cursor: grabbing; }
 .com-aula .aula.pode { outline: 3px solid var(--bs-success); outline-offset: -1px; }
 .com-aula .aula.aviso { outline: 3px dashed var(--ge-amarelo); outline-offset: -1px; }
 .com-aula .aula.nao { opacity: 0.25; }
 .com-aula .aula.pegada { outline: 3px solid var(--bs-body-color); outline-offset: 1px; }
-.com-aula .aula.alvo.pode, .com-aula .aula.alvo.aviso { outline-width: 6px; }
+.com-aula .aula.alvo.pode, .com-aula .aula.alvo.aviso { outline-width: 6px; outline-offset: -4px; }
 .fantasma {
   position: fixed; z-index: 1080; width: 7rem; height: 3.5rem; pointer-events: none; transform: translate(-50%, -115%) rotate(-2deg);
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.35);
@@ -378,7 +379,9 @@ td > .aula.vazia { transform: none; }
   .grelha-horario thead th { font-size: 0.8125rem; }
   .grelha-horario th:first-child { width: 2.6rem; }
   .grelha-horario td { height: 3.5rem; }
-  .aula { padding: 0.3rem 0.2rem; font-size: 0.8125rem; border-radius: 0.375rem; }
+  .aula, td.perto > .aula { font-size: 0.8125rem; }
+  .aula { padding: 0.3rem 0.2rem; border-radius: 0.375rem; }
+  td > .aula { padding-inline: calc(0.2rem - var(--aperta, 0px) / 2); }
 }
-@media (prefers-reduced-motion: reduce) { td > .aula { transition: none; } }
+@media (prefers-reduced-motion: reduce) { td > .aula, .grelha-horario th { transition: none; } }
 </style>
