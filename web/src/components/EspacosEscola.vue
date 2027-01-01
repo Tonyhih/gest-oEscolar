@@ -39,7 +39,7 @@ const gravar = () => emit('gravar', paraGravar(lista.value, disciplinas.value));
   <details class="card mb-3" data-espacos>
     <summary class="card-body py-2 small"><strong>Espaços da escola.</strong> {{ resumo }}</summary>
     <form class="card-body pt-0" @submit.prevent="gravar">
-      <p class="small text-body-secondary">Registe o campo, os laboratórios ou a sala de informática. O horário nunca põe lá mais turmas do que as que cabem. Se tiver dois iguais, registe um só para 2 turmas.</p>
+      <p class="small text-body-secondary">Registe o campo, os laboratórios ou a sala de informática. O horário nunca põe lá mais turmas do que as que cabem. Se tiver dois iguais, registe um só para 2 turmas. O espaço de cada aula aparece no PDF e, depois de publicar, nas contas dos professores, alunos e encarregados.</p>
       <fieldset v-for="(e, i) in lista" :key="i" class="border rounded p-3 mb-3" :disabled="ocupado" data-espaco>
         <legend class="visually-hidden">{{ e.nome || 'Espaço novo' }}</legend>
         <div class="d-flex flex-wrap gap-2 align-items-end">

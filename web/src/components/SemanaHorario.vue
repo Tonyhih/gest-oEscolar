@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useLupa } from '@/composables/useLupa.js';
+import IconeMenu from '@/components/IconeMenu.vue';
 
 // O horário da semana só para ver (RF120), de uma turma ou de um professor: no telemóvel, um dia de cada vez, a começar
-// pelo de hoje; nos ecrãs largos, a semana inteira. O horário vem da API já em blocos (um por turno).
+// pelo de hoje; nos ecrãs largos, a semana inteira. O horário vem da API já em blocos (um por turno). Uma aula no campo, no
+// laboratório ou noutro espaço da escola diz onde é (RF132).
 const props = defineProps({ horario: { type: Object, required: true } }); // { dias, blocos: [{ turno, horas, linhas, tempos? }] }
 // tempos: na semana de uma turma, o bloco do período oposto só traz os tempos com aulas, com os seus números
 const raiz = ref(null);
@@ -33,7 +35,7 @@ const doDia = computed(() => props.horario.blocos
       <ul class="list-group mb-3">
         <li v-for="a in b.aulas" :key="a.tempo" class="list-group-item d-flex gap-3">
           <span class="tempo">{{ a.tempo }}.º tempo<small v-if="a.hora">{{ a.hora }}</small></span>
-          <span class="min-w-0" :class="{ colorida: a.cor }" :style="estilo(a)"><strong class="d-block">{{ a.linha1 }}</strong><span class="small" :class="{ 'text-body-secondary': !a.cor }">{{ a.linha2 }}</span></span>
+          <span class="min-w-0" :class="{ colorida: a.cor }" :style="estilo(a)"><strong class="d-block">{{ a.linha1 }}</strong><span class="small" :class="{ 'text-body-secondary': !a.cor }">{{ a.linha2 }}</span><span v-if="a.espaco" class="onde small"><IconeMenu nome="local" :tamanho="14" />{{ a.espaco }}</span></span>
         </li>
       </ul>
     </template>
@@ -51,7 +53,7 @@ const doDia = computed(() => props.horario.blocos
         <tr v-for="(linha, h) in b.linhas" :key="h">
           <th scope="row">{{ b.tempos?.[h] ?? h + 1 }}.º tempo<small v-if="b.horas">{{ b.horas[h] }}</small></th>
           <td v-for="(c, d) in linha" :key="d" :class="{ cheia: c }" :style="estilo(c)" :data-lupa="c ? '' : null">
-            <template v-if="c"><strong>{{ c.linha1 }}</strong><small>{{ c.linha2 }}</small><small v-if="c.hora">{{ c.hora }}</small></template>
+            <template v-if="c"><strong>{{ c.linha1 }}</strong><small>{{ c.linha2 }}</small><small v-if="c.espaco" class="onde"><IconeMenu nome="local" :tamanho="12" />{{ c.espaco }}</small><small v-if="c.hora">{{ c.hora }}</small></template>
           </td>
         </tr>
       </tbody>
@@ -77,4 +79,6 @@ td.cheia { position: relative; background: var(--bs-primary-bg-subtle); border-c
 td.perto { z-index: 2; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
 .tempo small, th small { display: block; font-weight: 400; color: var(--bs-secondary-color); white-space: nowrap; }
 td strong, td small { display: block; }
+.onde, td small.onde { display: flex; align-items: center; gap: 0.25rem; min-width: 0; font-style: italic; }
+.onde svg { flex: none; }
 </style>

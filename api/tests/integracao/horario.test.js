@@ -304,6 +304,41 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect((await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${anoLectivo}`)).status).toBe(404);
   });
 
+  it('o espaço de cada aula vê-se depois de publicar, e mudar os espaços não altera o publicado (RF132)', async () => {
+    const anoLectivo = dados.anoLectivo.id;
+    const registar = async (espacos) => expect((await ctx.como(A.director).put('/horario/espacos').send({ espacos })).status).toBe(200);
+    const publicar = async () => expect((await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo })).body).toEqual({ em: expect.any(String), actual: true });
+    const actual = async () => (await ctx.como(A.director).get('/horario')).body.publicado.actual;
+    const doAdao = async () => (await ctx.como(A.adao).get('/professores/eu/horario')).body.horario.blocos.flatMap((b) => b.linhas.flat()).filter(Boolean);
+    const onde = async () => [...new Set((await doAdao()).map((c) => c.espaco ?? null))];
+    await ctx.como(A.director).put('/horario').send(corpo());
+    await publicar();
+    expect([await actual(), await onde()]).toEqual([true, [null]]);
+
+    const nomes = [...new Set((await doAdao()).map((c) => c.linha2))];
+    const ids = [...new Set(dados.turmas.flatMap((t) => t.disciplinas).filter((d) => nomes.includes(d.nome)).map((d) => d.id))];
+    const espaco = (nome, extra = {}) => [{ nome, capacidade: 20, disciplinas: ids.map((id) => ({ id, ...extra })) }];
+    await registar(espaco('Campo'));
+    expect([await actual(), await onde()]).toEqual([false, [null]]); // registar não chega: falta publicar
+    await publicar();
+    expect([await actual(), await onde()]).toEqual([true, ['Campo']]);
+
+    // Só as turmas que lá cabem mudaram: quem vê o horário não nota, e não é preciso publicar outra vez
+    await registar(espaco('Campo').map((e) => ({ ...e, capacidade: 19 })));
+    expect(await actual()).toBe(true);
+    await registar(espaco('Quadra', { tempos: 1 }));
+    expect([await actual(), await onde()]).toEqual([false, ['Campo']]);
+    const pdf = await ctx.como(A.director).get(`/horario/pdf?vista=professores`).buffer(true);
+    expect([pdf.status, pdf.headers['content-type']]).toEqual([200, expect.stringContaining('application/pdf')]);
+    await publicar();
+    expect((await onde()).sort()).toEqual(['Quadra', null].sort());
+
+    await registar([]);
+    await publicar();
+    expect(await onde()).toEqual([null]);
+    await ctx.como(A.director).delete(`/horario/publicacao?anoLectivo=${anoLectivo}`);
+  });
+
   it('cada professor vê o seu horário, e o aluno e o encarregado o da turma (RF120)', async () => {
     await ctx.como(A.director).put('/horario').send(corpo());
     await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id });
@@ -332,6 +367,13 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     // A cor é a mesma que a direcção vê (RF125)
     const primeira = r.body.horario.blocos[0].linhas[0][0];
     expect(primeira.cor).toEqual(turma.disciplinas.find((d) => d.nome === primeira.linha1).cor);
+    // Com um espaço registado e o horário publicado de novo, a aula diz onde é (RF132)
+    const mesma = dados.turmas.flatMap((t) => t.disciplinas).filter((d) => d.nome === primeira.linha1).map((d) => d.id);
+    await ctx.como(A.director).put('/horario/espacos').send({ espacos: [{ nome: 'Laboratório', capacidade: 20, disciplinas: [...new Set(mesma)].map((id) => ({ id })) }] });
+    await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id });
+    const celulas = (await ctx.como(email).get(`/portal/alunos/${m.aluno_id}/horario`)).body.horario.blocos.flatMap((b) => b.linhas.flat()).filter(Boolean);
+    expect(celulas.every((c) => c.espaco === (c.linha1 === primeira.linha1 ? 'Laboratório' : undefined))).toBe(true);
+    await ctx.como(A.director).put('/horario/espacos').send({ espacos: [] });
     const outro = await ctx.um(`SELECT id FROM alunos WHERE id NOT IN (SELECT aluno_id FROM aluno_encarregados WHERE encarregado_id = $1) LIMIT 1`, [m.encarregado_id]);
     expect((await ctx.como(email).get(`/portal/alunos/${outro.id}/horario`)).status).toBe(404);
     expect((await ctx.como(A.adao).get(`/portal/alunos/${m.aluno_id}/horario`)).status).toBe(403);

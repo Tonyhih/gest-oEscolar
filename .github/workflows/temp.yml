@@ -15,5 +15,5 @@ jobs:
           npm install --no-save --silent playwright@1.66.1 && npx playwright install --with-deps chromium webkit > /tmp/pw.log
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/saude && curl -sf http://localhost:4173/ > /dev/null && break; sleep 2; done
       - working-directory: web
-        run: node e2e/capturas-espacos.cjs ${{ matrix.caso }}
+        run: node e2e/capturas-contas.cjs ${{ matrix.caso }}
 
