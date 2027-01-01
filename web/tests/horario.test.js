@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { resolver } from '@/dominio/horario/resolver.js';
 import { criarGerador, passosPara } from '@/dominio/horario/gerador.js';
+import { causasDasTrancadas } from '@/dominio/horario/trancadas.js';
+import { experimentar, porNoOposto } from '@/dominio/horario/mover.js';
 import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, feitoComRegrasAntigas, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
@@ -207,6 +209,121 @@ describe('duas fichas com o mesmo nome', { timeout: 60000 }, () => {
     expect(() => RegrasHorario.exigirValido({ turmas: d.turmas, professores: d.professores, horarios: horariosDaGrelha(p, g), aulasAoSabado: false,
       indisponiveis: new Map([['p3-0', new Set([1])]]) })).not.toThrow();
   });
+});
+
+// Uma escola grande (RF129): cada professor enche a sua carga com turmas do mesmo turno, como numa escola verdadeira
+describe('escolas grandes', { timeout: 120000 }, () => {
+  const grande = (n) => escola(Array.from({ length: n }, (_, t) => ['manha', 'tarde', 'noite'][Math.floor(t / 4) % 3]));
+  const problemaDe = (d) => montarProblema(d, { aulasAoSabado: false, indisponivel: {} });
+
+  it('o cálculo cresce com o número de turmas, sem parar nas 42', () => {
+    expect([2, 24, 50, 100].map(passosPara)).toEqual([1e6, 7.68e6, 16e6, 32e6]);
+    expect(passosPara(300)).toBe(64e6);
+  });
+
+  it('48 turmas: cumpre as regras, sem tempos sozinhos que se pudessem juntar e sem vazios de segunda a quarta', () => {
+    const d = grande(48);
+    for (const t of d.turmas) t.disciplinas = t.disciplinas.filter((x) => x.nome !== 'Educação Física'); // 28 tempos: sobram dois
+    const p = problemaDe(d);
+    const g = correr(p);
+    expect(avaliar(p, g)).toMatchObject({ valido: true, choques: 0, isolados: 0 });
+    expect(g.reduce((n, x) => n + x.slice(0, 18).filter((k) => k < 0).length, 0)).toBe(0);
+    expect(aceitePelaApi(d, p, g)).toHaveLength(48 * 28);
+  });
+
+  it('diz o avanço, e pode acabar-se depressa a partir do que já está feito', () => {
+    const p = problemaDe(grande(24));
+    const avancos = [];
+    resolver({ nProfessores: p.professores.length, turmas: p.turmas, livre: p.livre, fixas: vazio(24), base: null, ajustar: false, pesos: PROPOSTAS[0].pesos, passos: 1e6, semente: 7 }, (x) => avancos.push(x));
+    expect(avancos.length).toBe(99);
+    expect(avancos.every((x, i) => !i || (x.feito > avancos[i - 1].feito && x.calor <= avancos[i - 1].calor))).toBe(true);
+    const { grelha: partida, calor } = avancos[30];
+    expect(avaliar(p, partida).porCumprir).toBe(0);
+    expect(avaliar(p, correr(p, { partida, calor, passos: 24 * 40000 }))).toMatchObject({ valido: true, choques: 0 });
+  });
+
+  it('«Parar» troca o trabalhador por um que acaba a partir do último avanço, e não procura mais', async () => {
+    const d = escola(['manha']);
+    const p = problemaDe(d);
+    const pedidos = [];
+    let acabados = 0;
+    const gerador = criarGerador({ criar: () => ({ terminate() { acabados += 1; },
+      postMessage(x) {
+        pedidos.push(x);
+        if (x.acabar) setTimeout(() => this.onmessage({ data: resolver(x) }));
+        else this.onmessage({ data: { feito: 0.4, calor: 20, grelha: correr(p, { passos: 1000 }) } });
+      } }) });
+    const avancos = [];
+    const espera = gerador.gerar(p, { pesos: PROPOSTAS[0].pesos, fixas: vazio(1) }, (x) => avancos.push(x));
+    gerador.acabar();
+    expect(avaliar(p, await espera).valido).toBe(true);
+    expect(avancos).toEqual([{ feito: 0.4, tentativa: 1 }]);
+    expect(pedidos.map((x) => [Boolean(x.acabar), x.calor, Boolean(x.partida)])).toEqual([[false, undefined, false], [true, 20, true]]);
+    expect(acabados).toBe(2);
+  });
+});
+
+describe('turmas trancadas (RF130)', { timeout: 60000 }, () => {
+  const dados = escola(['manha', 'manha', 'manha', 'manha', 'tarde', 'tarde']);
+  const o = { aulasAoSabado: false, indisponivel: {} };
+  const p = montarProblema(dados, o);
+  const base = correr(p);
+  const trancar = (...quais) => p.turmas.map((_, i) => quais.includes(i));
+  const fixasDe = (trancadas) => trancadas.map((t) => Array(66).fill(t ? 1 : 0));
+
+  it('gerar de novo não mexe numa aula das trancadas, muda as outras, e não há choques entre elas', () => {
+    const g = correr(p, { base, fixas: fixasDe(trancar(0, 2, 4)), semente: 99 });
+    expect([0, 2, 4].map((i) => g[i])).toEqual([0, 2, 4].map((i) => base[i]));
+    // As outras voltam a fazer-se (uma delas pode dar no mesmo, se já era a melhor maneira)
+    expect(aulasMudadas([1, 3, 5].map((i) => base[i]), [1, 3, 5].map((i) => g[i]))).toBeGreaterThan(10);
+    expect(avaliar(p, g)).toMatchObject({ valido: true, choques: 0 });
+    expect(() => aceitePelaApi(dados, p, g)).not.toThrow();
+  });
+
+  it('os tempos sozinhos de uma turma trancada não fazem repetir o cálculo', async () => {
+    const torta = base.map((g) => g.slice());
+    const livre = (i) => montarProblema({ ...dados, turmas: [dados.turmas[i]] }, o);
+    // Na turma 5 trocam-se aulas até ficar um tempo sozinho, ainda dentro das regras
+    fora: for (let a = 0; a < 30; a += 1) for (let b = a + 1; b < 30; b += 1) {
+      const x = base[5].slice(); [x[a], x[b]] = [x[b], x[a]];
+      const r = avaliar(livre(5), [x]);
+      if (r.valido && r.isolados && avaliar(p, base.with(5, x)).valido) { torta[5] = x; break fora; }
+    }
+    expect(avaliar(p, torta).isolados).toBeGreaterThan(0);
+    let n = 0;
+    const gerador = criarGerador({ criar: () => ({ terminate() {}, postMessage(x) { n += 1; setTimeout(() => this.onmessage({ data: resolver({ ...x, semente: 3 }) })); } }) });
+    const g = await gerador.gerar(p, { pesos: PROPOSTAS[0].pesos, fixas: fixasDe(trancar(5)), base: torta });
+    expect([g[5], n]).toEqual([torta[5], 1]);
+  });
+
+  it('diz porque é que não dá: todas trancadas, distribuição mudada, professor que não pode, choque entre duas', () => {
+    expect(causasDasTrancadas(p, base, trancar())).toEqual([]);
+    expect(causasDasTrancadas(p, base, trancar(0, 1))).toEqual([]);
+    expect(causasDasTrancadas(p, base, p.turmas.map(() => true))[0]).toMatch(/todas trancadas/);
+    const outra = montarProblema({ ...dados, turmas: dados.turmas.map((t, i) => (i ? t : { ...t, disciplinas: t.disciplinas.map((d, k) => (k ? d : { ...d, carga: 4 })) })) }, o);
+    expect(causasDasTrancadas(outra, base, trancar(0))).toEqual(['Turma 0 está trancada, mas a distribuição ou a carga horária mudou depois. Destranque-a.']);
+    const dia = Math.floor(base[0].indexOf(3) / 6) + 1; // a Língua Portuguesa
+    const semDia = montarProblema(dados, { ...o, indisponivel: { 'p3-0': [dia] } });
+    expect(causasDasTrancadas(semDia, base, trancar(0))).toEqual(['Turma 0 está trancada, mas tem aulas num dia em que Prof. Língua Portuguesa 0 não pode vir. Destranque-a.']);
+    const iguais = base.with(1, base[0]);
+    expect(causasDasTrancadas(p, iguais, trancar(0, 1))[0]).toMatch(/à mesma hora .* As duas turmas estão trancadas: destranque uma\.$/);
+  });
+
+  it('também não se mexe nelas à mão', () => {
+    const comTrancas = { ...p, trancadas: trancar(0) };
+    expect(experimentar(comTrancas, base, { turma: 0, de: 0, para: 8 }).motivo).toBe('Turma 0 está trancada. Destranque-a para mudar aulas.');
+    expect(porNoOposto(comTrancas, base, { turma: 0, disciplina: 3, lugar: 40 }).motivo).toMatch(/está trancada/);
+    expect(experimentar(comTrancas, base, { turma: 1, de: 0, para: 8 }).motivo).not.toMatch(/trancada/);
+  });
+});
+
+it('um choque nunca compensa: sem outra maneira, a turma vem mais um dia', () => {
+  // A Ana dá oito dos doze tempos das duas turmas, e cada turma cabia toda na segunda-feira
+  const d = (id, nome, professor) => ({ id, nome, sigla: id, carga: 2, professor, ...RegrasHorario.daDisciplina(nome) });
+  const duas = { professores: [{ id: 'a', nome: 'Ana' }, { id: 'b', nome: 'Beto' }], turmas: [['t1', 'b'], ['t2', 'a']].map(([id, p]) => ({ id, designacao: id, turno: 'manha',
+    disciplinas: [d('m', 'Matemática', 'a'), d('h', 'História', p), d('g', 'Geografia', p)] })) };
+  const p = montarProblema(duas, { aulasAoSabado: false, indisponivel: { a: [2] } });
+  for (const semente of [1, 2, 3, 4, 5]) expect(avaliar(p, correr(p, { semente })).valido).toBe(true);
 });
 
 describe('diagnóstico e formatos', () => {

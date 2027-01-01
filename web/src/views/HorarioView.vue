@@ -21,7 +21,8 @@ import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
 // Horário automático (RF119): o director ou um subdirector abre a página e o horário aparece feito, a partir da
 // distribuição dos professores e da carga horária. Pode comparar propostas, mudar aulas de lugar (RF124), fixá-las, pôr
 // aulas no período oposto (RF127) e dizer em que dias um professor não pode; o resto refaz-se sozinho. Só fica na base de
-// dados com «Gravar horário». A tabela é o centro da página (RF128): o que se usa de vez em quando está em baixo.
+// dados com «Gravar horário». Uma turma que esteja boa tranca-se, e gerar de novo só mexe nas outras (RF130). A tabela é o
+// centro da página (RF128): o que se usa de vez em quando está em baixo.
 const auth = useAutenticacao();
 const h = useHorario();
 const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
@@ -66,7 +67,7 @@ const podeDistribuir = computed(() => auth.podeVer('distribuicao'));
 const accao = useAccao();
 async function gravar() {
   const r = await accao.correr(() => recursoHorario.gravar(h.corpo(), undefined, { fila: false }), 'Horário gravado.');
-  if (r) h.gravado();
+  if (r) h.gravado(r.publicado);
 }
 // Publicar é um passo à parte: o que está gravado é o rascunho da direcção
 async function publicar() {
@@ -98,8 +99,18 @@ const pdf = (so) => {
   return accao.correr(() => recursoHorario.pdf(`horario-${so ? nomeFicheiro(actual.nome ?? actual.designacao) : plural}.pdf`,
     { anoLectivo: anoId.value, vista: plural, ...(so ? { id: actual.id } : {}) }));
 };
-// Só pergunta a quem mexeu: abrir a página, ver o horário que ela fez e sair não perde nada
-onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window.confirm('O horário ainda não foi gravado. Sair sem gravar?'));
+/** «cerca de 2 minutos»: por alto, porque depende do computador. */
+const faltam = computed(() => {
+  const s = h.avanco.value?.faltam;
+  if (s == null) return 'Pode levar alguns minutos.';
+  return s < 50 ? 'Falta menos de um minuto.' : s < 90 ? 'Falta cerca de um minuto.' : `Faltam cerca de ${Math.round(s / 60)} minutos.`;
+});
+const nPorFazer = computed(() => h.problema.value.turmas.length - h.nTrancadas.value);
+// Só pergunta a quem mexeu, ou com um cálculo de minutos a meio: abrir a página, ver o horário que ela fez e sair não perde nada
+onBeforeRouteLeave(() => {
+  if (h.avanco.value) return window.confirm('O horário ainda está a ser feito. Sair e perder o cálculo?');
+  return !h.mexido.value || !h.avaliacao.value?.valido || window.confirm('O horário ainda não foi gravado. Sair sem gravar?');
+});
 </script>
 
 <template>
@@ -122,10 +133,13 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
       <template v-if="h.grelha.value">
         <label for="h-vista" class="visually-hidden">Ver</label>
-        <select id="h-vista" v-model="vista" class="form-select w-auto mw-100 me-md-auto">
-          <optgroup label="Turmas"><option v-for="(t, i) in h.problema.value.turmas" :key="t.id" :value="`t${i}`">{{ t.designacao }}</option></optgroup>
+        <select id="h-vista" v-model="vista" class="form-select w-auto mw-100" :class="{ 'me-md-auto': ehProfessor }">
+          <optgroup label="Turmas"><option v-for="(t, i) in h.problema.value.turmas" :key="t.id" :value="`t${i}`">{{ t.designacao }}{{ h.problema.value.trancadas[i] ? ' (trancada)' : '' }}</option></optgroup>
           <optgroup label="Professores"><option v-for="p in comAulas" :key="p.id" :value="`p${p.i}`">{{ p.nome }}</option></optgroup>
         </select>
+        <button v-if="!ehProfessor && vista" type="button" class="btn d-inline-flex align-items-center gap-2 me-md-auto" :class="h.problema.value.trancadas[indice] ? 'btn-secondary' : 'btn-outline-secondary'"
+                :aria-pressed="h.problema.value.trancadas[indice]" :disabled="h.aGerar.value || accao.ocupado.value" data-trancar title="Numa turma trancada, «Gerar de novo» não muda nada." @click="h.trancar(indice)">
+          <IconeMenu nome="cadeado" :tamanho="16" />{{ h.problema.value.trancadas[indice] ? 'Destrancar' : 'Trancar turma' }}</button>
       </template>
       <button type="button" class="btn btn-warning fw-semibold" :disabled="h.aGerar.value || accao.ocupado.value" data-gerar @click="h.gerarDeNovo()">
         <span v-if="h.aGerar.value" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -139,6 +153,22 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       </span>
     </div>
 
+    <div v-if="h.avanco.value" class="card mb-3" data-avanco>
+      <div class="card-body py-3 d-flex flex-wrap gap-2 align-items-center">
+        <div class="me-auto">
+          <strong>A fazer o horário de {{ nPorFazer }} turmas.</strong>
+          <span class="small d-block" role="status">{{ h.aAcabar.value ? 'A arrumar o que já está feito: são só uns segundos.'
+            : `${h.avanco.value.tentativa > 1 ? 'Ainda não cabia tudo: a tentar outra vez. ' : ''}Deixe esta página aberta. ${faltam}` }}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" :disabled="h.aAcabar.value" data-acabar @click="h.acabar()">Parar e ficar com o melhor até agora</button>
+        <div class="progress w-100" role="progressbar" aria-label="Avanço do horário" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(h.avanco.value.feito * 100)">
+          <div class="progress-bar" :class="{ 'progress-bar-striped progress-bar-animated': h.aAcabar.value }" :style="{ width: `${Math.round(h.avanco.value.feito * 100)}%` }"></div>
+        </div>
+      </div>
+    </div>
+    <div v-else-if="h.parado.value && h.avaliacao.value?.isolados" class="alert alert-info py-2 small" role="status" data-parado>
+      <strong>Parou antes do fim.</strong> Este horário cumpre as regras, mas {{ h.avaliacao.value.isolados === 1 ? 'um tempo ficou sozinho e ainda se podia juntar' : `${h.avaliacao.value.isolados} tempos ficaram sozinhos e ainda se podiam juntar` }}. Para isso, gere de novo e deixe chegar ao fim.
+    </div>
     <p class="small text-danger" :class="{ 'visually-hidden': !h.aviso.value.startsWith('Não dá') }" role="status" aria-live="polite" data-aviso>{{ h.mudancas.value.length ? '' : h.aviso.value }}</p>
     <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>
       <strong>Não foi possível fazer o horário com estas condições.</strong>
@@ -181,10 +211,12 @@ onBeforeRouteLeave(() => !h.mexido.value || !h.avaliacao.value?.valido || window
       <div class="d-flex flex-wrap gap-2 align-items-center mt-3 mb-3">
         <div v-if="h.propostas.value.length > 1" class="btn-group btn-group-sm" role="group" aria-label="Propostas de horário">
           <button v-for="(p, i) in h.propostas.value" :key="p.nome" type="button" class="btn" :class="i === h.escolhida.value ? 'btn-primary' : 'btn-outline-primary'"
-                  :aria-pressed="i === h.escolhida.value" :title="p.texto" :disabled="h.aGerar.value" data-proposta @click="h.escolher(i)">{{ p.nome }}</button>
+                  :aria-pressed="i === h.escolhida.value" :title="h.mudaTrancada(i) ? 'Esta proposta muda uma turma trancada.' : p.texto" :disabled="h.aGerar.value || h.mudaTrancada(i)" data-proposta @click="h.escolher(i)">{{ p.nome }}</button>
         </div>
         <button v-if="h.nFixas.value" type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" @click="h.soltar()">
           Soltar {{ h.nFixas.value === 1 ? 'a aula fixa' : `as ${h.nFixas.value} aulas fixas` }}</button>
+        <button v-if="h.nTrancadas.value > 1" type="button" class="btn btn-sm btn-outline-secondary" :disabled="h.aGerar.value" data-destrancar-todas @click="h.destrancarTodas()">
+          Destrancar as {{ h.nTrancadas.value }} turmas</button>
         <fieldset v-if="professor" class="d-flex flex-wrap gap-3" :disabled="h.aGerar.value" data-dias>
           <legend class="small float-none w-auto mb-0 fs-6">Pode vir à escola</legend>
           <div v-for="(dia, d) in DIAS" :key="dia" class="form-check mb-0">

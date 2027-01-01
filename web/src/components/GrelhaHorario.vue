@@ -21,6 +21,9 @@ const emit = defineEmits(['fixar', 'mover', 'por', 'tirar']);
 
 const ehTurma = computed(() => props.turma >= 0);
 const actual = computed(() => props.problema.turmas[props.turma]);
+/** Numa turma trancada (RF130) ou enquanto se gera, não se mexe em nenhuma aula. */
+const trancada = computed(() => Boolean(ehTurma.value && props.problema.trancadas?.[props.turma]));
+const parada = computed(() => props.bloqueada || trancada.value);
 // O sábado só aparece quando lá há aulas: o gerador só o usa quando não cabem de segunda a sexta
 const temSabado = (i) => props.grelha[i].some((k, l) => k >= 0 && l >= 30 && l < LUGARES);
 const colunas = computed(() => DIAS.map((nome, d) => ({ nome, d })).filter(({ d }) => d < 5
@@ -68,7 +71,7 @@ const alvo = ref('');        // a chave do lugar por baixo do dedo ou do rato
 const recusa = ref('');
 const fantasma = ref(null);  // { x, y } enquanto se arrasta
 const escolha = ref(null);   // { lugar, disciplina: índice ou '' }: a pôr uma aula no período oposto
-watch(() => [props.turma, props.professor, props.grelha, props.bloqueada], () => { largar(); escolha.value = null; });
+watch(() => [props.turma, props.professor, props.grelha, parada.value], () => { largar(); escolha.value = null; });
 watch(() => [props.turma, props.professor], () => { aberto.value = false; });
 useLupa(raiz, () => Boolean(fantasma.value));
 
@@ -151,7 +154,7 @@ let gesto = null;            // { c, id, x, y, toque, espera, mexeu }
 let ignorarClique = false;   // o clique que o browser envia no fim de um arrasto
 function apontar(c, e) {
   ignorarClique = false;
-  if (props.bloqueada || c.vazio || e.button > 0 || gesto) return;
+  if (parada.value || c.vazio || e.button > 0 || gesto) return;
   gesto = { c, id: e.pointerId, x: e.clientX, y: e.clientY, toque: e.pointerType === 'touch' };
   if (gesto.toque) gesto.espera = setTimeout(() => comecar(gesto.x, gesto.y), DEMORA);
   window.addEventListener('pointermove', mexer);
@@ -243,10 +246,10 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
         </span>
       </form>
       <template v-else>
-        <h2>Horários <small>{{ titulo }}</small></h2>
+        <h2>Horários <small>{{ titulo }}{{ trancada ? ' (trancada)' : '' }}</small></h2>
         <span class="botoes">
           <slot name="parado" />
-          <button v-if="ehTurma && !temOposto" type="button" class="btn btn-sm btn-outline-light" :aria-expanded="aberto" :disabled="bloqueada" data-abrir-oposto
+          <button v-if="ehTurma && !temOposto" type="button" class="btn btn-sm btn-outline-light" :aria-expanded="aberto" :disabled="parada" data-abrir-oposto
                   @click="aberto = !aberto">{{ aberto ? 'Fechar' : '+ Aula' }} {{ oposto === 0 ? 'de manhã' : 'à tarde' }}</button>
         </span>
       </template>
@@ -267,7 +270,7 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
               <th scope="row">{{ h + 1 }}.º <span class="d-none d-md-inline">tempo</span>
                 <small v-if="b.horas[h]" class="hora">{{ b.horas[h][0] }}<span class="d-none d-md-inline">–{{ b.horas[h][1] }}</span></small></th>
               <td v-for="c in linha" :key="c.lugar" :data-lupa="c.disciplina ? '' : null">
-                <button v-if="!c.vazio && !c.nada" type="button" class="aula" :style="cor(c)" :disabled="bloqueada"
+                <button v-if="!c.vazio && !c.nada" type="button" class="aula" :style="cor(c)" :disabled="parada"
                         :class="[estado(c), { fixa: c.fixa, pegada: pegada?.chave === c.chave, alvo: alvo === c.chave }]"
                         :aria-pressed="pegada?.chave === c.chave" :data-chave="c.chave" :data-lugar="c.lugar" :data-fixa="c.fixa || null"
                         :title="`${c.linha1}, ${c.linha2}${c.hora ? `, ${c.hora}` : ''}${c.fixa ? ' (fixa)' : ''}`"
@@ -277,7 +280,7 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
                 </button>
                 <button v-else-if="c.vazio && pegada" type="button" class="aula vazia" :class="[estado(c), { alvo: alvo === c.chave }]"
                         :data-chave="c.chave" :data-lugar="c.lugar" :aria-label="`Lugar vazio, ${nomeDoLugar(c.lugar)}`" @click="tocar(c)"><small>{{ c.texto }}</small></button>
-                <button v-else-if="c.mais" type="button" class="aula vazia mais" :class="{ escolhida: escolha?.lugar === c.lugar }" :disabled="bloqueada" :data-mais="c.lugar"
+                <button v-else-if="c.mais" type="button" class="aula vazia mais" :class="{ escolhida: escolha?.lugar === c.lugar }" :disabled="parada" :data-mais="c.lugar"
                         :aria-label="`Pôr uma aula: ${nomeDoLugar(c.lugar)}`" @click="abrirEscolha(c)">+</button>
                 <div v-else-if="c.vazio" class="aula vazia" :class="{ furo: c.furo }"><small>{{ c.texto }}</small></div>
               </td>

@@ -117,6 +117,12 @@ export class ConsultasHorario {
                    SELECT $1, * FROM unnest($2::uuid[], $3::smallint[])`, [escolaId, lista.map((i) => i.professor), lista.map((i) => i.dia)]);
   }
 
+  /** As turmas do ano com o horário trancado passam a ser só estas (RF130). */
+  trancar(escolaId, anoId, ids) {
+    return this.#q(`UPDATE turmas SET horario_trancado = id = ANY($3::uuid[])
+      WHERE escola_id = $1 AND ano_lectivo_id = $2 AND horario_trancado <> (id = ANY($3::uuid[]))`, [escolaId, anoId, ids]);
+  }
+
   /** Troca todas as aulas do ano (só numa transacção). */
   async substituirAulas(escolaId, anoId, aulas) {
     await this.#q('DELETE FROM aulas WHERE escola_id = $1 AND ano_lectivo_id = $2', [escolaId, anoId]);

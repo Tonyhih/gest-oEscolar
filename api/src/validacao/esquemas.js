@@ -274,6 +274,7 @@ export const horario = z.object({
     turma: uuid,
     disciplinas: z.array(z.object({ disciplina: uuid, lugares: z.array(z.number().int().min(0).max(65)).max(36) })).max(40),
   })).max(300),
+  trancadas: z.array(uuid).max(300).optional(),
 });
 
 export const matricula = z.object({ aluno: uuid, turma: uuid });

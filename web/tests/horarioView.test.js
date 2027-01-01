@@ -459,6 +459,96 @@ describe('página Horário (RF119)', () => {
       indisponiveis: new Map([['a', new Set([2])]]) })).not.toThrow();
   });
 
+  describe('turmas trancadas (RF130)', () => {
+    const em = (w, l) => w.find(`[data-lugar="${l}"]`);
+    const daTurma = (w) => w.findAll('button.aula').map((b) => `${b.attributes('data-lugar')} ${b.find('strong').text()}`);
+
+    it('tranca-se uma turma, as aulas dela não saem do lugar ao gerar de novo, e fica gravado', async () => {
+      const w = await abrir(duas());
+      const antes = daTurma(w);
+      await w.find('[data-trancar]').trigger('click');
+      expect(w.find('[data-trancar]').text()).toBe('Destrancar');
+      expect(w.find('#h-vista option').text()).toBe('7.ª A – Manhã (trancada)');
+      expect(em(w, 0).attributes('disabled')).toBeDefined();
+      pedidos.length = 0;
+      await w.find('[data-gerar]').trigger('click');
+      await assentar();
+      expect(pedidos.every((p) => p.fixas[0].every(Boolean) && !p.fixas[1].some(Boolean))).toBe(true);
+      expect(daTurma(w)).toEqual(antes);
+      falsos.gravar.mockResolvedValue({ turmas: 2, aulas: 24, publicado: { em: '2027-01-20T10:00:00Z', actual: true } });
+      await w.find('[data-gravar]').trigger('click');
+      await assentar();
+      expect(gravado().trancadas).toEqual(['t1']);
+      expect(w.find('[data-estado]').text()).toBe('Publicado'); // a API diz que as aulas são as mesmas que se publicaram
+      // Noutro dia continua trancada
+      const d = duas();
+      d.turmas[0].trancada = true;
+      const outroDia = await abrir(d);
+      expect(outroDia.find('[data-trancar]').text()).toBe('Destrancar');
+      await outroDia.find('[data-trancar]').trigger('click');
+      expect(em(outroDia, 0).attributes('disabled')).toBeUndefined();
+    });
+
+    it('na semana de um professor, uma aula de uma turma trancada não muda, e diz porquê', async () => {
+      const d = duas();
+      d.turmas[1].trancada = true;
+      const w = await abrir(d);
+      await w.find('#h-vista').setValue('p0');
+      await em(w, 0).trigger('click');
+      expect(em(w, 2).classes()).toContain('nao');
+      await em(w, 2).trigger('click');
+      expect(w.find('[data-mao]').text()).toContain('7.ª B – Manhã está trancada.');
+    });
+
+    it('com todas trancadas não gera e diz porquê; «Destrancar as 2 turmas» solta-as', async () => {
+      const d = duas();
+      for (const t of d.turmas) t.trancada = true;
+      const w = await abrir(d);
+      pedidos.length = 0;
+      await w.find('[data-gerar]').trigger('click');
+      await assentar();
+      expect(pedidos).toHaveLength(0);
+      expect(w.find('[data-causas]').text()).toContain('As turmas estão todas trancadas.');
+      await w.find('[data-destrancar-todas]').trigger('click');
+      expect(w.find('[data-causas]').exists()).toBe(false);
+      expect(w.find('[data-trancar]').text()).toBe('Trancar turma');
+    });
+  });
+
+  it('numa escola grande mostra o avanço, pergunta antes de sair e deixa parar com o que já está feito (RF129)', async () => {
+    const trabalhadores = [];
+    const verdadeiro = globalThis.Worker;
+    vi.stubGlobal('Worker', class {
+      terminate() { this.fim = true; }
+      postMessage(p) { trabalhadores.push({ p, w: this }); }
+    });
+    const nomes = Array.from({ length: 24 }, (_, i) => i);
+    const w = await abrir(dados({
+      professores: nomes.flatMap((i) => ['a', 'b', 'c'].map((x) => ({ id: `${x}${i}`, nome: `Prof. ${x}${i}`, indisponivel: [] }))),
+      turmas: nomes.map((i) => ({ id: `t${i}`, designacao: `Turma ${i}`, turno: 'manha', disciplinas: dados().turmas[0].disciplinas.map((d) => (d.professor ? { ...d, professor: `${d.professor}${i}` } : d)) })),
+    }));
+    expect(w.find('[data-avanco]').text()).toContain('A fazer o horário de 24 turmas.');
+    expect(trabalhadores).toHaveLength(3);
+    const grelha = trabalhadores[0].p.turmas.map(() => Array(66).fill(-1));
+    for (const [i, feito] of [[0, 0.5], [1, 0.25], [2, 0.75]]) trabalhadores[i].w.onmessage({ data: { feito, calor: 10, grelha } });
+    await assentar();
+    expect(w.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('25'); // a proposta mais atrasada
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(sair()).toBe(false);
+    expect(confirmar.mock.calls[0][0]).toContain('ainda está a ser feito');
+    confirmar.mockRestore();
+    await w.find('[data-acabar]').trigger('click');
+    expect(trabalhadores.slice(0, 3).every((t) => t.w.fim)).toBe(true);
+    expect(trabalhadores.slice(3).map((t) => [t.p.acabar, t.p.calor])).toEqual(Array(3).fill([true, 10]));
+    const { resolver } = await import('@/dominio/horario/resolver.js');
+    for (const t of trabalhadores.slice(3)) t.w.onmessage({ data: resolver({ ...t.p, partida: null, calor: 80, semente: 5 }) });
+    await assentar();
+    expect(w.find('[data-avanco]').exists()).toBe(false);
+    expect(w.findAll('button.aula')).toHaveLength(16);
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeUndefined();
+    vi.stubGlobal('Worker', verdadeiro);
+  }, 30000);
+
   it('sem nada para pôr no horário, leva à Distribuição', async () => {
     const d = dados();
     d.turmas[0].disciplinas = [disciplina('ing', 'Inglês', null)];
