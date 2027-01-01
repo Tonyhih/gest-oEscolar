@@ -65,6 +65,21 @@ export function useLupa(raiz, parada = () => false) {
     espera = setTimeout(largarAlturas, DEMORA);
   }
 
+  /** A altura de que o texto inteiro precisa nesta largura. Mede-se numa cópia, para não mexer na animação da célula. */
+  function alturaDoTexto(celula, largura) {
+    const copia = celula.querySelector('.celula')?.cloneNode(true);
+    if (!copia) return 0;
+    Object.assign(copia.style, { visibility: 'hidden', width: `${largura}px`, height: 'auto' });
+    copia.style.setProperty('--aperta', '0px');
+    const jaEra = celula.classList.contains('perto');
+    celula.classList.add('perto');
+    celula.append(copia);
+    const { height } = copia.getBoundingClientRect();
+    copia.remove();
+    if (!jaEra) celula.classList.remove('perto');
+    return height;
+  }
+
   function aplicar(celula) {
     if (celula === perto) return;
     clearTimeout(espera);
@@ -76,25 +91,14 @@ export function useLupa(raiz, parada = () => false) {
       for (const [r, altura] of todas) r.style.height = `${altura}px`;
       tabela.classList.add('com-lupa');
     }
+    const novas = repartir(larguras, i, larguras[i] * LARGURA);
+    const colunas = desvios(larguras, novas);
+    const quer = Math.max(alturas[h] * ALTURA, alturaDoTexto(celula, novas[i]));
     soltar();
     perto = celula;
     celula.classList.add('perto');
     mexidas.push(celula);
 
-    const novas = repartir(larguras, i, larguras[i] * LARGURA);
-    const colunas = desvios(larguras, novas);
-    // A altura de que o texto precisa já com a largura nova, medida sem a animação
-    const dentro = celula.querySelector('.celula');
-    let quer = alturas[h] * ALTURA;
-    if (dentro) {
-      const antes = dentro.style.cssText;
-      Object.assign(dentro.style, { transition: 'none', width: `${novas[i]}px`, height: 'auto' });
-      quer = Math.max(quer, dentro.getBoundingClientRect().height);
-      dentro.style.cssText = antes;
-      dentro.style.transition = 'none';
-      dentro.getBoundingClientRect(); // volta ao tamanho de antes sem animação, para crescer a partir dele
-      dentro.style.cssText = antes;
-    }
     const alturasNovas = repartir(alturas, h, quer);
     const subidas = desvios(alturas, alturasNovas);
 
