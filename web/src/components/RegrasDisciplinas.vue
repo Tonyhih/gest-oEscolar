@@ -29,7 +29,7 @@ const gravar = () => emit('gravar', mudadas.value.flatMap((r) => r.ids.map((id) 
   <details v-if="regras.length" class="card mb-3" data-regras>
     <summary class="card-body py-2 small"><strong>Regras das disciplinas.</strong> {{ resumo }}</summary>
     <form class="card-body pt-0" @submit.prevent="gravar">
-      <p class="small text-body-secondary">Escolha que disciplinas podem ficar no último tempo do dia. Quanto mais disciplinas nunca puderem, mais tempos podem ficar sozinhos.</p>
+      <p class="small text-body-secondary">Escolha que disciplinas podem ficar no último tempo do dia. Com muitas em «Nunca no fim», ficam mais tempos sozinhos.</p>
       <div class="row g-2">
         <div v-for="(r, i) in regras" :key="r.chave" class="col-md-6 col-xl-4 d-flex align-items-center gap-2">
           <label class="small flex-grow-1" :for="`regra-${i}`">{{ r.nome }}</label>

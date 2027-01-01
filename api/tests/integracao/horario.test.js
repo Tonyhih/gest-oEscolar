@@ -190,13 +190,13 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     const r2 = await ctx.como(A.director).put('/horario').send(novo);
     expect(r2.status, JSON.stringify(r2.body)).toBe(200);
 
-    // Repor a regra de origem apaga a escolha; gravar o mesmo não escreve na auditoria
-    const n = async () => Number((await ctx.um(`SELECT count(*) AS n FROM auditoria WHERE accao = 'gravar_regras_horario'`)).n);
+    // Repor a regra de origem apaga a escolha; na auditoria ficam só as que mudaram
     await pedir(A.director, [{ id: mat.id, fimDoDia: 'nunca' }, { id: lp.id, fimDoDia: 'livre' }]);
     expect(Number((await ctx.um('SELECT count(*) AS n FROM disciplinas WHERE horario_fim IS NOT NULL')).n)).toBe(0);
-    const quantos = await n();
-    expect((await pedir(A.director, [{ id: mat.id, fimDoDia: 'nunca' }])).status).toBe(200);
-    expect(await n()).toBe(quantos);
+    expect((await pedir(A.director, [{ id: mat.id, fimDoDia: 'nunca' }, { id: lp.id, fimDoDia: 'evitar' }])).status).toBe(200);
+    expect((await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'gravar_regras_horario' ORDER BY criado_em DESC LIMIT 1`)).depois.disciplinas)
+      .toEqual([{ disciplina: 'Língua Portuguesa', fimDoDia: 'evitar' }]);
+    await pedir(A.director, [{ id: lp.id, fimDoDia: 'livre' }]);
 
     // Só a direcção, só as disciplinas da própria escola, só as três escolhas e sem repetir
     expect((await pedir(A.secretaria, [{ id: mat.id, fimDoDia: 'livre' }])).status).toBe(403);
