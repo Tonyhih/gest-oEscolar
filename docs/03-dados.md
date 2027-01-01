@@ -72,7 +72,7 @@ erDiagram
 | M8 Auditoria | `auditoria` |
 | M9 Estágio | `estagios` (inclui o TFC) |
 | Documentos | `documentos` (certificados e declarações numerados, com os dados congelados), `historico_escolar` |
-| Horário (RF119) | `aulas` (uma por turma, dia, tempo e período; `oposto` diz que é no período oposto ao da turma; `periodo` é a parte do dia em que acontece: ao sábado, sempre a manhã), `professores_indisponiveis` (dias em que o professor não pode) `horarios_publicados` (a cópia publicada de cada ano), `escolas.aulas_ao_sabado`, `disciplinas.horario_fim` (o que a escola quer no último tempo do dia), `espacos` (quantas turmas lá cabem ao mesmo tempo) e `espacos_disciplinas` (que disciplinas os usam, e quantos tempos por semana); a carga horária está em `plano_disciplinas.carga_horaria_semanal`; `tempos` ficou sem uso |
+| Horário (RF119) | `aulas` (uma por turma, dia, tempo e período; `oposto` diz que é no período oposto ao da turma; `periodo` é a parte do dia em que acontece: ao sábado, sempre a manhã), `professores_indisponiveis` (dias em que o professor não pode) `horarios_publicados` (a cópia publicada de cada ano: as aulas e os espaços), `escolas.aulas_ao_sabado`, `disciplinas.horario_fim` (o que a escola quer no último tempo do dia), `espacos` (quantas turmas lá cabem ao mesmo tempo) e `espacos_disciplinas` (que disciplinas os usam, e quantos tempos por semana); a carga horária está em `plano_disciplinas.carga_horaria_semanal`; `tempos` ficou sem uso |
 | M10 Pagamentos | `rubricas` (preçário), `cobrancas`, `pagamentos` (recibos numerados por escola e ano), `pagamento_itens` |
 | M11 Portal | `avisos`, `avisos_lidos`; contas ligadas por `encarregados.utilizador_id` e `alunos.utilizador_id` |
 | Secretaria | `pedidos_documentos` (fila pendente → pronto → entregue, com as datas; nunca se apaga) |
@@ -112,6 +112,7 @@ erDiagram
 | `064_horario_turmas_trancadas.sql` | Turmas com o horário trancado (RF130): `turmas.horario_trancado`; só diz ao gerador em que turmas não mexe. As que já existem ficam por trancar |
 | `065_horario_regras_disciplinas.sql` | Regras das disciplinas no horário (RF131): `disciplinas.horario_fim` (`nunca`, `evitar` ou `livre`; vazio: a regra de origem, pelo nome). As que já existem ficam vazias |
 | `066_horario_espacos.sql` | Espaços da escola no horário (RF132): tabelas `espacos` (nome e turmas ao mesmo tempo) e `espacos_disciplinas` (uma disciplina usa um só espaço; `tempos` por semana, vazio: todos), com RLS. Começam vazias |
+| `067_horario_publicado_espacos.sql` | O espaço de cada aula no horário publicado (RF132): `horarios_publicados.espacos`, a cópia dos espaços feita ao publicar. Um horário já publicado fica sem espaços |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

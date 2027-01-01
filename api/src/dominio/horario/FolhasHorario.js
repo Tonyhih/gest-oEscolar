@@ -1,5 +1,6 @@
 import { HorasTempos } from './HorasTempos.js';
 import { CoresDisciplinas } from './CoresDisciplinas.js';
+import { EspacosHorario } from './EspacosHorario.js';
 import { RegrasHorario, SABADO, TEMPOS_POR_DIA } from './RegrasHorario.js';
 
 const TURNOS = ['manha', 'tarde', 'noite'];
@@ -10,7 +11,8 @@ const NOMES = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
  * HTTP nem PDF.
  *
  * Uma folha tem um bloco por turno. Cada bloco tem as horas e as linhas dos tempos; cada linha, uma célula por dia
- * ({ linha1, linha2, curto, cor? } ou null; cor: { fundo, texto } da disciplina). Ao sábado as aulas são de manhã: na folha de um professor ficam no bloco da manhã;
+ * ({ linha1, linha2, curto, espaco?, cor? } ou null; espaco: onde é a aula, só quando é num espaço da escola (RF132);
+ * cor: { fundo, texto } da disciplina). Ao sábado as aulas são de manhã: na folha de um professor ficam no bloco da manhã;
  * na de uma turma da tarde ou da noite, a célula leva a sua própria hora, diferente da hora da linha. As aulas no
  * período oposto (RF126, RF127) ficam, na folha da turma, num segundo bloco só com os tempos usados (tempos: os seus números).
  */
@@ -19,18 +21,21 @@ export class FolhasHorario {
   #aulas;
   #horas;
   #cores;
+  #espacos = new Map(); // a aula → o nome do espaço
 
   /**
    * As aulas trazem os nomes: uma disciplina que saiu do plano continua no horário gravado até se gerar de novo.
    * @param {{ turmas: { id, designacao, turno, sala?, directorTurma? }[],
-   *   aulas: { turma, dia, tempo, oposto?, disciplina: { nome, sigla }, professor: { id, nome } }[],
-   *   horas?: HorasTempos, cores?: CoresDisciplinas }} dados
+   *   aulas: { turma, dia, tempo, oposto?, disciplina: { id?, nome, sigla }, professor: { id, nome } }[],
+   *   horas?: HorasTempos, cores?: CoresDisciplinas, espacos?: { nome: string, disciplinas: { id, tempos }[] }[] }} dados
    */
-  constructor({ turmas, aulas, horas = new HorasTempos(), cores = new CoresDisciplinas([]) }) {
+  constructor({ turmas, aulas, horas = new HorasTempos(), cores = new CoresDisciplinas([]), espacos = [] }) {
     this.#horas = horas;
     this.#cores = cores;
     this.#turmas = new Map(turmas.map((t) => [t.id, t]));
     this.#aulas = aulas.filter((a) => this.#turmas.has(a.turma));
+    const lugares = this.#aulas.map((aula) => ({ aula, turma: aula.turma, disciplina: aula.disciplina.id, lugar: RegrasHorario.lugar(aula.dia, aula.tempo, aula.oposto) }));
+    for (const { espaco, aulas: la } of new EspacosHorario(espacos).distribuir(lugares)) for (const { aula } of la) this.#espacos.set(aula, espaco.nome);
   }
 
   /** As folhas das turmas com aulas (ou só a de uma). */
@@ -38,7 +43,7 @@ export class FolhasHorario {
     return [...this.#turmas.values()].filter((t) => !id || t.id === id).flatMap((t) => {
       const aulas = this.#aulas.filter((a) => a.turma === t.id);
       if (!aulas.length) return [];
-      const celulas = aulas.map((a) => ({ ...a, bloco: RegrasHorario.periodo(t.turno, 0, a.oposto), linha1: a.disciplina.nome, linha2: a.professor.nome, curto: a.disciplina.sigla }));
+      const celulas = aulas.map((a) => ({ ...a, espaco: this.#espacos.get(a), bloco: RegrasHorario.periodo(t.turno, 0, a.oposto), linha1: a.disciplina.nome, linha2: a.professor.nome, curto: a.disciplina.sigla }));
       return [{ titulo: t.designacao, info: [['Turma', t.designacao], ['Sala', t.sala], ['Director(a) de turma', t.directorTurma]], ...this.#semana(celulas, t.turno) }];
     });
   }
@@ -55,7 +60,7 @@ export class FolhasHorario {
     return escolhidas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(({ nome, aulas }) => {
       const celulas = aulas.map((a) => {
         const t = this.#turmas.get(a.turma);
-        return { ...a, bloco: RegrasHorario.periodo(t.turno, a.dia, a.oposto), linha1: t.designacao, linha2: a.disciplina.nome, curto: a.disciplina.sigla };
+        return { ...a, espaco: this.#espacos.get(a), bloco: RegrasHorario.periodo(t.turno, a.dia, a.oposto), linha1: t.designacao, linha2: a.disciplina.nome, curto: a.disciplina.sigla };
       });
       return { titulo: nome, info: [['Professor(a)', nome], ['Tempos por semana', String(aulas.length)], ['Turmas', String(new Set(aulas.map((a) => a.turma)).size)]],
         ...this.#semana(celulas) };
@@ -78,7 +83,7 @@ export class FolhasHorario {
         if (c.bloco !== turno) continue;
         const outraHora = c.dia === SABADO && turno !== 'manha' ? { hora: doSabado[c.tempo - 1] } : {};
         const cor = this.#cores.de(c.disciplina.nome);
-        linhas[c.tempo - 1][c.dia - 1] = { linha1: c.linha1, linha2: c.linha2, curto: c.curto, ...outraHora, ...(cor && { cor }) };
+        linhas[c.tempo - 1][c.dia - 1] = { linha1: c.linha1, linha2: c.linha2, curto: c.curto, ...(c.espaco && { espaco: c.espaco }), ...outraHora, ...(cor && { cor }) };
       }
       const horas = this.#horas.textos(turno);
       if (!doTurno || turno === doTurno) return { turno: NOMES[turno], horas, linhas };

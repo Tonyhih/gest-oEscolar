@@ -32,10 +32,14 @@ class CasoDeUsoHorario {
   /** A cor de cada disciplina da escola (RF125). */
   async cores(consultas, escolaId) { return new CoresDisciplinas(await consultas.disciplinas(escolaId)); }
 
-  /** As folhas com as horas da escola e as cores das disciplinas. filtro: as opções de aulasComNomes. */
+  /**
+   * As folhas com as horas da escola, as cores das disciplinas e o espaço de cada aula: nas publicadas, os espaços de quando
+   * se publicou; nas gravadas, os de agora. filtro: as opções de aulasComNomes.
+   */
   async folhas(consultas, escolaId, anoId, turmas, filtro) {
     const horas = new HorasTempos(await consultas.horasTempos(escolaId));
-    return new FolhasHorario({ turmas, horas, cores: await this.cores(consultas, escolaId), aulas: await consultas.aulasComNomes(escolaId, anoId, filtro) });
+    const espacos = filtro.publicadas ? await consultas.espacosPublicados(escolaId, anoId) : await consultas.espacos(escolaId);
+    return new FolhasHorario({ turmas, horas, espacos, cores: await this.cores(consultas, escolaId), aulas: await consultas.aulasComNomes(escolaId, anoId, filtro) });
   }
 
   /** O horário gravado das turmas, no formato do gerador: os lugares de cada disciplina. */

@@ -365,10 +365,13 @@ export function useHorario({ gerador = criarGerador() } = {}) {
 
   /**
    * Os espaços da escola que a API gravou (RF132). O horário à vista fica como está: se não os respeitar, a página diz onde e
-   * pede para gerar de novo. As outras propostas saem, porque foram feitas sem contar com eles.
+   * pede para gerar de novo. As outras propostas saem, porque foram feitas sem contar com eles. Os professores e os alunos só
+   * vêem os espaços novos depois de se publicar outra vez.
    * @param {object[]} novos  como em GET /horario
    */
   function mudarEspacos(novos) {
+    const onde = (espacos = []) => JSON.stringify(espacos.map((e) => [e.nome, e.disciplinas.map((d) => [d.id, d.tempos ?? null])]));
+    if (publicado.value && onde(dados.value.espacos) !== onde(novos)) publicado.value = { ...publicado.value, actual: false };
     dados.value = { ...dados.value, espacos: novos };
     causas.value = [];
     if (!grelha.value) return problema.value.turmas.length ? gerar() : undefined;

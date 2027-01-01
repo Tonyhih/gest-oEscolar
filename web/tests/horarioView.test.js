@@ -184,7 +184,7 @@ describe('página Horário (RF119)', () => {
     const turma = (id, nome, prof) => ({ id, designacao: nome, turno: 'manha', disciplinas: Object.entries(nomes).map(([d, n], i) => disciplina(d, n, `${prof}${i % 2}`)) });
     const lugares = { mat: [0, 1, 6, 7], lp: [2, 3, 8, 9], his: [4, 5, 10, 11], geo: [12, 13, 18, 19] };
     const horarios = ['t1', 't2'].map((id) => ({ turma: id, disciplinas: Object.entries(lugares).map(([d, l]) => ({ disciplina: d, lugares: l })) }));
-    const inicio = dados({ espacos: [], horarios, professores: ['a0', 'a1', 'b0', 'b1'].map((x) => ({ id: x, nome: `Prof. ${x}`, indisponivel: [] })), turmas: [turma('t1', '7.ª A', 'a'), turma('t2', '7.ª B', 'b')] });
+    const inicio = dados({ espacos: [], horarios, publicado: { em: '2027-01-20T10:00:00Z', actual: true }, professores: ['a0', 'a1', 'b0', 'b1'].map((x) => ({ id: x, nome: `Prof. ${x}`, indisponivel: [] })), turmas: [turma('t1', '7.ª A', 'a'), turma('t2', '7.ª B', 'b')] });
     falsos.gravarEspacos.mockReset().mockImplementation(async ({ espacos }) => ({ espacos: espacos.map((e, i) => ({ id: `e${i}`, ...e, disciplinas: e.disciplinas.map((d) => ({ ...d, nome: nomes[d.id] })) })) }));
     const w = await abrir(inicio);
     const cartao = () => w.find('[data-espacos]');
@@ -198,11 +198,13 @@ describe('página Horário (RF119)', () => {
     expect(w.find('[data-juntar-disciplina]').findAll('option').map((o) => o.text())).not.toContain('História'); // só num espaço
     const aulas = () => w.findAll('button.aula').map((b) => b.attributes('data-lugar'));
     const antes = aulas();
+    expect(w.find('[data-estado]').text()).toBe('Publicado');
     await cartao().find('form').trigger('submit');
     await assentar();
     expect(falsos.gravarEspacos).toHaveBeenCalledWith({ espacos: [{ nome: 'Laboratório', capacidade: 1, disciplinas: [{ id: 'his', tempos: null }] }] }, undefined, { fila: false });
     expect(aulas()).toEqual(antes);
     expect(cartao().find('summary').text()).toContain('Laboratório (1 turma).');
+    expect(w.find('[data-estado]').text()).toBe('Por publicar'); // os professores e os alunos ainda não vêem o espaço
     expect(w.find('[data-espacos-cheios]').text()).toMatch(/Carregue em «Gerar de novo»\..*Laboratório \(segunda, 5\.º tempo da manhã\): 7\.ª A e 7\.ª B\. Só cabe 1 turma\./);
     expect(w.find('button.aula[data-lugar="4"]').attributes('title')).toContain('Laboratório');
 
