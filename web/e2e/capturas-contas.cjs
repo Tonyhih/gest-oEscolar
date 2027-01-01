@@ -73,6 +73,10 @@ const LISTA = [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['F�
   deitar('pdf-turmas.pdf', await horario({ ...base, titulo: 'Horário das turmas', folhas: T }));
   deitar('pdf-professores.pdf', await horario({ ...base, titulo: 'Horário dos professores', folhas: P }));
 
+  const larga = P.find((f) => f.titulo === 'Professor 2');
+  const aperto = { ...larga, titulo: 'Aperto', dias: 6, blocos: [larga.blocos[0], larga.blocos[1], { ...larga.blocos[0], turno: 'Noite' }].map((bl, i) => ({ ...bl, linhas: bl.linhas.map((l) => [...l, i ? null : l[1]].slice(0, i ? 5 : 6).map((x) => x && { ...x, linha1: i === 1 ? 'Técnicas e Práticas Laboratoriais de Biologia' : x.linha1, espaco: x.espaco && (i === 2 ? 'Laboratório de Ciências da Natureza' : x.espaco) })) })) };
+  deitar('pdf-aperto.pdf', await horario({ ...base, titulo: 'Aperto', folhas: [aperto] }));
+
   const espacosDe = (f) => new Set(f.blocos.flatMap((x) => x.linhas.flat()).map((x) => x?.espaco).filter(Boolean)).size;
   const prof = [...P].sort((x, y) => espacosDe(y) - espacosDe(x))[0];
   const turma = [...T].sort((x, y) => espacosDe(y) - espacosDe(x));
