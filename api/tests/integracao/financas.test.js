@@ -76,14 +76,16 @@ describe('Pagamentos e recibos', () => {
     expect(f.totais.pago).toBe(7000.5);
   });
 
-  it('pagar outra vez a mesma cobrança → 409; o recibo seguinte tem o número 2', async () => {
+  it('pagar outra vez a mesma cobrança → 409; o recibo seguinte tem o número a seguir, no ano do pagamento', async () => {
     const set = (await ficha(graca)).cobrancas.find((c) => c.descricao.endsWith(mesLectivo(0)));
     expect((await ctx.como(A.secretaria).post(`/alunos/${graca.id}/pagamentos`).send({ cobrancas: [set.id], metodo: 'numerario' })).status).toBe(409);
     const out = (await pendentes(isabel)).find((c) => c.descricao.endsWith(mesLectivo(1)));
     const r = await ctx.como(A.secretaria).post(`/alunos/${isabel.id}/pagamentos`).send({ cobrancas: [out.id], metodo: 'numerario', dataPagamento: `${CAL.mes(1).iso}-05` });
     expect(r.status).toBe(201);
     expect(r.body.valorTotal).toBe(5000); // pago antes do vencimento: sem multa
-    expect(r.body.numeroTexto.startsWith('2/')).toBe(true);
+    // Em Janeiro, o 2.º mês do ano lectivo é Dezembro: o recibo é o primeiro do ano anterior, e não o segundo deste
+    const { ano } = CAL.mes(1);
+    expect(r.body.numeroTexto).toBe(`${ano === new Date().getFullYear() ? 2 : 1}/${ano}`);
     // A cobrança de outro aluno não serve
     const daGraca = (await pendentes(graca))[0];
     expect((await ctx.como(A.secretaria).post(`/alunos/${isabel.id}/pagamentos`).send({ cobrancas: [daGraca.id], metodo: 'numerario' })).status).toBe(404);

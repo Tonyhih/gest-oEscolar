@@ -102,7 +102,7 @@ const pdf = (so) => {
 /** «cerca de 2 minutos»: por alto, porque depende do computador. */
 const faltam = computed(() => {
   const s = h.avanco.value?.faltam;
-  if (s == null) return '';
+  if (s == null) return 'Pode levar alguns minutos.';
   return s < 50 ? 'Falta menos de um minuto.' : s < 90 ? 'Falta cerca de um minuto.' : `Faltam cerca de ${Math.round(s / 60)} minutos.`;
 });
 const nPorFazer = computed(() => h.problema.value.turmas.length - h.nTrancadas.value);
@@ -158,7 +158,7 @@ onBeforeRouteLeave(() => {
         <div class="me-auto">
           <strong>A fazer o horário de {{ nPorFazer }} turmas.</strong>
           <span class="small d-block" role="status">{{ h.aAcabar.value ? 'A arrumar o que já está feito: são só uns segundos.'
-            : `${h.avanco.value.tentativa > 1 ? 'Ainda não cabia tudo: a tentar outra vez. ' : ''}Pode levar alguns minutos. Deixe esta página aberta. ${faltam}` }}</span>
+            : `${h.avanco.value.tentativa > 1 ? 'Ainda não cabia tudo: a tentar outra vez. ' : ''}Deixe esta página aberta. ${faltam}` }}</span>
         </div>
         <button type="button" class="btn btn-sm btn-outline-primary" :disabled="h.aAcabar.value" data-acabar @click="h.acabar()">Parar e ficar com o melhor até agora</button>
         <div class="progress w-100" role="progressbar" aria-label="Avanço do horário" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(h.avanco.value.feito * 100)">

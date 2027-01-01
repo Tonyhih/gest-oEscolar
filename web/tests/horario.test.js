@@ -316,6 +316,15 @@ describe('turmas trancadas (RF130)', { timeout: 60000 }, () => {
   });
 });
 
+it('um choque nunca compensa: sem outra maneira, a turma vem mais um dia', () => {
+  // A Ana dá oito dos doze tempos das duas turmas, e cada turma cabia toda na segunda-feira
+  const d = (id, nome, professor) => ({ id, nome, sigla: id, carga: 2, professor, ...RegrasHorario.daDisciplina(nome) });
+  const duas = { professores: [{ id: 'a', nome: 'Ana' }, { id: 'b', nome: 'Beto' }], turmas: [['t1', 'b'], ['t2', 'a']].map(([id, p]) => ({ id, designacao: id, turno: 'manha',
+    disciplinas: [d('m', 'Matemática', 'a'), d('h', 'História', p), d('g', 'Geografia', p)] })) };
+  const p = montarProblema(duas, { aulasAoSabado: false, indisponivel: { a: [2] } });
+  for (const semente of [1, 2, 3, 4, 5]) expect(avaliar(p, correr(p, { semente })).valido).toBe(true);
+});
+
 describe('diagnóstico e formatos', () => {
   const com = (indisponivel, dados = escola(['manha', 'manha', 'manha', 'manha'])) => diagnosticar(montarProblema(dados, { aulasAoSabado: false, indisponivel }));
 
