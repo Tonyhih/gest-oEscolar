@@ -380,6 +380,9 @@ td > .aula.fixa { box-shadow: inset 0 0 0 3px currentColor; }
   .grelha-horario th:first-child { width: 2.6rem; }
   .grelha-horario td { height: 3.5rem; }
   .aula, td.perto > .aula { font-size: 0.8125rem; }
+  /* No telemóvel só cresce a aula que está na mão, e o nome inteiro e o espaço já estão no cabeçalho */
+  td.perto > .aula strong, td.perto > .aula small { white-space: nowrap; }
+  td.perto > .aula .onde { display: none; }
   .aula { padding: 0.3rem 0.2rem; border-radius: 0.375rem; }
   td > .aula { padding-inline: calc(0.2rem - var(--aperta, 0px) / 2); }
 }
