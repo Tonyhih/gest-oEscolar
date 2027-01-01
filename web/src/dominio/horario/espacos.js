@@ -6,8 +6,8 @@ import { DIAS, LUGARES, NOMES_TURNOS, TEMPOS, TURNOS, emLista, espacosCheios, pe
 const nomeDaHora = (hora) => `${DIAS[Math.floor((hora % LUGARES) / TEMPOS)].toLowerCase()}, ${(hora % TEMPOS) + 1}.º tempo da ${NOMES_TURNOS[TURNOS[Math.floor(hora / LUGARES)]].toLowerCase()}`;
 const nTurmas = (n) => `${n} ${n === 1 ? 'turma' : 'turmas'}`;
 
-/** «Campo já está cheio (segunda, 2.º tempo da tarde): 8.ª A.» */
-export const ondeEstaCheio = ({ espacos, turmas }, { espaco, hora, turmas: quem }) => `${espacos[espaco].nome} já está cheio (${nomeDaHora(hora)}): ${emLista(quem.map((i) => turmas[i].designacao))}.`;
+/** «Campo já não tem lugar (segunda, 2.º tempo da tarde): 8.ª A.» A hora só se diz quando não é a do lugar para onde vai a aula. */
+export const semLugar = ({ espacos, turmas }, { espaco, hora = null, turmas: quem }) => `${espacos[espaco].nome} já não tem lugar${hora === null ? '' : ` (${nomeDaHora(hora)})`}: ${emLista(quem.map((i) => turmas[i].designacao))}.`;
 
 /** Os espaços com turmas a mais neste horário, uma frase por hora. */
 export function frasesDosCheios(problema, grelha) {

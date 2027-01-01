@@ -74,8 +74,9 @@ async function registar(p, lista) {
     await p.locator('#h-vista').waitFor({ timeout: 120000 }); await pronto(p); await p.waitForTimeout(7000);
     await foto('fechado', p.locator('[data-espacos]'));
     const c = await registar(p, [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['Física', 2], ['Química'], ['Biologia']]], ['Sala de Informática', 1, [['Informática Aplicada']]]]);
-    await p.locator('#espaco-nome-0').focus();
-    await foto('espacos', c);
+    await p.evaluate(() => { document.activeElement?.blur(); for (const e of document.querySelectorAll('*')) if (['sticky', 'fixed'].includes(getComputedStyle(e).position)) e.style.position = 'static'; });
+    await foto('espacos', c); await p.reload(); await p.locator('#h-vista').waitFor({ timeout: 120000 }); await pronto(p); await p.waitForTimeout(6000);
+    await registar(p, [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['Física', 2], ['Química'], ['Biologia']]], ['Sala de Informática', 1, [['Informática Aplicada']]]]);
     console.log('LARGURA', quem, await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
     await c.locator('[data-gravar-espacos]').click(); await p.waitForTimeout(600);
     console.log('CHEIOS depois de gravar', await p.locator('[data-espacos-cheios]').count());

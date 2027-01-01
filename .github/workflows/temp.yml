@@ -3,7 +3,7 @@ on: { push: { branches: [claude/temp-imagens-horario] } }
 jobs:
   imagens:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { caso: [real, grande] } }
+    strategy: { fail-fast: false, matrix: { caso: [real] } }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

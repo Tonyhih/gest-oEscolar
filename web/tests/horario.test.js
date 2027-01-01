@@ -212,13 +212,13 @@ describe('espaços da escola (RF132)', { timeout: 60000 }, () => {
     const p = com(1);
     const g = p.turmas.map(() => Array(66).fill(-1));
     g[0][36] = 9; g[0][37] = 9; g[1][42] = 9; g[1][43] = 9;
-    expect(destino(p, g, { turma: 1, de: 42, para: 36 })).toEqual({ estado: 'nao', motivo: 'Campo já está cheio (segunda, 1.º tempo da tarde): Turma 0.' });
+    expect(destino(p, g, { turma: 1, de: 42, para: 36 })).toEqual({ estado: 'nao', motivo: 'Campo já não tem lugar: Turma 0.' });
     expect(destino(com(2), g, { turma: 1, de: 42, para: 36 }).estado).toBe('pode');
     expect(destino(p, g, { turma: 1, de: 42, para: 38 }).estado).toBe('pode');
     // Física: dois dos três tempos no laboratório. Ao juntar dois tempos, o par novo passa a ser a aula de laboratório
     g[0][0] = 1; g[0][1] = 1; g[0][2] = 3; g[1][0] = 1; g[1][1] = 3; g[1][6] = 1; g[1][7] = 3; g[1][12] = 1; g[1][13] = 1;
     expect(avaliar(p, g).espacosCheios).toBe(0);
-    expect(destino(p, g, { turma: 1, de: 6, para: 1 })).toEqual({ estado: 'nao', motivo: 'Laboratório já está cheio (segunda, 1.º tempo da manhã): Turma 0.' });
+    expect(destino(p, g, { turma: 1, de: 6, para: 1 })).toEqual({ estado: 'nao', motivo: 'Laboratório já não tem lugar (segunda, 1.º tempo da manhã): Turma 0.' });
     // Um horário que já tinha turmas a mais não impede as outras mudanças
     const torto = g.map((x) => x.slice());
     torto[1][42] = -1; torto[1][36] = 9;
@@ -233,7 +233,7 @@ describe('espaços da escola (RF132)', { timeout: 60000 }, () => {
     const ocupado = g[0].findIndex((k) => k < 0 ? false : p.turmas[0].disciplinas[k].id === 'd3');
     const livreNoOposto = porNoOposto(p, g, { turma: 0, disciplina: 3, lugar: 36 });
     expect(livreNoOposto.motivo).toBe('');
-    expect(porNoOposto(p, livreNoOposto.grelha, { turma: 1, disciplina: 3, lugar: 36 }).motivo).toBe('Sala de Informática já está cheio (segunda, 1.º tempo da tarde): Turma 0.');
+    expect(porNoOposto(p, livreNoOposto.grelha, { turma: 1, disciplina: 3, lugar: 36 }).motivo).toBe('Sala de Informática já não tem lugar: Turma 0.');
     const iguais = g.with(1, g[0]);
     expect(causasDasTrancadas(p, iguais, [true, true, false])[0]).toMatch(/^Sala de Informática \(.*\): Turma 0 e Turma 1\. Só cabe 1 turma\. Estão todas trancadas: destranque uma\.$/);
     expect(causasDasTrancadas(p, g, [true, true, false])).toEqual([]);
