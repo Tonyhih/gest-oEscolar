@@ -1,6 +1,7 @@
 // Turmas trancadas (RF130): a direcção diz que o horário de uma turma está bom, e «Gerar de novo» só mexe nas outras.
 import { avaliar, emLista } from './problema.js';
 import { choques } from './mover.js';
+import { frasesDosCheios } from './espacos.js';
 
 /**
  * Porque é que não se pode gerar com estas turmas trancadas, em português. Vazio: as trancadas servem como estão.
@@ -22,5 +23,7 @@ export function causasDasTrancadas(problema, grelha, trancadas) {
         .map((p) => problema.professores[p].nome))} não pode vir` : 'já não cumpre as regras do horário';
     return [`${designacao} está trancada, mas ${porque}. Destranque-a.`];
   });
-  return causas.length ? causas : choques(...so(quais)).map((c) => `${c} As duas turmas estão trancadas: destranque uma.`);
+  if (causas.length) return causas;
+  return [...choques(...so(quais)).map((c) => `${c} As duas turmas estão trancadas: destranque uma.`),
+    ...frasesDosCheios(...so(quais)).map((c) => `${c} Estão todas trancadas: destranque uma.`)];
 }

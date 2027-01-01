@@ -267,6 +267,12 @@ const horasDoTurno = z.object({
 });
 export const horasTempos = z.object({ manha: horasDoTurno, tarde: horasDoTurno, noite: horasDoTurno });
 export const regrasDisciplinas = z.object({ disciplinas: z.array(z.object({ id: uuid, fimDoDia: z.enum(FIM_DO_DIA) })).min(1).max(500) });
+export const espacosHorario = z.object({
+  espacos: z.array(z.object({
+    nome: z.string().trim().min(1).max(60), capacidade: z.number().int().min(1).max(20),
+    disciplinas: z.array(z.object({ id: uuid, tempos: z.number().int().min(1).max(12).nullable().default(null) })).max(100),
+  })).max(30),
+});
 export const horarioPdf = z.object({ anoLectivo: uuid.optional(), vista: z.enum(['turmas', 'professores']), id: uuid.optional() });
 export const horario = z.object({
   anoLectivo: uuid,

@@ -60,7 +60,7 @@ export class ObterHorario extends CasoDeUsoHorario {
     const ano = await c.ano(u.escolaId, anoLectivo);
     if (!ano) {
       if (anoLectivo) throw naoEncontrado('Ano lectivo');
-      return { anoLectivo: null, aulasAoSabado: await c.aulasAoSabado(u.escolaId), turmas: [], professores: [], horarios: [], publicado: null, ...horas };
+      return { anoLectivo: null, aulasAoSabado: await c.aulasAoSabado(u.escolaId), turmas: [], professores: [], espacos: [], horarios: [], publicado: null, ...horas };
     }
     const turmas = await this.turmasComPlano(c, u.escolaId, ano.id);
     const cores = await this.cores(c, u.escolaId);
@@ -69,6 +69,7 @@ export class ObterHorario extends CasoDeUsoHorario {
       aulasAoSabado: await c.aulasAoSabado(u.escolaId),
       turmas: turmas.map((t) => ({ ...t, disciplinas: t.disciplinas.map((d) => ({ ...d, cor: cores.de(d.nome) })) })),
       professores: await c.professores(u.escolaId),
+      espacos: await c.espacos(u.escolaId),
       horarios: await this.gravado(c, turmas),
       publicado: await c.publicacao(u.escolaId, ano.id),
       ...horas,
@@ -92,7 +93,7 @@ export class GravarHorario extends CasoDeUsoHorario {
       if ([...indisponiveis.keys()].some((id) => !daEscola.has(id))) throw naoEncontrado('Professor');
 
       const turmas = await this.turmasComPlano(uow, u.escolaId, ano.id);
-      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores });
+      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores, espacos: await uow.espacos(u.escolaId) });
       if (!aulas.length) throw regra('O horário não tem aulas para gravar.');
       const comAulas = new Set(aulas.map((a) => a.turma));
       if (trancadas?.some((id) => !comAulas.has(id))) throw regra('Há turmas trancadas que não têm aulas neste horário. Actualize a página.');
@@ -151,6 +152,33 @@ export class GravarRegrasDisciplinas extends CasoDeUsoHorario {
 }
 
 /**
+ * Grava os espaços da escola (RF132): a lista que chega substitui a que havia. Como as regras das disciplinas, vale para o
+ * próximo horário que se gerar, mudar, gravar ou publicar; as aulas gravadas e o horário publicado ficam como estão.
+ */
+export class GravarEspacos extends CasoDeUsoHorario {
+  async executar(u, { espacos }) {
+    const nomes = espacos.map((e) => RegrasHorario.pessoa(e.nome));
+    const repetido = espacos.find((_, i) => nomes.indexOf(nomes[i]) < i);
+    if (repetido) throw regra(`Há dois espaços com o nome ${repetido.nome}. Se forem iguais, registe só um e diga quantas turmas lá cabem ao todo.`);
+    const ids = espacos.flatMap((e) => e.disciplinas.map((d) => d.id));
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
+      const disciplinas = new Map((await uow.regrasDisciplinas(u.escolaId, [...new Set(ids)])).map((d) => [d.id, d.nome]));
+      if (ids.some((id) => !disciplinas.has(id))) throw naoEncontrado('Disciplina');
+      const emDois = ids.find((id, i) => ids.indexOf(id) < i);
+      if (emDois) throw regra(`${disciplinas.get(emDois)} está em dois espaços. Cada disciplina usa só um.`);
+      const antes = await uow.espacos(u.escolaId);
+      await uow.substituirEspacos(u.escolaId, espacos);
+      const depois = await uow.espacos(u.escolaId);
+      const lista = (l) => l.map((e) => ({ nome: e.nome, turmas: e.capacidade, disciplinas: e.disciplinas.map((d) => ({ disciplina: d.nome, tempos: d.tempos })) }));
+      eventos.registar(new DadosAlterados(u, {
+        entidade: 'escola', entidadeId: u.escolaId, accao: 'gravar_espacos_horario', antes: { espacos: lista(antes) }, depois: { espacos: lista(depois) },
+      }));
+      return { espacos: depois };
+    });
+  }
+}
+
+/**
  * Publica o horário gravado: a partir daqui os professores, os alunos e os encarregados vêem-no (RF120). Só um horário
  * que ainda cumpre as regras, com a distribuição de hoje. Mudar e gravar depois não altera o que eles vêem.
  */
@@ -164,7 +192,7 @@ export class PublicarHorario extends CasoDeUsoHorario {
       if (!horarios.length) throw regra('Ainda não há aulas gravadas para publicar. Grave primeiro o horário.');
       const professores = await uow.professores(u.escolaId);
       const indisponiveis = new Map(professores.map((p) => [p.id, new Set(p.indisponivel)]));
-      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, professores, aulasAoSabado: await uow.aulasAoSabado(u.escolaId) });
+      const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, professores, espacos: await uow.espacos(u.escolaId), aulasAoSabado: await uow.aulasAoSabado(u.escolaId) });
       await uow.publicar(u.escolaId, ano.id, u.id);
       eventos.registar(new DadosAlterados(u, { entidade: 'ano_lectivo', entidadeId: ano.id, accao: 'publicar_horario', depois: { aulas: aulas.length } }));
       return uow.publicacao(u.escolaId, ano.id);

@@ -3,9 +3,10 @@ import { resolver } from '@/dominio/horario/resolver.js';
 import { criarGerador, passosPara } from '@/dominio/horario/gerador.js';
 import { causasDasTrancadas } from '@/dominio/horario/trancadas.js';
 import { destino, experimentar, porNoOposto } from '@/dominio/horario/mover.js';
-import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, feitoComRegrasAntigas, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
+import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, feitoComRegrasAntigas, grelhaDosHorarios, horariosDaGrelha, lugaresNoEspaco, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
 import { regrasDasTurmas, resumoDasRegras } from '@/dominio/horario/regras.js';
-import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
+import { disciplinasParaEspacos, frasesDosCheios, paraEditar, paraGravar, resumoDosEspacos } from '@/dominio/horario/espacos.js';
+import { EspacosHorario, RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
 // Horário automático (RF119): o gerador, a verificação e o formato que a API aceita (as regras são as da própria API)
 const DISC = [['Matemática', 5], ['Física', 3], ['Química', 3], ['Língua Portuguesa', 5], ['Inglês', 3], ['Biologia', 3],
@@ -17,11 +18,11 @@ function escola(turnos, grupos = 4) {
   return { turmas, professores };
 }
 const vazio = (n) => Array.from({ length: n }, () => Array(66).fill(0));
-const correr = (p, extra = {}) => resolver({ nProfessores: p.professores.length, turmas: p.turmas, livre: p.livre, fixas: vazio(p.turmas.length),
+const correr = (p, extra = {}) => resolver({ nProfessores: p.professores.length, turmas: p.turmas, espacos: p.espacos.map((e) => e.capacidade), livre: p.livre, fixas: vazio(p.turmas.length),
   base: null, ajustar: false, pesos: PROPOSTAS[0].pesos, passos: passosPara(p.turmas.length), semente: 7, ...extra });
 /** Passa pelas regras da API, com o mesmo formato do PUT. */
 const aceitePelaApi = (dados, p, g, { aulasAoSabado = false, indisponivel = {} } = {}) => RegrasHorario.exigirValido({
-  turmas: dados.turmas, horarios: horariosDaGrelha(p, g), aulasAoSabado,
+  turmas: dados.turmas, espacos: dados.espacos, horarios: horariosDaGrelha(p, g), aulasAoSabado,
   indisponiveis: new Map(Object.entries(indisponivel).map(([k, v]) => [k, new Set(v)])) });
 
 describe('gerador do horário', { timeout: 60000 }, () => {
@@ -138,6 +139,128 @@ describe('regras das disciplinas de cada escola (RF131)', { timeout: 60000 }, ()
     expect(resumoDasRegras(lista)).toBe('Evitar no fim: Física.');
     expect(resumoDasRegras([])).toBe('Qualquer disciplina pode ficar no fim do dia.');
     expect(regrasDasTurmas([{ disciplinas: [{ id: 'x', nome: 'História', fimDoDia: 'livre' }] }])).toEqual([]); // uma API de antes
+  });
+});
+
+describe('espaços da escola (RF132)', { timeout: 60000 }, () => {
+  const o = { aulasAoSabado: false, indisponivel: {} };
+  const espaco = (nome, capacidade, disciplinas) => ({ id: nome, nome, capacidade, disciplinas: Object.entries(disciplinas).map(([id, tempos]) => ({ id, nome: id, tempos })) });
+  /** Cada turma com os seus professores: sem os espaços, nada as impedia de irem todas ao campo à mesma hora. EF: d9. */
+  const comEspacos = (turnos, espacos) => {
+    const d = escola(turnos, 1);
+    for (const t of d.turmas) t.disciplinas = t.disciplinas.map((x) => ({ ...x, ...RegrasHorario.daDisciplina(x.nome, 'i_ciclo') }));
+    return { ...d, espacos };
+  };
+  const turnos = ['manha', 'manha', 'manha', 'manha', 'tarde', 'tarde', 'noite', 'noite'];
+
+  it('a escolha de que tempos são no espaço: primeiro os pares, pela ordem da semana, e igual à da API', () => {
+    expect(lugaresNoEspaco([0, 7, 8], 2)).toEqual([7, 8]);          // o par, e não o tempo sozinho de segunda
+    expect(lugaresNoEspaco([12, 13, 0, 1], 2)).toEqual([0, 1]);
+    expect(lugaresNoEspaco([0, 1, 12], 1)).toEqual([12]);           // um só: o sozinho, sem partir o par
+    expect(lugaresNoEspaco([0, 1, 12, 13, 24], 3)).toEqual([0, 1, 24]);
+    expect(lugaresNoEspaco([5, 6], 1)).toEqual([5]);                // o fim de segunda e o princípio de terça não são um par
+    expect(lugaresNoEspaco([42, 43, 12], 2)).toEqual([42, 43]);     // terça no período oposto vem antes de quarta
+    let s = 1;
+    const acaso = (n) => { s = (s * 48271) % 2147483647; return s % n; };
+    for (let i = 0; i < 300; i += 1) {
+      const lugares = [...new Set(Array.from({ length: 1 + acaso(6) }, () => acaso(66)))];
+      const n = 1 + acaso(6);
+      expect(lugaresNoEspaco(lugares, n)).toEqual(EspacosHorario.lugaresNoEspaco(lugares, n));
+    }
+  });
+
+  it('uma escola sem espaços tem o mesmo horário de sempre, também com uma API que ainda não os diz', () => {
+    const d = comEspacos(['manha', 'tarde'], []);
+    expect(correr(montarProblema(d, o))).toEqual(correr(montarProblema({ ...d, espacos: undefined }, o)));
+  });
+
+  it('o gerador nunca passa do número de turmas, com os turnos todos juntos, e a API aceita', () => {
+    const d = comEspacos(turnos, [espaco('Campo', 1, { d9: null }), espaco('Laboratório', 2, { d1: 2, d2: 2, d5: null })]);
+    const p = montarProblema(d, o);
+    expect(p.turmas[0].disciplinas.map((x) => [x.espaco, x.noEspaco])).toEqual([[-1, 0], [1, 2], [1, 2], [-1, 0], [-1, 0], [1, 3], [-1, 0], [-1, 0], [-1, 0], [0, 2]]);
+    expect(diagnosticar(p)).toEqual([]);
+    for (const semente of [1, 2, 3]) {
+      const g = correr(p, { semente });
+      expect(avaliar(p, g)).toMatchObject({ valido: true, espacosCheios: 0, isolados: 0 });
+      expect(() => aceitePelaApi(d, p, g)).not.toThrow();
+    }
+  });
+
+  it('sem contar com os espaços, o mesmo horário punha turmas a mais: a página diz onde e a API recusa', () => {
+    const d = comEspacos(turnos, [espaco('Campo', 1, { d9: null })]);
+    const p = montarProblema(d, o);
+    const g = correr(montarProblema({ ...d, espacos: [] }, o));
+    // As turmas 0 e 1, da manhã, na terça à tarde, 1.º e 2.º tempos
+    for (const i of [0, 1]) { const ef = p.turmas[i].disciplinas.findIndex((x) => x.oposto); for (let l = 36; l < 66; l += 1) g[i][l] = l === 42 || l === 43 ? ef : -1; }
+    expect(avaliar(p, g).valido).toBe(false);
+    expect(frasesDosCheios(p, g)).toContain('Campo (terça, 1.º tempo da tarde): Turma 0 e Turma 1. Só cabe 1 turma.');
+    expect(() => aceitePelaApi(d, p, g)).toThrow(/Campo: .* ficam lá ao mesmo tempo .* só cabe 1 turma/);
+  });
+
+  it('quando não chegam para todas as aulas, diz qual é o espaço e quanto falta, sem tentar', () => {
+    const d = comEspacos(Array(16).fill('manha'), [espaco('Campo', 1, { d9: null }), espaco('Laboratório', 1, { d1: 2 })]);
+    expect(diagnosticar(montarProblema(d, o))).toEqual(['Campo leva 1 turma de cada vez: no período da tarde cabem lá 30 tempos por semana e são precisos 32. Nos «Espaços da escola», ponha mais turmas ao mesmo tempo ou menos tempos por semana.',
+      'Laboratório leva 1 turma de cada vez: no período da manhã cabem lá 30 tempos por semana e são precisos 32. Nos «Espaços da escola», ponha mais turmas ao mesmo tempo ou menos tempos por semana.']);
+    d.espacos[0].capacidade = 2;
+    d.espacos[1].disciplinas[0].tempos = 1;
+    expect(diagnosticar(montarProblema(d, o))).toEqual([]);
+  });
+
+  it('a arrastar, um lugar com o espaço cheio não aceita a aula e diz quem lá está; com mais lugar, aceita', () => {
+    const d = comEspacos(['manha', 'manha'], [espaco('Campo', 1, { d9: null }), espaco('Laboratório', 1, { d1: 2 })]);
+    const com = (capacidade) => montarProblema({ ...d, espacos: d.espacos.map((e) => ({ ...e, capacidade })) }, o);
+    const p = com(1);
+    const g = p.turmas.map(() => Array(66).fill(-1));
+    g[0][36] = 9; g[0][37] = 9; g[1][42] = 9; g[1][43] = 9;
+    expect(destino(p, g, { turma: 1, de: 42, para: 36 })).toEqual({ estado: 'nao', motivo: 'Campo já não tem lugar: Turma 0.' });
+    expect(destino(com(2), g, { turma: 1, de: 42, para: 36 }).estado).toBe('pode');
+    expect(destino(p, g, { turma: 1, de: 42, para: 38 }).estado).toBe('pode');
+    // Física: dois dos três tempos no laboratório. Ao juntar dois tempos, o par novo passa a ser a aula de laboratório
+    g[0][0] = 1; g[0][1] = 1; g[0][2] = 3; g[1][0] = 1; g[1][1] = 3; g[1][6] = 1; g[1][7] = 3; g[1][12] = 1; g[1][13] = 1;
+    expect(avaliar(p, g).espacosCheios).toBe(0);
+    expect(destino(p, g, { turma: 1, de: 6, para: 1 })).toEqual({ estado: 'nao', motivo: 'Laboratório já não tem lugar (segunda, 1.º tempo da manhã): Turma 0.' });
+    // Um horário que já tinha turmas a mais não impede as outras mudanças
+    const torto = g.map((x) => x.slice());
+    torto[1][42] = -1; torto[1][36] = 9;
+    expect(avaliar(p, torto).espacosCheios).toBe(1);
+    expect(destino(p, torto, { turma: 0, de: 0, para: 2 }).motivo).not.toMatch(/Campo/);
+  });
+
+  it('pôr uma aula à mão no período oposto também conta, e duas turmas trancadas a mais num espaço dizem-se', () => {
+    const d = comEspacos(['manha', 'manha', 'manha'], [espaco('Sala de Informática', 1, { d3: null })]);
+    const p = montarProblema(d, o);
+    const g = correr(p);
+    const ocupado = g[0].findIndex((k) => k < 0 ? false : p.turmas[0].disciplinas[k].id === 'd3');
+    const livreNoOposto = porNoOposto(p, g, { turma: 0, disciplina: 3, lugar: 36 });
+    expect(livreNoOposto.motivo).toBe('');
+    expect(porNoOposto(p, livreNoOposto.grelha, { turma: 1, disciplina: 3, lugar: 36 }).motivo).toBe('Sala de Informática já não tem lugar: Turma 0.');
+    const iguais = g.with(1, g[0]);
+    expect(causasDasTrancadas(p, iguais, [true, true, false])[0]).toMatch(/^Sala de Informática \(.*\): Turma 0 e Turma 1\. Só cabe 1 turma\. Estão todas trancadas: destranque uma\.$/);
+    expect(causasDasTrancadas(p, g, [true, true, false])).toEqual([]);
+    expect(ocupado).toBeGreaterThanOrEqual(0);
+  });
+
+  it('24 turmas com o campo e os laboratórios quase cheios: cumpre tudo, sem tempos sozinhos', () => {
+    const d = comEspacos(Array.from({ length: 24 }, (_, t) => ['manha', 'tarde'][t % 2]), [espaco('Campo', 1, { d9: null }), espaco('Laboratórios', 2, { d1: 2, d2: 2 })]);
+    const p = montarProblema(d, o);
+    expect(diagnosticar(p)).toEqual([]);
+    const g = correr(p);
+    expect(avaliar(p, g)).toMatchObject({ valido: true, espacosCheios: 0, isolados: 0 });
+    expect(() => aceitePelaApi(d, p, g)).not.toThrow();
+  });
+
+  it('as listas da página: as disciplinas do mesmo nome vão juntas, e vazio quer dizer todos os tempos', () => {
+    const turmas = [{ disciplinas: [{ id: 'f', nome: 'Física', carga: 3 }, { id: 'e', nome: 'Educação Física', carga: 2 }] }, { disciplinas: [{ id: 'f2', nome: 'física ', carga: 4 }] }];
+    const espacos = [{ id: 'x', nome: 'Laboratório', capacidade: 1, disciplinas: [{ id: 'f', nome: 'Física', tempos: 2 }, { id: 'f2', nome: 'física ', tempos: 2 }] },
+      { id: 'y', nome: 'Campo', capacidade: 2, disciplinas: [{ id: 'd', nome: 'Dança', tempos: null }] }];
+    const lista = disciplinasParaEspacos(turmas, espacos);
+    expect(lista.map((d) => [d.nome, d.ids, d.carga])).toEqual([['Dança', ['d'], 0], ['Educação Física', ['e'], 2], ['Física', ['f', 'f2'], 4]]);
+    const editar = paraEditar(espacos);
+    expect(editar[0].disciplinas).toEqual([{ chave: 'fisica', tempos: 2 }]);
+    expect(paraGravar(editar, lista)).toEqual({ espacos: [{ nome: 'Laboratório', capacidade: 1, disciplinas: [{ id: 'f', tempos: 2 }, { id: 'f2', tempos: 2 }] },
+      { nome: 'Campo', capacidade: 2, disciplinas: [{ id: 'd', tempos: null }] }] });
+    expect(resumoDosEspacos(espacos)).toBe('Laboratório (1 turma) e Campo (2 turmas).');
+    expect(resumoDosEspacos([])).toMatch(/^Nenhum registado/);
   });
 });
 

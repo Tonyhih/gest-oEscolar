@@ -1,7 +1,8 @@
 // Mudar uma aula de lugar à mão (RF124): a arrastar ou a tocar na página «Horário». Troca sempre dois lugares da mesma
 // turma, e nunca deixa um professor em duas turmas à mesma hora nem na escola num dia em que não pode. Também põe e tira
 // aulas do período oposto (RF127). A API volta a confirmar tudo ao gravar (RegrasHorario).
-import { DIAS, LUGARES, MAX_POR_DIA, TEMPOS, diaDe, horaDe, noOposto } from './problema.js';
+import { DIAS, LUGARES, MAX_POR_DIA, TEMPOS, diaDe, horaDe, lugaresEmEspacos, noOposto } from './problema.js';
+import { semLugar } from './espacos.js';
 
 const SABADO = 5;
 const MINUSCULOS = DIAS.map((d) => d.toLowerCase());
@@ -57,6 +58,29 @@ function motivoEm({ turmas, professores, livre }, grelha, turma, lugar, { porTir
   return outra >= 0 ? `${professores[p].nome} já tem aula com ${turmas[outra].designacao} (${nomeDoLugar(lugar)}).` : '';
 }
 
+/** As turmas que estão neste espaço da escola a esta hora. */
+const turmasNoEspaco = ({ turmas }, grelha, espaco, hora) => turmas.flatMap((t, i) => (
+  [hora % LUGARES, LUGARES + (hora % LUGARES)].some((l) => em(grelha[i], l) >= 0 && t.disciplinas[grelha[i][l]].espaco === espaco && horaDe(t, l) === hora
+    && lugaresEmEspacos(t, grelha[i]).some((x) => x.espaco === espaco && x.lugar === l)) ? [i] : []));
+
+/**
+ * A mudança deixa turmas a mais num espaço da escola (RF132)? Diz qual, ou vazio. Vê a semana toda da turma: quando só parte
+ * dos tempos é no espaço, mudar uma aula pode mudar quais são. O que já estava a mais antes da mudança não a impede.
+ * @param {number} destino  o lugar da turma para onde vai a aula, ou -1
+ */
+function espacoCheio(problema, antes, nova, turma, destino) {
+  const { espacos = [], turmas } = problema;
+  if (!espacos.length) return '';
+  for (const { espaco, lugar } of lugaresEmEspacos(turmas[turma], nova[turma])) {
+    const hora = horaDe(turmas[turma], lugar);
+    const quem = turmasNoEspaco(problema, nova, espaco, hora);
+    if (quem.length > espacos[espaco].capacidade && quem.length > turmasNoEspaco(problema, antes, espaco, hora).length) {
+      return semLugar(problema, { espaco, hora: lugar === destino ? null : hora, turmas: quem.filter((i) => i !== turma) });
+    }
+  }
+  return '';
+}
+
 /**
  * As trocas que levam a aula de um lugar para o outro. Na semana de um professor, se ele já tem no destino uma aula de
  * outra turma, as duas turmas trocam ao mesmo tempo.
@@ -106,6 +130,10 @@ export function experimentar(problema, grelha, mudanca) {
       const motivo = motivoEm(problema, nova, turma, lugar);
       if (motivo) return recusar(motivo);
     }
+  }
+  for (const { turma } of trocas) {
+    const motivo = espacoCheio(problema, grelha, nova, turma, turma === t0 ? para : -1);
+    if (motivo) return recusar(motivo);
   }
   return recusar('');
 }
@@ -169,7 +197,7 @@ function melhorDe(problema, grelha, turma, maneiras) {
     const nova = grelha.slice();
     nova[turma] = grelha[turma].slice();
     for (const [lugar, k] of passos) nova[turma][lugar] = k;
-    const porque = passos.map(([lugar]) => motivoEm(problema, nova, turma, lugar)).find(Boolean);
+    const porque = passos.map(([lugar]) => motivoEm(problema, nova, turma, lugar)).find(Boolean) || espacoCheio(problema, grelha, nova, turma, passos[0][0]);
     if (porque) { motivo = motivo || porque; continue; }
     const pontos = 100 * porAcertar(problema, nova, turma).length
       + 10 * problema.turmas[turma].disciplinas.reduce((n, _, k) => n + sozinhos(nova[turma], k), 0) + custo;

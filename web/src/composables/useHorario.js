@@ -5,6 +5,7 @@ import {
 } from '@/dominio/horario/problema.js';
 import { causasDasTrancadas } from '@/dominio/horario/trancadas.js';
 import { choques, experimentar, nomeDoLugar, porAcertar, porNoOposto, tirarDoOposto } from '@/dominio/horario/mover.js';
+import { frasesDosCheios } from '@/dominio/horario/espacos.js';
 
 /** Os dias em que cada pessoa não pode: os de todas as fichas com o mesmo nome, no id da primeira (como em montarProblema). */
 function diasDasPessoas(professores) {
@@ -57,6 +58,8 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const acertar = computed(() => (grelha.value && mudancas.value.length ? problema.value.turmas.flatMap((_, t) => porAcertar(problema.value, grelha.value, t)) : []));
   /** Os professores em duas turmas à mesma hora: só num horário gravado antes, porque o gerador e as mudanças não o deixam. */
   const emChoque = computed(() => (avaliacao.value?.choques ? choques(problema.value, grelha.value) : []));
+  /** Os espaços da escola com turmas a mais (RF132): só num horário feito antes de os registar. */
+  const espacosCheios = computed(() => (avaliacao.value?.espacosCheios ? frasesDosCheios(problema.value, grelha.value) : []));
   const semFixas = () => problema.value.turmas.map(() => Array(LUGARES_TODOS).fill(0));
   /** O que não pode sair do lugar ao gerar: as turmas trancadas, as aulas fixas e as que a direcção pôs no período oposto, mesmo já gravadas. */
   const presas = () => problema.value.turmas.map((t, i) => Array.from({ length: LUGARES_TODOS },
@@ -155,7 +158,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
       const r = await fn();
       if (minha !== ronda) return;
       if (r) { porGravar.value = true; regrasNovas.value = false; aviso.value = r; parado.value = aAcabar.value; } else {
-        causas.value = ['Não foi encontrado um horário que cumpra todas as regras. Tente gerar outra vez, solte aulas fixas, destranque turmas, dê mais dias a um professor ou mude as regras das disciplinas.'];
+        causas.value = ['Não foi encontrado um horário que cumpra todas as regras. Tente gerar outra vez, solte aulas fixas, destranque turmas, dê mais dias a um professor ou mude as regras das disciplinas ou os espaços da escola.'];
       }
     } catch (e) {
       if (e?.name !== 'AbortError' && minha === ronda) causas.value = [e.message];
@@ -360,6 +363,20 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     return undefined;
   }
 
+  /**
+   * Os espaços da escola que a API gravou (RF132). O horário à vista fica como está: se não os respeitar, a página diz onde e
+   * pede para gerar de novo. As outras propostas saem, porque foram feitas sem contar com eles.
+   * @param {object[]} novos  como em GET /horario
+   */
+  function mudarEspacos(novos) {
+    dados.value = { ...dados.value, espacos: novos };
+    causas.value = [];
+    if (!grelha.value) return problema.value.turmas.length ? gerar() : undefined;
+    propostas.value = [];
+    escolhida.value = -1;
+    return undefined;
+  }
+
   /** O corpo de PUT /horario com o horário actual. */
   const corpo = () => ({
     anoLectivo: dados.value.anoLectivo.id, aulasAoSabado: aulasAoSabado.value,
@@ -369,6 +386,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, defeito, avaliacao, propostas, escolhida, fixas, nFixas, nTrancadas, aGerar, avanco, aAcabar, parado, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque, regrasNovas,
-    carregar, verGravado, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, mudaTrancada, trancar, destrancarTodas, acabar, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, mudarRegras, corpo };
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, defeito, avaliacao, propostas, escolhida, fixas, nFixas, nTrancadas, aGerar, avanco, aAcabar, parado, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque, espacosCheios, regrasNovas,
+    carregar, verGravado, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, mudaTrancada, trancar, destrancarTodas, acabar, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, mudarRegras, mudarEspacos, corpo };
 }

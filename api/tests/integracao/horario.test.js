@@ -152,6 +152,59 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect(r.status).toBe(404);
   });
 
+  it('os espaços da escola: começam vazios, cada escola regista os seus e a API passa a exigi-los (RF132)', async () => {
+    const pedir = (quem, espacos) => ctx.como(quem).put('/horario/espacos').send({ espacos });
+    const ler = async (quem = A.director) => (await ctx.como(quem).get('/horario')).body;
+    expect((await ler()).espacos).toEqual([]);
+    const velho = corpo();
+    await ctx.como(A.director).put('/horario').send(velho);
+    const gravadas = (await ler()).horarios;
+
+    // Um espaço com todas as disciplinas da turma: as turmas do mesmo turno passam a não caber ao mesmo tempo
+    const todas = [...new Map(dados.turmas.flatMap((t) => t.disciplinas).map((d) => [d.id, d])).values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+    const r = await pedir(A.subAdministrativo, [{ nome: ' Campo ', capacidade: 1, disciplinas: todas.map((d) => ({ id: d.id })) }]);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.espacos).toEqual([{ id: expect.any(String), nome: 'Campo', capacidade: 1, disciplinas: expect.any(Array) }]);
+    expect(r.body.espacos[0].disciplinas).toHaveLength(todas.length);
+    const lido = await ler();
+    expect([lido.espacos, lido.horarios]).toEqual([r.body.espacos, gravadas]); // as aulas gravadas ficam como estavam
+    for (const x of [await ctx.como(A.director).put('/horario').send(velho), await ctx.como(A.director).post('/horario/publicacao').send({ anoLectivo: dados.anoLectivo.id })]) {
+      expect([x.status, x.body.mensagem]).toEqual([422, expect.stringMatching(/^Campo: .* ficam lá ao mesmo tempo .* só cabe 1 turma/)]);
+    }
+    expect((await ler()).horarios).toEqual(gravadas);
+
+    // A lista nova substitui a antiga; com lugar para todas, volta a gravar-se
+    const [d1, d2] = todas;
+    const r2 = await pedir(A.subPedagogico, [{ nome: 'Campo', capacidade: 20, disciplinas: [{ id: d1.id }] }, { nome: 'Laboratório', capacidade: 20, disciplinas: [{ id: d2.id, tempos: 2 }] }]);
+    expect(r2.body.espacos.map((e) => [e.nome, e.capacidade, e.disciplinas])).toEqual([['Campo', 20, [{ id: d1.id, nome: d1.nome, tempos: null }]], ['Laboratório', 20, [{ id: d2.id, nome: d2.nome, tempos: 2 }]]]);
+    expect((await ctx.como(A.director).put('/horario').send(velho)).status).toBe(200);
+    const reg = await ctx.um(`SELECT antes, depois FROM auditoria WHERE accao = 'gravar_espacos_horario' ORDER BY criado_em DESC LIMIT 1`);
+    expect(reg.antes.espacos.map((e) => [e.nome, e.turmas, e.disciplinas.length])).toEqual([['Campo', 1, todas.length]]);
+    expect(reg.depois.espacos[1]).toEqual({ nome: 'Laboratório', turmas: 20, disciplinas: [{ disciplina: d2.nome, tempos: 2 }] });
+
+    // O que se recusa, sem mudar o que lá está
+    const so = (extra) => [{ nome: 'X', capacidade: 1, disciplinas: [], ...extra }];
+    for (const [espacos, estado, mensagem] of [
+      [[...so({ nome: 'Campo' }), ...so({ nome: 'CAMPO ' })], 422, /dois espaços com o nome CAMPO/],
+      [[...so({ disciplinas: [{ id: d1.id }] }), ...so({ nome: 'Y', disciplinas: [{ id: d1.id }] })], 422, /está em dois espaços/],
+      [so({ disciplinas: [{ id: dados.anoLectivo.id }] }), 404, /Disciplina/],
+      [so({ capacidade: 0 }), 400, /./], [so({ nome: '  ' }), 400, /./], [so({ disciplinas: [{ id: d1.id, tempos: 0 }] }), 400, /./],
+    ]) {
+      const x = await pedir(A.director, espacos);
+      expect([x.status, x.body.mensagem]).toEqual([estado, expect.stringMatching(mensagem)]);
+    }
+    expect((await ler()).espacos).toEqual(r2.body.espacos);
+
+    // Cada escola só vê e muda os seus
+    expect((await ler(B.director)).espacos).toEqual([]);
+    expect((await pedir(B.director, so({ disciplinas: [{ id: d1.id }] }))).status).toBe(404);
+    expect((await pedir(B.director, so())).status).toBe(200);
+    expect((await ler()).espacos).toEqual(r2.body.espacos);
+    await pedir(B.director, []);
+    expect((await pedir(A.director, [])).body).toEqual({ espacos: [] });
+    expect(Number((await ctx.um('SELECT count(*) AS n FROM espacos_disciplinas')).n)).toBe(0);
+  });
+
   it('as regras das disciplinas: vêm preenchidas, cada escola muda as suas e a API passa a exigi-las (RF131)', async () => {
     const pedir = (quem, disciplinas) => ctx.como(quem).put('/horario/regras-disciplinas').send({ disciplinas });
     const ler = async (quem = A.director) => new Map((await ctx.como(quem).get('/horario')).body.turmas.flatMap((t) => t.disciplinas).map((d) => [d.nome, d]));
