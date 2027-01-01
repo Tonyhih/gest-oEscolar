@@ -80,7 +80,7 @@ describe('FolhasHorario', () => {
     expect(nTurma).not.toContain('·Laboratório');
     expect((await pdf([ana])).match(/·Laboratório/g)).toHaveLength(5);
     const apertada = { ...ana, blocos: ana.blocos.map((b) => ({ ...b, linhas: b.linhas.map((l) => l.map((c) => c && { ...c, linha1: longa.nome, espaco: 'Laboratório de Ciências' })) })) };
-    expect(await pdf([apertada])).toMatch(/TécnicasePráticas.*·LaboratóriodeCiências/);
+    expect(await pdf([apertada])).toMatch(/Técnicas[^·]{0,20}·LaboratóriodeCiências/);
   });
 
   it('o PDF tem uma página por folha, mesmo com três turnos', async () => {

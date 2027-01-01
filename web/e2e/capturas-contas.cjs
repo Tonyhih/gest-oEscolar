@@ -43,6 +43,34 @@ async function registar(p, lista) {
   return c;
 }
 
+
+/** Passa o cursor por todas as aulas da tabela e conta as que se tapam ou saem dela. */
+async function varrer(p, caixa, nome) {
+  await p.addStyleTag({ content: '*, *::before { transition: none !important; }' });
+  const n = await p.locator(`${caixa} td[data-lupa]`).count();
+  let mas = 0, pior = ['', 0], cortadas = 0, antes = null, mudou = 0, cresce = [9, 0];
+  for (let i = 0; i < n; i += 1) {
+    const td = p.locator(`${caixa} td[data-lupa]`).nth(i);
+    await td.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const r = await td.boundingBox();
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    const m = await p.evaluate(([c, k]) => {
+      const raiz = document.querySelector(c), tds = [...raiz.querySelectorAll('td[data-lupa]')], q = raiz.querySelector('table').getBoundingClientRect();
+      const de = (t) => t.querySelector(':scope > .aula') ?? (t.closest('.com-lupa') ? t.querySelector('.celula') : null) ?? t;
+      const todas = [...raiz.querySelectorAll('td')].filter((t) => t.children.length || t.matches('[data-lupa]')).map((t) => [t, de(t).getBoundingClientRect()]);
+      const a = de(tds[k]).getBoundingClientRect(), d = de(tds[k]);
+      let area = 0, quantas = 0;
+      todas.forEach(([t, x], i) => todas.slice(i + 1).forEach(([, y]) => { const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top); if (w > 0.5 && h > 0.5) { quantas += 1; area = Math.max(area, w * h); } }));
+      const tr = tds[k].getBoundingClientRect(), base = tds[k].matches('[style*="escala"]') && !tds[k].querySelector(':scope > .aula') ? null : tr;
+      return { quantas, area, texto: d.innerText.replace(/\n/g, ' / '), corta: d.scrollHeight > d.clientHeight + 1 || [...d.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1), altura: q.height, cresce: base ? [a.width / base.width, a.height / base.height] : [1, 1] };
+    }, [caixa, i]);
+    if (m.quantas) { mas += 1; if (m.area > pior[1]) pior = [m.texto, Math.round(m.area)]; }
+    if (m.corta) cortadas += 1;
+    if (antes !== null && Math.abs(antes - m.altura) > 0.6) mudou += 1; antes = m.altura; cresce = [Math.min(cresce[0], m.cresce[0]), Math.max(cresce[1], m.cresce[1])].map((x) => Number(x.toFixed(2)));
+  }
+  console.log('VARRER', nome, 'aulas', n, 'com células tapadas', mas, 'pior', JSON.stringify(pior), 'textos cortados', cortadas, 'tabela mudou', mudou, 'largura min / altura max', JSON.stringify(cresce));
+  await p.mouse.move(2, 2);
+}
 const LISTA = [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['Física', 2], ['Química'], ['Biologia']]], ['Sala de Informática', 1, [['Informática Aplicada']]]];
 (async () => {
   const { FolhasHorario, HorasTempos, RegrasHorario } = await import('../../api/src/dominio/horario/index.js');
@@ -55,6 +83,22 @@ const LISTA = [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['F�
   await p.locator('[data-gerar]').click(); await p.waitForTimeout(100); await pronto(p); await p.waitForTimeout(5000);
   console.log('CAUSAS', await p.locator('[data-causas]').count());
   await p.locator('[data-gravar]').click(); await p.locator('[data-publicar]:not([disabled])').waitFor();
+  for (const largura of [1280, 1920, 1024, 800]) {
+    await p.setViewportSize({ width: largura, height: 1000 }); await p.waitForTimeout(300);
+    const vistas = await p.locator('#h-vista option').evaluateAll((l) => l.map((o) => [o.value, o.textContent.trim()]));
+    for (const [v, t] of vistas) {
+      if (largura !== 1280 && !['t0', 't1'].includes(v) && !/Professor 2$/.test(t)) continue;
+      await p.locator('#h-vista').selectOption(v); await p.waitForTimeout(250);
+      await varrer(p, '.quadro', `horário ${largura} ${t}`);
+    }
+  }
+  await p.setViewportSize({ width: 1280, height: 1000 });
+  for (const [v, nome, alvo] of [['t0', 'cursor-7a', 'Educação Visual'], ['t1', 'cursor-10a', 'Documentação'], ['t1', 'cursor-espaco', 'Informática'], ['t0', 'cursor-ponta', 'Química']]) {
+    await p.locator('#h-vista').selectOption(v); await p.waitForTimeout(250);
+    await p.locator(`.quadro button.aula[title*="${alvo}"]`).first().hover(); await p.waitForTimeout(400);
+    deitar(`${nome}.png`, await p.locator('.quadro').screenshot()); await p.mouse.move(2, 2); await p.waitForTimeout(300);
+  }
+  await p.locator('#h-vista').selectOption('t0'); await p.waitForTimeout(300); deitar('sem-cursor.png', await p.locator('.quadro').screenshot());
   const { corpo, espacos } = p;
   await b.close();
 
@@ -101,6 +145,11 @@ const LISTA = [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['F�
       console.log('LARGURA', perfil, quem, await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
       if (quem === 'pc') await q.mouse.move(2, 2);
       deitar(`${perfil}-${quem}.jpg`, await q.screenshot({ type: 'jpeg', quality: 84, fullPage: quem !== 'pc' ? false : true }));
+      if (quem === 'pc') {
+        await q.locator('[data-semana] td.cheia', { hasText: 'Laboratório' }).first().hover(); await q.waitForTimeout(400);
+        deitar(`${perfil}-cursor.png`, await q.locator('[data-semana]').screenshot()); await q.mouse.move(2, 2);
+        for (const w of [1280, 800, 1920]) { await q.setViewportSize({ width: w, height: 1000 }); await q.waitForTimeout(300); await varrer(q, '[data-semana]', `conta ${perfil} ${w}`); }
+      }
       if (quem === 'pc') { await q.setViewportSize({ width: 800, height: 1000 }); await q.waitForTimeout(300); console.log('LARGURA', perfil, 'tablet', await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)); deitar(`${perfil}-tablet.jpg`, await q.screenshot({ type: 'jpeg', quality: 80 })); }
       await ctx.close();
     }
