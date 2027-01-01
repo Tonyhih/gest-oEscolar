@@ -25,7 +25,7 @@ class CasoDeUsoHorario {
     const plano = turmas.length ? await consultas.plano(turmas.map((t) => t.id)) : [];
     const porTurma = new Map(turmas.map((t) => [t.id, []]));
     const ciclos = new Map(turmas.map((t) => [t.id, t.ciclo]));
-    for (const { turma, ...d } of plano) porTurma.get(turma).push({ ...d, ...RegrasHorario.daDisciplina(d.nome, ciclos.get(turma)) });
+    for (const { turma, horario_fim: fim, ...d } of plano) porTurma.get(turma).push({ ...d, ...RegrasHorario.daDisciplina(d.nome, ciclos.get(turma), fim) });
     return turmas.map((t) => ({ ...t, disciplinas: porTurma.get(t.id) }));
   }
 
@@ -120,6 +120,32 @@ export class GravarHoras extends CasoDeUsoHorario {
       await uow.gravarHorasTempos(u.escolaId, horas);
       eventos.registar(new DadosAlterados(u, { entidade: 'escola', entidadeId: u.escolaId, accao: 'gravar_horas_tempos', antes, depois: horas }));
       return { horas, horasSugeridas: false };
+    });
+  }
+}
+
+/**
+ * Grava o que a escola quer no último tempo do dia, por disciplina (RF131). Vale para o próximo horário que se gerar,
+ * mudar ou gravar: as aulas gravadas e o horário publicado ficam como estão. Escolher a regra de origem apaga a escolha.
+ */
+export class GravarRegrasDisciplinas extends CasoDeUsoHorario {
+  async executar(u, { disciplinas }) {
+    const pedidas = new Map(disciplinas.map((d) => [d.id, d.fimDoDia]));
+    if (pedidas.size !== disciplinas.length) throw regra('Há disciplinas repetidas nas regras do horário.');
+    return this.repositorio.emTransaccao(async (uow, eventos) => {
+      const actuais = await uow.regrasDisciplinas(u.escolaId, [...pedidas.keys()]);
+      if (actuais.length !== pedidas.size) throw naoEncontrado('Disciplina');
+      const mudam = actuais.map(({ id, nome, fim }) => {
+        const { fimDoDia: antes, fimDeOrigem } = RegrasHorario.daDisciplina(nome, undefined, fim);
+        const depois = pedidas.get(id);
+        return { id, nome, antes, depois, fim: depois === fimDeOrigem ? null : depois };
+      }).filter((d) => d.antes !== d.depois);
+      await uow.gravarRegrasDisciplinas(u.escolaId, mudam);
+      const lista = (campo) => mudam.map((d) => ({ disciplina: d.nome, fimDoDia: d[campo] }));
+      eventos.registar(new DadosAlterados(u, {
+        entidade: 'escola', entidadeId: u.escolaId, accao: 'gravar_regras_horario', antes: { disciplinas: lista('antes') }, depois: { disciplinas: lista('depois') },
+      }));
+      return { disciplinas: actuais.map(({ id }) => ({ id, fimDoDia: pedidas.get(id) })) };
     });
   }
 }

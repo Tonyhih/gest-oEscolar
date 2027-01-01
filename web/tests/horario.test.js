@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { resolver } from '@/dominio/horario/resolver.js';
 import { criarGerador, passosPara } from '@/dominio/horario/gerador.js';
 import { causasDasTrancadas } from '@/dominio/horario/trancadas.js';
-import { experimentar, porNoOposto } from '@/dominio/horario/mover.js';
+import { destino, experimentar, porNoOposto } from '@/dominio/horario/mover.js';
 import { PROPOSTAS, aulasMudadas, avaliar, diagnosticar, feitoComRegrasAntigas, grelhaDosHorarios, horariosDaGrelha, montarProblema, semanaDoProfessor, temposPorDia } from '@/dominio/horario/problema.js';
+import { regrasDasTurmas, resumoDasRegras } from '@/dominio/horario/regras.js';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
 // Horário automático (RF119): o gerador, a verificação e o formato que a API aceita (as regras são as da própria API)
@@ -30,7 +31,7 @@ describe('gerador do horário', { timeout: 60000 }, () => {
     const p = montarProblema(dados, { aulasAoSabado: false, indisponivel: {} });
     const g = correr(p);
     const r = avaliar(p, g);
-    expect(r).toMatchObject({ valido: true, choques: 0, matematicaNoFim: 0, maisDeDois: 0, porCumprir: 0 });
+    expect(r).toMatchObject({ valido: true, choques: 0, nuncaNoFim: 0, maisDeDois: 0, porCumprir: 0 });
     expect(r.furos).toBeLessThan(15);
     expect(aceitePelaApi(dados, p, g)).toHaveLength(240);
     // 30 tempos cabem de segunda a sexta: ninguém vem ao sábado, nem as turmas da noite
@@ -87,6 +88,56 @@ describe('gerador do horário', { timeout: 60000 }, () => {
     expect(aulasMudadas(base, g)).toBeLessThan(60);
     // Gerar de novo também respeita as fixas
     expect(correr(p, { base, fixas, semente: 99 })[5][0]).toBe(base[5][0]);
+  });
+});
+
+describe('regras das disciplinas de cada escola (RF131)', { timeout: 60000 }, () => {
+  const comRegras = (regras) => {
+    const d = escola(['manha', 'manha', 'tarde']);
+    for (const t of d.turmas) t.disciplinas = t.disciplinas.map((x) => ({ ...x, ...RegrasHorario.daDisciplina(x.nome, 'primario', regras[x.nome]) }));
+    return d;
+  };
+  /** As disciplinas que acabam algum dia, em todas as turmas. */
+  const noFim = (p, g) => new Set(g.flatMap((x, i) => [0, 1, 2, 3, 4].map((dia) => p.turmas[i].disciplinas[x.slice(dia * 6, dia * 6 + 6).filter((k) => k >= 0).at(-1)]?.nome)));
+
+  it('uma escola que não mudou nada tem as regras de sempre', () => {
+    const [a, b] = [comRegras({}), escola(['manha', 'manha', 'tarde'])].map((d) => montarProblema(d, { aulasAoSabado: false, indisponivel: {} }));
+    expect(correr(a)).toEqual(correr(b));
+  });
+
+  it('o gerador nunca acaba o dia com o que a escola não quer, e a API aceita', () => {
+    const dados = comRegras({ História: 'nunca', Inglês: 'nunca', Matemática: 'livre', Física: 'livre', Química: 'livre' });
+    const p = montarProblema(dados, { aulasAoSabado: false, indisponivel: {} });
+    const vistas = new Set();
+    for (const semente of [1, 2, 3]) {
+      const g = correr(p, { semente });
+      expect(avaliar(p, g)).toMatchObject({ valido: true, nuncaNoFim: 0, isolados: 0 });
+      expect(() => aceitePelaApi(dados, p, g)).not.toThrow();
+      for (const nome of noFim(p, g)) vistas.add(nome);
+    }
+    expect([vistas.has('História'), vistas.has('Inglês')]).toEqual([false, false]);
+    expect(['Matemática', 'Física', 'Química'].some((n) => vistas.has(n))).toBe(true);
+  });
+
+  it('as mesmas regras valem ao arrastar uma aula', () => {
+    const p = montarProblema(comRegras({ História: 'nunca', Matemática: 'livre' }), { aulasAoSabado: false, indisponivel: {} });
+    const [mat, lp, his] = ['Matemática', 'Língua Portuguesa', 'História'].map((n) => p.turmas[0].disciplinas.findIndex((d) => d.nome === n));
+    const g = p.turmas.map(() => Array(66).fill(-1));
+    g[0][0] = his; g[0][1] = mat; g[0][2] = lp;
+    expect(destino(p, g, { turma: 0, de: 1, para: 2 })).toEqual({ estado: 'pode', motivo: '' });
+    expect(destino(p, g, { turma: 0, de: 0, para: 2 })).toEqual({ estado: 'aviso', motivo: 'Turma 0, segunda: História não pode ser a última aula do dia.' });
+  });
+
+  it('a lista da página: uma linha por nome, sem a que só se dá no período oposto', () => {
+    const d = (id, nome, ciclo, escolhido) => ({ id, nome, ...RegrasHorario.daDisciplina(nome, ciclo, escolhido) });
+    const lista = regrasDasTurmas([
+      { disciplinas: [d('m', 'Matemática', 'i_ciclo', 'livre'), d('ef', 'Educação Física', 'i_ciclo'), d('a', 'Ética', 'i_ciclo')] },
+      { disciplinas: [d('m', 'Matemática', 'ii_ciclo', 'livre'), d('m2', 'matemática ', 'ii_ciclo', 'livre'), d('f', 'Física', 'ii_ciclo')] }]);
+    expect(lista.map((r) => [r.nome, r.ids, r.fimDoDia, r.fimDeOrigem])).toEqual([
+      ['Ética', ['a'], 'livre', 'livre'], ['Física', ['f'], 'evitar', 'evitar'], ['Matemática', ['m', 'm2'], 'livre', 'nunca']]);
+    expect(resumoDasRegras(lista)).toBe('Evitar no fim: Física.');
+    expect(resumoDasRegras([])).toBe('Qualquer disciplina pode ficar no fim do dia.');
+    expect(regrasDasTurmas([{ disciplinas: [{ id: 'x', nome: 'História', fimDoDia: 'livre' }] }])).toEqual([]); // uma API de antes
   });
 });
 
@@ -331,7 +382,7 @@ describe('diagnóstico e formatos', () => {
 
   it('diz a causa quando não cabe', () => {
     expect(com({})).toEqual([]);
-    expect(com({ 'p0-0': [1, 2] })[0]).toMatch(/Prof\. Matemática 0 tem 20 tempos no turno da manhã.*só cabem 15.*último tempo/);
+    expect(com({ 'p0-0': [1, 2] })[0]).toMatch(/Prof\. Matemática 0 tem 20 tempos de Matemática no turno da manhã.*só cabem 15.*último tempo/);
     expect(com({ 'p0-0': [1, 2, 3] })[0]).toMatch(/com o máximo de 2 por dia precisa de 3 dias e tem 2/);
     const cheia = escola(['manha']);
     cheia.turmas[0].disciplinas[3].carga = 9;
@@ -343,6 +394,22 @@ describe('diagnóstico e formatos', () => {
       expect(causa).toMatch(/tem 48 tempos .* Reduza a carga horária: o máximo é de 36 tempos, com sábado\.$/);
       expect(causa).not.toContain('Pode ligar');
     }
+  });
+
+  it('com as regras da escola, diz quando não sobra quem acabe o dia e quando um professor não cabe (RF131)', () => {
+    const regras = (quais) => {
+      const d = escola(['manha']);
+      for (const x of d.turmas[0].disciplinas) x.fimDoDia = quais.includes(x.nome) ? 'nunca' : 'livre';
+      return d;
+    };
+    const todas = escola(['manha']).turmas[0].disciplinas.map((x) => x.nome);
+    expect(com({}, regras([]))).toEqual([]);
+    expect(com({}, regras(todas))[0]).toMatch(/^Turma 0 tem aulas em 5 dias, pelo menos, e nenhum tempo de disciplinas que podem ficar no último tempo.*Mude as regras das disciplinas/);
+    // Um professor com duas disciplinas, e só uma nunca no fim: contam as dela
+    const dados = escola(['manha', 'manha', 'manha', 'manha']);
+    for (const t of dados.turmas) for (const x of t.disciplinas) { if (x.nome === 'Física') { x.professor = 'p0-0'; x.carga = 1; } }
+    expect(com({ 'p0-0': [5] }, dados)).toEqual([]);           // 20 de Matemática e 4 de Física em quatro dias: à justa
+    expect(com({ 'p0-0': [4, 5] }, dados)[0]).toMatch(/tem 20 tempos de Matemática no turno da manhã.*só cabem 15, porque não podem ficar no último tempo/);
   });
 
   it('uma disciplina sem professor ou sem carga fica de fora, com o motivo', () => {
@@ -361,7 +428,7 @@ describe('diagnóstico e formatos', () => {
     g[0][0] = 0;                // Matemática sozinha: é a última
     g[0][6] = 4; g[0][7] = 4; g[0][8] = 4;
     g[0][13] = 5;               // furo no 1.º tempo
-    expect(avaliar(p, g)).toMatchObject({ valido: false, choques: 1, indisponiveis: 2, matematicaNoFim: 1, maisDeDois: 1, furosTurma: 1 });
+    expect(avaliar(p, g)).toMatchObject({ valido: false, choques: 1, indisponiveis: 2, nuncaNoFim: 1, maisDeDois: 1, furosTurma: 1 });
   });
 
   it('avaliar conta os tempos sozinhos que se podiam juntar e os dias vazios pelo meio', () => {

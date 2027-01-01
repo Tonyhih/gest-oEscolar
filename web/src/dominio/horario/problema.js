@@ -55,6 +55,9 @@ export function temposPorDia(total, sabado) {
   return porDia;
 }
 
+/** «Física, História e Inglês» */
+export const emLista = (nomes) => (nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0] ?? '');
+
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /**
@@ -117,8 +120,11 @@ export function diagnosticar({ turmas, professores, livre }, grelha = null) {
       const conselho = !t.sabado && total <= LUGARES ? ' Pode ligar as aulas ao sábado.' : ` Reduza a carga horária: o máximo é de ${LUGARES} tempos, com sábado.`;
       causas.push(`${t.designacao} tem ${total} tempos por semana e em ${dias} dias só cabem ${dias * TEMPOS}.${conselho}`);
     }
-    if (total && t.disciplinas.every((d) => d.oposto || d.fimDoDia === 'nunca')) {
-      causas.push(`${t.designacao} só tem Matemática para pôr no horário, e a Matemática não pode ficar no último tempo. Atribua professor às outras disciplinas.`);
+    // Cada dia com aulas acaba numa disciplina que possa ficar no último tempo
+    const noFim = t.disciplinas.reduce((n, d, k) => n + (d.oposto || d.fimDoDia === 'nunca' ? 0 : d.carga - fora(i, k)), 0);
+    const minimo = Math.ceil(total / TEMPOS);
+    if (noFim < minimo) {
+      causas.push(`${t.designacao} tem aulas em ${plural(minimo, 'dia', 'dias')}, pelo menos, e ${noFim ? `só ${plural(noFim, 'tempo', 'tempos')}` : 'nenhum tempo'} de disciplinas que podem ficar no último tempo do dia. Mude as regras das disciplinas ou atribua professor às que faltam.`);
     }
     for (const d of t.disciplinas) {
       const nDias = livre[d.professor].slice(0, d.oposto ? 5 : dias).filter(Boolean).length;
@@ -130,7 +136,8 @@ export function diagnosticar({ turmas, professores, livre }, grelha = null) {
   if (causas.length) return [...new Set(causas)];
   professores.forEach((prof, p) => {
     const turnos = [0, 0, 0], comSabado = [false, false, false];
-    let soMatematica = true;
+    const nunca = [0, 0, 0]; // dos tempos de cada turno, os que não podem ser o último do dia
+    const quais = new Set();
     for (const [i, t] of turmas.entries()) {
       for (const [k, d] of t.disciplinas.entries()) {
         if (d.professor !== p) continue;
@@ -138,20 +145,22 @@ export function diagnosticar({ turmas, professores, livre }, grelha = null) {
         turnos[t.turno] += d.carga - doOposto;
         turnos[turnoOposto(t.turno)] += doOposto;
         if (t.sabado && !d.oposto) comSabado[t.turno] = true;
-        if (d.fimDoDia !== 'nunca' || doOposto) soMatematica = false;
+        if (d.fimDoDia === 'nunca' && !d.oposto) { nunca[t.turno] += d.carga - doOposto; quais.add(d.nome); }
       }
     }
-    const porDia = soMatematica ? TEMPOS - 1 : TEMPOS; // o 6.º tempo é sempre o último da turma
-    const uteis = livre[p].slice(0, SABADO).filter(Boolean).length * porDia;
-    const doSabado = livre[p][SABADO] ? porDia : 0;
-    const nota = soMatematica ? ' (a Matemática não vai ao último tempo)' : '';
-    const cheio = turnos.findIndex((c, k) => c > uteis + (comSabado[k] ? doSabado : 0));
-    const total = turnos.reduce((a, b) => a + b, 0);
-    if (cheio >= 0) {
-      causas.push(`${prof.nome} tem ${turnos[cheio]} tempos no turno da ${NOMES_TURNOS[TURNOS[cheio]].toLowerCase()}, mas nos dias em que pode vir só cabem ${uteis + (comSabado[cheio] ? doSabado : 0)}${nota}.`);
-    } else if (total > uteis * turnos.filter(Boolean).length + (comSabado.some(Boolean) ? doSabado : 0)) {
-      causas.push(`${prof.nome} tem ${total} tempos por semana e não cabem nos dias em que pode vir${nota}.`);
-    }
+    const uteis = livre[p].slice(0, SABADO).filter(Boolean).length;
+    /** Porque é que estes tempos não cabem, com porDia tempos em cada dia; ou nada. */
+    const naoCabe = (contas, porDia, de, nota) => {
+      const cabem = (k) => (uteis + (comSabado[k] && livre[p][SABADO] ? 1 : 0)) * porDia;
+      const cheio = contas.findIndex((c, k) => c > cabem(k));
+      const total = contas.reduce((a, b) => a + b, 0);
+      if (cheio >= 0) return `${prof.nome} tem ${contas[cheio]} tempos${de} no turno da ${NOMES_TURNOS[TURNOS[cheio]].toLowerCase()}, mas nos dias em que pode vir só cabem ${cabem(cheio)}${nota}.`;
+      return total > (uteis * contas.filter(Boolean).length + (comSabado.some(Boolean) && livre[p][SABADO] ? 1 : 0)) * porDia
+        ? `${prof.nome} tem ${total} tempos${de} por semana e não cabem nos dias em que pode vir${nota}.` : '';
+    };
+    // O 6.º tempo é sempre o último da turma: as disciplinas que lá não podem ficar só têm cinco por dia
+    const causa = naoCabe(nunca, TEMPOS - 1, ` de ${emLista([...quais])}`, ', porque não podem ficar no último tempo do dia') || naoCabe(turnos, TEMPOS, '', '');
+    if (causa) causas.push(causa);
   });
   return causas;
 }
@@ -177,10 +186,10 @@ function aoLado(g, l) {
  * diasVazios: dias sem aulas entre o primeiro e o último dia de um professor.
  * vaziosCedo: tempos vazios no fim de um dia de segunda a quinta (os que não ficaram para sexta-feira).
  * foraDoPeriodo: aulas de Educação Física no turno da turma, quando são no período oposto.
- * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, matematicaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
+ * @returns {{ valido: boolean, choques, foraDoPeriodo, indisponiveis, nuncaNoFim, evitarNoFim, maisDeDois, furosTurma, porCumprir, isolados, furos, dias, diasVazios, vaziosCedo, comAulas }}
  */
 export function avaliar({ turmas, professores, livre }, grelha) {
-  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, matematicaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
+  const r = { choques: 0, foraDoPeriodo: 0, indisponiveis: 0, nuncaNoFim: 0, evitarNoFim: 0, maisDeDois: 0, furosTurma: 0, porCumprir: 0, isolados: 0, furos: 0, dias: 0, diasVazios: 0, vaziosCedo: 0, comAulas: 0 };
   const ocupadas = professores.map(() => new Map());
   turmas.forEach((t, i) => {
     const g = grelha[i];
@@ -205,7 +214,7 @@ export function avaliar({ turmas, professores, livre }, grelha) {
       if (!n) continue;
       if (doDia.slice(0, n).includes(-1) || (dia === SABADO && !t.sabado)) r.furosTurma += 1;
       const ultima = t.disciplinas[doDia[n - 1]]?.fimDoDia;
-      if (ultima === 'nunca') r.matematicaNoFim += 1;
+      if (ultima === 'nunca') r.nuncaNoFim += 1;
       if (ultima === 'evitar') r.evitarNoFim += 1;
       doDia.forEach((k, h) => {
         if (k < 0) return;
@@ -227,7 +236,7 @@ export function avaliar({ turmas, professores, livre }, grelha) {
     r.diasVazios += Math.max(...dias) - Math.min(...dias) + 1 - dias.size;
     for (const hs of blocos.values()) r.furos += Math.max(...hs) - Math.min(...hs) + 1 - hs.length;
   }
-  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.matematicaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
+  r.valido = !(r.choques || r.foraDoPeriodo || r.indisponiveis || r.nuncaNoFim || r.maisDeDois || r.furosTurma || r.porCumprir);
   return r;
 }
 

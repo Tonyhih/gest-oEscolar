@@ -24,6 +24,8 @@ export const horario = {
   gravar: (...resto) => api.put('/horario', ...resto),
   /** Grava as horas dos tempos de cada turno. */
   gravarHoras: (...resto) => api.put('/horario/horas', ...resto),
+  /** Grava o que cada disciplina pede ao último tempo do dia: { disciplinas: [{ id, fimDoDia }] }, só as que mudam. */
+  gravarRegras: (...resto) => api.put('/horario/regras-disciplinas', ...resto),
   /** Publica o horário gravado: os professores, os alunos e os encarregados passam a vê-lo. */
   publicar: (...resto) => api.post('/horario/publicacao', ...resto),
   /** Retira o horário publicado. */
@@ -96,6 +98,7 @@ export const CAMINHOS = Object.freeze([["get", "/professores"],
   ["get", "/horario"],
   ["put", "/horario"],
   ["put", "/horario/horas"],
+  ["put", "/horario/regras-disciplinas"],
   ["post", "/horario/publicacao"],
   ["delete", "/horario/publicacao?anoLectivo=:"],
   ["ficheiro", "/horario/pdf"],

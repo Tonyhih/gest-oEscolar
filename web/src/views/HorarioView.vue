@@ -7,7 +7,7 @@ import { turmas as recursoTurmas } from '@/api/recursos/turmas.js';
 import { useAutenticacao } from '@/stores/autenticacao.js';
 import { useAccao, usePedido } from '@/composables/usePedido.js';
 import { useHorario } from '@/composables/useHorario.js';
-import { DIAS, NOMES_TURNOS, TURNOS, comCargaImpar, noOposto, turnoOposto } from '@/dominio/horario/problema.js';
+import { DIAS, NOMES_TURNOS, TURNOS, comCargaImpar, emLista, noOposto, turnoOposto } from '@/dominio/horario/problema.js';
 import { horasDoDia, horasDoTurno } from '@/dominio/horario/horas.js';
 import { dataHora } from '@/util/formatar.js';
 import EstadoPedido from '@/components/EstadoPedido.vue';
@@ -15,6 +15,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import GrelhaHorario from '@/components/GrelhaHorario.vue';
 import HorasTempos from '@/components/HorasTempos.vue';
+import RegrasDisciplinas from '@/components/RegrasDisciplinas.vue';
 import SalasHorario from '@/components/SalasHorario.vue';
 import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
 
@@ -22,7 +23,7 @@ import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
 // distribuição dos professores e da carga horária. Pode comparar propostas, mudar aulas de lugar (RF124), fixá-las, pôr
 // aulas no período oposto (RF127) e dizer em que dias um professor não pode; o resto refaz-se sozinho. Só fica na base de
 // dados com «Gravar horário». Uma turma que esteja boa tranca-se, e gerar de novo só mexe nas outras (RF130). A tabela é o
-// centro da página (RF128): o que se usa de vez em quando está em baixo.
+// centro da página (RF128): o que se usa de vez em quando está em baixo, como as regras das disciplinas (RF131).
 const auth = useAutenticacao();
 const h = useHorario();
 const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
@@ -61,7 +62,7 @@ const estado = computed(() => {
 /** «Física, História e Inglês»: porque é que esta turma tem tempos sozinhos, mesmo num horário bem feito. */
 const impares = computed(() => {
   const nomes = ehProfessor.value ? [] : comCargaImpar(h.problema.value.turmas[indice.value] ?? { disciplinas: [] }).map((d) => d.nome);
-  return nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0] ?? '';
+  return emLista(nomes);
 });
 const podeDistribuir = computed(() => auth.podeVer('distribuicao'));
 const accao = useAccao();
@@ -81,6 +82,10 @@ async function publicar() {
 async function gravarHoras(horas) {
   const r = await accao.correr(() => recursoHorario.gravarHoras(horas, undefined, { fila: false }), 'Horas gravadas.');
   if (r) h.mudarHoras(r);
+}
+async function gravarRegras(disciplinas) {
+  const r = await accao.correr(() => recursoHorario.gravarRegras({ disciplinas }, undefined, { fila: false }), 'Regras gravadas.');
+  if (r) h.mudarRegras(r.disciplinas);
 }
 async function mudarSala({ turma, sala }) {
   const r = await accao.correr(() => recursoTurmas.actualizar(turma, { sala }), 'Sala mudada.');
@@ -172,12 +177,16 @@ onBeforeRouteLeave(() => {
     <p class="small text-danger" :class="{ 'visually-hidden': !h.aviso.value.startsWith('Não dá') }" role="status" aria-live="polite" data-aviso>{{ h.mudancas.value.length ? '' : h.aviso.value }}</p>
     <div v-if="h.causas.value.length" class="alert alert-danger py-2" role="alert" data-causas>
       <strong>Não foi possível fazer o horário com estas condições.</strong>
-      <ul class="mb-0"><li v-for="c in h.causas.value" :key="c">{{ c }}</li></ul>
+      <ul class="mb-0"><li v-for="c in h.causas.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
+      <span v-if="h.causas.value.length > 6">E mais {{ h.causas.value.length - 6 }}.</span>
     </div>
     <div v-else-if="h.emChoque.value.length" class="alert alert-danger py-2" role="alert" data-choques>
       <strong>Há professores em duas turmas à mesma hora.</strong> Carregue em «Gerar de novo».
       <ul class="mb-0"><li v-for="c in h.emChoque.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
       <span v-if="h.emChoque.value.length > 6">E mais {{ h.emChoque.value.length - 6 }}.</span>
+    </div>
+    <div v-else-if="h.regrasNovas.value" class="alert alert-warning py-2" role="alert" data-regras-novas>
+      <strong>As regras das disciplinas mudaram.</strong> {{ h.avaliacao.value.valido ? 'Este horário foi feito com as de antes.' : 'Este horário não as cumpre e já não se pode gravar.' }} Carregue em «Gerar de novo».
     </div>
     <div v-else-if="desactualizado" class="alert alert-warning py-2" role="alert" data-desactualizado>
       A distribuição, a carga horária ou as regras mudaram depois de gravar este horário. Carregue em «Gerar de novo».
@@ -244,6 +253,7 @@ onBeforeRouteLeave(() => {
       </div>
     </details>
     <HorasTempos :horas="h.dados.value.horas" :sugeridas="h.dados.value.horasSugeridas" :ocupado="accao.ocupado.value" @gravar="gravarHoras" />
+    <RegrasDisciplinas :turmas="h.dados.value.turmas" :ocupado="accao.ocupado.value || h.aGerar.value" @gravar="gravarRegras" />
     <!-- Fica sempre na página: se saísse ao mudar uma aula, a página encolhia e a tabela saltava no fim do ecrã -->
     <SubstituicoesHorario v-if="h.grelha.value" :por-gravar="h.porGravar.value" :problema="h.problema.value" :grelha="h.grelha.value" :horas="horasPorTurno" />
     <details class="card mb-3" data-opcoes>

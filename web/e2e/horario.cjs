@@ -2,6 +2,7 @@
 //  1. Rato (Chromium): arrastar troca duas aulas; num lugar que choca com outra turma, fica como estava; grava-se e continua lá.
 //  2. Dedo (Chromium, toques verdadeiros pelo protocolo do browser): um toque demorado arrasta; deslizar logo só mexe a página.
 //  3. iPhone (WebKit, 390 px): tocar na aula e depois no lugar novo.
+//  4. As regras das disciplinas (RF131): mudar uma, gerar de novo, gravar, e continuar lá depois de reabrir.
 // Uso: npm run build && npm run preview, a API em memória (npm run dev:memoria), e node e2e/horario.cjs
 const { chromium, webkit } = require('playwright');
 
@@ -178,6 +179,39 @@ async function comRato(browser) {
   await p.locator('[data-gravar]').click(); // destrancada, para os testes seguintes
   await p.locator('[data-publicar]:not([disabled])').waitFor();
   ok('horário: uma turma trancada não muda ao gerar de novo e continua trancada depois de gravar');
+
+  // As regras das disciplinas (RF131): a que acaba a segunda-feira passa a «nunca no fim»
+  const regra = (disciplina) => p.locator('[data-regras]').getByLabel(disciplina, { exact: true });
+  const ultimasDoDia = () => p.evaluate(() => {
+    const fim = {};
+    for (const b of document.querySelectorAll('button.aula[data-lugar]:not(.mais):not(.vazia)')) {
+      const l = Number(b.dataset.lugar);
+      if (l < 36 && !(fim[Math.floor(l / 6)]?.l > l)) fim[Math.floor(l / 6)] = { l, nome: b.querySelector('strong').textContent };
+    }
+    return Object.values(fim).map((x) => x.nome);
+  });
+  const nomeInteiro = await p.evaluate(() => [...document.querySelectorAll('button.aula[data-lugar]:not(.mais):not(.vazia)')].map((b) => [Number(b.dataset.lugar), b.title]).filter(([l]) => l < 6).sort((a, b) => b[0] - a[0])[0][1]);
+  await p.locator('[data-regras] summary').click();
+  const disciplina = (await p.locator('[data-regras] label').allTextContents()).filter((n) => nomeInteiro.includes(n)).sort((x, y) => y.length - x.length)[0];
+  exigir(disciplina, `A última aula de segunda («${nomeInteiro}») não está nas regras`);
+  const curto = (await ultimasDoDia())[0];
+  await regra(disciplina).selectOption('nunca');
+  await p.locator('[data-gravar-regras]').click();
+  await p.locator('[data-regras-novas]').waitFor();
+  await p.locator('[data-gerar]').click();
+  await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
+  exigir(!(await p.locator('[data-causas]').count()), 'Com a regra nova não há horário');
+  exigir(!(await ultimasDoDia()).includes(curto), `${disciplina} ainda acaba um dia`);
+  await p.locator('[data-gravar]').click();
+  await p.locator('[data-publicar]:not([disabled])').waitFor();
+  await p.reload();
+  await abrir(p);
+  await p.locator('[data-regras] summary').click();
+  exigir((await regra(disciplina).inputValue()) === 'nunca', 'A regra não ficou gravada');
+  await p.locator('[data-repor-regras]').click();
+  await p.locator('[data-gravar-regras]').click(); // como estava, para os testes seguintes
+  await p.locator('[data-regras-novas]').waitFor();
+  ok('horário: uma regra de uma disciplina muda, o gerador cumpre-a, grava-se e continua lá');
   await ctx.close();
   ok(`horário, rato: arrastar troca, grava e continua lá; num lugar que choca, fica como estava e diz porquê`);
 }
@@ -239,6 +273,8 @@ async function noIphone(browser) {
   const salto = (await p.locator('.grelha-horario').boundingBox()).y - (await p.evaluate(() => window.topoAoTocar));
   exigir(Math.abs(salto) < 3, `No iPhone, a tabela saltou ${Math.round(salto)} px`);
   exigir((await nome(p, para)) === a && (await nome(p, de)) === b, 'No iPhone, tocar em duas aulas não as trocou');
+  await p.locator('[data-regras] summary').tap();
+  await p.locator('[data-regras] select').first().waitFor();
   exigir((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'A página ficou mais larga do que o ecrã');
   await p.locator('[data-anular]').tap();
   exigir((await nome(p, de)) === a, '«Anular» não voltou atrás');

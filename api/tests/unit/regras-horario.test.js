@@ -17,6 +17,17 @@ describe('RegrasHorario', () => {
     expect(RegrasHorario.daDisciplina('Educação Física').extremos).toBe(true);
   });
 
+  it('o que a escola escolheu para o fim do dia vale mais do que o nome, para a mais e para a menos (RF131)', () => {
+    expect(RegrasHorario.daDisciplina('História', 'i_ciclo', 'nunca')).toEqual({ fimDoDia: 'nunca', fimDeOrigem: 'livre', extremos: false, oposto: false });
+    expect(RegrasHorario.daDisciplina('Matemática', 'i_ciclo', 'livre')).toMatchObject({ fimDoDia: 'livre', fimDeOrigem: 'nunca' });
+    expect(RegrasHorario.daDisciplina('Matemática', 'i_ciclo', null).fimDoDia).toBe('nunca');
+    const com = (mat, lp) => ({ turmas: [turma({ disciplinas: turma().disciplinas.map((d) => ({ ...d, fimDoDia: { mat, lp }[d.id] })) })] });
+    const matNoFim = horario([L(1, 2), L(2, 2)], [L(1, 1), L(2, 1)]);
+    expect(validar([matNoFim], com('livre', 'livre'))).not.toThrow();
+    expect(validar([matNoFim], com('evitar', 'livre'))).not.toThrow();
+    expect(validar([BOM], com('livre', 'nunca'))).toThrow(/Língua Portuguesa não pode ficar no último tempo/);
+  });
+
   it('um horário certo devolve as aulas com o professor da distribuição; a disciplina sem professor fica de fora', () => {
     const aulas = validar([BOM])();
     expect(aulas).toHaveLength(4);

@@ -3,6 +3,8 @@ import { regra } from '../partilhado/erros.js';
 export const TEMPOS_POR_DIA = 6;
 export const MAX_POR_DIA = 2;
 export const SABADO = 6;
+/** O que uma escola pode escolher para o último tempo do dia, por disciplina (RF131). */
+export const FIM_DO_DIA = Object.freeze(['nunca', 'evitar', 'livre']);
 const LUGARES = 36;
 const DIAS = ['', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
@@ -20,15 +22,19 @@ export class RegrasHorario {
   /**
    * O que a disciplina pede ao horário, pelo nome: a Matemática nunca acaba o dia da turma, a Física e a Química só se
    * não houver alternativa; a Educação Física fica melhor no princípio ou no fim. No I e no II Ciclo, a Educação Física
-   * dá-se no período oposto ao da turma; no ensino primário, no mesmo período (RF126).
+   * dá-se no período oposto ao da turma; no ensino primário, no mesmo período (RF126). No fim do dia, o que a escola
+   * escolheu vale mais do que o nome (RF131).
    * @param {string} [ciclo]  o da classe: 'primario', 'i_ciclo' ou 'ii_ciclo'
-   * @returns {{ fimDoDia: 'nunca'|'evitar'|'livre', extremos: boolean, oposto: boolean }}
+   * @param {'nunca'|'evitar'|'livre'|null} [escolhido]  o que a escola escolheu para o fim do dia; vazio: a regra de origem
+   * @returns {{ fimDoDia: 'nunca'|'evitar'|'livre', fimDeOrigem: 'nunca'|'evitar'|'livre', extremos: boolean, oposto: boolean }}
    */
-  static daDisciplina(nome, ciclo = 'primario') {
+  static daDisciplina(nome, ciclo = 'primario', escolhido = null) {
     const n = semAcentos(nome);
     const fisica = /^educacao fisica\b/.test(n);
+    const fimDeOrigem = /^matematica\b/.test(n) ? 'nunca' : /^(fisica|quimica|fisico-quimica)\b/.test(n) ? 'evitar' : 'livre';
     return {
-      fimDoDia: /^matematica\b/.test(n) ? 'nunca' : /^(fisica|quimica|fisico-quimica)\b/.test(n) ? 'evitar' : 'livre',
+      fimDoDia: escolhido ?? fimDeOrigem,
+      fimDeOrigem,
       extremos: fisica,
       oposto: fisica && ciclo !== 'primario',
     };
@@ -61,7 +67,7 @@ export class RegrasHorario {
 
   /**
    * Confirma o horário de todas as turmas e devolve as aulas a gravar.
-   * @param {{ turmas: { id, designacao, turno, disciplinas: { id, nome, carga, professor, oposto? }[] }[],
+   * @param {{ turmas: { id, designacao, turno, disciplinas: { id, nome, carga, professor, oposto?, fimDoDia? }[] }[],
    *   horarios: { turma: string, disciplinas: { disciplina: string, lugares: number[] }[] }[],
    *   indisponiveis: Map<string, Set<number>>, aulasAoSabado: boolean,
    *   professores?: { id: string, nome: string }[] }} dados  professores: para juntar as fichas com o mesmo nome
@@ -115,13 +121,13 @@ export class RegrasHorario {
         }
         if (oposto && dia === SABADO) throw regra(`${t.designacao}: ao sábado não há aulas no período oposto.`);
         if (dia === SABADO && !RegrasHorario.temSabado(t.turno, aulasAoSabado)) throw regra(`${t.designacao}: esta turma não tem aulas ao sábado.`);
-        return { dia, oposto, tempo: RegrasHorario.tempoDoLugar(lugar), disciplina: d.id, professor: d.professor, nome: d.nome };
+        return { dia, oposto, tempo: RegrasHorario.tempoDoLugar(lugar), disciplina: d.id, professor: d.professor, nome: d.nome, fimDoDia: d.fimDoDia ?? RegrasHorario.daDisciplina(d.nome).fimDoDia };
       });
     });
   }
 
-  /** Em cada dia: uma aula por tempo, sem furos, no máximo dois tempos por disciplina e a Matemática nunca no fim. No período
-   *  oposto, as aulas podem estar em qualquer tempo: a turma vem só para elas. */
+  /** Em cada dia: uma aula por tempo, sem furos, no máximo dois tempos por disciplina, e no fim nenhuma das que a escola lá não
+   *  quer (de origem, a Matemática). No período oposto, as aulas podem estar em qualquer tempo: a turma vem só para elas. */
   static #exigirDiasValidos(t, aulas) {
     for (let dia = 1; dia <= SABADO; dia += 1) {
       const doDia = aulas.filter((a) => a.dia === dia && !a.oposto).sort((a, b) => a.tempo - b.tempo);
@@ -139,7 +145,7 @@ export class RegrasHorario {
         porDisciplina.set(a.disciplina, n);
       });
       const ultima = doDia.at(-1);
-      if (ultima && RegrasHorario.daDisciplina(ultima.nome).fimDoDia === 'nunca') throw regra(`${onde}: ${ultima.nome} não pode ficar no último tempo.`);
+      if (ultima?.fimDoDia === 'nunca') throw regra(`${onde}: ${ultima.nome} não pode ficar no último tempo.`);
     }
   }
 }
