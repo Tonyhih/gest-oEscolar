@@ -116,6 +116,30 @@ export class ConsultasHorario {
       WHERE d.escola_id = $1 AND d.id = x.id`, [escolaId, regras.map((r) => r.id), regras.map((r) => r.fim)]);
   }
 
+  /** Os espaços da escola (RF132), com as disciplinas que os usam. tempos: por semana, ou null se forem todos. */
+  espacos(escolaId) {
+    return this.#q(`
+      SELECT e.id, e.nome, e.capacidade::int AS capacidade,
+             coalesce(json_agg(json_build_object('id', d.id, 'nome', d.nome, 'tempos', x.tempos) ORDER BY d.nome, d.id) FILTER (WHERE d.id IS NOT NULL), '[]') AS disciplinas
+      FROM espacos e LEFT JOIN espacos_disciplinas x ON x.escola_id = e.escola_id AND x.espaco_id = e.id LEFT JOIN disciplinas d ON d.id = x.disciplina_id
+      WHERE e.escola_id = $1 GROUP BY e.id ORDER BY e.nome`, [escolaId]);
+  }
+
+  /**
+   * Troca todos os espaços da escola (só numa transacção).
+   * @param {{ nome: string, capacidade: number, disciplinas: { id: string, tempos: number|null }[] }[]} espacos
+   */
+  async substituirEspacos(escolaId, espacos) {
+    await this.#q('DELETE FROM espacos WHERE escola_id = $1', [escolaId]); // as ligações às disciplinas vão com eles
+    for (const { nome, capacidade, disciplinas } of espacos) {
+      const [{ id }] = await this.#q('INSERT INTO espacos (escola_id, nome, capacidade) VALUES ($1, $2, $3) RETURNING id', [escolaId, nome, capacidade]);
+      if (disciplinas.length) {
+        await this.#q(`INSERT INTO espacos_disciplinas (escola_id, espaco_id, disciplina_id, tempos)
+                       SELECT $1, $2, * FROM unnest($3::uuid[], $4::smallint[])`, [escolaId, id, disciplinas.map((d) => d.id), disciplinas.map((d) => d.tempos)]);
+      }
+    }
+  }
+
   gravarSabado(escolaId, sim) {
     return this.#q('UPDATE escolas SET aulas_ao_sabado = $2 WHERE id = $1', [escolaId, sim]);
   }

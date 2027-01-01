@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RegrasHorario } from '../../src/dominio/horario/index.js';
+import { EspacosHorario, RegrasHorario } from '../../src/dominio/horario/index.js';
 
 const L = RegrasHorario.lugar;
 const turma = (extra = {}) => ({ id: 't1', designacao: '7.ª A', turno: 'manha', disciplinas: [
@@ -87,6 +87,35 @@ describe('RegrasHorario', () => {
     const t = turma({ disciplinas: [{ id: 'lp', nome: 'Língua Portuguesa', carga: 3, professor: 'p2' }] });
     const h = { turma: 't1', disciplinas: [{ disciplina: 'lp', lugares: [0, 1, 2] }] };
     expect(validar([h], { turmas: [t] })).toThrow(/mais de 2 tempos/);
+  });
+
+  describe('espaços da escola (RF132)', () => {
+    const outra = (turno = 'manha') => turma({ id: 't2', designacao: '7.ª B', turno, disciplinas: turma().disciplinas.map((d) => ({ ...d, professor: d.professor && `${d.professor}b` })) });
+    const B = { ...BOM, turma: 't2' };
+    const sala = (capacidade, tempos = null) => [{ nome: 'Sala de Informática', capacidade, disciplinas: [{ id: 'lp', tempos }] }];
+
+    it('nunca mais turmas do que as que lá cabem, e diz qual é o espaço, quem e quando', () => {
+      const turmas = [turma(), outra()];
+      expect(validar([BOM, B], { turmas })).not.toThrow();
+      expect(validar([BOM, B], { turmas, espacos: sala(2) })).not.toThrow();
+      expect(validar([BOM, B], { turmas, espacos: sala(1) }))
+        .toThrow('Sala de Informática: 7.ª A e 7.ª B ficam lá ao mesmo tempo (segunda, 2.º tempo da manhã) e só cabe 1 turma.');
+      expect(validar([BOM, B], { turmas: [turma(), outra('tarde')], espacos: sala(1) })).not.toThrow();
+    });
+
+    it('duas disciplinas do mesmo espaço contam juntas', () => {
+      const trocada = horario([L(1, 1), L(3, 1)], [L(1, 2), L(3, 2)], 't2');
+      const espacos = [{ nome: 'Laboratório', capacidade: 1, disciplinas: [{ id: 'lp' }, { id: 'mat' }] }];
+      expect(validar([BOM, trocada], { turmas: [turma(), outra()], espacos })).toThrow(/Laboratório: .* \(segunda, 1\.º tempo da manhã\)/);
+    });
+
+    it('com um só tempo no espaço, conta o primeiro da semana', () => {
+      const turmas = [turma(), outra()];
+      const terca = horario([L(2, 1), L(3, 1)], [L(2, 2), L(3, 2)], 't2'); // a 7.ª A está lá à segunda; a 7.ª B, à terça
+      expect(validar([BOM, terca], { turmas, espacos: sala(1, 1) })).not.toThrow();
+      expect(validar([BOM, terca], { turmas, espacos: sala(1) })).toThrow(/terça, 2\.º tempo/);
+      expect(EspacosHorario.lugaresNoEspaco([0, 7, 8], 2)).toEqual([7, 8]); // um par não se parte
+    });
   });
 
   it('recusa o dia em que o professor não pode, e turmas ou disciplinas que não conhece', () => {

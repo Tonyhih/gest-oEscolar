@@ -1,4 +1,5 @@
 import { regra } from '../partilhado/erros.js';
+import { EspacosHorario } from './EspacosHorario.js';
 
 export const TEMPOS_POR_DIA = 6;
 export const MAX_POR_DIA = 2;
@@ -70,10 +71,12 @@ export class RegrasHorario {
    * @param {{ turmas: { id, designacao, turno, disciplinas: { id, nome, carga, professor, oposto?, fimDoDia? }[] }[],
    *   horarios: { turma: string, disciplinas: { disciplina: string, lugares: number[] }[] }[],
    *   indisponiveis: Map<string, Set<number>>, aulasAoSabado: boolean,
-   *   professores?: { id: string, nome: string }[] }} dados  professores: para juntar as fichas com o mesmo nome
+   *   professores?: { id: string, nome: string }[],
+   *   espacos?: { nome: string, capacidade: number, disciplinas: { id: string, tempos?: number|null }[] }[] }} dados
+   *   professores: para juntar as fichas com o mesmo nome; espacos: os da escola (RF132)
    * @returns {{ turma, turno, dia, tempo, oposto, disciplina, professor }[]}
    */
-  static exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores = [] }) {
+  static exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores = [], espacos = [] }) {
     const porTurma = new Map(horarios.map((h) => [h.turma, h.disciplinas]));
     if (porTurma.size !== horarios.length) throw regra('Há turmas repetidas no horário.');
     const conhecidas = new Set(turmas.map((t) => t.id));
@@ -83,7 +86,7 @@ export class RegrasHorario {
     const pessoaDe = (id) => (nomes.has(id) ? RegrasHorario.pessoa(nomes.get(id)) : id);
     const naoPode = new Set([...indisponiveis].flatMap(([id, dias]) => [...dias].map((dia) => `${pessoaDe(id)},${dia}`)));
     const ocupados = new Map(); // a hora de uma pessoa → a ficha que lá está
-    return turmas.flatMap((t) => {
+    const todas = turmas.flatMap((t) => {
       const aulas = RegrasHorario.#aulasDaTurma(t, porTurma.get(t.id) ?? [], aulasAoSabado);
       RegrasHorario.#exigirDiasValidos(t, aulas);
       for (const a of aulas) {
@@ -100,6 +103,10 @@ export class RegrasHorario {
       }
       return aulas.map(({ dia, tempo, oposto, disciplina, professor }) => ({ turma: t.id, turno: t.turno, dia, tempo, oposto, disciplina, professor }));
     });
+    const designacoes = new Map(turmas.map((t) => [t.id, t.designacao]));
+    new EspacosHorario(espacos).exigirQueCaibam(todas.map((a) => ({ ...a, designacao: designacoes.get(a.turma),
+      periodo: RegrasHorario.periodo(a.turno, a.dia, a.oposto), lugar: RegrasHorario.lugar(a.dia, a.tempo, a.oposto) })));
+    return todas;
   }
 
   /** As aulas da turma, com a carga de cada disciplina cumprida e só nos dias em que a turma tem aulas. */

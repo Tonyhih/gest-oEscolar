@@ -1,0 +1,35 @@
+name: Vigilância do pjschool.tech
+
+# De 10 em 10 minutos confirma que o site e a API respondem. Se falharem três tentativas seguidas,
+# a execução fica vermelha e o GitHub avisa por email quem mudou este horário pela última vez
+# (docs/10-vps-hostinger.md, secção 6). Não usa segredos nem toca no servidor.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilancia
+  cancel-in-progress: false
+
+jobs:
+  saude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site e API respondem
+        run: |
+          verificar() {
+            curl -fsS --max-time 15 https://pjschool.tech/api/v1/saude | grep -q '"estado":"ok"' &&
+            curl -fsS --max-time 15 -o /dev/null https://pjschool.tech/
+          }
+          for tentativa in 1 2 3; do
+            if verificar; then echo "pjschool.tech a responder (tentativa $tentativa)."; exit 0; fi
+            echo "::warning::Tentativa $tentativa falhou; nova tentativa daqui a 30 s."
+            sleep 30
+          done
+          echo "::error::pjschool.tech não respondeu em 3 tentativas: a API (/api/v1/saude) ou o site está em baixo."
+          exit 1

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { DIAS, LUGARES, NOMES_TURNOS, TEMPOS, TURNOS, noOposto, semanaDoProfessor, turnoOposto } from '@/dominio/horario/problema.js';
+import { DIAS, LUGARES, NOMES_TURNOS, TEMPOS, TURNOS, lugaresEmEspacos, noOposto, semanaDoProfessor, turnoOposto } from '@/dominio/horario/problema.js';
 import { destino, nomeDoLugar, porNoOposto } from '@/dominio/horario/mover.js';
 import { useLupa } from '@/composables/useLupa.js';
 
@@ -37,6 +37,11 @@ const daTurma = computed(() => [{ turno: actual.value.turno, desde: 0 }, ...(abe
 const blocos = computed(() => (ehTurma.value ? daTurma.value : semanaDoProfessor(props.problema, props.grelha, props.professor).map((b) => ({ ...b, desde: 0 })))
   .map((b) => ({ ...b, nome: NOMES_TURNOS[TURNOS[b.turno]], horas: props.horas[b.turno].map((h) => h.split('–')), linhas: Array.from({ length: TEMPOS }, (_, h) => colunas.value.map(({ d }) => celula(b, d, h))) })));
 
+/** Por turma e lugar, o nome do espaço da escola em que a aula é (RF132). Só as turmas à vista. */
+const espacos = computed(() => new Map(props.problema.espacos?.length ? props.problema.turmas.flatMap((t, i) => (ehTurma.value && i !== props.turma ? []
+  : lugaresEmEspacos(t, props.grelha[i]).map(({ espaco, lugar }) => [`${i}:${lugar}`, props.problema.espacos[espaco].nome]))) : []));
+const ondeE = (turma, lugar) => espacos.value.get(`${turma}:${lugar}`) ?? '';
+
 /** Uma célula: posicao é o sítio na semana (0 a 35); lugar, o da turma (com o período oposto a partir de 36). */
 function celula(bloco, d, h) {
   const posicao = d * TEMPOS + h;
@@ -48,7 +53,7 @@ function celula(bloco, d, h) {
     if (k < 0) return { lugar, posicao, chave, vazio: true, texto: '', mais: noOposto(lugar) };
     const disciplina = actual.value.disciplinas[k];
     return { lugar, posicao, chave, turma: props.turma, disciplina, linha1: disciplina.nome, curto: disciplina.sigla,
-      linha2: props.problema.professores[disciplina.professor].nome, fixa: Boolean(props.fixas[props.turma][lugar]),
+      linha2: props.problema.professores[disciplina.professor].nome, fixa: Boolean(props.fixas[props.turma][lugar]), espaco: ondeE(props.turma, lugar),
       // Ao sábado, uma turma da tarde ou da noite tem as horas da manhã, diferentes das da linha
       hora: d === 5 && bloco.turno > 0 ? props.horas[0][h] : '' };
   }
@@ -56,7 +61,7 @@ function celula(bloco, d, h) {
   const aula = bloco.lugares[posicao];
   if (aula) {
     return { lugar: aula.lugar, posicao, chave, turma: aula.indice, disciplina: aula.disciplina, linha1: aula.turma, curto: aula.turma.split(' – ')[0], linha2: aula.disciplina.nome,
-      fixa: Boolean(props.fixas[aula.indice][aula.lugar]) };
+      fixa: Boolean(props.fixas[aula.indice][aula.lugar]), espaco: ondeE(aula.indice, aula.lugar) };
   }
   const doDia = bloco.lugares.slice(d * TEMPOS, (d + 1) * TEMPOS);
   const furo = doDia.slice(0, h).some(Boolean) && doDia.slice(h + 1).some(Boolean);
@@ -107,7 +112,7 @@ function pegar(c) {
   escolha.value = null;
   recusa.value = '';
   pegada.value = { turma: c.turma, lugar: c.lugar, chave: c.chave, fixa: c.fixa,
-    nome: `${c.disciplina.nome}, ${props.problema.turmas[c.turma].designacao}, ${nomeDoLugar(c.lugar)}` };
+    nome: `${c.disciplina.nome}, ${props.problema.turmas[c.turma].designacao}, ${nomeDoLugar(c.lugar)}${c.espaco ? ` (${c.espaco})` : ''}` };
 }
 function largar() { pegada.value = null; alvo.value = ''; recusa.value = ''; fantasma.value = null; }
 async function pousar(chave) {
@@ -273,10 +278,11 @@ onBeforeUnmount(() => { fim(); window.removeEventListener('keydown', tecla); });
                 <button v-if="!c.vazio && !c.nada" type="button" class="aula" :style="cor(c)" :disabled="parada"
                         :class="[estado(c), { fixa: c.fixa, pegada: pegada?.chave === c.chave, alvo: alvo === c.chave }]"
                         :aria-pressed="pegada?.chave === c.chave" :data-chave="c.chave" :data-lugar="c.lugar" :data-fixa="c.fixa || null"
-                        :title="`${c.linha1}, ${c.linha2}${c.hora ? `, ${c.hora}` : ''}${c.fixa ? ' (fixa)' : ''}`"
+                        :title="`${c.linha1}, ${c.linha2}${c.hora ? `, ${c.hora}` : ''}${c.espaco ? `, ${c.espaco}` : ''}${c.fixa ? ' (fixa)' : ''}`"
                         @click="tocar(c)" @pointerdown="apontar(c, $event)" @contextmenu="fantasma && $event.preventDefault()">
                   <strong><span class="d-none d-md-inline">{{ c.linha1 }}</span><span class="d-md-none">{{ c.curto }}</span></strong>
                   <small>{{ c.hora || c.linha2 }}</small>
+                  <small v-if="c.espaco" class="onde">{{ c.espaco }}</small>
                 </button>
                 <button v-else-if="c.vazio && pegada" type="button" class="aula vazia" :class="[estado(c), { alvo: alvo === c.chave }]"
                         :data-chave="c.chave" :data-lugar="c.lugar" :aria-label="`Lugar vazio, ${nomeDoLugar(c.lugar)}`" @click="tocar(c)"><small>{{ c.texto }}</small></button>
@@ -336,6 +342,9 @@ button.aula { cursor: grab; -webkit-user-select: none; user-select: none; -webki
 td.perto { z-index: 2; }
 td.perto > .aula:not(.pegada) { height: auto; min-height: 100%; bottom: auto; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
 td.perto > .aula:not(.pegada) strong, td.perto > .aula:not(.pegada) small { white-space: normal; overflow-wrap: anywhere; }
+/* O espaço da escola (RF132) só se lê na aula que cresceu: a tabela fica com a informação de sempre */
+.aula .onde { display: none; }
+td.perto > .aula:not(.pegada) .onde { display: block; font-style: italic; }
 td:has(> .aula.pegada) { z-index: 3; }
 td > .aula.pegada { transform: scale(1.12); box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
 .arrasta td > .aula.pegada { transform: none; }

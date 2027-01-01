@@ -106,6 +106,7 @@ const TABELA = [
   ['GET', '/portal/alunos/:id/horario', 'portal.ver', ['aluno', 'encarregado']],
   ['PUT', '/horario/horas', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['PUT', '/horario/regras-disciplinas', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
+  ['PUT', '/horario/espacos', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['POST', '/horario/publicacao', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['DELETE', '/horario/publicacao', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],
   ['GET', '/horario/pdf', 'horario.gerir', ['director', 'subdirector_administrativo', 'subdirector_pedagogico']],

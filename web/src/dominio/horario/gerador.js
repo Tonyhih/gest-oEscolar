@@ -68,7 +68,7 @@ export function criarGerador({ criar = novoTrabalhador } = {}) {
      */
     async gerar(problema, { pesos, fixas, base = null, ajustar = false }, aoAvancar = () => {}) {
       pressa = false;
-      const { turmas, livre, professores } = problema;
+      const { turmas, livre, professores, espacos = [] } = problema;
       // As aulas postas à mão no período oposto deixam menos tempos no turno da turma: contam-se de novo os de cada dia
       const porDia = turmas.map((t, i) => temposPorDia(t.disciplinas.reduce((n, d) => n + (d.oposto ? 0 : d.carga), 0)
         - (base?.[i] ?? []).filter((k, l) => noOposto(l) && fixas[i][l] && postaAMao(t, k, l)).length, t.sabado));
@@ -79,9 +79,9 @@ export function criarGerador({ criar = novoTrabalhador } = {}) {
       for (let n = 0; n < TENTATIVAS && validos <= (grande || pressa ? 0 : REPETICOES); n += 1) {
         const comPressa = pressa;
         const grelha = await correr({
-          nProfessores: professores.length, livre, fixas, base, ajustar, pesos,
+          nProfessores: professores.length, espacos: espacos.map((e) => e.capacidade), livre, fixas, base, ajustar, pesos,
           turmas: turmas.map(({ turno, sabado, disciplinas }, i) => ({ turno, sabado, porDia: porDia[i],
-            disciplinas: disciplinas.map(({ carga, professor, fimDoDia, extremos, oposto }) => ({ carga, professor, fimDoDia, extremos, oposto })) })),
+            disciplinas: disciplinas.map(({ carga, professor, fimDoDia, extremos, oposto, espaco, noEspaco }) => ({ carga, professor, fimDoDia, extremos, oposto, espaco, noEspaco })) })),
           passos: comPressa ? passosParaAcabar(soltas.length) : Math.round(passos * (1 + n / 2)), semente: Math.floor(Math.random() * 2 ** 32),
         }, (feito) => aoAvancar({ feito, tentativa: n + 1 }), passosParaAcabar(soltas.length));
         if (!avaliar(problema, grelha).valido) continue;

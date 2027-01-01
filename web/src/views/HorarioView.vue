@@ -15,6 +15,7 @@ import MensagemAccao from '@/components/MensagemAccao.vue';
 import IconeMenu from '@/components/IconeMenu.vue';
 import GrelhaHorario from '@/components/GrelhaHorario.vue';
 import HorasTempos from '@/components/HorasTempos.vue';
+import EspacosEscola from '@/components/EspacosEscola.vue';
 import RegrasDisciplinas from '@/components/RegrasDisciplinas.vue';
 import SalasHorario from '@/components/SalasHorario.vue';
 import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
@@ -23,7 +24,8 @@ import SubstituicoesHorario from '@/components/SubstituicoesHorario.vue';
 // distribuição dos professores e da carga horária. Pode comparar propostas, mudar aulas de lugar (RF124), fixá-las, pôr
 // aulas no período oposto (RF127) e dizer em que dias um professor não pode; o resto refaz-se sozinho. Só fica na base de
 // dados com «Gravar horário». Uma turma que esteja boa tranca-se, e gerar de novo só mexe nas outras (RF130). A tabela é o
-// centro da página (RF128): o que se usa de vez em quando está em baixo, como as regras das disciplinas (RF131).
+// centro da página (RF128): o que se usa de vez em quando está em baixo, como as regras das disciplinas (RF131)
+// e os espaços da escola (RF132).
 const auth = useAutenticacao();
 const h = useHorario();
 const anos = usePedido(() => anosLectivos.listar(), { inicial: [] });
@@ -86,6 +88,10 @@ async function gravarHoras(horas) {
 async function gravarRegras(disciplinas) {
   const r = await accao.correr(() => recursoHorario.gravarRegras({ disciplinas }, undefined, { fila: false }), 'Regras gravadas.');
   if (r) h.mudarRegras(r.disciplinas);
+}
+async function gravarEspacos(corpo) {
+  const r = await accao.correr(() => recursoHorario.gravarEspacos(corpo, undefined, { fila: false }), 'Espaços gravados.');
+  if (r) h.mudarEspacos(r.espacos);
 }
 async function mudarSala({ turma, sala }) {
   const r = await accao.correr(() => recursoTurmas.actualizar(turma, { sala }), 'Sala mudada.');
@@ -185,6 +191,11 @@ onBeforeRouteLeave(() => {
       <ul class="mb-0"><li v-for="c in h.emChoque.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
       <span v-if="h.emChoque.value.length > 6">E mais {{ h.emChoque.value.length - 6 }}.</span>
     </div>
+    <div v-else-if="h.espacosCheios.value.length" class="alert alert-warning py-2" role="alert" data-espacos-cheios>
+      <strong>Este horário tem turmas a mais num espaço da escola.</strong> Carregue em «Gerar de novo».
+      <ul class="mb-0"><li v-for="c in h.espacosCheios.value.slice(0, 6)" :key="c">{{ c }}</li></ul>
+      <span v-if="h.espacosCheios.value.length > 6">E mais {{ h.espacosCheios.value.length - 6 }}.</span>
+    </div>
     <div v-else-if="h.regrasNovas.value" class="alert alert-warning py-2" role="alert" data-regras-novas>
       <strong>As regras das disciplinas mudaram.</strong> {{ h.avaliacao.value.valido ? 'Este horário foi feito com as de antes.' : 'Este horário não as cumpre e já não se pode gravar.' }} Carregue em «Gerar de novo».
     </div>
@@ -254,6 +265,7 @@ onBeforeRouteLeave(() => {
     </details>
     <HorasTempos :horas="h.dados.value.horas" :sugeridas="h.dados.value.horasSugeridas" :ocupado="accao.ocupado.value" @gravar="gravarHoras" />
     <RegrasDisciplinas :turmas="h.dados.value.turmas" :ocupado="accao.ocupado.value || h.aGerar.value" @gravar="gravarRegras" />
+    <EspacosEscola :turmas="h.dados.value.turmas" :espacos="h.dados.value.espacos ?? []" :ocupado="accao.ocupado.value || h.aGerar.value" @gravar="gravarEspacos" />
     <!-- Fica sempre na página: se saísse ao mudar uma aula, a página encolhia e a tabela saltava no fim do ecrã -->
     <SubstituicoesHorario v-if="h.grelha.value" :por-gravar="h.porGravar.value" :problema="h.problema.value" :grelha="h.grelha.value" :horas="horasPorTurno" />
     <details class="card mb-3" data-opcoes>

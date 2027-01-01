@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { RegrasHorario } from '../../api/src/dominio/horario/index.js';
 
-const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn(), gravarHoras: vi.fn(), gravarRegras: vi.fn() }));
+const falsos = vi.hoisted(() => ({ obter: vi.fn(), gravar: vi.fn(), pdf: vi.fn(), publicar: vi.fn(), retirar: vi.fn(), gravarHoras: vi.fn(), gravarRegras: vi.fn(), gravarEspacos: vi.fn() }));
 const actualizarTurma = vi.hoisted(() => vi.fn());
 vi.mock('@/api/recursos/turmas.js', () => ({ turmas: { actualizar: actualizarTurma } }));
 vi.mock('@/api/recursos/estrutura.js', () => ({ anosLectivos: { listar: async () => [{ id: 'ano', designacao: '2026/2027', activo: true }] } }));
@@ -176,6 +176,64 @@ describe('página Horário (RF119)', () => {
     await assentar();
     expect(w.find('[data-causas]').text()).toMatch(/nenhum tempo de disciplinas que podem ficar no último tempo do dia\. Mude as regras/);
     expect(w.findAll('button.aula')).toHaveLength(16);
+  });
+
+  it('os espaços da escola: regista-se um, o horário à vista fica, a página diz o que não cabe e gerar de novo resolve (RF132)', async () => {
+    // A Ana dá Matemática à 7.ª A e a Dora à 7.ª B: sem espaços, podem estar na mesma hora
+    const nomes = { mat: 'Matemática', lp: 'Língua Portuguesa', his: 'História', geo: 'Geografia' };
+    const turma = (id, nome, prof) => ({ id, designacao: nome, turno: 'manha', disciplinas: Object.entries(nomes).map(([d, n], i) => disciplina(d, n, `${prof}${i % 2}`)) });
+    const lugares = { mat: [0, 1, 6, 7], lp: [2, 3, 8, 9], his: [4, 5, 10, 11], geo: [12, 13, 18, 19] };
+    const horarios = ['t1', 't2'].map((id) => ({ turma: id, disciplinas: Object.entries(lugares).map(([d, l]) => ({ disciplina: d, lugares: l })) }));
+    const inicio = dados({ espacos: [], horarios, professores: ['a0', 'a1', 'b0', 'b1'].map((x) => ({ id: x, nome: `Prof. ${x}`, indisponivel: [] })), turmas: [turma('t1', '7.ª A', 'a'), turma('t2', '7.ª B', 'b')] });
+    falsos.gravarEspacos.mockReset().mockImplementation(async ({ espacos }) => ({ espacos: espacos.map((e, i) => ({ id: `e${i}`, ...e, disciplinas: e.disciplinas.map((d) => ({ ...d, nome: nomes[d.id] })) })) }));
+    const w = await abrir(inicio);
+    const cartao = () => w.find('[data-espacos]');
+    expect(cartao().find('summary').text()).toBe('Espaços da escola. Nenhum registado: o horário não conta com o campo nem com os laboratórios.');
+    expect(w.find('[data-gravar-espacos]').attributes('disabled')).toBeDefined();
+
+    await w.find('[data-juntar-espaco]').trigger('click');
+    await w.find('#espaco-nome-0').setValue('Laboratório');
+    await w.find('[data-juntar-disciplina]').setValue('historia');
+    expect(w.find('#espaco-0-0').findAll('option').map((o) => o.text())).toEqual(['Todos os tempos', '1 tempo por semana', '2 tempos por semana', '3 tempos por semana']);
+    expect(w.find('[data-juntar-disciplina]').findAll('option').map((o) => o.text())).not.toContain('História'); // só num espaço
+    const aulas = () => w.findAll('button.aula').map((b) => b.attributes('data-lugar'));
+    const antes = aulas();
+    await cartao().find('form').trigger('submit');
+    await assentar();
+    expect(falsos.gravarEspacos).toHaveBeenCalledWith({ espacos: [{ nome: 'Laboratório', capacidade: 1, disciplinas: [{ id: 'his', tempos: null }] }] }, undefined, { fila: false });
+    expect(aulas()).toEqual(antes);
+    expect(cartao().find('summary').text()).toContain('Laboratório (1 turma).');
+    expect(w.find('[data-espacos-cheios]').text()).toMatch(/Carregue em «Gerar de novo»\..*Laboratório \(segunda, 5\.º tempo da manhã\): 7\.ª A e 7\.ª B\. Só cabe 1 turma\./);
+    expect(w.find('button.aula[data-lugar="4"]').attributes('title')).toContain('Laboratório');
+
+    pedidos.length = 0;
+    await w.find('[data-gerar]').trigger('click');
+    await assentar();
+    expect([pedidos[0].espacos, pedidos[0].turmas[0].disciplinas.map((d) => d.espaco)]).toEqual([[1], [-1, -1, 0, -1]]);
+    expect(w.find('[data-espacos-cheios]').exists()).toBe(false);
+    await w.find('[data-gravar]').trigger('click');
+    await assentar();
+    const espacos = [{ nome: 'Laboratório', capacidade: 1, disciplinas: [{ id: 'his', tempos: null }] }];
+    expect(RegrasHorario.exigirValido({ turmas: inicio.turmas, horarios: gravado().horarios, indisponiveis: new Map(), aulasAoSabado: false, espacos })).toHaveLength(32);
+
+    await w.find('[data-tirar-espaco]').trigger('click');
+    await cartao().find('form').trigger('submit');
+    await assentar();
+    expect(falsos.gravarEspacos).toHaveBeenLastCalledWith({ espacos: [] }, undefined, { fila: false });
+    expect(cartao().find('summary').text()).toContain('Nenhum registado');
+  });
+
+  it('um espaço que não chega para todas as aulas: diz qual é e não perde o horário à vista (RF132)', async () => {
+    const espacos = [{ id: 'e', nome: 'Campo', capacidade: 1, disciplinas: [{ id: 'his', nome: 'História', tempos: null }] }];
+    const turmas = Array.from({ length: 9 }, (_, i) => ({ id: `t${i}`, designacao: `7.ª ${i}`, turno: 'manha', disciplinas: [disciplina('his', 'História', `p${i}`)] }));
+    const horarios = turmas.map((t) => ({ turma: t.id, disciplinas: [{ disciplina: 'his', lugares: [0, 1, 6, 7] }] }));
+    const w = await abrir(dados({ espacos, turmas, horarios, professores: turmas.map((_, i) => ({ id: `p${i}`, nome: `Prof. ${i}`, indisponivel: [] })) }));
+    expect(w.find('[data-espacos-cheios]').exists()).toBe(true);
+    await w.find('[data-gerar]').trigger('click');
+    await assentar();
+    expect(w.find('[data-causas]').text()).toMatch(/Campo leva 1 turma de cada vez: no período da manhã cabem lá 30 tempos por semana e são precisos 36\./);
+    expect(w.findAll('button.aula')).toHaveLength(4);
+    expect(w.find('[data-gravar]').attributes('disabled')).toBeDefined();
   });
 
   it('duas turmas na mesma sala ao sábado: avisa, sugere uma livre e muda-a', async () => {

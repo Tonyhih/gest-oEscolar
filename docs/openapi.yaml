@@ -1898,6 +1898,32 @@ paths:
         '200': { description: '{ disciplinas: [{ id, fimDoDia }] }' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
+  /horario/espacos:
+    put:
+      tags: [Turmas e matrículas]
+      summary: Gravar os espaços da escola (RF132) – DE, SP, SA. A lista substitui a que havia; não muda as aulas gravadas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [espacos]
+              properties:
+                espacos:
+                  type: array
+                  maxItems: 30
+                  items:
+                    type: object
+                    required: [nome, capacidade, disciplinas]
+                    properties:
+                      nome: { type: string, maxLength: 60, example: Campo }
+                      capacidade: { type: integer, minimum: 1, maximum: 20, description: Turmas ao mesmo tempo }
+                      disciplinas: { type: array, maxItems: 100, items: { type: object, required: [id], properties: { id: { $ref: '#/components/schemas/Uuid' }, tempos: { type: integer, minimum: 1, maximum: 12, nullable: true, description: 'Tempos por semana no espaço; vazio: todos' } } } }
+      responses:
+        '200': { description: '{ espacos: [{ id, nome, capacidade, disciplinas: [{ id, nome, tempos }] }] }, como em GET /horario' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/Regra' }
   /horario/publicacao:
     post:
       tags: [Turmas e matrículas]

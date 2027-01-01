@@ -14,6 +14,7 @@ export function rotasHorario(r, { auth, caro, controller: H = new HorarioControl
   r.get('/horario/pdf', auth, pode('horario.gerir'), v({ query: E.horarioPdf }), caro, H.pdf);
   r.put('/horario/horas', auth, pode('horario.gerir'), v({ body: E.horasTempos }), H.gravarHoras);
   r.put('/horario/regras-disciplinas', auth, pode('horario.gerir'), v({ body: E.regrasDisciplinas }), H.gravarRegrasDisciplinas);
+  r.put('/horario/espacos', auth, pode('horario.gerir'), v({ body: E.espacosHorario }), H.gravarEspacos);
   r.post('/horario/publicacao', auth, pode('horario.gerir'), v({ body: E.anoDoHorario }), H.publicar);
   r.delete('/horario/publicacao', auth, pode('horario.gerir'), v({ query: E.anoDoHorario }), H.retirar);
   // O horário de cada um (RF120): o professor, o aluno e o encarregado

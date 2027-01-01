@@ -26,6 +26,8 @@ export const horario = {
   gravarHoras: (...resto) => api.put('/horario/horas', ...resto),
   /** Grava o que cada disciplina pede ao último tempo do dia: { disciplinas: [{ id, fimDoDia }] }, só as que mudam. */
   gravarRegras: (...resto) => api.put('/horario/regras-disciplinas', ...resto),
+  /** Grava os espaços da escola: { espacos: [{ nome, capacidade, disciplinas: [{ id, tempos }] }] }, a lista toda. */
+  gravarEspacos: (...resto) => api.put('/horario/espacos', ...resto),
   /** Publica o horário gravado: os professores, os alunos e os encarregados passam a vê-lo. */
   publicar: (...resto) => api.post('/horario/publicacao', ...resto),
   /** Retira o horário publicado. */
