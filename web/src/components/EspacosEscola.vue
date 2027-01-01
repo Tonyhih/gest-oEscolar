@@ -51,7 +51,7 @@ const gravar = () => emit('gravar', paraGravar(lista.value, disciplinas.value));
             <label class="form-label small mb-1" :for="`espaco-turmas-${i}`">Turmas ao mesmo tempo</label>
             <input :id="`espaco-turmas-${i}`" v-model.number="e.capacidade" type="number" inputmode="numeric" min="1" max="20" step="1" class="form-control form-control-sm" required />
           </div>
-          <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-tirar-espaco @click="lista.splice(i, 1)">Tirar espaço</button>
+          <button type="button" class="btn btn-sm btn-outline-danger ms-auto" :aria-label="`Tirar o espaço ${e.nome}`" data-tirar-espaco @click="lista.splice(i, 1)">Tirar</button>
         </div>
         <ul v-if="e.disciplinas.length" class="list-unstyled mt-3 mb-0">
           <li v-for="(d, j) in e.disciplinas" :key="d.chave" class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -85,5 +85,5 @@ summary { cursor: pointer; }
 .disciplina { flex: 0 1 14rem; }
 .tempos { width: 12rem; }
 input[type='number'] { width: 6rem; }
-@media (max-width: 575.98px) { .disciplina { flex-basis: 100%; } }
+@media (max-width: 575.98px) { .disciplina { flex-basis: 100%; } .tempos { flex: 1 1 0; } .nome { flex-basis: 100%; } }
 </style>
