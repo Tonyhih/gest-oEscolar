@@ -123,6 +123,24 @@ describe('Horário automático (RF119)', { timeout: 60000 }, () => {
     expect((await ctx.como(A.secretaria).get('/horario/pdf').query({ vista: 'turmas' })).status).toBe(403);
   });
 
+  it('as turmas trancadas ficam gravadas; sem dizer nada, ficam como estavam (RF130)', async () => {
+    const trancadas = async () => (await ctx.como(A.subPedagogico).get('/horario')).body.turmas.filter((t) => t.trancada).map((t) => t.id);
+    const [uma, duas] = dados.turmas.map((t) => t.id);
+    expect(await trancadas()).toEqual([]);
+    const r = await ctx.como(A.director).put('/horario').send(corpo({ trancadas: [uma] }));
+    expect([r.status, r.body.publicado]).toEqual([200, null]);
+    expect(await trancadas()).toEqual([uma]);
+    expect((await ctx.um(`SELECT depois FROM auditoria WHERE accao = 'gravar_horario' ORDER BY criado_em DESC LIMIT 1`)).depois.turmasTrancadas).toBe(1);
+    await ctx.como(A.director).put('/horario').send(corpo()); // uma app antiga
+    expect(await trancadas()).toEqual([uma]);
+    await ctx.como(A.director).put('/horario').send(corpo({ trancadas: [duas] }));
+    expect(await trancadas()).toEqual([duas]);
+    const deOutra = (await ctx.um('SELECT t.id FROM turmas t WHERE t.escola_id <> (SELECT escola_id FROM turmas WHERE id = $1) LIMIT 1', [uma])).id;
+    expect((await ctx.como(A.director).put('/horario').send(corpo({ trancadas: [deOutra] }))).status).toBe(422);
+    await ctx.como(A.director).put('/horario').send(corpo({ trancadas: [] }));
+    expect(await trancadas()).toEqual([]);
+  });
+
   it('aceita pedidos de mais de 100 KB: uma escola com muitas turmas cabe num só', async () => {
     const r = await ctx.como(A.director).put('/horario').send({ ...corpo(), enchimento: 'x'.repeat(300 * 1024) });
     expect(r.status).toBe(200);

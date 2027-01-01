@@ -15,7 +15,7 @@ class CasoDeUsoHorario {
   async turmas(consultas, escolaId, anoId) {
     return (await consultas.turmas(escolaId, anoId)).map((linha) => {
       const t = ApresentadorTurma.json(linha);
-      return { id: t.id, designacao: t.designacao, turno: t.turno, ciclo: linha.classe_ciclo, sala: t.sala, directorTurma: t.directorTurmaNome };
+      return { id: t.id, designacao: t.designacao, turno: t.turno, ciclo: linha.classe_ciclo, sala: t.sala, directorTurma: t.directorTurmaNome, trancada: linha.horario_trancado };
     });
   }
 
@@ -76,9 +76,12 @@ export class ObterHorario extends CasoDeUsoHorario {
   }
 }
 
-/** Grava o horário do ano inteiro, com os dias dos professores e o sábado com que foi gerado. */
+/**
+ * Grava o horário do ano inteiro, com os dias dos professores e o sábado com que foi gerado, e as turmas trancadas (RF130).
+ * Uma app antiga não envia as trancadas: ficam como estavam.
+ */
 export class GravarHorario extends CasoDeUsoHorario {
-  async executar(u, { anoLectivo, aulasAoSabado, indisponibilidades, horarios }) {
+  async executar(u, { anoLectivo, aulasAoSabado, indisponibilidades, horarios, trancadas }) {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       const ano = await uow.ano(u.escolaId, anoLectivo);
       if (!ano) throw naoEncontrado('Ano lectivo');
@@ -91,16 +94,19 @@ export class GravarHorario extends CasoDeUsoHorario {
       const turmas = await this.turmasComPlano(uow, u.escolaId, ano.id);
       const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores });
       if (!aulas.length) throw regra('O horário não tem aulas para gravar.');
+      const comAulas = new Set(aulas.map((a) => a.turma));
+      if (trancadas?.some((id) => !comAulas.has(id))) throw regra('Há turmas trancadas que não têm aulas neste horário. Actualize a página.');
 
       const dias = [...indisponiveis].flatMap(([professor, d]) => [...d].map((dia) => ({ professor, dia })));
       await uow.gravarSabado(u.escolaId, aulasAoSabado);
       await uow.substituirIndisponiveis(u.escolaId, dias);
       await uow.substituirAulas(u.escolaId, ano.id, aulas);
+      if (trancadas) await uow.trancar(u.escolaId, ano.id, trancadas);
       eventos.registar(new DadosAlterados(u, {
         entidade: 'ano_lectivo', entidadeId: ano.id, accao: 'gravar_horario',
-        depois: { aulas: aulas.length, aulasAoSabado, aoSabado: aulas.filter((a) => a.dia === SABADO).length, diasIndisponiveis: dias.length },
+        depois: { aulas: aulas.length, aulasAoSabado, aoSabado: aulas.filter((a) => a.dia === SABADO).length, diasIndisponiveis: dias.length, ...(trancadas ? { turmasTrancadas: trancadas.length } : {}) },
       }));
-      return { turmas: new Set(aulas.map((a) => a.turma)).size, aulas: aulas.length };
+      return { turmas: comAulas.size, aulas: aulas.length, publicado: await uow.publicacao(u.escolaId, ano.id) };
     });
   }
 }
