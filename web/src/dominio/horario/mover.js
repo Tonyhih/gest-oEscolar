@@ -10,6 +10,9 @@ const noDia = (d) => (d === SABADO ? 'no sábado' : `na ${MINUSCULOS[d]}`);
 /** «terça, 2.º tempo» */
 export const nomeDoLugar = (lugar) => `${MINUSCULOS[diaDe(lugar)]}, ${(lugar % TEMPOS) + 1}.º tempo${noOposto(lugar) ? ' do período oposto' : ''}`;
 
+/** Porque é que não se mexe nesta turma, ou vazio: o horário dela está trancado (RF130). */
+const trancada = ({ turmas, trancadas }, turma) => (trancadas?.[turma] ? `${turmas[turma].designacao} está trancada. Destranque-a para mudar aulas.` : '');
+
 const em = (g, lugar) => g[lugar] ?? -1;
 const professorEm = (turma, g, lugar) => (em(g, lugar) < 0 ? -1 : turma.disciplinas[g[lugar]].professor);
 
@@ -94,6 +97,8 @@ export function experimentar(problema, grelha, mudanca) {
     nova[turma] = g;
   }
   const recusar = (motivo) => ({ grelha: nova, trocas, motivo });
+  const presa = trocas.map(({ turma }) => trancada(problema, turma)).find(Boolean);
+  if (presa) return recusar(presa);
   const { turma: t0, de, para } = mudanca;
   if (trocas.length === 1 && grelha[t0][de] === grelha[t0][para]) return recusar(`Já há ${turmas[t0].disciplinas[grelha[t0][de]].nome} nesse tempo: ficava tudo igual.`);
   for (const { turma, a, b } of trocas) {
@@ -181,6 +186,7 @@ function melhorDe(problema, grelha, turma, maneiras) {
  * @returns {{ grelha: number[][], mexidos: number[], motivo: string }}
  */
 export function porNoOposto(problema, grelha, { turma, disciplina, lugar }, fixas = []) {
+  if (trancada(problema, turma)) return { grelha, mexidos: [], motivo: trancada(problema, turma) };
   const g = grelha[turma];
   // O próprio lugar primeiro: se aí não pode ser, diz-se logo porquê
   const so = grelha.slice();
@@ -201,6 +207,7 @@ export function porNoOposto(problema, grelha, { turma, disciplina, lugar }, fixa
 
 /** Tira uma aula do período oposto: volta para o fim de um dia do turno da turma, ou para o meio, se for preciso. */
 export function tirarDoOposto(problema, grelha, { turma, lugar }, fixas = []) {
+  if (trancada(problema, turma)) return { grelha, mexidos: [], motivo: trancada(problema, turma) };
   const g = grelha[turma];
   const k = g[lugar];
   const maneiras = [];

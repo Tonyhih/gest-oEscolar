@@ -109,6 +109,7 @@ erDiagram
 | `060_conselho_acesso_mestre.sql` | `conselhos_notas.mestre_dia/mestre_por/mestre_em` (dia em que o director de turma pode votar e alterar notas, e quem o libertou); `votos_conselho.acrescimo/ajuste_ac/ajuste_mac` (as AV e o MAC com o voto); vista `v_notas_votadas`; `v_resultados_disciplina` calcula a nota final com essas AV e ganha `mfd_votada` e `cf_votada`. As notas em `notas` não mudam (RF70, RF104) |
 | `061_horario_automatico.sql` | Horário automático (RF119): `escolas.aulas_ao_sabado` e `escolas.horas_tempos` (as horas dos tempos, em JSON; vazio: as sugeridas); `aulas.periodo` (calculada) e o índice que impede um professor de ter duas aulas à mesma hora passa a usá-la; `aulas` deixa de depender de `tempos`; tabelas `professores_indisponiveis` e `horarios_publicados` (a cópia das aulas que os professores, alunos e encarregados vêem), com RLS |
 | `063_horario_periodo_oposto.sql` | Aulas no período oposto (RF126, RF127): `aulas.oposto`; `aulas.periodo` passa a contar com ele, e o índice que impede um professor de ter duas aulas à mesma hora também; a turma pode ter, no mesmo dia, o mesmo tempo nos dois períodos. As aulas que já existem não mudam |
+| `064_horario_turmas_trancadas.sql` | Turmas com o horário trancado (RF130): `turmas.horario_trancado`; só diz ao gerador em que turmas não mexe. As que já existem ficam por trancar |
 
 São aplicadas por ordem por `npm run migrar` (no Render, a cada publicação). Uma migração aplicada não se altera: as mudanças vão numa migração nova.
 

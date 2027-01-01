@@ -66,14 +66,14 @@ export class ConsultasHorario {
     return this.#q('SELECT turma_id, dia, tempo, oposto, disciplina_id FROM aulas WHERE turma_id = ANY($1::uuid[]) ORDER BY turma_id, oposto, dia, tempo', [ids]);
   }
 
-  /** As aulas do ano com os nomes (as gravadas ou as publicadas): todas, as de uma turma ou as de um professor. */
-  aulasComNomes(escolaId, anoId, { turma = null, professor = null, publicadas = false } = {}) {
+  /** As aulas do ano com os nomes (as gravadas ou as publicadas): todas, as de uma turma ou as de umas fichas de professor. */
+  aulasComNomes(escolaId, anoId, { turma = null, professores = null, publicadas = false } = {}) {
     return this.#q(`
       SELECT a.turma_id AS turma, a.dia, a.tempo, a.oposto, json_build_object('nome', d.nome, 'sigla', d.sigla) AS disciplina,
              json_build_object('id', p.id, 'nome', us.nome) AS professor
       FROM (${publicadas ? PUBLICADAS : GRAVADAS}) a JOIN disciplinas d ON d.id = a.disciplina_id
       JOIN professores p ON p.id = a.professor_id JOIN utilizadores us ON us.id = p.utilizador_id
-      WHERE ($3::uuid IS NULL OR a.turma_id = $3) AND ($4::uuid IS NULL OR a.professor_id = $4)`, [escolaId, anoId, turma, professor]);
+      WHERE ($3::uuid IS NULL OR a.turma_id = $3) AND ($4::uuid[] IS NULL OR a.professor_id = ANY($4::uuid[]))`, [escolaId, anoId, turma, professores]);
   }
 
   /** A publicação do ano ({ em, actual }: igual ao que está gravado?), ou null se nunca foi publicado. */
@@ -115,6 +115,12 @@ export class ConsultasHorario {
     if (!lista.length) return;
     await this.#q(`INSERT INTO professores_indisponiveis (escola_id, professor_id, dia)
                    SELECT $1, * FROM unnest($2::uuid[], $3::smallint[])`, [escolaId, lista.map((i) => i.professor), lista.map((i) => i.dia)]);
+  }
+
+  /** As turmas do ano com o horário trancado passam a ser só estas (RF130). */
+  trancar(escolaId, anoId, ids) {
+    return this.#q(`UPDATE turmas SET horario_trancado = id = ANY($3::uuid[])
+      WHERE escola_id = $1 AND ano_lectivo_id = $2 AND horario_trancado <> (id = ANY($3::uuid[]))`, [escolaId, anoId, ids]);
   }
 
   /** Troca todas as aulas do ano (só numa transacção). */

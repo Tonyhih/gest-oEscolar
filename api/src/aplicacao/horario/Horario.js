@@ -15,7 +15,7 @@ class CasoDeUsoHorario {
   async turmas(consultas, escolaId, anoId) {
     return (await consultas.turmas(escolaId, anoId)).map((linha) => {
       const t = ApresentadorTurma.json(linha);
-      return { id: t.id, designacao: t.designacao, turno: t.turno, ciclo: linha.classe_ciclo, sala: t.sala, directorTurma: t.directorTurmaNome };
+      return { id: t.id, designacao: t.designacao, turno: t.turno, ciclo: linha.classe_ciclo, sala: t.sala, directorTurma: t.directorTurmaNome, trancada: linha.horario_trancado };
     });
   }
 
@@ -76,9 +76,12 @@ export class ObterHorario extends CasoDeUsoHorario {
   }
 }
 
-/** Grava o horário do ano inteiro, com os dias dos professores e o sábado com que foi gerado. */
+/**
+ * Grava o horário do ano inteiro, com os dias dos professores e o sábado com que foi gerado, e as turmas trancadas (RF130).
+ * Uma app antiga não envia as trancadas: ficam como estavam.
+ */
 export class GravarHorario extends CasoDeUsoHorario {
-  async executar(u, { anoLectivo, aulasAoSabado, indisponibilidades, horarios }) {
+  async executar(u, { anoLectivo, aulasAoSabado, indisponibilidades, horarios, trancadas }) {
     return this.repositorio.emTransaccao(async (uow, eventos) => {
       const ano = await uow.ano(u.escolaId, anoLectivo);
       if (!ano) throw naoEncontrado('Ano lectivo');
@@ -91,16 +94,19 @@ export class GravarHorario extends CasoDeUsoHorario {
       const turmas = await this.turmasComPlano(uow, u.escolaId, ano.id);
       const aulas = RegrasHorario.exigirValido({ turmas, horarios, indisponiveis, aulasAoSabado, professores });
       if (!aulas.length) throw regra('O horário não tem aulas para gravar.');
+      const comAulas = new Set(aulas.map((a) => a.turma));
+      if (trancadas?.some((id) => !comAulas.has(id))) throw regra('Há turmas trancadas que não têm aulas neste horário. Actualize a página.');
 
       const dias = [...indisponiveis].flatMap(([professor, d]) => [...d].map((dia) => ({ professor, dia })));
       await uow.gravarSabado(u.escolaId, aulasAoSabado);
       await uow.substituirIndisponiveis(u.escolaId, dias);
       await uow.substituirAulas(u.escolaId, ano.id, aulas);
+      if (trancadas) await uow.trancar(u.escolaId, ano.id, trancadas);
       eventos.registar(new DadosAlterados(u, {
         entidade: 'ano_lectivo', entidadeId: ano.id, accao: 'gravar_horario',
-        depois: { aulas: aulas.length, aulasAoSabado, aoSabado: aulas.filter((a) => a.dia === SABADO).length, diasIndisponiveis: dias.length },
+        depois: { aulas: aulas.length, aulasAoSabado, aoSabado: aulas.filter((a) => a.dia === SABADO).length, diasIndisponiveis: dias.length, ...(trancadas ? { turmasTrancadas: trancadas.length } : {}) },
       }));
-      return { turmas: new Set(aulas.map((a) => a.turma)).size, aulas: aulas.length };
+      return { turmas: comAulas.size, aulas: aulas.length, publicado: await uow.publicacao(u.escolaId, ano.id) };
     });
   }
 }
@@ -173,14 +179,26 @@ export class HorarioPdf extends CasoDeUsoHorario {
 /** Uma semana para o portal: só o que se mostra, ou null se a escola ainda não publicou o horário. */
 const semana = (folha) => (folha ? { dias: folha.dias, blocos: folha.blocos } : null);
 
-/** O horário do próprio professor no ano activo (RF120): as aulas dele, em todas as turmas. */
+/**
+ * O horário do próprio professor no ano activo (RF120): as aulas dele, em todas as turmas. Quem tem duas fichas na escola
+ * com o mesmo nome (uma por disciplina, por exemplo) vê as aulas das duas em qualquer das contas. Só junta o horário
+ * publicado: as notas, as turmas e as permissões continuam a ser as de cada ficha.
+ */
 export class HorarioDoProfessor extends CasoDeUsoHorario {
   async executar(u) {
     const c = this.repositorio.consultas;
     const ano = await c.ano(u.escolaId);
     if (!ano || !u.professorId) return { anoLectivo: ano?.designacao ?? null, horario: null };
-    const folhas = await this.folhas(c, u.escolaId, ano.id, await this.turmas(c, u.escolaId, ano.id), { professor: u.professorId, publicadas: true });
-    return { anoLectivo: ano.designacao, horario: semana(folhas.porProfessor(u.professorId)[0]) };
+    const folhas = await this.folhas(c, u.escolaId, ano.id, await this.turmas(c, u.escolaId, ano.id), { professores: await this.#fichas(c, u), publicadas: true });
+    return { anoLectivo: ano.designacao, horario: semana(folhas.porProfessor()[0]) }; // as fichas são de uma pessoa: uma folha só
+  }
+
+  /** As fichas da escola que são a mesma pessoa, pela regra do horário (RegrasHorario.pessoa). A dele vem sempre. */
+  async #fichas(consultas, u) {
+    const professores = await consultas.professores(u.escolaId);
+    const eu = professores.find((p) => p.id === u.professorId);
+    if (!eu) return [u.professorId];
+    return professores.filter((p) => RegrasHorario.pessoa(p.nome) === RegrasHorario.pessoa(eu.nome)).map((p) => p.id);
   }
 }
 

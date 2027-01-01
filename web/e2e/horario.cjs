@@ -159,6 +159,25 @@ async function comRato(browser) {
   await p.locator('#h-vista').selectOption('t0');
   exigir((await noOposto()) === qual, 'A aula posta no período oposto não ficou gravada');
   ok('horário: as células crescem com o cursor sem a tabela saltar; uma aula no período oposto grava-se e não se perde');
+
+  // Uma turma trancada fica igual ao gerar de novo, e continua trancada depois de gravar e voltar a abrir (RF130)
+  const semana = () => p.locator('button.aula:not(.mais)').evaluateAll((l) => l.map((b) => `${b.dataset.lugar} ${b.title}`).join('|'));
+  await p.locator('[data-trancar]').click();
+  const trancada = await semana();
+  await p.locator('[data-gerar]').click();
+  await p.locator('[data-gerar]:not([disabled])').waitFor({ timeout: 60000 });
+  exigir((await semana()) === trancada, '«Gerar de novo» mexeu numa turma trancada');
+  exigir(await aula(p, para).isDisabled(), 'Numa turma trancada ainda se pega numa aula');
+  await p.locator('[data-gravar]').click();
+  await p.locator('[data-publicar]:not([disabled])').waitFor();
+  await p.reload();
+  await abrir(p);
+  await p.locator('#h-vista').selectOption('t0');
+  exigir((await p.locator('[data-trancar]').textContent()).trim() === 'Destrancar' && (await semana()) === trancada, 'A turma trancada não ficou gravada');
+  await p.locator('[data-trancar]').click();
+  await p.locator('[data-gravar]').click(); // destrancada, para os testes seguintes
+  await p.locator('[data-publicar]:not([disabled])').waitFor();
+  ok('horário: uma turma trancada não muda ao gerar de novo e continua trancada depois de gravar');
   await ctx.close();
   ok(`horário, rato: arrastar troca, grava e continua lá; num lugar que choca, fica como estava e diz porquê`);
 }
