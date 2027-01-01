@@ -57,7 +57,7 @@ async function varrer(p, caixa, nome) {
     const m = await p.evaluate(([c, k]) => {
       const raiz = document.querySelector(c), tds = [...raiz.querySelectorAll('td[data-lupa]')], q = raiz.querySelector('table').getBoundingClientRect();
       const de = (t) => t.querySelector(':scope > .aula') ?? (t.closest('.com-lupa') ? t.querySelector('.celula') : null) ?? t;
-      const todas = [...raiz.querySelectorAll('td')].filter((t) => t.children.length || t.matches('[data-lupa]')).map((t) => [t, de(t).getBoundingClientRect()]);
+      const todas = [...raiz.querySelectorAll('td')].filter((t) => t.children.length || t.matches('[data-lupa]') || c === '[data-semana]').map((t) => { if (t.children.length || !t.closest('.com-lupa')) return [t, de(t).getBoundingClientRect()]; const r = t.getBoundingClientRect(), v = (k) => parseFloat(t.style.getPropertyValue(k)) || 0; return [t, { left: r.left + v('--esquerda'), right: r.right - v('--direita'), top: r.top + v('--cima'), bottom: r.bottom - v('--baixo') }]; });
       const a = de(tds[k]).getBoundingClientRect(), d = de(tds[k]);
       let area = 0, quantas = 0;
       todas.forEach(([t, x], i) => todas.slice(i + 1).forEach(([, y]) => { const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top); if (w > 0.5 && h > 0.5) { quantas += 1; area = Math.max(area, w * h); } }));
@@ -102,6 +102,14 @@ const LISTA = [['Campo', 1, [['Educação Física']]], ['Laboratório', 1, [['F�
   const { corpo, espacos } = p;
   await b.close();
 
+  {
+    const bt = await webkit.launch(); const t = await abrir(bt, TEL, { ...REAL, horarios: corpo.horarios, espacos: espacos.map((e, i) => ({ id: `e${i}`, ...e, disciplinas: e.disciplinas.map((d) => ({ ...d, nome: nomeDe.get(d.id) })) })) });
+    await t.locator('#h-vista').waitFor({ timeout: 120000 }); await pronto(t); await t.waitForTimeout(1500);
+    await t.locator('#h-vista').selectOption('t1'); await t.waitForTimeout(400);
+    await t.locator('.quadro button.aula[title*="Informática"]').first().tap(); await t.waitForTimeout(400);
+    console.log('LARGURA telefone com aula na mão', await t.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'tapadas', await t.evaluate(() => { const c = [...document.querySelectorAll('.grelha-horario td > .aula')].map((e) => e.getBoundingClientRect()); return c.flatMap((a, i) => c.slice(i + 1).filter((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)).length; }));
+    deitar('telefone-na-mao.png', await t.locator('.quadro').screenshot()); await bt.close();
+  }
   const professores = new Map(REAL.professores.map((x) => [x.id, x]));
   const disciplinas = new Map(REAL.turmas.map((t) => [t.id, new Map(t.disciplinas.map((d) => [d.id, d]))]));
   const cores = new Map(REAL.turmas.flatMap((t) => t.disciplinas.map((d) => [d.nome, d.cor])));

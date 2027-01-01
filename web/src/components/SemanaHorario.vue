@@ -74,17 +74,20 @@ caption { caption-side: top; padding: 0 0.25rem; font-weight: 600; color: var(--
 th { font-size: 0.8125rem; font-weight: 600; color: var(--bs-secondary-color); padding: 0.25rem; }
 th.hoje { color: var(--bs-primary); box-shadow: inset 0 -3px 0 var(--ge-amarelo); }
 th:first-child { width: 5rem; }
-td { height: 3.25rem; padding: 0; border-radius: 0.375rem; border: 1px dashed var(--bs-border-color); line-height: 1.25; font-size: 0.875rem; overflow-wrap: break-word; }
-td.cheia { position: relative; background: var(--fundo, var(--bs-primary-bg-subtle)); border: 0; }
+td { height: 3.25rem; position: relative; padding: 0; border-radius: 0.375rem; line-height: 1.25; font-size: 0.875rem; overflow-wrap: break-word; }
+td.cheia { background: var(--fundo, var(--bs-primary-bg-subtle)); }
 .celula { padding: 0.35rem 0.5rem; }
 /* Com o cursor na tabela (useLupa), a cor passa para dentro da célula: a que está debaixo dele cresce e as outras dão-lhe lugar */
 .com-lupa td.cheia { background: none; }
-.com-lupa .celula {
-  position: absolute; top: var(--cima, 0px); left: var(--esquerda, 0px); overflow: hidden; border-radius: 0.375rem;
-  display: flex; flex-direction: column; justify-content: center; background: var(--fundo, var(--bs-primary-bg-subtle));
+.com-lupa .celula, td:not(.cheia)::before {
+  position: absolute; top: var(--cima, 0px); left: var(--esquerda, 0px); border-radius: 0.375rem;
   width: calc(100% - var(--esquerda, 0px) - var(--direita, 0px)); height: calc(100% - var(--cima, 0px) - var(--baixo, 0px));
-  padding-inline: calc(0.5rem - var(--aperta, 0px) / 2);
   transition: top 0.12s ease-out, left 0.12s ease-out, width 0.12s ease-out, height 0.12s ease-out, padding 0.12s ease-out;
+}
+td:not(.cheia)::before { content: ''; border: 1px dashed var(--bs-border-color); }
+.com-lupa .celula {
+  display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+  padding-inline: calc(0.5rem - var(--aperta, 0px) / 2); background: var(--fundo, var(--bs-primary-bg-subtle));
 }
 .com-lupa th { transition: transform 0.12s ease-out; }
 td.perto .celula { font-size: 1rem; box-shadow: 0 0.1rem 0.35rem rgba(0, 0, 0, 0.35); }

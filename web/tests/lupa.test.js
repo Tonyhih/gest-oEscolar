@@ -24,7 +24,7 @@ describe('a célula que cresce com o cursor (RF128)', () => {
     vi.stubGlobal('cancelAnimationFrame', () => {});
     const linha = '<tr><th>t</th><td data-lupa><div class="celula"></div></td><td data-lupa><div class="celula"></div></td><td></td></tr>';
     const w = mount({ setup() { const raiz = ref(null); const { crescer } = useLupa(raiz, parada); return { raiz, crescer }; },
-      template: `<div ref="raiz"><table><thead><tr><th></th><th>Seg</th><th>Ter</th><th>Qua</th></tr></thead><tbody>${linha}${linha}${linha}</tbody></table></div>` });
+      template: `<div ref="raiz"><table><thead><tr><th></th><th>Seg</th><th>Ter</th><th>Qua</th></tr></thead><tbody>${linha}${linha}${linha}</tbody></table></div>` }, { attachTo: document.body });
     // Uma tabela de 3 × 3, com células de 100 × 50 e 4 entre elas
     w.findAll('tr').forEach((tr, l) => { tr.element.getBoundingClientRect = () => ({ height: 50 }); [...tr.element.cells].forEach((c, n) => {
       c.getBoundingClientRect = () => ({ left: n * 104, right: n * 104 + 100, top: l * 54, bottom: l * 54 + 50, width: 100, height: 50 }); }); });
