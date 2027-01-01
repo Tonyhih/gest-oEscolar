@@ -56,7 +56,7 @@ function aleatorio(semente) {
 export function resolver({ nProfessores, turmas, livre, fixas, base, ajustar, partida = null, calor = ajustar ? 30 : 80, pesos: pedidos, passos, semente }, aoAvancar = null) {
   const acaso = aleatorio(semente);
   const inteiro = (n) => Math.floor(acaso() * n);
-  const DURO = ajustar ? 1000 : 400; // ao ajustar, tem de valer mais do que muitas mudanças juntas
+  const DURO = 1200; // tem de valer mais do que várias preferências ou mudanças juntas: nunca um choque para encher uma segunda-feira
   // Ao ajustar, mudar uma aula de lugar custa mais do que as preferências: só se mexe no que a regra nova obriga
   const MUDANCA = 60, FORCA = ajustar ? 0.25 : 1;
   const [PAR, DIA, QUEBRA, FURO, ALUNO] = ['par', 'dia', 'quebra', 'furo', 'aluno'].map((k) => pedidos[k] * FORCA);
