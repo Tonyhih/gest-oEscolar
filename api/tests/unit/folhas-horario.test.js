@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CoresDisciplinas, FolhasHorario } from '../../src/dominio/horario/index.js';
 import { horario } from '../../src/pdf/documentos/horario.js';
-import { semEspacos, textoPdf } from './apoio/textoPdf.js';
+import { coresPdf, semEspacos, textoPdf } from './apoio/textoPdf.js';
 
 const disciplinas = { mat: { nome: 'Matemática', sigla: 'MAT' }, lp: { nome: 'Língua Portuguesa', sigla: 'LP' } };
 const turmas = [
@@ -50,11 +50,14 @@ describe('FolhasHorario', () => {
     expect(f.porProfessor('z')).toHaveLength(1);
   });
 
-  it('com as cores da escola, cada célula leva a da sua disciplina', () => {
+  it('com as cores da escola, cada célula leva a da sua disciplina; o PDF é sempre a preto e branco', async () => {
     const cores = new CoresDisciplinas([{ nome: 'Matemática', plano: 'x' }, { nome: 'Língua Portuguesa', plano: 'x' }]);
     const com = new FolhasHorario({ turmas, cores, aulas: [aula('m', 1, 1, 'mat', 'a')] });
     expect(com.porTurma('m')[0].blocos[0].linhas[0][0].cor).toEqual({ fundo: '#2e7d32', texto: '#ffffff' });
     expect(com.porProfessor('a')[0].blocos[0].linhas[0][0].cor).toEqual({ fundo: '#2e7d32', texto: '#ffffff' });
+    const pintadas = coresPdf(await horario({ escola: { nome: 'E', director: 'D' }, anoLectivo: '2026/2027', hoje: '2026-12-28', titulo: 'H', folhas: [...com.porTurma(), ...com.porProfessor()] }));
+    expect(pintadas.length).toBeGreaterThan(20);
+    expect(pintadas.filter(([r, g, b]) => r !== g || g !== b)).toEqual([]);
   });
 
   it('cada aula diz em que espaço da escola é, na folha da turma, na do professor e no PDF (RF132)', async () => {

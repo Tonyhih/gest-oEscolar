@@ -17,7 +17,7 @@ const dias = computed(() => NOMES.slice(0, props.horario.dias));
 const hoje = new Date().getDay() - 1; // -1 ao domingo
 const dia = ref(hoje >= 0 && hoje < props.horario.dias ? hoje : 0);
 // A cor da disciplina (RF125); um horário guardado para ver sem internet pode ainda não a trazer
-const estilo = (c) => (c?.cor ? { background: c.cor.fundo, color: c.cor.texto } : null);
+const estilo = (c) => (c?.cor ? { '--fundo': c.cor.fundo, color: c.cor.texto } : null);
 const doDia = computed(() => props.horario.blocos
   .map((b) => ({ turno: b.turno, aulas: b.linhas.map((l, h) => ({ hora: b.horas?.[h], ...l[dia.value], tempo: b.tempos?.[h] ?? h + 1 })).filter((a) => a.linha1) }))
   .filter((b) => b.aulas.length));
@@ -53,7 +53,7 @@ const doDia = computed(() => props.horario.blocos
         <tr v-for="(linha, h) in b.linhas" :key="h">
           <th scope="row">{{ b.tempos?.[h] ?? h + 1 }}.º tempo<small v-if="b.horas">{{ b.horas[h] }}</small></th>
           <td v-for="(c, d) in linha" :key="d" :class="{ cheia: c }" :style="estilo(c)" :data-lupa="c ? '' : null">
-            <template v-if="c"><strong>{{ c.linha1 }}</strong><small>{{ c.linha2 }}</small><small v-if="c.espaco" class="onde"><IconeMenu nome="local" :tamanho="12" />{{ c.espaco }}</small><small v-if="c.hora">{{ c.hora }}</small></template>
+            <div v-if="c" class="celula"><strong>{{ c.linha1 }}</strong><small>{{ c.linha2 }}</small><small v-if="c.espaco" class="onde"><IconeMenu nome="local" :tamanho="12" />{{ c.espaco }}</small><small v-if="c.hora">{{ c.hora }}</small></div>
           </td>
         </tr>
       </tbody>
@@ -67,16 +67,27 @@ const doDia = computed(() => props.horario.blocos
 .dias .btn:last-child { margin-right: 0; }
 .tempo { flex: none; min-width: 5.5rem; white-space: nowrap; font-weight: 600; color: var(--bs-primary); }
 .min-w-0 { min-width: 0; }
-.colorida { flex: 1 1 auto; padding: 0.35rem 0.6rem; border-radius: 0.375rem; }
+.colorida { flex: 1 1 auto; background: var(--fundo); padding: 0.35rem 0.6rem; border-radius: 0.375rem; }
 .semana { overflow-x: auto; padding: 0.5rem 0.75rem; margin: 0 -0.75rem; }
 table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
 caption { caption-side: top; padding: 0 0.25rem; font-weight: 600; color: var(--bs-body-color); }
 th { font-size: 0.8125rem; font-weight: 600; color: var(--bs-secondary-color); padding: 0.25rem; }
 th.hoje { color: var(--bs-primary); box-shadow: inset 0 -3px 0 var(--ge-amarelo); }
 th:first-child { width: 5rem; }
-td { height: 3.25rem; padding: 0.35rem 0.5rem; border-radius: 0.375rem; border: 1px dashed var(--bs-border-color); line-height: 1.25; font-size: 0.875rem; overflow-wrap: break-word; }
-td.cheia { position: relative; background: var(--bs-primary-bg-subtle); border-color: transparent; transform: scale(var(--escala, 1)); transition: transform 0.12s ease-out; }
-td.perto { z-index: 2; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.35); }
+td { height: 3.25rem; padding: 0; border-radius: 0.375rem; border: 1px dashed var(--bs-border-color); line-height: 1.25; font-size: 0.875rem; overflow-wrap: break-word; }
+td.cheia { position: relative; background: var(--fundo, var(--bs-primary-bg-subtle)); border: 0; }
+.celula { padding: 0.35rem 0.5rem; }
+/* Com o cursor na tabela (useLupa), a cor passa para dentro da célula: a que está debaixo dele cresce e as outras dão-lhe lugar */
+.com-lupa td.cheia { background: none; }
+.com-lupa .celula {
+  position: absolute; top: var(--cima, 0px); left: var(--esquerda, 0px); overflow: hidden; border-radius: 0.375rem;
+  display: flex; flex-direction: column; justify-content: center; background: var(--fundo, var(--bs-primary-bg-subtle));
+  width: calc(100% - var(--esquerda, 0px) - var(--direita, 0px)); height: calc(100% - var(--cima, 0px) - var(--baixo, 0px));
+  padding-inline: calc(0.5rem - var(--aperta, 0px) / 2);
+  transition: top 0.12s ease-out, left 0.12s ease-out, width 0.12s ease-out, height 0.12s ease-out, padding 0.12s ease-out;
+}
+.com-lupa th { transition: transform 0.12s ease-out; }
+td.perto .celula { font-size: 1rem; box-shadow: 0 0.1rem 0.35rem rgba(0, 0, 0, 0.35); }
 .tempo small, th small { display: block; font-weight: 400; color: var(--bs-secondary-color); white-space: nowrap; }
 td strong, td small { display: block; }
 .onde, td small.onde { display: flex; align-items: center; gap: 0.25rem; min-width: 0; font-style: italic; }

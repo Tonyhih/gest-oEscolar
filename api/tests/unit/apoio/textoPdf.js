@@ -19,5 +19,16 @@ export function textoPdf(buffer) {
   return partes.join(' ').replace(/\s+/g, ' ');
 }
 
+/** As cores de tudo o que o PDF escreve, pinta ou risca: [[vermelho, verde, azul]], de 0 a 1 (sem as imagens). */
+export function coresPdf(buffer) {
+  const cores = [];
+  for (const m of buffer.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+    let conteudo;
+    try { conteudo = inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { continue; }
+    for (const c of conteudo.matchAll(/([\d.]+) ([\d.]+) ([\d.]+) (?:scn|SCN|sc|SC|rg|RG)\b/g)) cores.push(c.slice(1, 4).map(Number));
+  }
+  return cores;
+}
+
 /** O texto sem espaços, para procurar frases em texto justificado. */
 export const semEspacos = (t) => t.replace(/\s+/g, '');

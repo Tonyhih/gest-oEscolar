@@ -41,7 +41,7 @@ const PREFERIDAS = /** @type {[RegExp, string][]} */ ([
 const chaveDe = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /**
- * A cor de cada disciplina nas tabelas do horário (RF125): a mesma em todas as turmas, no ecrã, no portal e no PDF. Duas
+ * A cor de cada disciplina nas tabelas do horário (RF125): a mesma em todas as turmas, no ecrã e no portal (o PDF é a preto e branco). Duas
  * disciplinas do mesmo plano não têm a mesma cor (há 16, e o maior plano do catálogo tem 16 disciplinas). Sai só dos planos da escola: não se grava.
  */
 export class CoresDisciplinas {
