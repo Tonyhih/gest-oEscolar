@@ -1,8 +1,6 @@
 // Turmas trancadas (RF130): a direcção diz que o horário de uma turma está bom, e «Gerar de novo» só mexe nas outras.
-import { avaliar } from './problema.js';
+import { avaliar, emLista } from './problema.js';
 import { choques } from './mover.js';
-
-const lista = (nomes) => (nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0]);
 
 /**
  * Porque é que não se pode gerar com estas turmas trancadas, em português. Vazio: as trancadas servem como estão.
@@ -20,7 +18,7 @@ export function causasDasTrancadas(problema, grelha, trancadas) {
     if (r.valido) return [];
     const { designacao, disciplinas } = problema.turmas[i];
     const porque = r.porCumprir ? 'a distribuição ou a carga horária mudou depois'
-      : r.indisponiveis ? `tem aulas num dia em que ${lista([...new Set(disciplinas.map((d) => d.professor))].filter((p) => avaliar({ ...problema, turmas: [problema.turmas[i]], livre: problema.livre.map((dias, q) => (q === p ? dias : dias.map(() => 1))) }, [grelha[i]]).indisponiveis)
+      : r.indisponiveis ? `tem aulas num dia em que ${emLista([...new Set(disciplinas.map((d) => d.professor))].filter((p) => avaliar({ ...problema, turmas: [problema.turmas[i]], livre: problema.livre.map((dias, q) => (q === p ? dias : dias.map(() => 1))) }, [grelha[i]]).indisponiveis)
         .map((p) => problema.professores[p].nome))} não pode vir` : 'já não cumpre as regras do horário';
     return [`${designacao} está trancada, mas ${porque}. Destranque-a.`];
   });

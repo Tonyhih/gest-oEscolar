@@ -41,6 +41,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   const aviso = ref('');
   const causas = ref([]);
   const mudancas = shallowRef([]);       // para «Anular»: como estava antes de cada aula mudada à mão
+  const regrasNovas = ref(false);        // as regras das disciplinas mudaram depois de fazer o horário à vista (RF131)
   const antiga = shallowRef(null);       // o horário gravado, quando foi feito com as regras antigas e a página mostra outro no lugar dele
   let querAntiga = '';                   // o ano em que a pessoa pediu para ver o gravado
   let ronda = 0;
@@ -78,6 +79,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     mexido.value = false;
     mudancas.value = [];
     fixas.value = semFixas();
+    regrasNovas.value = false;
     antiga.value = null;
     const gravadas = new Set(novos.horarios.map((h) => h.turma));
     trancadas.value = novos.turmas.filter((t) => t.trancada && gravadas.has(t.id)).map((t) => t.id);
@@ -152,8 +154,8 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     try {
       const r = await fn();
       if (minha !== ronda) return;
-      if (r) { porGravar.value = true; aviso.value = r; parado.value = aAcabar.value; } else {
-        causas.value = ['Não foi encontrado um horário que cumpra todas as regras. Tente gerar outra vez, solte aulas fixas, destranque turmas ou dê mais dias a um professor.'];
+      if (r) { porGravar.value = true; regrasNovas.value = false; aviso.value = r; parado.value = aAcabar.value; } else {
+        causas.value = ['Não foi encontrado um horário que cumpra todas as regras. Tente gerar outra vez, solte aulas fixas, destranque turmas, dê mais dias a um professor ou mude as regras das disciplinas.'];
       }
     } catch (e) {
       if (e?.name !== 'AbortError' && minha === ronda) causas.value = [e.message];
@@ -199,6 +201,7 @@ export function useHorario({ gerador = criarGerador() } = {}) {
     else if (publicado.value) publicado.value = { ...publicado.value, actual: false };
     porGravar.value = false;
     mexido.value = false;
+    regrasNovas.value = false;
     antiga.value = null;
     aviso.value = '';
   }
@@ -341,6 +344,22 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   /** As horas dos tempos que a API gravou. */
   function mudarHoras(novas) { dados.value = { ...dados.value, ...novas }; }
 
+  /**
+   * As regras das disciplinas que a API gravou (RF131). O horário à vista fica como está, até a pessoa gerar de novo; sem
+   * nenhum, faz-se logo. As outras propostas saem: foram feitas com as regras de antes.
+   * @param {{ id: string, fimDoDia: string }[]} novas
+   */
+  function mudarRegras(novas) {
+    const fim = new Map(novas.map((d) => [d.id, d.fimDoDia]));
+    dados.value = { ...dados.value, turmas: dados.value.turmas.map((t) => ({ ...t, disciplinas: t.disciplinas.map((d) => (fim.has(d.id) ? { ...d, fimDoDia: fim.get(d.id) } : d)) })) };
+    causas.value = [];
+    if (!grelha.value) return problema.value.turmas.length ? gerar() : undefined;
+    propostas.value = [];
+    escolhida.value = -1;
+    regrasNovas.value = true;
+    return undefined;
+  }
+
   /** O corpo de PUT /horario com o horário actual. */
   const corpo = () => ({
     anoLectivo: dados.value.anoLectivo.id, aulasAoSabado: aulasAoSabado.value,
@@ -350,6 +369,6 @@ export function useHorario({ gerador = criarGerador() } = {}) {
   });
 
   onBeforeUnmount(parar);
-  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, defeito, avaliacao, propostas, escolhida, fixas, nFixas, nTrancadas, aGerar, avanco, aAcabar, parado, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque,
-    carregar, verGravado, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, mudaTrancada, trancar, destrancarTodas, acabar, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, corpo };
+  return { dados, problema, aulasAoSabado, indisponivel, grelha, antiga, defeito, avaliacao, propostas, escolhida, fixas, nFixas, nTrancadas, aGerar, avanco, aAcabar, parado, porGravar, publicado, mexido, aviso, causas, mudancas, acertar, emChoque, regrasNovas,
+    carregar, verGravado, gerarDeNovo, gravado, mudarDia, mudarSabado, escolher, mudaTrancada, trancar, destrancarTodas, acabar, fixar, soltar, mover, porOposto, tirarOposto, anular, mudarSala, mudarHoras, mudarRegras, corpo };
 }

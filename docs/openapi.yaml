@@ -1841,7 +1841,7 @@ paths:
       parameters:
         - { name: anoLectivo, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' }, description: 'Por omissão, o ano activo' }
       responses:
-        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, sala, directorTurma, trancada, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }], publicado: { em, actual } | null, horas: { manha, tarde, noite }, horasSugeridas }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
+        '200': { description: '{ anoLectivo, aulasAoSabado, turmas: [{ id, designacao, turno, sala, directorTurma, trancada, disciplinas: [{ id, sigla, nome, carga, professor, fimDoDia, fimDeOrigem, extremos }] }], professores: [{ id, nome, indisponivel }], horarios: [{ turma, disciplinas: [{ disciplina, lugares }] }], publicado: { em, actual } | null, horas: { manha, tarde, noite }, horasSugeridas }. Um lugar vai de 0 (segunda, 1.º tempo) a 35 (sábado, 6.º tempo); os dias vão de 1 (segunda) a 6 (sábado)' }
         '404': { $ref: '#/components/responses/NaoEncontrado' }
     put:
       tags: [Turmas e matrículas]
@@ -1880,6 +1880,23 @@ paths:
                 noite: { type: object, required: [inicio, duracao, pausa, intervalo, intervaloDepois], properties: { inicio: { type: string, example: '07:30' }, duracao: { type: integer, minimum: 20, maximum: 90 }, pausa: { type: integer, minimum: 0, maximum: 30 }, intervalo: { type: integer, minimum: 0, maximum: 60 }, intervaloDepois: { type: integer, minimum: 1, maximum: 5 } } }
       responses:
         '200': { description: '{ horas, horasSugeridas: false }' }
+        '422': { $ref: '#/components/responses/Regra' }
+  /horario/regras-disciplinas:
+    put:
+      tags: [Turmas e matrículas]
+      summary: Gravar o que a escola quer no último tempo do dia, por disciplina (RF131) – DE, SP, SA. Só as que mudam; não muda as aulas gravadas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disciplinas]
+              properties:
+                disciplinas: { type: array, minItems: 1, maxItems: 500, items: { type: object, required: [id, fimDoDia], properties: { id: { $ref: '#/components/schemas/Uuid' }, fimDoDia: { type: string, enum: [nunca, evitar, livre] } } } }
+      responses:
+        '200': { description: '{ disciplinas: [{ id, fimDoDia }] }' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
         '422': { $ref: '#/components/responses/Regra' }
   /horario/publicacao:
     post:

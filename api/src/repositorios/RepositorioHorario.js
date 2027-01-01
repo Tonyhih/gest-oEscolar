@@ -39,7 +39,7 @@ export class ConsultasHorario {
 
   plano(ids) {
     return this.#q(`
-      SELECT t.id AS turma, d.id, d.sigla, d.nome, pd.carga_horaria_semanal AS carga, a.professor_id AS professor
+      SELECT t.id AS turma, d.id, d.sigla, d.nome, pd.carga_horaria_semanal AS carga, a.professor_id AS professor, d.horario_fim
       FROM turmas t
       JOIN planos_curriculares p ON p.classe_id = t.classe_id AND p.curso_id IS NOT DISTINCT FROM t.curso_id
       JOIN plano_disciplinas pd ON pd.plano_id = p.id
@@ -103,6 +103,17 @@ export class ConsultasHorario {
 
   gravarHorasTempos(escolaId, horas) {
     return this.#q('UPDATE escolas SET horas_tempos = $2::jsonb WHERE id = $1', [escolaId, JSON.stringify(horas)]);
+  }
+
+  /** O que a escola escolheu para o fim do dia nestas disciplinas (fim: null se vale a regra de origem). */
+  regrasDisciplinas(escolaId, ids) {
+    return this.#q('SELECT id, nome, horario_fim AS fim FROM disciplinas WHERE escola_id = $1 AND id = ANY($2::uuid[]) ORDER BY nome, id', [escolaId, ids]);
+  }
+
+  /** @param {{ id: string, fim: string|null }[]} regras */
+  gravarRegrasDisciplinas(escolaId, regras) {
+    return this.#q(`UPDATE disciplinas d SET horario_fim = x.fim FROM unnest($2::uuid[], $3::text[]) AS x(id, fim)
+      WHERE d.escola_id = $1 AND d.id = x.id`, [escolaId, regras.map((r) => r.id), regras.map((r) => r.fim)]);
   }
 
   gravarSabado(escolaId, sim) {
