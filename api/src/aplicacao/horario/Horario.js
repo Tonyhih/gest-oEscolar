@@ -140,13 +140,11 @@ export class GravarRegrasDisciplinas extends CasoDeUsoHorario {
         const depois = pedidas.get(id);
         return { id, nome, antes, depois, fim: depois === fimDeOrigem ? null : depois };
       }).filter((d) => d.antes !== d.depois);
-      if (mudam.length) {
-        await uow.gravarRegrasDisciplinas(u.escolaId, mudam);
-        const lista = (campo) => mudam.map((d) => ({ disciplina: d.nome, fimDoDia: d[campo] }));
-        eventos.registar(new DadosAlterados(u, {
-          entidade: 'escola', entidadeId: u.escolaId, accao: 'gravar_regras_horario', antes: { disciplinas: lista('antes') }, depois: { disciplinas: lista('depois') },
-        }));
-      }
+      await uow.gravarRegrasDisciplinas(u.escolaId, mudam);
+      const lista = (campo) => mudam.map((d) => ({ disciplina: d.nome, fimDoDia: d[campo] }));
+      eventos.registar(new DadosAlterados(u, {
+        entidade: 'escola', entidadeId: u.escolaId, accao: 'gravar_regras_horario', antes: { disciplinas: lista('antes') }, depois: { disciplinas: lista('depois') },
+      }));
       return { disciplinas: actuais.map(({ id }) => ({ id, fimDoDia: pedidas.get(id) })) };
     });
   }

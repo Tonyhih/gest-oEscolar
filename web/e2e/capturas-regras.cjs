@@ -20,7 +20,7 @@ const PC = { viewport: { width: 1280, height: 900 } }, TEL = { viewport: { width
   for (const [quem, motor, o] of [['pc', chromium, PC], ['tel', webkit, TEL]]) {
     const b = await motor.launch();
     const ctx = await b.newContext({ ...o, serviceWorkers: 'block' }); const p = await ctx.newPage();
-    const foto = async (nome, alvo) => deitar(`${nome}-${quem}`, await (alvo ?? p).screenshot({ type: 'jpeg', quality: 82 }));
+    const foto = async (nome, alvo) => { await p.waitForTimeout(7000); return deitar(`${nome}-${quem}`, await (alvo ?? p).screenshot({ type: 'jpeg', quality: 82 })); };
     p.on('pageerror', (e) => console.log('ERRO NA PÁGINA', e.message));
     let corpo = null;
     await p.route(/\/api\/v1\/horario(\?|$)/, (r) => { if (r.request().method() === 'PUT') { corpo = r.request().postDataJSON(); return r.fulfill({ json: { turmas: 1, aulas: 1, publicado: null } }); } return r.fulfill({ json: { ...REAL, horarios: [] } }); });
