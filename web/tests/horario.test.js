@@ -274,7 +274,8 @@ describe('turmas trancadas (RF130)', { timeout: 60000 }, () => {
   it('gerar de novo não mexe numa aula das trancadas, muda as outras, e não há choques entre elas', () => {
     const g = correr(p, { base, fixas: fixasDe(trancar(0, 2, 4)), semente: 99 });
     expect([0, 2, 4].map((i) => g[i])).toEqual([0, 2, 4].map((i) => base[i]));
-    expect([1, 3, 5].every((i) => aulasMudadas([base[i]], [g[i]]) > 0)).toBe(true);
+    // As outras voltam a fazer-se (uma delas pode dar no mesmo, se já era a melhor maneira)
+    expect(aulasMudadas([1, 3, 5].map((i) => base[i]), [1, 3, 5].map((i) => g[i]))).toBeGreaterThan(10);
     expect(avaliar(p, g)).toMatchObject({ valido: true, choques: 0 });
     expect(() => aceitePelaApi(dados, p, g)).not.toThrow();
   });
